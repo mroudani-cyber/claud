@@ -7,18 +7,18 @@
 #cold .d1{position:absolute;left:0;right:0;top:44%;text-align:center;font:600 64px Cinzel;letter-spacing:.38em;color:#e9e1cf}
 #cold .d2{position:absolute;left:0;right:0;top:56%;text-align:center;font:500 30px SG;letter-spacing:.6em;color:#b3362a}
 /* ---- title ---- */
-#title{background:#070808}
-#title .t1{position:absolute;left:0;right:0;top:35%;text-align:center;font:800 168px/1 Cinzel;letter-spacing:.12em;color:#efe6d2;text-shadow:0 30px 80px rgba(0,0,0,.8)}
+#title{background:radial-gradient(ellipse at center,rgba(10,8,6,.35),rgba(10,8,6,.78))}
+#title .t1{position:absolute;left:0;right:0;top:40%;text-align:center;font:800 178px/1 Cinzel;letter-spacing:.1em;color:#141210}
 #title .t1 span{display:inline-block}
-#title .t2{position:absolute;left:0;right:0;top:58%;text-align:center;font:500 26px SG;letter-spacing:.75em;color:#c9bfa8}
-#title .t3{position:absolute;left:0;right:0;top:64%;text-align:center;font:800 italic 58px PF;color:#e7dcc3}
-#title .rule{position:absolute;left:50%;top:55.5%;height:2px;width:0;background:#b3362a;transform:translateX(-50%)}
+#title .t2{position:absolute;left:0;right:0;top:66%;text-align:center;font:500 26px SG;letter-spacing:.75em;color:#1d1a16}
+#title .t3{position:absolute;left:0;right:0;top:71%;text-align:center;font:800 italic 58px PF;color:#141210}
+#title .rule{position:absolute;left:50%;top:63%;height:2px;width:0;background:#b3362a;transform:translateX(-50%)}
 #title .sweep{position:absolute;inset:0;background:linear-gradient(100deg,transparent 40%,rgba(255,240,210,.16) 50%,transparent 60%);mix-blend-mode:screen}
 /* ---- chapter cards ---- */
-.chap{background:#0a0b0c}
+.chap{background:radial-gradient(ellipse at center,rgba(10,8,6,.3),rgba(10,8,6,.72))}
 .chap .n{position:absolute;left:0;right:0;top:33%;text-align:center;font:800 150px/1 Cinzel;color:#b3362a;opacity:.9}
-.chap .k{position:absolute;left:0;right:0;top:54%;text-align:center;font:500 24px SG;letter-spacing:.7em;color:#a79e8b}
-.chap .h{position:absolute;left:0;right:0;top:60%;text-align:center;font:800 italic 84px PF;color:#efe6d2}
+.ed .k,.chap .k{position:absolute;left:0;right:0;top:70%;text-align:center;font:700 24px SG;letter-spacing:.7em;color:#1d1a16}
+.ed .h,.chap .h{position:absolute;left:0;right:0;top:75%;text-align:center;font:800 italic 84px PF;color:#141210}
 /* ---- documents ---- */
 .doc{width:1150px;height:1500px;box-sizing:border-box;padding:110px 120px;color:#1b1a17}
 .doc .dh{font:800 64px/1.05 Cinzel;text-align:center;letter-spacing:.05em}
@@ -42,11 +42,26 @@
 .stat{position:absolute;right:110px;bottom:120px;text-align:right;opacity:0}
 .stat b{display:block;font:600 120px/1 Oswald;color:#f2ead6;text-shadow:0 10px 40px rgba(0,0,0,.8)}
 .stat span{font:500 22px SG;letter-spacing:.4em;color:#cfc5ae}
-.end{background:#060707}
-.end .a{position:absolute;left:0;right:0;top:40%;text-align:center;font:500 26px SG;letter-spacing:.7em;color:#a79e8b}
-.end .b{position:absolute;left:0;right:0;top:47%;text-align:center;font:800 110px/1 Cinzel;color:#efe6d2}
+.end{background:radial-gradient(ellipse at center,rgba(10,8,6,.3),rgba(10,8,6,.78))}
+.end .a,#end .a{position:absolute;left:0;right:0;top:30%;text-align:center;font:700 26px SG;letter-spacing:.7em;color:#1d1a16}
+.end .b,#end .b{position:absolute;left:0;right:0;top:46%;text-align:center;font:800 110px/1 Cinzel;color:#141210}
+
+#stage{background:#f1dfc9}
+#sil svg path,#sil svg circle{}
+.ed{background:#f1dfc9 url(a/paper.jpg) 0 0/2400px 1900px;background-blend-mode:multiply}
+.ed .circ{position:absolute;left:50%;top:50%;width:640px;height:640px;margin:-320px 0 0 -320px;border-radius:50%;background:#d23b2f}
+.ed .lbl{position:absolute;left:0;right:0;text-align:center;font:700 26px SG;letter-spacing:.6em;color:#1d1a16}
+.ed .big{position:absolute;left:0;right:0;text-align:center;color:#141210}
 </style></head><body><div id="stage">
 
+<div class="sc" id="sil"><div id="silsky" style="position:absolute;inset:0"></div><div id="sun" style="position:absolute;left:50%;top:58%;width:1000px;height:1000px;margin:-500px 0 0 -500px;border-radius:50%"></div>
+<svg id="L1" viewBox="0 0 2400 1350" style="position:absolute;left:-240px;top:-135px;width:2400px;height:1350px"><path id="r1" d="M0 900 C300 860 520 880 800 840 C1100 800 1300 860 1600 830 C1900 800 2150 850 2400 820 L2400 1350 L0 1350Z"/></svg>
+<div id="siltxt" style="position:absolute;left:0;right:0;top:36%;text-align:center"><div id="st1" style="font:800 110px Cinzel;letter-spacing:.22em;color:#1a0d0a"></div><div id="st2" style="font:700 38px SG;letter-spacing:.7em;color:#1a0d0a;margin-top:22px"></div></div>
+<svg id="L2" viewBox="0 0 2400 1350" style="position:absolute;left:-240px;top:-135px;width:2400px;height:1350px"><g id="r2"><path d="M0 1010 C400 960 700 990 1000 960 C1350 925 1700 980 2000 950 C2200 930 2300 950 2400 940 L2400 1350 L0 1350Z"/>
+<g transform="translate(560,790) scale(2.0)"><path d="M0 40L170 40L158 64L12 64Z M34 18L106 18L116 40L24 40Z M104 25L190 22L190 29L104 33Z"/><circle cx="28" cy="58" r="9"/><circle cx="58" cy="60" r="9"/><circle cx="88" cy="60" r="9"/><circle cx="118" cy="60" r="9"/><circle cx="146" cy="58" r="9"/></g><g transform="translate(1560,815) scale(1.7)"><path d="M0 40L170 40L158 64L12 64Z M34 18L106 18L116 40L24 40Z M104 25L190 22L190 29L104 33Z"/><circle cx="28" cy="58" r="9"/><circle cx="58" cy="60" r="9"/><circle cx="88" cy="60" r="9"/><circle cx="118" cy="60" r="9"/><circle cx="146" cy="58" r="9"/></g><g transform="translate(980,790) scale(1.6)"><path d="M18 8C10 8 8 14 8 18L32 18C32 14 28 8 20 8Z M5 18L35 18L35 21L5 21Z M14 21L26 21L25 30L15 30Z M10 30L30 30L32 62L8 62Z M10 62L18 62L16 100L9 100Z M22 62L30 62L31 100L24 100Z M28 10L31 9L36 60L33 61Z"/></g><g transform="translate(1058,791) scale(1.6)"><path d="M18 8C10 8 8 14 8 18L32 18C32 14 28 8 20 8Z M5 18L35 18L35 21L5 21Z M14 21L26 21L25 30L15 30Z M10 30L30 30L32 62L8 62Z M10 62L18 62L16 100L9 100Z M22 62L30 62L31 100L24 100Z M28 10L31 9L36 60L33 61Z"/></g><g transform="translate(1136,792) scale(1.6)"><path d="M18 8C10 8 8 14 8 18L32 18C32 14 28 8 20 8Z M5 18L35 18L35 21L5 21Z M14 21L26 21L25 30L15 30Z M10 30L30 30L32 62L8 62Z M10 62L18 62L16 100L9 100Z M22 62L30 62L31 100L24 100Z M28 10L31 9L36 60L33 61Z"/></g><g transform="translate(1215,793) scale(1.6)"><path d="M18 8C10 8 8 14 8 18L32 18C32 14 28 8 20 8Z M5 18L35 18L35 21L5 21Z M14 21L26 21L25 30L15 30Z M10 30L30 30L32 62L8 62Z M10 62L18 62L16 100L9 100Z M22 62L30 62L31 100L24 100Z M28 10L31 9L36 60L33 61Z"/></g><g transform="translate(1293,794) scale(1.6)"><path d="M18 8C10 8 8 14 8 18L32 18C32 14 28 8 20 8Z M5 18L35 18L35 21L5 21Z M14 21L26 21L25 30L15 30Z M10 30L30 30L32 62L8 62Z M10 62L18 62L16 100L9 100Z M22 62L30 62L31 100L24 100Z M28 10L31 9L36 60L33 61Z"/></g><g transform="translate(1371,795) scale(1.6)"><path d="M18 8C10 8 8 14 8 18L32 18C32 14 28 8 20 8Z M5 18L35 18L35 21L5 21Z M14 21L26 21L25 30L15 30Z M10 30L30 30L32 62L8 62Z M10 62L18 62L16 100L9 100Z M22 62L30 62L31 100L24 100Z M28 10L31 9L36 60L33 61Z"/></g><g transform="translate(1449,796) scale(1.6)"><path d="M18 8C10 8 8 14 8 18L32 18C32 14 28 8 20 8Z M5 18L35 18L35 21L5 21Z M14 21L26 21L25 30L15 30Z M10 30L30 30L32 62L8 62Z M10 62L18 62L16 100L9 100Z M22 62L30 62L31 100L24 100Z M28 10L31 9L36 60L33 61Z"/></g><g transform="translate(1527,797) scale(1.6)"><path d="M18 8C10 8 8 14 8 18L32 18C32 14 28 8 20 8Z M5 18L35 18L35 21L5 21Z M14 21L26 21L25 30L15 30Z M10 30L30 30L32 62L8 62Z M10 62L18 62L16 100L9 100Z M22 62L30 62L31 100L24 100Z M28 10L31 9L36 60L33 61Z"/></g><g transform="translate(1606,798) scale(1.6)"><path d="M18 8C10 8 8 14 8 18L32 18C32 14 28 8 20 8Z M5 18L35 18L35 21L5 21Z M14 21L26 21L25 30L15 30Z M10 30L30 30L32 62L8 62Z M10 62L18 62L16 100L9 100Z M22 62L30 62L31 100L24 100Z M28 10L31 9L36 60L33 61Z"/></g><g transform="translate(1684,790) scale(1.6)"><path d="M18 8C10 8 8 14 8 18L32 18C32 14 28 8 20 8Z M5 18L35 18L35 21L5 21Z M14 21L26 21L25 30L15 30Z M10 30L30 30L32 62L8 62Z M10 62L18 62L16 100L9 100Z M22 62L30 62L31 100L24 100Z M28 10L31 9L36 60L33 61Z"/></g><g transform="translate(1762,791) scale(1.6)"><path d="M18 8C10 8 8 14 8 18L32 18C32 14 28 8 20 8Z M5 18L35 18L35 21L5 21Z M14 21L26 21L25 30L15 30Z M10 30L30 30L32 62L8 62Z M10 62L18 62L16 100L9 100Z M22 62L30 62L31 100L24 100Z M28 10L31 9L36 60L33 61Z"/></g></g></svg>
+<svg id="L3" viewBox="0 0 2400 1350" style="position:absolute;left:-240px;top:-135px;width:2400px;height:1350px"><g id="r3"><path d="M0 1150 C380 1100 760 1130 1100 1090 C1500 1050 1900 1120 2400 1080 L2400 1350 L0 1350Z"/>
+<g id="lone" transform="translate(1150,880) scale(2.3)"><path d="M18 8C10 8 8 14 8 18L32 18C32 14 28 8 20 8Z M5 18L35 18L35 21L5 21Z M14 21L26 21L25 30L15 30Z M10 30L30 30L32 62L8 62Z M10 62L18 62L16 100L9 100Z M22 62L30 62L31 100L24 100Z M28 10L31 9L36 60L33 61Z"/></g>
+<path d="M0 1120 L2400 1060" stroke-width="3" fill="none" id="wire" stroke-dasharray="14 10"/></g></svg></div>
 <div class="sc" id="cold"><div class="d1" id="cd1"></div><div class="d2" id="cd2"></div></div>
 
 <div class="sc" id="mapsc"><div id="mapwrap" style="position:absolute;inset:0"><div id="tilt"><canvas id="m" width="2600" height="1700"></canvas><canvas id="mb" width="2600" height="1700"></canvas>
@@ -57,10 +72,10 @@
  <div class="mword" id="w6" style="top:52%;font:800 italic 110px PF;letter-spacing:0">Alone.</div>
 </div>
 
-<div class="sc" id="title"><div class="t1" id="tt"></div><div class="rule" id="trule"></div><div class="t2" id="tt2">PART ONE</div><div class="t3" id="tt3">The Invasion of Poland</div><div class="sweep" id="tsw"></div></div>
+<div class="sc ed" id="title"><div class="circ" id="tcirc"></div><div class="t1" id="tt"></div><div class="rule" id="trule"></div><div class="t2" id="tt2">PART ONE</div><div class="t3" id="tt3">The Invasion of Poland</div><div class="sweep" id="tsw"></div></div>
 
-<div class="sc chap" id="ch1"><div class="n">I</div><div class="k">CHAPTER ONE</div><div class="h">The Road to War</div></div>
-<div class="sc chap" id="ch2"><div class="n">II</div><div class="k">CHAPTER TWO</div><div class="h">Case White</div></div>
+<div class="sc ed" id="ch1"><div class="circ"></div><div class="big" style="top:39%;font:800 170px/1 Cinzel;color:#f6e7d2">I</div><div class="k">CHAPTER ONE</div><div class="h">The Road to War</div></div>
+<div class="sc ed" id="ch2"><div class="circ"></div><div class="big" style="top:39%;font:800 170px/1 Cinzel;color:#f6e7d2">II</div><div class="k">CHAPTER TWO</div><div class="h">Case White</div></div>
 
 <div class="sc" id="dA"><div class="desk" id="deskA">
  <div class="el" id="vers" data-z="10" style="width:1150px;height:1500px"><div class="half" id="vL" style="left:0;width:575px"><div class="doc paper" style="width:1150px"><div class="dh">TREATY OF PEACE</div><div class="ds">VERSAILLES · 28 JUNE 1919</div><div class="dr"></div>
@@ -93,7 +108,7 @@
   <div class="hl" style="font-size:150px">BRITAIN &amp; FRANCE<br>AT WAR WITH<br>GERMANY</div><div class="tx"></div><div class="tx" style="width:70%"></div><div class="tx"></div><div class="tx" style="width:80%"></div><div class="tx"></div></div>
 </div></div>
 
-<div class="sc end" id="end"><div class="a">NEXT EPISODE</div><div class="b">The Fall of France</div></div>
+<div class="sc ed" id="end"><div class="circ" style="width:520px;height:520px;margin:-260px 0 0 -260px"></div><div class="a">NEXT EPISODE</div><div class="b">The Fall of France</div></div>
 
 <div id="hud"><span id="hudk">GDAŃSK BAY</span><b id="hudd">1 SEP 1939</b><i id="hudi"></i></div>
 <div id="grain"></div><div id="vig"></div></div>
@@ -105,7 +120,7 @@ const E={expoOut:x=>x>=1?1:1-Math.pow(2,-10*x),expoIn:x=>x<=0?0:Math.pow(2,10*x-
 const kf=keys=>t=>{if(t<=keys[0][0])return keys[0].slice(1,-1);for(let i=1;i<keys.length;i++){const a=keys[i-1],b=keys[i];if(t<=b[0]){const e=E[b[b.length-1]](seg(t,a[0],b[0]));return a.slice(1,-1).map((v,j)=>lerp(v,b[j+1],e))}}return keys[keys.length-1].slice(1,-1)};
 const $=id=>document.getElementById(id);
 const win=(t,a,b,fi=.35,fo=.35)=>Math.min(seg(t,a,a+fi),1-seg(t,b-fo,b));
-const D=155;window.VIDEO={w:1920,h:1080,duration:D};
+const FAST=location.search.includes('fast');const D=155;window.VIDEO={w:1920,h:1080,duration:D};
 // ---------------- geo ----------------
 let EU,AT,CZ,SK,POL,GER,LAND;
 const RHINE={type:'Polygon',coordinates:[[[6.0,51.85],[6.9,51.95],[7.5,51.4],[8.2,50.7],[8.45,49.9],[8.2,49.0],[7.5,49.05],[6.4,49.45],[6.1,50.1],[5.95,50.8],[6.0,51.85]]]};
@@ -135,7 +150,7 @@ function arrow(ctx,ll,p,w,fill,edge){if(p<=0)return;const pts=dens(ll.map(P));co
  ctx.lineTo(hb[0]+Math.cos(ta-Math.PI/2)*w*1.05,hb[1]+Math.sin(ta-Math.PI/2)*w*1.05);ctx.lineTo(hb[0]+Math.cos(ta-Math.PI/2)*w/2,hb[1]+Math.sin(ta-Math.PI/2)*w/2);
  right.slice().reverse().forEach(q=>ctx.lineTo(...q));ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.shadowColor='transparent';ctx.lineWidth=3;ctx.strokeStyle=edge;ctx.stroke();ctx.restore();return {tip,ang:ta,pts,L}}
 function along(ll,p){const pts=dens(ll.map(P));const L=[0];for(let i=1;i<pts.length;i++)L.push(L[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));const tot=L[L.length-1]*clamp(p);let k=pts.findIndex((_,i)=>L[i]>=tot);if(k<1)k=1;const a=pts[k-1],b=pts[k],f=(tot-L[k-1])/Math.max(1e-6,L[k]-L[k-1]);return [lerp(a[0],b[0],f),lerp(a[1],b[1],f)]}
-function label(ctx,txt,ll,size,col,op,dy=0,sp=6,font='600 SIZEpx Cinzel'){if(op<=0)return;const q=P(ll);ctx.save();ctx.globalAlpha=op;ctx.font=font.replace('SIZE',size);ctx.letterSpacing=sp+'px';ctx.textAlign='center';ctx.fillStyle=col;ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=14;ctx.fillText(txt,q[0],q[1]+dy);ctx.restore()}
+function label(ctx,txt,ll,size,col,op,dy=0,sp=6,font='600 SIZEpx Cinzel'){if(op<=0)return;let dark=false;if(col==='LIGHT'){col='#fbf1dc';dark=true}else if(col==='GOLD'){col='#ffd98a';dark=true}const q=P(ll);ctx.save();ctx.globalAlpha=op;ctx.font=font.replace('SIZE',size);ctx.letterSpacing=sp+'px';ctx.textAlign='center';ctx.fillStyle=col;ctx.shadowColor=dark?'rgba(20,8,4,.9)':'rgba(255,248,230,.95)';ctx.shadowBlur=12;ctx.fillText(txt,q[0],q[1]+dy);ctx.shadowBlur=4;ctx.fillText(txt,q[0],q[1]+dy);ctx.restore()}
 function pin(ctx,ll,op,r=9,col='#f1e8d2'){if(op<=0)return;const q=P(ll);ctx.save();ctx.globalAlpha=op;ctx.beginPath();ctx.arc(q[0],q[1],r*(0.6+0.4*op),0,7);ctx.fillStyle=col;ctx.shadowColor='rgba(0,0,0,.7)';ctx.shadowBlur=10;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#1a1a1a';ctx.stroke();ctx.restore()}
 function unit(ctx,q,op,col,kind,lab,s=1){if(op<=0)return;const w=64*s,h=42*s;ctx.save();ctx.globalAlpha=op;ctx.translate(q[0],q[1]);ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=12;ctx.shadowOffsetY=6;ctx.fillStyle=col;ctx.fillRect(-w/2,-h/2,w,h);ctx.shadowColor='transparent';
  ctx.lineWidth=3*s;ctx.strokeStyle='#111';ctx.strokeRect(-w/2,-h/2,w,h);ctx.beginPath();if(kind==='arm'){ctx.ellipse(0,0,w*0.32,h*0.24,0,0,7)}else{ctx.moveTo(-w/2,-h/2);ctx.lineTo(w/2,h/2);ctx.moveTo(w/2,-h/2);ctx.lineTo(-w/2,h/2)}ctx.stroke();
@@ -145,9 +160,18 @@ function plane(ctx,q,ang,op,s=1){if(op<=0)return;ctx.save();ctx.globalAlpha=op;c
  ctx.beginPath();ctx.moveTo(-18,0);ctx.lineTo(-26,-10);ctx.lineTo(-29,-10);ctx.lineTo(-25,0);ctx.lineTo(-29,10);ctx.lineTo(-26,10);ctx.closePath();ctx.fill();ctx.restore()}
 function blast(ctx,ll,k){if(k<=0||k>=1)return;const q=P(ll);ctx.save();const r=10+k*70;ctx.globalAlpha=(1-k);const g=ctx.createRadialGradient(q[0],q[1],0,q[0],q[1],r);g.addColorStop(0,'rgba(255,236,190,1)');g.addColorStop(.35,'rgba(255,150,60,.85)');g.addColorStop(1,'rgba(120,40,10,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(q[0],q[1],r,0,7);ctx.fill();
  ctx.globalAlpha=(1-k)*.8;ctx.lineWidth=3;ctx.strokeStyle='rgba(255,220,180,.8)';ctx.beginPath();ctx.arc(q[0],q[1],r*1.6,0,7);ctx.stroke();ctx.restore()}
-function fillGeo(ctx,g,col,op,reveal=1,from=null){if(op<=0||reveal<=0)return;ctx.save();if(reveal<1&&from){const q=P(from);ctx.beginPath();ctx.arc(q[0],q[1],reveal*2600,0,7);ctx.clip()}ctx.globalAlpha=op;ctx.beginPath();path(g);ctx.fillStyle=col;ctx.fill();ctx.restore()}
+function shade(c,f){const n=parseInt(c.slice(1),16);let r=(n>>16)&255,g=(n>>8)&255,b=n&255;return `rgb(${r*f|0},${g*f|0},${b*f|0})`}
+function fillGeo(ctx,g,col,op,reveal=1,from=null,h=0){if(op<=0||reveal<=0)return;ctx.save();if(reveal<1&&from){const q=P(from);ctx.beginPath();ctx.arc(q[0],q[1],reveal*2600,0,7);ctx.clip()}
+ if(h>0){ctx.globalAlpha=Math.min(1,op*1.4);ctx.save();ctx.shadowColor='rgba(25,20,10,.55)';ctx.shadowBlur=h*2.2;ctx.shadowOffsetY=h*1.4;ctx.beginPath();path(g);ctx.fillStyle=shade(col,.45);ctx.fill();ctx.restore();
+  const n=Math.max(2,Math.round(h/2));for(let i=n;i>=1;i--){ctx.save();ctx.translate(0,i*2-h);ctx.beginPath();path(g);ctx.fillStyle=shade(col,.55+.2*(1-i/n));ctx.fill();ctx.restore()}
+  ctx.translate(0,-h);ctx.globalAlpha=Math.min(1,op*1.4)}else ctx.globalAlpha=op;
+ ctx.beginPath();path(g);ctx.fillStyle=col;ctx.fill();if(h>0){ctx.lineWidth=2;ctx.strokeStyle='rgba(255,250,235,.55)';ctx.stroke()}ctx.restore()}
 function clipFill(ctx,g,clipG,col,op,reveal=1,from=null){if(op<=0)return;ctx.save();ctx.beginPath();path(clipG);ctx.clip();fillGeo(ctx,g,col,op,reveal,from);ctx.restore()}
 function line(ctx,ll,p,col,w,dash){if(p<=0)return;const pts=dens(ll.map(P));const n=Math.max(2,Math.floor(pts.length*p));ctx.save();ctx.setLineDash(dash||[]);ctx.lineWidth=w;ctx.strokeStyle=col;ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=8;ctx.beginPath();pts.slice(0,n).forEach((q,i)=>i?ctx.lineTo(...q):ctx.moveTo(...q));ctx.stroke();ctx.restore()}
+function tag(ctx,txt,ll,op,dx=70,dy=-90){if(op<=0)return;const q=P(ll);const k=E.cubicOut(clamp(op*1.4));ctx.save();ctx.globalAlpha=Math.min(1,op*2);
+ ctx.strokeStyle='#d23b2f';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.lineTo(q[0]+dx*k,q[1]+dy*k);ctx.stroke();ctx.beginPath();ctx.arc(q[0],q[1],8,0,7);ctx.fillStyle='#d23b2f';ctx.fill();
+ ctx.font='700 30px SG';ctx.letterSpacing='4px';const w=ctx.measureText(txt).width+40;const bx=q[0]+dx*k,by=q[1]+dy*k;ctx.translate(bx,by);ctx.scale(k,k);ctx.shadowColor='rgba(40,10,5,.45)';ctx.shadowBlur=18;ctx.shadowOffsetY=8;
+ ctx.fillStyle='#d23b2f';ctx.fillRect(dx>0?0:-w,-26,w,52);ctx.shadowColor='transparent';ctx.fillStyle='#fff6ea';ctx.textAlign='left';ctx.fillText(txt,(dx>0?0:-w)+20,11);ctx.restore()}
 const grat=d3.geoGraticule().step([5,5])();
 // map camera: [lon,lat,zoom,tilt,roll]
 const camK=kf([
@@ -156,58 +180,58 @@ const camK=kf([
  [87.3,19.6,52.0,3.2,38,0,'lin'],[93.3,19.8,52.0,3.5,36,0,'inOutSine'],
  [96.8,19.4,52.3,2.7,40,-2,'lin'],[108.8,19.8,52.0,3.0,34,0,'inOutSine'],[112.0,20.2,51.9,4.3,30,1,'inOutCubic'],[118.8,20.6,52.0,4.8,30,0,'inOutSine'],[121.0,20.8,52.0,5.6,28,0,'inOutCubic'],
  [127.3,21.2,52.0,3.0,36,0,'lin'],[131.5,21.6,52.0,3.1,34,0,'inOutSine'],[134.2,21.05,52.23,7.5,30,0,'inOutCubic'],[137.6,21.1,52.2,7.9,30,0,'inOutSine'],[140.2,21.0,52.0,3.0,36,0,'inOutCubic'],
- [142.8,20.0,52.0,2.6,40,0,'inOutSine'],[148.8,17.0,51.0,0.9,56,-4,'inOutCubic']]);
+ [142.8,20.0,52.0,2.6,40,0,'inOutSine'],[148.8,18.0,51.4,1.6,44,-3,'inOutCubic']]);
 function drawMap(t){
  const [lon,lat,k,tilt,roll]=camK(t);proj.center([lon,lat]).scale(1500*k);
- cx.setTransform(1,0,0,1,0,0);const sg=cx.createLinearGradient(0,0,0,CH);sg.addColorStop(0,'#10171b');sg.addColorStop(1,'#1a2328');cx.fillStyle=sg;cx.fillRect(0,0,CW,CH);
- cx.beginPath();path(grat);cx.lineWidth=1.2;cx.strokeStyle='rgba(190,205,210,.07)';cx.stroke();
+ cx.setTransform(1,0,0,1,0,0);const sg=cx.createLinearGradient(0,0,0,CH);sg.addColorStop(0,'#5d7f86');sg.addColorStop(1,'#7f9fa2');cx.fillStyle=sg;cx.fillRect(0,0,CW,CH);
+ cx.beginPath();path(grat);cx.lineWidth=1.4;cx.strokeStyle='rgba(255,255,255,.12)';cx.stroke();
  // land
- cx.save();cx.beginPath();path(LAND);cx.fillStyle='#3d3a33';cx.shadowColor='rgba(0,0,0,.6)';cx.shadowBlur=30;cx.fill();cx.restore();
+ cx.save();cx.beginPath();path(LAND);cx.fillStyle='#d9c8a2';cx.shadowColor='rgba(20,30,35,.45)';cx.shadowBlur=26;cx.shadowOffsetY=10;cx.fill();cx.restore();
  if(!PAT&&paperImg.complete)PAT=cx.createPattern(paperImg,'repeat');
- if(PAT){cx.save();cx.beginPath();path(LAND);cx.clip();cx.globalAlpha=.32;cx.globalCompositeOperation='overlay';cx.fillStyle=PAT;cx.fillRect(0,0,CW,CH);cx.restore()}
+ if(PAT){cx.save();cx.beginPath();path(LAND);cx.clip();cx.globalAlpha=.55;cx.globalCompositeOperation='multiply';cx.fillStyle=PAT;cx.fillRect(0,0,CW,CH);cx.restore()}
  return {k,tilt,roll}}
-function borders(){cx.save();cx.beginPath();EU.features.forEach(f=>path(f));cx.lineWidth=1.6;cx.strokeStyle='rgba(232,222,198,.30)';cx.stroke();cx.restore()}
-const AX='#8f2f26',AXE='#3a0f0b',SOV='#4a0b12',POLC='#c9b37e';
+function borders(){cx.save();cx.beginPath();EU.features.forEach(f=>path(f));cx.lineWidth=1.8;cx.strokeStyle='rgba(70,55,38,.55)';cx.stroke();cx.restore()}
+const AX='#b4432f',AXE='#5a1a10',SOV='#7a1f2a',POLC='#efe3c2';
 function mapScene(t){
  const {k,tilt,roll}=drawMap(t);cx.save();cx.beginPath();path(LAND);cx.clip();
  // highlights
  const inB=t>=6.3&&t<26, inG=t>=52.8&&t<67.5, inJ=t>=87.2&&t<93.6, inL=t>=96.7&&t<121.2, inN=t>=127.2;
- if(inB||inJ||inL||inN) fillGeo(cx,POL,POLC,0.28);
- if(inB||inL||inN) fillGeo(cx,GER,AX,0.30);
- if(inG){fillGeo(cx,GER,AX,0.22);
-  fillGeo(cx,RHINE,AX,0.75*seg(t,56.6,57.2),E.cubicOut(seg(t,56.6,57.6)),[7.2,50.5]);
-  fillGeo(cx,AT,AX,0.75*seg(t,58.7,59.3),E.cubicOut(seg(t,58.7,59.8)),[13.0,48.0]);
-  fillGeo(cx,CZ,'#4a4740',0.6);
+ const SK2=Math.sqrt(k);if(inB||inJ||inL||inN) fillGeo(cx,POL,POLC,0.75,1,null,(inB?E.cubicOut(seg(t,16.6,17.6)):1)*7*SK2);
+ if(inB||inL||inN) fillGeo(cx,GER,AX,0.62,1,null,(inB?E.cubicOut(seg(t,16.8,17.8)):1)*5*SK2);
+ if(inG){fillGeo(cx,GER,AX,0.55,1,null,5*SK2);
+  fillGeo(cx,RHINE,AX,0.8*seg(t,56.6,57.2),E.cubicOut(seg(t,56.6,57.6)),[7.2,50.5],9*SK2*E.cubicOut(seg(t,56.8,57.6)));
+  fillGeo(cx,AT,AX,0.8*seg(t,58.7,59.3),E.cubicOut(seg(t,58.7,59.8)),[13.0,48.0],9*SK2*E.cubicOut(seg(t,58.9,59.7)));
+  fillGeo(cx,CZ,'#8d8572',0.55,1,null,4*SK2);
   if(t>61.4){cx.save();cx.beginPath();path(CZ);cx.clip();cx.beginPath();path(CZ);cx.lineWidth=95*k/2.6*E.cubicOut(seg(t,61.4,62.4));cx.strokeStyle='rgba(143,47,38,.8)';cx.stroke();cx.restore()}
-  fillGeo(cx,CZ,AX,0.75*seg(t,65.6,66.2),E.cubicOut(seg(t,65.6,66.6)),[14.4,50.1]);fillGeo(cx,SK,'#7a6a3a',0.45*seg(t,65.9,66.5));}
+  fillGeo(cx,CZ,AX,0.8*seg(t,65.6,66.2),E.cubicOut(seg(t,65.6,66.6)),[14.4,50.1],9*SK2*E.cubicOut(seg(t,65.8,66.6)));fillGeo(cx,SK,'#c9a85a',0.7*seg(t,65.9,66.5),1,null,5*SK2*seg(t,65.9,66.6));}
  if(inJ){const p=E.inOutSine(seg(t,89.1,91.4));const tint=seg(t,91.5,92.2);
   clipFill(cx,POL,polyFrom(PROTO,-1),AX,0.45*tint);clipFill(cx,POL,polyFrom(PROTO,1),SOV,0.55*tint);
-  if(inJ)line(cx,PROTO,p,'#e2c9a0',5,[18,12]);}
- if(inN){const z=E.inOutCubic(seg(t,138.2,140.2));clipFill(cx,POL,polyFrom(BUG,-1),AX,0.55*z);clipFill(cx,POL,polyFrom(BUG,1),SOV,0.6*z);if(z>0)line(cx,BUG,z,'#e2c9a0',5,[18,12]);}
- borders();cx.restore();cx.save();cx.beginPath();path(LAND);cx.lineWidth=2;cx.strokeStyle='rgba(15,20,22,.7)';cx.stroke();cx.restore();
+  if(inJ)line(cx,PROTO,p,'#3a2a18',5,[18,12]);}
+ if(inN){const z=E.inOutCubic(seg(t,138.2,140.2));clipFill(cx,POL,polyFrom(BUG,-1),AX,0.55*z);clipFill(cx,POL,polyFrom(BUG,1),SOV,0.6*z);if(z>0)line(cx,BUG,z,'#3a2a18',5,[18,12]);}
+ borders();cx.restore();cx.save();cx.beginPath();path(LAND);cx.lineWidth=2.4;cx.strokeStyle='rgba(60,72,74,.75)';cx.stroke();cx.restore();
  // ---- B: Danzig / Westerplatte
- if(inB){label(cx,'DANZIG',[18.62,54.33],46,'#f1e8d2',win(t,7.4,15.9),46);pin(cx,CITY.Danzig,win(t,7.4,15.9));
+ if(inB){label(cx,'DANZIG',[18.62,54.33],46,'#241d14',win(t,7.4,15.9),46);pin(cx,CITY.Danzig,win(t,7.4,15.9));
   const sh=[18.68,54.43];const qs=P(sh);cx.save();cx.globalAlpha=win(t,9.2,16.1);cx.translate(qs[0],qs[1]);cx.rotate(-0.4);cx.fillStyle='#1e2124';cx.shadowColor='rgba(0,0,0,.7)';cx.shadowBlur=16;cx.beginPath();cx.moveTo(-90,0);cx.lineTo(80,-6);cx.lineTo(96,0);cx.lineTo(80,6);cx.closePath();cx.fill();cx.fillRect(-30,-12,40,10);cx.restore();
-  label(cx,'SCHLESWIG-HOLSTEIN',sh,30,'#d7ccb3',win(t,9.8,16.0),-40,5,'500 SIZEpx SG');label(cx,'WESTERPLATTE',[18.67,54.405],34,'#e8a08f',win(t,14.6,16.2),62);
+  label(cx,'SCHLESWIG-HOLSTEIN',sh,30,'#3b3328',win(t,9.8,16.0),-40,5,'500 SIZEpx SG');tag(cx,'WESTERPLATTE',[18.67,54.405],win(t,14.6,16.2,.5,.3),110,-110);tag(cx,'DANZIG',CITY.Danzig,win(t,7.6,14.4,.5,.3),-110,90);
   for(const d of[0,.35,.7]) blast(cx,[18.669,54.405],seg(t,11.72+d,12.6+d));
   const pa=E.inOutSine(seg(t,18.4,21.3));arrow(cx,AR.pom,pa,46,AX,AXE);arrow(cx,AR.ep,pa,46,AX,AXE);arrow(cx,AR.sil,pa,46,AX,AXE);arrow(cx,AR.slo,pa,46,AX,AXE);
-  label(cx,'POLAND',[20.6,51.4],70,'#f3ead6',win(t,17.0,25.2),0,18);label(cx,'GERMANY',[13.8,52.0],56,'#e2c6bd',win(t,17.0,25.2),0,14);label(cx,'EAST PRUSSIA',[21.0,54.45],34,'#e2c6bd',win(t,17.2,25.2),0,8)}
+  label(cx,'POLAND',[20.6,51.4],70,'#241d14',win(t,17.0,25.2),0,18);label(cx,'GERMANY',[13.8,52.0],56,'LIGHT',win(t,17.0,25.2),0,14);label(cx,'EAST PRUSSIA',[21.0,54.45],34,'LIGHT',win(t,17.2,25.2),0,8)}
  // ---- G: expansion
- if(inG){const o=win(t,53.0,67.4);label(cx,'GERMANY',[10.4,52.4],54,'#e2c6bd',o,0,14);
-  label(cx,'RHINELAND',[7.1,50.6],34,'#f3ead6',seg(t,56.8,57.4)*o,0,6);label(cx,'1936',[7.1,50.6],44,'#e8a08f',seg(t,56.9,57.5)*o,52,4,'600 SIZEpx Oswald');
-  label(cx,'AUSTRIA',[14.4,47.5],36,'#f3ead6',seg(t,58.8,59.4)*o,0,6);label(cx,'1938',[14.4,47.5],44,'#e8a08f',seg(t,58.9,59.5)*o,52,4,'600 SIZEpx Oswald');
-  label(cx,'SUDETENLAND',[14.0,51.05],32,'#f3ead6',seg(t,61.6,62.2)*o,0,6);label(cx,'1938',[17.6,50.9],40,'#e8a08f',seg(t,61.7,62.3)*o,0,4,'600 SIZEpx Oswald');
-  label(cx,'BOHEMIA · MORAVIA',[15.4,49.6],34,'#f3ead6',seg(t,65.8,66.4)*o,0,6);label(cx,'1939',[15.4,49.6],44,'#e8a08f',seg(t,65.9,66.5)*o,52,4,'600 SIZEpx Oswald');label(cx,'SLOVAKIA',[19.5,48.75],28,'#ddd0a8',seg(t,66.0,66.6)*o,0,6);
+ if(inG){const o=win(t,53.0,67.4);label(cx,'GERMANY',[10.4,52.4],54,'LIGHT',o,0,14);
+  label(cx,'RHINELAND',[7.1,50.6],34,'#241d14',seg(t,56.8,57.4)*o,0,6);label(cx,'1936',[7.1,50.6],44,'GOLD',seg(t,56.9,57.5)*o,52,4,'600 SIZEpx Oswald');
+  label(cx,'AUSTRIA',[14.4,47.5],36,'#241d14',seg(t,58.8,59.4)*o,0,6);label(cx,'1938',[14.4,47.5],44,'GOLD',seg(t,58.9,59.5)*o,52,4,'600 SIZEpx Oswald');
+  label(cx,'SUDETENLAND',[14.0,51.05],32,'#241d14',seg(t,61.6,62.2)*o,0,6);label(cx,'1938',[17.6,50.9],40,'GOLD',seg(t,61.7,62.3)*o,0,4,'600 SIZEpx Oswald');
+  label(cx,'BOHEMIA · MORAVIA',[15.4,49.6],34,'#241d14',seg(t,65.8,66.4)*o,0,6);label(cx,'1939',[15.4,49.6],44,'GOLD',seg(t,65.9,66.5)*o,52,4,'600 SIZEpx Oswald');label(cx,'SLOVAKIA',[19.5,48.75],28,'#4a3f2a',seg(t,66.0,66.6)*o,0,6);
   pin(cx,CITY.Berlin,o*.9,8);pin(cx,CITY.Vienna,seg(t,58.8,59.4)*o,7);pin(cx,CITY.Prague,seg(t,65.7,66.3)*o,7)}
  // ---- J: protocol
- if(inJ){const o=win(t,87.4,93.4);label(cx,'POLAND',[19.6,52.0],64,'#f3ead6',o*(1-seg(t,91.4,92.0)*.6),0,16);
-  label(cx,'GERMAN SPHERE',[18.2,51.2],34,'#f0c7bd',seg(t,91.6,92.3)*o,0,8);label(cx,'SOVIET SPHERE',[24.2,51.6],34,'#f0c7bd',seg(t,91.8,92.5)*o,0,8);pin(cx,CITY.Warsaw,o,8)}
+ if(inJ){const o=win(t,87.4,93.4);label(cx,'POLAND',[19.6,52.0],64,'#241d14',o*(1-seg(t,91.4,92.0)*.6),0,16);
+  label(cx,'GERMAN SPHERE',[18.2,51.2],34,'LIGHT',seg(t,91.6,92.3)*o,0,8);label(cx,'SOVIET SPHERE',[24.2,51.6],34,'LIGHT',seg(t,91.8,92.5)*o,0,8);pin(cx,CITY.Warsaw,o,8)}
  // ---- L: invasion
  if(inL){const o=win(t,96.9,121.2);
   const pp=E.inOutSine(seg(t,102.3,104.9)),pe=E.inOutSine(seg(t,103.6,105.6)),ps=E.inOutSine(seg(t,105.4,107.4)),pk=E.inOutSine(seg(t,107.5,109.2));
   arrow(cx,AR.pom,pp,40,AX,AXE);arrow(cx,AR.ep,pe,40,AX,AXE);arrow(cx,AR.sil,ps,40,AX,AXE);arrow(cx,AR.slo,pk,40,AX,AXE);
-  label(cx,'POMERANIA',[16.4,54.25],30,'#e2c6bd',seg(t,102.3,102.9)*o,0,6);label(cx,'EAST PRUSSIA',[21.0,54.4],30,'#e2c6bd',seg(t,103.6,104.2)*o,0,6);
-  label(cx,'SILESIA',[17.6,50.6],30,'#e2c6bd',seg(t,105.4,106.0)*o,30,6);label(cx,'SLOVAKIA',[19.6,48.95],30,'#e2c6bd',seg(t,107.5,108.1)*o,0,6);
+  label(cx,'POMERANIA',[16.4,54.25],30,'LIGHT',seg(t,102.3,102.9)*o,0,6);label(cx,'EAST PRUSSIA',[21.0,54.4],30,'LIGHT',seg(t,103.6,104.2)*o,0,6);
+  label(cx,'SILESIA',[17.6,50.6],30,'LIGHT',seg(t,105.4,106.0)*o,30,6);label(cx,'SLOVAKIA',[19.6,48.95],30,'LIGHT',seg(t,107.5,108.1)*o,0,6);
   // Polish defenders
   [[17.9,53.0],[18.6,51.4],[19.4,50.6],[20.9,53.3],[19.9,52.1]].forEach((u,i)=>unit(cx,P(u),o*(1-seg(t,110.6+i*.3,111.4+i*.3))*seg(t,99,99.6),'#7d8fa6','inf','',0.9));
   // panzer spearheads
@@ -216,17 +240,17 @@ function mapScene(t){
   const tg=[[19.1,52.6,113.6],[20.1,51.5,114.6],[21.3,50.5,115.2],[18.4,51.9,115.8]];
   tg.forEach(([lo,la,tt],i)=>{const start=[lo-3.2,la+0.9];const pr=seg(t,tt-1.8,tt);const q=[lerp(P(start)[0],P([lo,la])[0],E.inOutSine(pr)),lerp(P(start)[1],P([lo,la])[1],E.inOutSine(pr))];
    const ang=Math.atan2(P([lo,la])[1]-P(start)[1],P([lo,la])[0]-P(start)[0]);plane(cx,q,ang,pr>0&&pr<1?o:0,1.3);blast(cx,[lo,la],seg(t,tt,tt+0.9))});
-  label(cx,'WARSAW',[21.01,52.23],32,'#f3ead6',o,-24,6);pin(cx,CITY.Warsaw,o,8)}
+  tag(cx,'WARSAW',CITY.Warsaw,o*seg(t,99.5,100.4),90,-80)}
  // ---- N: soviets, warsaw, partition
  if(inN&&t<142.8){const o=win(t,127.4,142.8);const ps=E.inOutSine(seg(t,129.0,131.2));arrow(cx,AR.so1,ps,40,SOV,'#1e0505');arrow(cx,AR.so2,ps,40,SOV,'#1e0505');arrow(cx,AR.so3,ps,40,SOV,'#1e0505');
-  label(cx,'RED ARMY',[26.3,52.6],38,'#f0c7bd',seg(t,129.1,129.7)*o*(1-seg(t,133.6,134.0)),0,10);
-  pin(cx,CITY.Warsaw,o,10);label(cx,'WARSAW',[21.01,52.23],40,'#f3ead6',o,-30,8);
+  label(cx,'RED ARMY',[26.3,52.6],38,'LIGHT',seg(t,129.1,129.7)*o*(1-seg(t,133.6,134.0)),0,10);
+  tag(cx,'WARSAW',CITY.Warsaw,o*seg(t,131.9,132.8),90,-90);
   const ring=seg(t,132.6,134.0);if(ring>0){const q=P(CITY.Warsaw);cx.save();cx.globalAlpha=o*ring;cx.setLineDash([14,10]);cx.lineWidth=6;cx.strokeStyle='#c74b3c';cx.beginPath();cx.arc(q[0],q[1],lerp(420,190,E.cubicOut(ring))*k/7.5,0,7);cx.stroke();cx.restore()}
   [[20.9,52.27,133.8],[21.1,52.2,134.1],[21.0,52.18,134.5],[20.95,52.25,134.9]].forEach(([a,b,tt])=>blast(cx,[a,b],seg(t,tt,tt+0.8)));
-  if(t>135.3){const q=P(CITY.Warsaw);cx.save();cx.globalAlpha=o*seg(t,135.3,135.9);cx.font='600 44px Oswald';cx.letterSpacing='4px';cx.textAlign='center';cx.fillStyle='#e8a08f';cx.shadowColor='#000';cx.shadowBlur=12;cx.fillText('28 SEP 1939',q[0],q[1]+70);cx.restore()}
-  label(cx,'GERMAN OCCUPATION',[18.3,50.7],32,'#f0c7bd',seg(t,138.6,139.2)*o,0,8);label(cx,'SOVIET OCCUPATION',[25.6,50.4],32,'#f0c7bd',seg(t,138.8,139.4)*o,0,8)}
+  if(t>135.3){const q=P(CITY.Warsaw);cx.save();cx.globalAlpha=o*seg(t,135.3,135.9);cx.font='600 44px Oswald';cx.letterSpacing='4px';cx.textAlign='center';cx.fillStyle='GOLD';cx.shadowColor='#000';cx.shadowBlur=12;cx.fillText('28 SEP 1939',q[0],q[1]+70);cx.restore()}
+  label(cx,'GERMAN OCCUPATION',[18.3,50.7],32,'LIGHT',seg(t,138.6,139.2)*o,0,8);label(cx,'SOVIET OCCUPATION',[25.6,50.4],32,'LIGHT',seg(t,138.8,139.4)*o,0,8)}
  // DOF copy
- bx.clearRect(0,0,CW,CH);bx.filter=`blur(${(4+tilt*0.12).toFixed(1)}px)`;bx.drawImage(cv,0,0);bx.filter='none';
+ {bx.clearRect(0,0,CW,CH);bx.filter=`blur(${(4+tilt*0.12).toFixed(1)}px)`;bx.drawImage(cv,0,0);bx.filter='none';}
  $('tilt').style.transform=`rotateX(${tilt}deg) rotateZ(${roll}deg) scale(${1+tilt*0.004})`;
  $('fog1').style.transform=`translate(${(-t*14)%1700}px,${(-t*5)%850}px)`;$('fog1').style.opacity=(0.10+0.25*clamp((1.2-k)/0.8)).toFixed(3);
  $('fog2').style.opacity=(0.06+0.22*clamp((1.0-k)/0.6)).toFixed(3);$('fog2').style.transform=`translate(${(-t*30)%1700}px,${(-t*9)%850}px) scale(1.4)`;
@@ -250,51 +274,65 @@ const camD=kf([[120.8,2450,1550,0.62,0,'lin'],[124.0,2450,1500,0.66,0,'lin'],[12
 // ---------------- main seek ----------------
 const tt=$('tt');'WORLD WAR II'.split('').forEach((c,i)=>{const s=document.createElement('span');s.textContent=c===' '?' ':c;tt.appendChild(s)});
 window.seek=function(t){
- // cold
- const oc=win(t,0,6.6,.01,.5);$('cold').style.opacity=oc;
+ $('cold').style.display='none';const oc=0;
+ // slide helper
+ const SL=(id,a,b,d=.55)=>{const e=$(id);if(t<a||t>b){e.style.opacity=0;return 0}const i=E.inOutCubic(seg(t,a,a+d)),o=E.inOutCubic(seg(t,b-d,b));e.style.opacity=1;e.style.transform=`translateY(${(1-i)*100-o*100}%)`;return 1};
+ // silhouette 2.5D scene: dawn cold open + moonlit end
+ const isEnd=t>100;const sv=SL('sil',isEnd?142.4:-1,isEnd?149.0:6.85);
+ if(sv){const lt=isEnd?t-142.4:t;const cam=lt*22,up=isEnd?0:(1-E.quartOut(seg(lt,0,3)))*140;
+  $('silsky').style.background=isEnd?'linear-gradient(#060b16,#1a2440 60%,#3a3f55)':'linear-gradient(#2a1630,#9c3b2c 50%,#f0a35a 72%,#ffd18a)';
+  $('sun').style.background=isEnd?'radial-gradient(circle,#fff8ea 0 30%,#e9e2d2 45%,rgba(220,215,200,.35) 52%,rgba(150,160,190,0) 70%)':'radial-gradient(circle,#fff4d6 0 22%,#ffcf7a 36%,rgba(255,160,70,.55) 48%,rgba(255,120,40,0) 70%)';
+  $('sun').style.transform=`translate(${-cam*0.1}px,${up*0.2}px) scale(${isEnd?1.05:1+lt*0.01})`;
+  const fill=(id,c)=>{$(id).style.fill=c};fill('L1',isEnd?'#151c2e':'#5a2a2a');fill('L2',isEnd?'#0b0f1a':'#2a1414');fill('L3',isEnd?'#05070c':'#120808');$('wire').style.stroke=isEnd?'#05070c':'#120808';
+  $('L1').style.transform=`translate(${-cam*0.25}px,${up*0.3}px)`;$('L2').style.transform=`translate(${-cam*0.55}px,${up*0.6}px)`;$('L3').style.transform=`translate(${-cam*1.1}px,${up}px) scale(1.03)`;$('L3').style.filter='blur(1.5px)';
+  $('r2').style.opacity=isEnd?0:1;$('lone').style.opacity=isEnd?1:0;
+  $('st1').style.color=$('st2').style.color=isEnd?'#070b16':'#1a0d0a';if(!isEnd){const s1='1 SEPTEMBER 1939',s2='04:45';$('st1').textContent=s1.slice(0,Math.floor(clamp((t-1.0)*12,0,s1.length)));$('st2').textContent=s2.slice(0,Math.floor(clamp((t-4.1)*9,0,s2.length)));$('siltxt').style.opacity=1;$('siltxt').style.filter='none'}
+  else{$('st1').textContent='FIVE WEEKS.';$('st2').textContent='';const a=seg(t,143.9,144.3);$('siltxt').style.opacity=a;$('siltxt').style.filter=`blur(${(1-a)*8}px)`;$('st2').textContent=t>145.1?'ALONE.':''}
+  $('siltxt').style.transform=`translate(${-cam*0.4}px,${up*0.45}px)`}
+
  if(oc>0){const s1='1 SEPTEMBER 1939',s2='04:45';$('cd1').textContent=s1.slice(0,Math.floor(clamp((t-1.0)*12,0,s1.length)));$('cd2').textContent=s2.slice(0,Math.floor(clamp((t-4.1)*9,0,s2.length)));
   $('cold').style.filter=`brightness(${1-0.12*Math.abs(Math.sin(t*37))*seg(t,1,6)})`}
  // map scenes
- const om=Math.max(win(t,6.3,25.0,.8,.25),win(t,52.8,67.5,.35,.3),win(t,87.2,93.5,.3,.35),win(t,96.7,121.2,.35,.3),win(t,127.2,149.2,.3,.6));
- $('mapsc').style.opacity=om;if(om>0)mapScene(t);
+ const omBg=Math.max(win(t,24.6,34.7,.3,.3),win(t,93.2,97.1,.3,.3),win(t,148.6,155,.3,.8));const om=Math.max(win(t,6.2,25.0,.05,.25),win(t,52.8,67.5,.35,.3),win(t,87.2,93.5,.3,.35),win(t,96.7,121.2,.35,.3),win(t,127.2,143.0,.3,.3));
+ $('mapsc').style.opacity=om;{const z=E.inOutCubic(seg(t,6.85,7.9));const fr=t<8&&t>6;$('mapsc').style.transform=fr?`scale(${lerp(0.46,1,z)}) rotate(${lerp(-2.5,0,z)}deg)`:'none';$('mapsc').style.boxShadow=fr?`0 0 0 ${lerp(16,0,z)}px #d23b2f, 0 40px 90px rgba(60,20,10,${.45*(1-z)})`:'none';}if(om>0)mapScene(t);
  const sn=seg(t,17.2,18.4);$('stat').style.opacity=win(t,17.2,24.6,.4,.4);$('statn').textContent=Math.round(1500000*E.expoOut(sn)).toLocaleString('en-US');$('stat').style.transform=`translateY(${(1-E.expoOut(sn))*30}px)`;
  const bz=seg(t,119.6,119.85);$('blitz').style.opacity=win(t,119.6,121.2,.08,.3);$('blitz').style.transform=`scale(${lerp(1.8,1,E.expoOut(bz))})`;$('blitz').style.filter=`blur(${(1-bz)*14}px)`;
- $('w5').style.opacity=win(t,143.9,148.6,.3,.4);$('w6').style.opacity=win(t,145.1,148.6,.3,.4);$('w6').style.filter=`blur(${(1-seg(t,145.1,145.45))*8}px)`;
+ $('w5').style.opacity=0;$('w6').style.opacity=0;$('w6').style.filter=`blur(${(1-seg(t,145.1,145.45))*8}px)`;
  // title
- const ot=win(t,24.8,31.0,.05,.4);$('title').style.opacity=ot;
+ const ot=SL('title',24.5,31.15);
  if(ot>0){[...tt.children].forEach((c,i)=>{const k=seg(t,24.9+i*0.06,25.6+i*0.06);c.style.opacity=k;c.style.transform=`translateY(${(1-E.expoOut(k))*60}px)`;c.style.filter=`blur(${(1-k)*10}px)`});
   $('trule').style.width=lerp(0,520,E.expoOut(seg(t,26.0,26.8)))+'px';$('tt2').style.opacity=seg(t,26.3,26.9);$('tt3').style.opacity=seg(t,26.6,27.3);
-  $('tsw').style.transform=`translateX(${lerp(-1400,1400,E.inOutSine(seg(t,26.4,28.4)))}px)`;$('title').style.transform=`scale(${lerp(1,1.05,seg(t,24.8,31))})`}
+  $('tsw').style.transform=`translateX(${lerp(-1400,1400,E.inOutSine(seg(t,26.4,28.4)))}px)`;$('tcirc').style.transform=`scale(${lerp(0.2,1,E.expoOut(seg(t,24.7,25.6)))})`}
  // chapters
- $('ch1').style.opacity=win(t,31.0,34.6,.3,.35);$('ch1').style.transform=`scale(${lerp(1.04,1,E.cubicOut(seg(t,31,34.6)))})`;
- $('ch2').style.opacity=win(t,93.4,97.0,.3,.35);$('ch2').style.transform=`scale(${lerp(1.04,1,E.cubicOut(seg(t,93.4,97)))})`;
+ SL('ch1',30.6,34.9);
+ SL('ch2',93.0,97.2);
  // desk A: Versailles + 1933 telegram + tear
- const oA=win(t,34.3,53.1,.3,.3);$('dA').style.opacity=oA;
+ const oA=SL('dA',34.35,53.2);
  if(oA>0){const st={};st.sLand=drop(t,40.6,.11,320,0,6);st.sArmy=drop(t,41.7,.11,320,0,-6);st.sPride=drop(t,42.96,.11,320,0,5);st.tel=drop(t,44.3,.32,240,16,-6);
   const tr=E.inOutCubic(seg(t,49.4,50.6));$('vL').style.transform=`translateX(${-tr*140}px) rotate(${-tr*7}deg)`;$('vR').style.transform=`translateX(${tr*140}px) rotate(${tr*7}deg)`;
   ['sLand','sArmy','sPride'].forEach(id=>{st[id].o*=1-tr})
   const sk=[shake(t,40.71,9),shake(t,41.81,9),shake(t,43.07,11)].reduce((a,b)=>[a[0]+b[0],a[1]+b[1]],[0,0]);
   desk('deskA',camA(t),t<44.3?10:16,st,sk)}
  // desk B: Munich
- const oB=win(t,67.2,75.5,.3,.3);$('dB').style.opacity=oB;
+ const oB=SL('dB',66.9,75.6);
  if(oB>0){const k=seg(t,67.3,68.1),e=E.quartOut(k);const st={nB:{z:lerp(700,12,E.cubicOut(k)),sc:lerp(0.06,1,e)/(1+lerp(700,12,E.cubicOut(k))*0.0022)*(1+12*0.0022),rr:lerp(-1080,0,e),o:k>0?1:0},sMun:drop(t,70.2,.11,320,0,6)};desk('deskB',camB(t),12,st,shake(t,70.31,10))}
  // desk C: pact
- const oC=win(t,75.5,87.6,.3,.3);$('dC').style.opacity=oC;
+ const oC=SL('dC',75.05,87.7);
  if(oC>0){const s='MOSCOW · 23 AUGUST 1939';$('pdate').textContent=s.slice(0,Math.floor(clamp((t-76.3)*16,0,s.length)));
   $('sg1').style.clipPath=`inset(-20% ${(1-E.inOutSine(seg(t,85.2,85.9)))*100}% -20% 0)`;$('sg2').style.clipPath=`inset(-20% ${(1-E.inOutSine(seg(t,85.8,86.4)))*100}% -20% 0)`;
   const st={sSecret:drop(t,87.62,.11,320,0,6)};desk('deskC',camC(t),12,st,[shake(t,79.98,6),shake(t,87.73,9)].reduce((a,b)=>[a[0]+b[0],a[1]+b[1]],[0,0]))}
  // desk D: war declared
- const oD=win(t,120.9,127.6,.25,.3);$('dD').style.opacity=oD;
+ const oD=SL('dD',120.6,127.6);
  if(oD>0){const k=seg(t,121.0,121.8),e=E.quartOut(k);const st={nD:{z:lerp(700,12,E.cubicOut(k)),sc:lerp(0.06,1,e)/(1+lerp(700,12,E.cubicOut(k))*0.0022)*(1+12*0.0022),rr:lerp(-1080,0,e),o:k>0?1:0}};
   $('deskD').style.filter=`brightness(${lerp(.75,.45,seg(t,125.7,126.8))}) sepia(.3) saturate(${lerp(1,.4,seg(t,125.7,126.8))})`;desk('deskD',camD(t),12,st)}
  // end
- $('end').style.opacity=win(t,148.8,155,.6,.8);
+ SL('end',148.45,160);
  // HUD
  const hud=[[6.4,24.6,'GDAŃSK BAY','1 SEP 1939'],[53.0,67.3,'CENTRAL EUROPE','1936 — 1939'],[87.4,93.3,'SECRET PROTOCOL','23 AUG 1939'],[97.0,121.0,'CASE WHITE','1 SEP 1939'],[127.5,142.6,'POLAND','17 SEP 1939']];
  let ho=0;for(const[a,b,kk,dd]of hud){const o=win(t,a+0.4,b,.4,.3);if(o>0){ho=o;$('hudk').textContent=kk;$('hudd').textContent=(dd==='17 SEP 1939'&&t>135.3)?'28 SEP 1939':dd;$('hudi').style.width=lerp(0,180,E.expoOut(seg(t,a+0.5,a+1.3)))+'px'}}
  $('hud').style.opacity=ho;
  $('grain').style.transform=`translate(${(Math.floor(t*24)*37)%60}px,${(Math.floor(t*24)*53)%60}px)`;
- $('stage').style.filter='contrast(1.06) saturate(.9) sepia(.06)';
+ if(!FAST)$('stage').style.filter='contrast(1.06) saturate(.9) sepia(.06)';
 };
 Promise.all([fetch('a/eu1938.json').then(r=>r.json()),fetch('node_modules/world-atlas/countries-50m.json').then(r=>r.json()),fetch('node_modules/world-atlas/land-50m.json').then(r=>r.json()),document.fonts.ready]).then(([eu,w,lw])=>{
  EU=eu;LAND=topojson.feature(lw,lw.objects.land);const fs=topojson.feature(w,w.objects.countries).features;AT=fs.find(f=>f.id==='040');CZ=fs.find(f=>f.id==='203');SK=fs.find(f=>f.id==='703');
