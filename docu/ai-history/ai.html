@@ -1,0 +1,260 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script src="../ww2/node_modules/d3-array/dist/d3-array.min.js"></script><script src="../ww2/node_modules/d3-geo/dist/d3-geo.min.js"></script><script src="../ww2/node_modules/topojson-client/dist/topojson-client.min.js"></script>
+<style>
+@font-face{font-family:Cinzel;font-weight:700;src:url(node_modules/@fontsource/cinzel/files/cinzel-latin-700-normal.woff2)}
+@font-face{font-family:PF;font-style:italic;font-weight:700;src:url(node_modules/@fontsource/playfair-display/files/playfair-display-latin-700-italic.woff2)}
+@font-face{font-family:Garamond;font-weight:600;src:url(node_modules/@fontsource/eb-garamond/files/eb-garamond-latin-600-normal.woff2)}
+@font-face{font-family:Garamond;font-style:italic;font-weight:500;src:url(node_modules/@fontsource/eb-garamond/files/eb-garamond-latin-500-italic.woff2)}
+@font-face{font-family:Courier;font-weight:400;src:url(node_modules/@fontsource/courier-prime/files/courier-prime-latin-400-normal.woff2)}
+@font-face{font-family:Courier;font-weight:700;src:url(node_modules/@fontsource/courier-prime/files/courier-prime-latin-700-normal.woff2)}
+@font-face{font-family:Inter;font-weight:500;src:url(node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2)}
+@font-face{font-family:Inter;font-weight:800;src:url(node_modules/@fontsource/inter/files/inter-latin-800-normal.woff2)}
+@font-face{font-family:Mono;font-weight:500;src:url(node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2)}
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#000}
+#stage{position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#1d3a3f 0%,#11252a 55%,#0a1518 100%)}
+#bgmap{position:absolute;left:0;top:0;opacity:.22}
+#persp{position:absolute;inset:0;perspective:2200px}
+#world{position:absolute;left:0;top:0;width:50000px;height:3600px;transform-origin:0 0}
+.o{position:absolute;transform-origin:50% 50%}
+.print{background:#efe7d6;box-shadow:0 30px 60px rgba(0,0,0,.55),0 4px 10px rgba(0,0,0,.35);color:#1d1b17;box-sizing:border-box}
+.print .tt{font:600 64px/1.1 Garamond;text-align:center;letter-spacing:.04em}
+.print .au{font:500 italic 40px Garamond;text-align:center;margin-top:18px;color:#4a463d}
+.print .cl{font:400 38px/1.55 Courier;color:#2b2822}
+.gl{height:16px;background:#b9b1a2;margin:26px 0;border-radius:2px}
+.year{font:700 520px/1 Cinzel;color:transparent;-webkit-text-stroke:4px rgba(236,226,205,.92);letter-spacing:.04em;white-space:nowrap;
+ background:linear-gradient(100deg,rgba(255,255,255,0) 35%,rgba(255,240,210,.55) 50%,rgba(255,255,255,0) 65%) no-repeat;background-size:300% 100%;-webkit-background-clip:text;background-clip:text}
+.tag{font:800 38px Inter;letter-spacing:.22em;color:#f3ece0;background:rgba(10,20,22,.88);padding:18px 30px 16px;border-left:8px solid #e0412f;white-space:nowrap;box-shadow:0 20px 40px rgba(0,0,0,.45)}
+.hero{font:700 150px/1 Cinzel;color:#f3ece0;white-space:nowrap;letter-spacing:.04em;text-shadow:0 20px 60px rgba(0,0,0,.6)}
+.hero.it{font:700 italic 130px PF;letter-spacing:0}
+.mono{font:500 60px Mono;color:#f3ece0;letter-spacing:.08em;white-space:nowrap}
+.ko{font:700 300px/1 Cinzel;color:transparent;-webkit-text-stroke:3px rgba(236,226,205,.95);white-space:nowrap;letter-spacing:.03em}
+svg.ov{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.card{background:#0f2226;border:2px solid rgba(220,235,235,.18);border-radius:28px;box-shadow:0 40px 80px rgba(0,0,0,.6);box-sizing:border-box}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse 62% 58% at 50% 50%,rgba(0,0,0,0) 50%,rgba(3,8,10,.72) 100%);pointer-events:none}
+#fade{position:absolute;inset:0;background:#000;pointer-events:none}
+</style></head><body><div id="stage"><canvas id="bgmap" width="5200" height="2600"></canvas><div id="persp"><div id="world"></div></div><div id="vig"></div><div id="fade"></div></div>
+<script>
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,seg=(t,a,b)=>clamp((t-a)/(b-a));
+const E={expoOut:x=>x>=1?1:1-Math.pow(2,-10*x),cubicOut:x=>1-Math.pow(1-x,3),quartOut:x=>1-Math.pow(1-x,4),inOutCubic:x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,inOutSine:x=>-(Math.cos(Math.PI*x)-1)/2,inOutQuint:x=>x<.5?16*x**5:1-Math.pow(-2*x+2,5)/2,lin:x=>x};
+const $=id=>document.getElementById(id);const W=$('world');
+const D=275.4;window.VIDEO={w:1920,h:1080,duration:D};
+let H='';const add=(h)=>H+=h;
+const O=(id,x,y,w,h,inner,cls='',st='')=>add(`<div class="o ${cls}" id="${id}" style="left:${x}px;top:${y}px;${w?`width:${w}px;`:''}${h?`height:${h}px;`:''}${st}">${inner}</div>`);
+const gl=(n,ws=[100,92,96,70,98,85])=>Array.from({length:n},(_,i)=>`<div class="gl" style="width:${ws[i%ws.length]}%"></div>`).join('');
+// ---------------- timeline spine ----------------
+add(`<div class="o" style="left:0;top:2560px;width:50000px;height:3px;background:linear-gradient(90deg,rgba(220,235,235,0),rgba(220,235,235,.35) 4%,rgba(220,235,235,.35) 96%,rgba(220,235,235,0))"></div>`);
+const ST0={1950:2200,test:4100,1956:6100,y70:7700,1958:9400,nyt:11000,1969:12800,x2:14400,1986:16100,slow:17800,1997:19600,m200:21200,2012:23000,dc:25300,2016:26600,2017:29300,2022:31600,users:33100,today:34700};const ST={};for(const k in ST0)ST[k]=Math.round(ST0[k]*1.35);
+for(const [k,x] of Object.entries(ST)) if(/^\d{4}$/.test(k)) add(`<div class="o" style="left:${x-6}px;top:2540px;width:12px;height:44px;background:#e0412f"></div><div class="o" style="left:${x-200}px;top:2610px;width:400px;text-align:center;font:500 44px Mono;color:rgba(230,238,236,.55);letter-spacing:.2em">${k}</div>`);
+// ---------------- stations ----------------
+const year=(id,y,x,top=560)=>O(id,x,top,null,null,y,'year');
+// 1950
+year('y1950','1950',ST[1950]-1450);
+O('turing',ST[1950]-80,820,1240,1560,`<div style="padding:110px 120px"><div class="tt">COMPUTING MACHINERY<br>AND INTELLIGENCE</div><div class="au">By A. M. Turing</div><div style="height:2px;background:#1d1b17;margin:44px 0 40px"></div><div class="cl" style="font-weight:700">1. The Imitation Game</div><div class="cl" style="margin-top:26px">I PROPOSE to consider the question,<br><span id="tq">“Can machines think?”</span></div>${gl(9)}</div>`,'print','transform:rotate(-1.5deg)');
+O('tTuring',ST[1950]-760,2180,null,null,'ALAN TURING','tag');
+// imitation game
+O('imit',ST.test-900,900,1800,1300,`<svg width="1800" height="1300" viewBox="0 0 1800 1300">
+ <g fill="none" stroke="#e8e2d4" stroke-width="5"><rect x="80" y="420" width="420" height="460" rx="36"/><rect x="1300" y="160" width="420" height="420" rx="36"/><rect x="1300" y="760" width="420" height="420" rx="36"/></g>
+ <rect x="860" y="80" width="40" height="1140" fill="#e0412f" opacity=".85"/>
+ <circle cx="290" cy="580" r="70" fill="#e8e2d4"/><path d="M180 820 Q290 660 400 820Z" fill="#e8e2d4"/>
+ <circle cx="1510" cy="320" r="62" fill="#e8e2d4"/><path d="M1410 540 Q1510 400 1610 540Z" fill="#e8e2d4"/>
+ <rect x="1430" y="860" width="160" height="130" rx="14" fill="none" stroke="#e8e2d4" stroke-width="10"/><rect x="1470" y="1000" width="80" height="40" fill="#e8e2d4"/><circle cx="1480" cy="925" r="14" fill="#e8e2d4"/><circle cx="1540" cy="925" r="14" fill="#e8e2d4"/>
+ <text x="290" y="950" fill="#e8e2d4" font-family="Inter" font-weight="800" font-size="46" text-anchor="middle" letter-spacing="8">JUDGE</text>
+ <text id="qm1" x="1510" y="130" fill="#e0412f" font-family="Cinzel" font-weight="700" font-size="110" text-anchor="middle">?</text>
+ <text id="qm2" x="1510" y="1270" fill="#e0412f" font-family="Cinzel" font-weight="700" font-size="110" text-anchor="middle">?</text>
+ <g id="bub"><rect id="b1" x="540" y="430" width="300" height="110" rx="55" fill="#e8e2d4"/><rect id="b2" x="920" y="300" width="300" height="110" rx="55" fill="#7fb6b3"/><rect id="b3" x="920" y="860" width="300" height="110" rx="55" fill="#7fb6b3"/><rect id="b4" x="540" y="640" width="300" height="110" rx="55" fill="#e8e2d4"/></g></svg>`);
+// 1956
+year('y1956','1956',ST[1956]-1450);
+O('dart',ST[1956]-80,820,1240,1560,`<div style="padding:110px 110px"><div class="tt" style="font-size:54px">A PROPOSAL FOR THE<br>DARTMOUTH SUMMER RESEARCH PROJECT<br>ON <span id="dAI">ARTIFICIAL INTELLIGENCE</span></div><div style="height:2px;background:#1d1b17;margin:44px 0 30px"></div><div class="cl" style="font-size:34px">J. McCarthy, Dartmouth College<br>M. L. Minsky, Harvard University<br>N. Rochester, I.B.M. Corporation<br>C. E. Shannon, Bell Telephone Laboratories</div><div class="cl" style="font-size:34px;margin-top:30px">August 31, 1955</div>${gl(8)}</div>`,'print','transform:rotate(1.2deg)');
+O('tMcc',ST[1956]-760,2180,null,null,'JOHN McCARTHY','tag');
+// one summer -> 70 years
+O('sum1',ST.y70-700,900,1400,null,'<div class="hero it" style="text-align:center">One summer.</div>');
+O('strike',ST.y70-640,985,1280,10,'','','background:#e0412f;transform-origin:0 50%');
+O('y70',ST.y70-900,1250,1800,null,'<div class="ko" style="text-align:center;font-size:230px">70 YEARS</div>');
+// 1958 perceptron
+year('y1958','1958',ST[1958]-1450);
+let px='';for(let r=0;r<10;r++)for(let c=0;c<10;c++){const on=(r>=2&&r<=8&&Math.abs(c-4.5)<=(r-1)*0.62);px+=`<rect class="px${on?' on':''}" x="${80+c*70}" y="${260+r*70}" width="60" height="60" rx="8" fill="${on?'#f3ece0':'rgba(232,226,212,.14)'}"/>`}
+let ln='';for(let i=0;i<24;i++){const y=290+i*28;ln+=`<path class="wl" d="M800 ${y} C1050 ${y} 1150 780 1380 800" stroke="#7fb6b3" stroke-width="4" fill="none"/>`}
+O('perc',ST[1958]-900,820,1900,1500,`<svg width="1900" height="1500">${px}${ln}<circle cx="1440" cy="800" r="90" fill="#0f2226" stroke="#e8e2d4" stroke-width="8"/><text x="1440" y="822" fill="#e8e2d4" font-family="Cinzel" font-size="64" text-anchor="middle">Σ</text>
+<text id="pout" x="1580" y="822" fill="#f3ece0" font-family="Inter" font-weight="800" font-size="54" letter-spacing="6">TRIANGLE</text></svg>`);
+O('tRos',ST[1958]-760,2280,null,null,'FRANK ROSENBLATT','tag');
+// NYT
+O('nyt',ST.nyt-700,700,1400,1750,`<div style="padding:80px 90px"><div style="font:600 78px Garamond;text-align:center">The New York Times</div><div style="height:4px;background:#1d1b17;margin:18px 0 8px"></div><div style="font:500 30px Inter;letter-spacing:.3em;text-align:center">JULY 8, 1958</div><div style="height:2px;background:#1d1b17;margin:8px 0 40px"></div>
+<div style="font:700 104px/1.02 Cinzel;text-align:center">NEW NAVY DEVICE LEARNS BY DOING</div><div style="font:500 italic 44px Garamond;text-align:center;margin-top:30px">Psychologist Shows Embryo of Computer Designed to Read and Grow Wiser</div>${gl(3)}
+<div class="cl" style="font-size:40px;margin-top:30px">…expects will be able to <span id="nw">walk</span>, <span id="nt">talk</span>, <span id="ns">see</span>, write, reproduce itself and be <span id="nc">conscious of its existence.</span></div>${gl(5)}</div>`,'print','transform:rotate(-1deg)');
+// 1969
+year('y1969','1969',ST[1969]-1450);
+O('book',ST[1969]-120,820,980,1340,`<div style="position:absolute;inset:0;background:#c9372a;padding:120px 80px;box-sizing:border-box"><div style="font:700 112px Cinzel;color:#f3ece0;letter-spacing:.06em">PERCEPTRONS</div><div style="height:6px;background:#f3ece0;margin:40px 0"></div><div style="font:500 italic 54px Garamond;color:#f3ece0">Marvin Minsky<br>Seymour Papert</div><div style="position:absolute;left:80px;bottom:110px;font:500 34px Inter;color:#f3ece0;letter-spacing:.3em">1969</div></div>`,'print');
+O('fund',ST[1969]+1000,1150,700,900,`<svg width="700" height="900"><text x="0" y="40" fill="#e8e2d4" font-family="Inter" font-weight="800" font-size="40" letter-spacing="8">FUNDING</text><polyline id="fl" points="0,200 140,180 280,230 420,560 560,820 700,860" fill="none" stroke="#e0412f" stroke-width="12" stroke-linejoin="round"/></svg>`);
+O('winter',ST[1969]-900,2050,1800,null,'<div class="ko" style="text-align:center;font-size:220px;-webkit-text-stroke-color:rgba(190,225,240,.95)">AI WINTER</div>');
+O('x2',ST.x2-600,1000,1200,null,'<div class="ko" style="text-align:center;font-size:520px">×2</div>');
+O('x2l',ST.x2-600,1650,1200,null,'<div class="mono" style="text-align:center">1974 · 1987</div>');
+// 1986
+year('y1986','1986',ST[1986]-1450);
+let nn='';const LX=[80,520,960,1400],LN=[5,7,7,3];const nodes=[];LX.forEach((x,l)=>{for(let i=0;i<LN[l];i++){const y=750+(i-(LN[l]-1)/2)*170;nodes.push([l,x,y])}});
+let edges='';nodes.forEach(a=>nodes.forEach(b=>{if(b[0]===a[0]+1)edges+=`<line x1="${a[1]}" y1="${a[2]}" x2="${b[1]}" y2="${b[2]}" stroke="rgba(232,226,212,.18)" stroke-width="3"/>`}));
+const nc=nodes.map((n,i)=>`<circle class="nn" data-l="${n[0]}" cx="${n[1]}" cy="${n[2]}" r="38" fill="#0f2226" stroke="#e8e2d4" stroke-width="6"/>`).join('');
+O('net',ST[1986]-900,780,1500,1500,`<svg width="1500" height="1500">${edges}${nc}<rect id="fwd" x="0" y="0" width="0" height="1500" fill="rgba(127,182,179,.20)"/><rect id="bwd" x="1500" y="0" width="0" height="1500" fill="rgba(224,65,47,.22)"/></svg>`);
+O('nature',ST[1986]+900,820,900,1180,`<div style="padding:80px 80px"><div style="font:700 72px Garamond">nature</div><div style="height:3px;background:#1d1b17;margin:20px 0 40px"></div><div style="font:600 52px/1.15 Garamond">Learning representations by back-propagating errors</div><div class="au" style="text-align:left">Rumelhart, Hinton &amp; Williams · 1986</div>${gl(7)}</div>`,'print','transform:rotate(1.5deg)');
+O('tTrio',ST[1986]-760,2280,null,null,'RUMELHART · HINTON · WILLIAMS','tag');
+O('slow1',ST.slow-800,1000,1600,null,'<div class="mono" style="text-align:center;font-size:120px">TOO SLOW.</div>');
+O('slow2',ST.slow-800,1300,1600,null,'<div class="mono" style="text-align:center;font-size:120px;color:#e0412f">TOO SMALL.</div>');
+// 1997
+year('y1997','1997',ST[1997]-1450);
+let cb='';const pcs={0:'♜♞♝♛♚♝♞♜',1:'♟♟♟♟♟♟♟♟',6:'♙♙♙♙♙♙♙♙',7:'♖♘♗♕♔♗♘♖'};for(let r=0;r<8;r++)for(let c=0;c<8;c++){cb+=`<div style="position:absolute;left:${c*150}px;top:${r*150}px;width:150px;height:150px;background:${(r+c)%2?'#2f5a5e':'#d9d0bd'};display:flex;align-items:center;justify-content:center;font:110px serif;color:${r<2?'#101818':'#fbf6ea'};text-shadow:0 6px 10px rgba(0,0,0,.45)">${pcs[r]?[...pcs[r]][c]:''}</div>`}
+O('chess',ST[1997]-600,900,1200,1200,cb,'','transform:perspective(2400px) rotateX(46deg);box-shadow:0 60px 90px rgba(0,0,0,.6)');
+O('tDB',ST[1997]-1000,2280,null,null,'IBM DEEP BLUE','tag');O('tGK',ST[1997]+250,2280,null,null,'GARRY KASPAROV','tag');
+O('score',ST[1997]+450,800,800,null,'<div class="hero" style="font-size:170px">3½–2½</div>');
+O('m200',ST.m200-1100,1000,2200,null,'<div class="hero" style="text-align:center;font-size:230px" id="m200n">0</div><div class="mono" style="text-align:center;margin-top:40px">POSITIONS EVERY SECOND</div>');
+O('raw',ST.m200-1100,1620,2200,null,'<div class="hero it" style="text-align:center;font-size:110px">Raw power. <span id="nu" style="color:#e0412f">Not understanding.</span></div>');
+// 2012
+year('y2012','2012',ST[2012]-1450);
+let mo='';const rng=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(7);for(let r=0;r<12;r++)for(let c=0;c<20;c++){const h=Math.floor(rng()*360);mo+=`<div class="mt" style="position:absolute;left:${c*90}px;top:${r*90}px;width:84px;height:84px;border-radius:6px;background:hsl(${h},${25+rng()*25}%,${30+rng()*35}%)"></div>`}
+O('mosaic',ST[2012]-900,820,1800,1080,mo);
+O('tAlex',ST[2012]-760,2050,null,null,'ALEXNET · IMAGENET','tag');
+O('err',ST[2012]+1050,820,900,1300,`<svg width="900" height="1300"><text x="0" y="50" fill="#e8e2d4" font-family="Inter" font-weight="800" font-size="38" letter-spacing="8">ERROR RATE</text>
+<rect id="e1" x="40" y="1200" width="300" height="0" fill="rgba(232,226,212,.55)"/><rect id="e2" x="460" y="1200" width="300" height="0" fill="#e0412f"/>
+<text id="e1t" x="190" y="1180" fill="#e8e2d4" font-family="Cinzel" font-weight="700" font-size="84" text-anchor="middle">26.2%</text><text id="e2t" x="610" y="1180" fill="#f3ece0" font-family="Cinzel" font-weight="700" font-size="84" text-anchor="middle">15.3%</text>
+<text x="190" y="1270" fill="#e8e2d4" font-family="Inter" font-weight="500" font-size="34" text-anchor="middle">RUNNER-UP</text><text x="610" y="1270" fill="#e8e2d4" font-family="Inter" font-weight="800" font-size="34" text-anchor="middle">ALEXNET</text></svg>`);
+O('dc1',ST.dc-1100,1150,2200,null,'<div class="hero" style="text-align:center;font-size:118px"><span id="dcA">OLD IDEAS</span> <span id="dcB" style="color:#7fb6b3">+ DATA</span> <span id="dcC" style="color:#e0412f">+ COMPUTE</span></div>');
+// 2016 Go
+year('y2016','2016',ST[2016]-1450);
+let go=`<div style="position:absolute;inset:0;background:#d8b06a;border-radius:10px"></div>`;for(let i=0;i<19;i++){go+=`<div style="position:absolute;left:${60+i*60}px;top:60px;width:3px;height:1080px;background:#3b2a12"></div><div style="position:absolute;top:${60+i*60}px;left:60px;height:3px;width:1080px;background:#3b2a12"></div>`}
+const st=[[3,3,1],[15,3,0],[3,15,0],[15,15,1],[9,9,1],[5,2,0],[13,16,1],[16,13,0],[2,9,1],[10,3,0],[3,10,0],[14,9,1],[12,14,0],[6,15,1],[16,7,0],[4,6,1],[11,11,0],[7,8,1],[9,5,0],[13,5,1]];st.forEach(([x,y,b])=>go+=`<div style="position:absolute;left:${61+x*60-27}px;top:${61+y*60-27}px;width:54px;height:54px;border-radius:50%;background:${b?'radial-gradient(circle at 35% 30%,#555,#0c0c0c)':'radial-gradient(circle at 35% 30%,#fff,#cfc8bb)'};box-shadow:0 6px 8px rgba(0,0,0,.45)"></div>`);
+go+=`<div id="m37" style="position:absolute;left:${61+4*60-27}px;top:${61+12*60-27}px;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#555,#0c0c0c);box-shadow:0 6px 8px rgba(0,0,0,.45)"></div><div id="m37r" style="position:absolute;left:${61+4*60-60}px;top:${61+12*60-60}px;width:120px;height:120px;border-radius:50%;border:8px solid #e0412f;box-sizing:border-box"></div>`;
+O('go',ST[2016]-600,880,1200,1200,go,'','transform:perspective(2600px) rotateX(38deg);box-shadow:0 60px 90px rgba(0,0,0,.6)');
+O('tSeoul',ST[2016]-1050,2300,null,null,'SEOUL · 2016','tag');O('tAG',ST[2016]-150,2300,null,null,'ALPHAGO vs LEE SEDOL','tag');
+O('atoms',ST[2016]+750,1000,1300,null,'<div class="hero" style="font-size:150px"><span id="a1">10<sup style="font-size:.5em">170</sup></span><br><span id="a2" style="font-size:.55em;color:#e8e2d4">&gt; 10<sup style="font-size:.5em">80</sup> atoms</span></div>');
+O('m37t',ST[2016]+750,1000,1300,null,'<div class="hero">MOVE 37</div><div class="hero it" id="m41" style="font-size:150px;margin-top:40px;color:#e0412f">4 – 1</div>');
+// 2017
+year('y2017','2017',ST[2017]-1450);
+O('att',ST[2017]-80,780,1240,1300,`<div style="padding:120px 110px"><div class="tt" id="attT" style="font-size:86px;font-family:Garamond">Attention Is All<br>You Need</div><div class="au">Vaswani et al. · Google · 2017</div>${gl(10)}</div>`,'print','transform:rotate(-1.2deg)');
+const sent=['The','animal','didn’t','cross','the','street','because','it','was','too','tired'];let sx=0;const wx=sent.map(w=>{const x=sx;sx+=w.length*44+50;return x});
+O('sent',ST[2017]-1500,2180,3000,500,`<svg width="3000" height="500" style="overflow:visible">${sent.map((w,i)=>`<path class="arc" data-i="${i}" d="M${wx[7]+80} 160 Q${(wx[7]+wx[i])/2+80} ${-40-Math.abs(i-7)*30} ${wx[i]+w.length*22} 160" stroke="${i===1?'#e0412f':'#7fb6b3'}" stroke-width="${i===1?12:4}" fill="none"/>`).join('')}${sent.map((w,i)=>`<text x="${wx[i]}" y="240" fill="${i===7?'#e0412f':'#f3ece0'}" font-family="Garamond" font-weight="600" font-size="80">${w}</text>`).join('')}</svg>`);
+O('tTr',ST[2017]+1200,1000,null,null,'THE TRANSFORMER','tag');
+// 2022 chat
+year('y2022','2022',ST[2022]-1450);
+O('chat',ST[2022]-120,780,1300,1500,`<div style="padding:60px 70px"><div style="font:800 40px Inter;color:#e8e2d4;letter-spacing:.12em">ChatGPT</div><div id="cdate" style="font:500 30px Mono;color:#7fb6b3;margin-top:10px;letter-spacing:.2em"></div><div style="height:2px;background:rgba(232,226,212,.2);margin:40px 0"></div>
+<div style="display:flex;justify-content:flex-end"><div id="uq" style="background:#2f5a5e;color:#f3ece0;font:500 46px/1.35 Inter;padding:30px 40px;border-radius:34px;max-width:900px"></div></div>
+<div id="ans" style="color:#e8e2d4;font:500 46px/1.5 Inter;margin-top:60px"></div></div>`,'card');
+O('users',ST.users-1100,1000,2200,null,'<div class="hero" style="text-align:center;font-size:230px" id="usn">0</div><div class="mono" style="text-align:center;margin-top:40px">USERS · IN ABOUT TWO MONTHS</div>');
+// today
+const tc=(id,x,title,svg)=>O(id,x,1000,900,1100,`<div style="padding:60px"><div style="font:800 44px Inter;color:#e8e2d4;letter-spacing:.2em">${title}</div><div style="margin-top:60px">${svg}</div></div>`,'card');
+tc('cCode',ST.today-1450,'CODE',`<div style="font:500 40px/1.7 Mono;color:#7fb6b3">def think(x):<br>&nbsp;&nbsp;return model(x)<br><span style="color:#e8e2d4">for q in questions:</span><br>&nbsp;&nbsp;think(q)</div>`);
+let hel='';for(let i=0;i<40;i++){const y=i*22,a=Math.sin(i*0.45)*240;hel+=`<circle cx="${380+a}" cy="${y+40}" r="14" fill="#e0412f"/><circle cx="${380-a}" cy="${y+40}" r="14" fill="#7fb6b3"/>`}
+tc('cProt',ST.today-450,'PROTEINS',`<svg width="760" height="900">${hel}</svg>`);
+tc('cTalk',ST.today+550,'CONVERSATIONS',`<div style="display:flex;flex-direction:column;gap:40px">${['','',''].map((_,i)=>`<div style="align-self:${i%2?'flex-end':'flex-start'};width:${[520,420,560][i]}px;height:110px;border-radius:55px;background:${i%2?'#2f5a5e':'#e8e2d4'}"></div>`).join('')}</div>`);
+// finale
+O('final',ST[1950]-80,820,1240,1560,'', '', 'pointer-events:none');
+W.innerHTML=H;
+// overlays for red circles (in world coords)
+const svgw=document.createElementNS('http://www.w3.org/2000/svg','svg');svgw.setAttribute('class','ov');svgw.setAttribute('width',50000);svgw.setAttribute('height',3600);W.appendChild(svgw);
+const circles={};function mkCircle(name,el,pad=26,col='#e0412f',w=8){const r=el.getBoundingClientRect(),wr=W.getBoundingClientRect(),s=CAM_S0;const x0=(r.left-wr.left)/s-pad,x1=(r.right-wr.left)/s+pad,y0=(r.top-wr.top)/s-pad*0.7,y1=(r.bottom-wr.top)/s+pad*0.7;
+ const cx=(x0+x1)/2,cy=(y0+y1)/2,rx=(x1-x0)/2,ry=(y1-y0)/2;let d='';for(let k=0;k<=72;k++){const a=-2.3+k/72*2*Math.PI*1.07,wv=1+0.035*Math.sin(k*.9);d+=(k?'L':'M')+(cx+rx*wv*Math.cos(a)).toFixed(1)+' '+(cy+ry*wv*Math.sin(a)).toFixed(1)}
+ const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);p.setAttribute('fill','none');p.setAttribute('stroke',col);p.setAttribute('stroke-width',w);p.setAttribute('stroke-linecap','round');svgw.appendChild(p);const L=p.getTotalLength();p.style.strokeDasharray=L;p.style.strokeDashoffset=L;circles[name]={p,L}}
+function mkLine(name,el,col='#e0412f'){const r=el.getBoundingClientRect(),wr=W.getBoundingClientRect(),s=CAM_S0;const x0=(r.left-wr.left)/s,x1=(r.right-wr.left)/s,y=(r.bottom-wr.top)/s+6;const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',`M${x0} ${y} Q${(x0+x1)/2} ${y+8} ${x1} ${y-2}`);p.setAttribute('fill','none');p.setAttribute('stroke',col);p.setAttribute('stroke-width',8);p.setAttribute('stroke-linecap','round');svgw.appendChild(p);const L=p.getTotalLength();p.style.strokeDasharray=L;p.style.strokeDashoffset=L;circles[name]={p,L}}
+const CAM_S0=1;
+// ---------------- camera ----------------
+// keys: [t, x, y, scale, ease]
+const K=[
+[0,ST[2022]+530,1180,1.25,'lin'],[14.6,ST[2022]+570,1170,1.15,'inOutSine'],[16.2,ST[2022]-600,1650,0.32,'inOutCubic'],[18.6,ST[1950]+1400,1600,0.30,'inOutQuint'],[20.4,ST[1950]-300,1250,0.62,'inOutCubic'],
+[23.0,ST[1950]-80,1300,0.72,'inOutSine'],[27.4,ST[1950]+520,1550,1.25,'inOutCubic'],[30.2,ST[1950]+520,1560,1.32,'inOutSine'],
+[32.2,ST.test,1550,0.72,'inOutCubic'],[41.8,ST.test+60,1560,0.78,'inOutSine'],
+[44.2,ST[1956]-380,1300,0.62,'inOutCubic'],[48.0,ST[1956]-100,1350,0.72,'inOutSine'],[52.8,ST[1956]+520,1150,1.3,'inOutCubic'],[54.8,ST[1956]+520,1160,1.34,'inOutSine'],
+[56.6,ST.y70,1250,0.9,'inOutCubic'],[61.8,ST.y70+40,1260,0.96,'inOutSine'],
+[64.0,ST[1958]-400,1350,0.62,'inOutCubic'],[68.0,ST[1958],1550,0.78,'inOutSine'],[76.6,ST[1958]+40,1560,0.86,'inOutSine'],
+[78.4,ST.nyt,1300,0.7,'inOutCubic'],[81.4,ST.nyt,1700,1.25,'inOutCubic'],[86.2,ST.nyt+20,1720,1.32,'inOutSine'],
+[88.6,ST[1969]-300,1350,0.62,'inOutCubic'],[93.6,ST[1969]+150,1480,0.74,'inOutSine'],[96.0,ST[1969]+700,1550,0.7,'inOutCubic'],[102.8,ST[1969]+300,1800,0.6,'inOutSine'],
+[104.0,ST.x2,1400,0.8,'inOutCubic'],[106.6,ST.x2+40,1420,0.84,'inOutSine'],
+[109.2,ST[1986]-300,1450,0.58,'inOutCubic'],[118.0,ST[1986]+100,1550,0.62,'inOutSine'],[121.0,ST[1986]-150,1550,0.78,'inOutCubic'],[124.2,ST[1986]-120,1560,0.82,'inOutSine'],
+[126.2,ST.slow,1300,0.85,'inOutCubic'],[131.4,ST.slow+40,1310,0.9,'inOutSine'],
+[134.4,ST[1997]-300,1400,0.58,'inOutCubic'],[140.8,ST[1997]+100,1550,0.66,'inOutSine'],[143.2,ST[1997]+150,1560,0.7,'inOutSine'],
+[145.4,ST.m200,1350,0.8,'inOutCubic'],[151.8,ST.m200+40,1380,0.84,'inOutSine'],
+[155.4,ST[2012]-300,1400,0.58,'inOutCubic'],[163.0,ST[2012]+80,1450,0.64,'inOutSine'],[168.2,ST[2012]+1300,1500,0.78,'inOutCubic'],[171.4,ST[2012]+1300,1510,0.82,'inOutSine'],
+[173.6,ST.dc,1250,0.82,'inOutCubic'],[179.6,ST.dc+40,1260,0.86,'inOutSine'],
+[182.6,ST[2016]-300,1400,0.58,'inOutCubic'],[188.6,ST[2016]+200,1500,0.66,'inOutSine'],[190.6,ST[2016]+700,1400,0.66,'inOutCubic'],[194.2,ST[2016]+700,1410,0.68,'inOutSine'],
+[196.4,ST[2016]-300,1650,1.05,'inOutCubic'],[200.6,ST[2016]-280,1660,1.12,'inOutSine'],[203.0,ST[2016]+600,1450,0.66,'inOutCubic'],[206.6,ST[2016]+640,1460,0.7,'inOutSine'],
+[209.2,ST[2017]-300,1350,0.58,'inOutCubic'],[213.4,ST[2017]+520,1250,1.15,'inOutCubic'],[216.4,ST[2017]+300,1600,0.62,'inOutCubic'],[219.8,ST[2017]-100,2250,0.9,'inOutCubic'],[224.6,ST[2017]-60,2240,0.95,'inOutSine'],
+[227.6,ST[2022]-300,1400,0.6,'inOutCubic'],[231.2,ST[2022]-250,1300,0.6,'inOutCubic'],[235.6,ST[2022]-220,1290,0.64,'inOutSine'],
+[237.6,ST.users,1350,0.82,'inOutCubic'],[245.6,ST.users+40,1370,0.86,'inOutSine'],
+[248.2,ST.today-150,1550,0.58,'inOutCubic'],[255.8,ST.today,1560,0.6,'inOutSine'],
+[260.6,24500,1650,0.042,'inOutQuint'],[263.4,24000,1650,0.044,'inOutSine'],
+[266.4,ST[1950]+520,1560,1.3,'inOutQuint'],[275.4,ST[1950]+520,1560,1.42,'inOutSine']];
+function cam(t){if(t<=K[0][0])return K[0].slice(1,4);for(let i=1;i<K.length;i++){const a=K[i-1],b=K[i];if(t<=b[0]){const e=E[b[4]](seg(t,a[0],b[0]));
+ // zoom in log space for even perceived speed
+ return [lerp(a[1],b[1],e),lerp(a[2],b[2],e),Math.exp(lerp(Math.log(a[3]),Math.log(b[3]),e))]}}return K[K.length-1].slice(1,4)}
+// ---------------- helpers ----------------
+const el={};document.querySelectorAll('.o').forEach(e=>el[e.id]=e);
+const pop=(id,t,t0,dur=.55,dy=40)=>{const e=$(id);if(!e)return;const k=seg(t,t0,t0+dur),m=E.expoOut(k);e.style.opacity=k<=0?0:Math.min(1,k*2.2);e.style.translate=`0 ${(1-m)*dy}px`;e.style.filter=k<1?`blur(${(1-m)*10}px)`:'none'};
+const drop=(id,t,t0,rot0=-6)=>{const e=$(id);const k=seg(t,t0,t0+.7),m=E.quartOut(k);e.style.opacity=k<=0?0:Math.min(1,k*4);e.style.scale=lerp(1.35,1,m);e.style.translate=`0 ${(1-m)*-80}px`;e.style.boxShadow=`0 ${lerp(120,30,m)}px ${lerp(160,60,m)}px rgba(0,0,0,${lerp(.25,.55,m)}),0 4px 10px rgba(0,0,0,.35)`};
+const reveal=(id,t,t0,dur=.9)=>{const e=$(id);const k=E.inOutCubic(seg(t,t0,t0+dur));e.style.opacity=k>0?1:0;e.style.clipPath=`inset(-20% ${(1-k)*100}% -20% -5%)`};
+const draw=(name,t,t0,dur=.6)=>{const c=circles[name];if(c)c.p.style.strokeDashoffset=c.L*(1-E.inOutSine(seg(t,t0,t0+dur)))};
+const typeTo=(id,str,t,t0,cps=28)=>{$(id).textContent=str.slice(0,Math.floor(clamp((t-t0)*cps,0,str.length)))};
+const focus=(ids,t,a,b)=>{const k=Math.min(seg(t,a,a+.6),1-seg(t,b-.6,b));ids.forEach(id=>{const e=$(id);if(e)e.style.opacity=lerp(.32,1,k)*(+e.dataset.base||1)})};
+let BG;
+window.seek=function(t){
+ const [cx,cy,s]=cam(t);
+ // handheld: slow, tiny
+ const hx=Math.sin(t*0.6)*6+Math.sin(t*1.37)*3,hy=Math.cos(t*0.5)*5+Math.sin(t*1.11)*2,rz=Math.sin(t*0.33)*0.25;
+ // velocity for tilt/parallax feel
+ const [px,py,ps]=cam(Math.max(0,t-1/30));const vx=(cx-px)*s*30;
+ W.style.transform=`translate(${960+hx}px,${540+hy}px) rotate(${rz}deg) scale(${s}) translate(${-cx}px,${-cy}px)`;
+ $('persp').style.transform=`rotateY(${clamp(vx/9000,-3,3)}deg)`;
+ const bs=0.18+s*0.08;$('bgmap').style.transform=`translate(${960-(cx*0.06)%800-1600}px,${540-cy*0.05-800}px) scale(${bs+1})`;
+ document.querySelectorAll('.year').forEach(y=>{y.style.backgroundPosition=`${(150-((t*40)%300))}% 0`});
+ // ---- station animations ----
+ // cold open chat
+ $('cdate').textContent=t>228?'30 NOVEMBER 2022':'';
+ typeTo('uq','How did you learn to think?',t,5.6,14);
+ typeTo('ans',t<200?'It started with a question, asked in 1950. Can machines think?':'',t,8.6,22);
+ // 1950
+ reveal('y1950',t,20.5);drop('turing',t,22.3);pop('tTuring',t,23.0);draw('tq',t,29.0,.7);
+ pop('imit',t,31.0,.8);['b1','b2','b3','b4'].forEach((b,i)=>{const k=seg(t,34.9+i*0.55,35.3+i*0.55);$(b).style.opacity=k;$(b).style.transform=`scale(${lerp(.6,1,E.expoOut(k))})`;$(b).style.transformOrigin='center';$(b).style.transformBox='fill-box'});
+ ['qm1','qm2'].forEach(q=>{$(q).style.opacity=seg(t,40.3,40.9)});
+ // 1956
+ reveal('y1956',t,43.5);drop('dart',t,46.0,5);pop('tMcc',t,50.3);draw('dAI',t,53.2,.7);
+ pop('sum1',t,56.2);{const k=E.inOutCubic(seg(t,59.8,60.3));$('strike').style.transform=`scaleX(${k})`;$('strike').style.opacity=k>0?1:0}reveal('y70',t,60.3,.8);
+ // 1958
+ reveal('y1958',t,64.3);pop('perc',t,66.0,.8);pop('tRos',t,66.0);
+ {const learn=seg(t,73.2,76.8);document.querySelectorAll('.wl').forEach((p,i)=>{const w=0.25+0.75*Math.abs(Math.sin(i*1.7+learn*9+t*0.6));p.style.opacity=(0.2+0.8*w*(learn>0?1:0.3)).toFixed(2);p.style.strokeWidth=(2+w*7*(learn>0?1:0.4)).toFixed(1)});$('pout').textContent=learn>0.5?'TRIANGLE ✓':'TRIANGLE ?'}
+ drop('nyt',t,77.6,-4);draw('nw',t,81.74,.35);draw('nt',t,82.72,.35);draw('ns',t,83.62,.35);draw('nc',t,84.5,.7);
+ // 1969
+ reveal('y1969',t,89.0);drop('book',t,90.7,6);{const k=E.inOutCubic(seg(t,95.1,96.6));const p=$('fl');const L=p.getTotalLength();p.style.strokeDasharray=L;p.style.strokeDashoffset=L*(1-k);pop('fund',t,94.6)}
+ reveal('winter',t,101.6,1.0);{const f=seg(t,99.2,102.6);$('stage').style.filter=f>0&&t<106?`saturate(${1-0.5*f}) hue-rotate(${-12*f}deg) brightness(${1+0.08*f})`:'none'}
+ reveal('x2',t,104.0,.6);pop('x2l',t,104.6);
+ // 1986
+ reveal('y1986',t,114.3);pop('net',t,110.0,1.0);pop('tTrio',t,116.0);drop('nature',t,118.4,5);
+ {const f=E.inOutCubic(seg(t,120.5,121.6)),b=E.inOutCubic(seg(t,122.1,123.6));$('fwd').setAttribute('width',1500*f);$('fwd').style.opacity=1-b;$('bwd').setAttribute('x',1500-1500*b);$('bwd').setAttribute('width',1500*b);
+  document.querySelectorAll('.nn').forEach(n=>{const l=+n.dataset.l;const hot=b>0&&b>=(3-l)/3.2;n.setAttribute('stroke',hot?'#e0412f':'#e8e2d4');n.setAttribute('fill',hot?'#3a1512':'#0f2226')})}
+ pop('slow1',t,127.6);pop('slow2',t,129.6);
+ // 1997
+ reveal('y1997',t,135.9);pop('chess',t,137.4,1.0,80);pop('tDB',t,138.4);pop('tGK',t,141.3);pop('score',t,139.0);
+ {const k=E.expoOut(seg(t,146.2,147.8));$('m200n').textContent=Math.round(200000000*k).toLocaleString('en-US');pop('m200',t,145.4)}pop('raw',t,149.3);$('nu').style.opacity=seg(t,150.4,150.8);
+ // 2012
+ reveal('y2012',t,157.3);pop('mosaic',t,158.4,1.0);pop('tAlex',t,160.3);document.querySelectorAll('.mt').forEach((m,i)=>{const k=seg(t,158.6+((i*37)%240)/240*2.4,159.2+((i*37)%240)/240*2.4);m.style.opacity=k;m.style.outline=t>160.4&&(i*13)%7===0?'4px solid #e0412f':'none'});
+ pop('err',t,167.6);{const a=E.inOutCubic(seg(t,168.3,169.1)),b=E.inOutCubic(seg(t,170.0,170.8));$('e1').setAttribute('height',1000*0.262*3*a);$('e1').setAttribute('y',1200-1000*0.262*3*a);$('e2').setAttribute('height',1000*0.153*3*b);$('e2').setAttribute('y',1200-1000*0.153*3*b);
+  $('e1t').setAttribute('y',1180-1000*0.262*3*a-20);$('e2t').setAttribute('y',1180-1000*0.153*3*b-20);$('e1t').style.opacity=a;$('e2t').style.opacity=b}
+ ['dcA','dcB','dcC'].forEach((id,i)=>{const k=seg(t,[174.3,176.7,177.9][i],[174.8,177.2,178.4][i]);$(id).style.opacity=k;$(id).style.filter=`blur(${(1-k)*10}px)`});
+ // 2016
+ reveal('y2016',t,182.9);pop('go',t,183.6,1.0,80);pop('tSeoul',t,183.0);pop('tAG',t,184.7);
+ $('atoms').style.opacity=Math.min(seg(t,190.3,190.8),1-seg(t,194.6,195.0));$('a2').style.opacity=seg(t,192.2,192.7);
+ {const k=seg(t,196.8,197.2);$('m37').style.opacity=k;$('m37').style.transform=`scale(${lerp(1.8,1,E.expoOut(k))})`;$('m37r').style.opacity=k*(t<206?1:0);$('m37r').style.transform=`scale(${lerp(.5,1,E.expoOut(k))})`}
+ $('m37t').style.opacity=Math.min(seg(t,201.2,201.7),1);$('m41').style.opacity=seg(t,204.3,204.8);
+ // 2017
+ reveal('y2017',t,208.4);drop('att',t,210.6,-5);draw('attT',t,213.9,.7);pop('tTr',t,216.8);pop('sent',t,218.2,.8);
+ document.querySelectorAll('.arc').forEach(a=>{const i=+a.dataset.i;const L=a.getTotalLength();a.style.strokeDasharray=L;a.style.strokeDashoffset=L*(1-E.inOutSine(seg(t,221.5+Math.abs(i-7)*0.12,222.3+Math.abs(i-7)*0.12)));a.style.opacity=i===7?0:1});
+ // 2022
+ reveal('y2022',t,231.5);
+ {const k=E.expoOut(seg(t,239.1,240.6));$('usn').textContent=Math.round(100000000*k).toLocaleString('en-US');pop('users',t,237.6)}
+ pop('cCode',t,249.1,.7);pop('cProt',t,251.0,.7);pop('cTalk',t,253.3,.7);
+ // finale: question circle redraw
+ if(t>266){draw('tq',t,266.4,.9)}
+ // fades
+ $('fade').style.opacity=Math.max(1-seg(t,0,1.6),seg(t,272.4,275.2));
+};
+// build circles after fonts
+document.fonts.ready.then(()=>{W.style.transform='none';
+ mkCircle('tq',$('tq'));mkCircle('dAI',$('dAI'),20);mkLine('nw',$('nw'));mkLine('nt',$('nt'));mkLine('ns',$('ns'));mkCircle('nc',$('nc'),18);mkCircle('attT',$('attT'),30);
+ // faint world map backdrop
+ fetch('../ww2/node_modules/world-atlas/land-110m.json').then(r=>r.json()).then(w=>{const c=$('bgmap').getContext('2d');const pr=d3.geoEquirectangular().fitSize([5200,2600],{type:'Sphere'});const pa=d3.geoPath(pr,c);
+  c.beginPath();pa(topojson.feature(w,w.objects.land));c.fillStyle='rgba(160,200,200,.5)';c.fill();c.beginPath();pa(d3.geoGraticule().step([15,15])());c.strokeStyle='rgba(160,200,200,.25)';c.lineWidth=2;c.stroke();window.READY=true;seek(0)})});
+</script></body></html>
