@@ -51,7 +51,51 @@ final class Gui {
         return this;
     }
 
+    /** Index (0..) -> slot inside the frame (rows 1..rows-2, columns 1..7). */
+    int inner(int i) {
+        return (1 + i / 7) * 9 + 1 + i % 7;
+    }
+
+    int innerCount() {
+        return Math.max(0, rows - 2) * 7;
+    }
+
+    int bottom(int col) {
+        return (rows - 1) * 9 + col;
+    }
+
+    /** MCPVP-style frame: black glass around the edge. */
+    private void frame() {
+        if (rows < 3) {
+            for (int i = 0; i < size(); i++) if (inv.method_5438(i).method_7960()) inv.method_5447(i, pane(class_1802.field_8157));
+            return;
+        }
+        for (int i = 0; i < size(); i++) {
+            int r = i / 9, c = i % 9;
+            boolean edge = r == 0 || r == rows - 1 || c == 0 || c == 8;
+            if (edge && inv.method_5438(i).method_7960()) inv.method_5447(i, pane(class_1802.field_8157));
+        }
+    }
+
+    private static class_1799 pane(class_1792 it) {
+        class_1799 s = new class_1799(it);
+        s.method_57379(class_9334.field_49631, class_2561.method_43470(" "));
+        return s;
+    }
+
+    /** Selected look: enchant glow. */
+    static class_1799 glow(class_1799 s) {
+        s.method_57379(class_9334.field_49641, Boolean.TRUE);
+        return s;
+    }
+
+    /** Bold coloured name, MCPVP style. */
+    static class_5250 title(String s, class_124 color) {
+        return class_2561.method_43470(s).method_27694(st -> st.method_10977(color).method_10978(false).method_10982(true));
+    }
+
     void open(class_3222 p) {
+        frame();
         class_3917<?> type = switch (rows) {
             case 1 -> class_3917.field_18664;
             case 2 -> class_3917.field_18665;
@@ -73,7 +117,7 @@ final class Gui {
 
     static class_1799 item(class_1792 it, String name, class_124 color, String... lore) {
         class_1799 s = new class_1799(it);
-        s.method_57379(class_9334.field_49631, plain(name, color));
+        s.method_57379(class_9334.field_49631, title(name, color));
         if (lore.length > 0) {
             List<class_2561> l = new ArrayList<>();
             for (String line : lore) l.add(plain(line, class_124.field_1080));
@@ -86,6 +130,26 @@ final class Gui {
     static class_1799 head(GameProfile profile, String name, class_124 color, String... lore) {
         class_1799 s = item(class_1802.field_8575, name, color, lore);
         s.method_57379(class_9334.field_49617, class_9296.method_73307(profile));
+        return s;
+    }
+
+    /**
+     * Head wearing a story character's real skin: the same signed texture the story
+     * dresses its bot in (config/unstablefarlands/skins/<ign>.json, fetched by the story
+     * from Mojang). Falls back to looking the account up by name.
+     */
+    static class_1799 skinHead(String ign) {
+        class_1799 s = new class_1799(class_1802.field_8575);
+        String[] tex = Skins.get(ign);
+        if (tex != null) {
+            com.google.common.collect.Multimap<String, com.mojang.authlib.properties.Property> m = com.google.common.collect.LinkedHashMultimap.create();
+            m.put("textures", new com.mojang.authlib.properties.Property("textures", tex[0], tex[1]));
+            GameProfile gp = new GameProfile(java.util.UUID.nameUUIDFromBytes(("unstablesmp:" + ign).getBytes()), ign.length() > 16 ? ign.substring(0, 16) : ign,
+                new com.mojang.authlib.properties.PropertyMap(m));
+            s.method_57379(class_9334.field_49617, class_9296.method_73307(gp));
+        } else {
+            s.method_57379(class_9334.field_49617, class_9296.method_74889(ign));
+        }
         return s;
     }
 

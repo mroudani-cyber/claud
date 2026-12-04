@@ -54,9 +54,6 @@ import net.minecraft.server.MinecraftServer;
  *    it is in the leader's mission, and watch otherwise.
  */
 final class CharacterMenu {
-    private static final int PAGE = 45;
-    private static final int PREV = 45, DEFAULT = 47, INFO = 49, CLOSE = 51, NEXT = 53;
-
     private static Path file;
     private static final Gson GSON = new Gson();
     /** uuid -> last picked character id ("" = default). Also marks "has seen the picker". */
@@ -188,33 +185,30 @@ final class CharacterMenu {
             return 0;
         }
         List<StoryCharacter> all = ordered();
-        int pages = (all.size() + PAGE - 1) / PAGE;
+        Gui g0 = new Gui("", 6);
+        int per = g0.innerCount();
+        int pages = (all.size() + per - 1) / per;
         int pg = Math.max(0, Math.min(page, pages - 1));
-        class_1277 inv = new class_1277(54);
-        Map<Integer, StoryCharacter> slots = new HashMap<>();
         boolean member = member(p);
         StoryCharacter cur = current(p);
         Map<StoryCharacter, String> takenBy = takenInParty(p);
 
-        for (int i = 0; i < PAGE && pg * PAGE + i < all.size(); i++) {
-            StoryCharacter c = all.get(pg * PAGE + i);
-            slots.put(i, c);
-            inv.method_5447(i, head(c, member, c == cur, takenBy.get(c)));
+        Gui g = new Gui("Choose your character  " + (pg + 1) + "/" + pages, 6);
+        for (int i = 0; i < per && pg * per + i < all.size(); i++) {
+            StoryCharacter c = all.get(pg * per + i);
+            g.set(g.inner(i), head(c, member, c == cur, takenBy.get(c)), pl -> choose(pl, c));
         }
-        if (pg > 0) inv.method_5447(PREV, item(class_1802.field_8107, "Previous page", class_124.field_1068, List.of()));
-        if (pg < pages - 1) inv.method_5447(NEXT, item(class_1802.field_8107, "Next page", class_124.field_1068, List.of()));
-        inv.method_5447(DEFAULT, item(class_1802.field_8137,
-            member ? "Play the mission's own character" : "Play as Wemmbu (default)", class_124.field_1065,
-            List.of(member ? "You play whoever the mission gives you." : "The main storyline.")));
-        inv.method_5447(INFO, item(class_1802.field_8529, "How it works", class_124.field_1054, member
-            ? List.of("You're in a party: pick ANY character.", "You become them whenever they're", "in the mission, and watch otherwise.")
-            : List.of("Gold names have their own storyline.", "Others: join a party and pick them", "to play them in your friend's story.")));
-        inv.method_5447(CLOSE, item(class_1802.field_8077, "Close", class_124.field_1061, List.of()));
-
-        final int fpg = pg;
-        p.method_17355(new class_747(
-            (class_1270) (syncId, playerInv, pl) -> new Menu(syncId, playerInv, inv, slots, fpg),
-            class_2561.method_43470("Choose your character (" + (pg + 1) + "/" + pages + ")")));
+        if (pg > 0) g.set(g.bottom(0), Gui.item(class_1802.field_8107, "\u00ab Previous page", class_124.field_1068), pl -> open(pl, pg - 1));
+        if (pg < pages - 1) g.set(g.bottom(8), Gui.item(class_1802.field_8107, "Next page \u00bb", class_124.field_1068), pl -> open(pl, pg + 1));
+        class_1799 def = Gui.item(class_1802.field_8137, member ? "Mission's own character" : "Wemmbu (default)", class_124.field_1065,
+            member ? "You play whoever the mission gives you." : "The main storyline.");
+        if (cur == null || (!member && cur == StoryCharacter.WEMMBU)) Gui.glow(def);
+        g.set(g.bottom(2), def, pl -> choose(pl, null));
+        g.set(g.bottom(4), Gui.item(class_1802.field_8529, "How it works", class_124.field_1054, member
+            ? new String[] {"You're in a party: pick ANY character.", "You become them whenever they're", "in the mission, and watch otherwise."}
+            : new String[] {"Gold = has their own storyline.", "Gray = join a party and pick them", "to play them in a friend's story."}), null);
+        g.set(g.bottom(6), Gui.item(class_1802.field_8077, "Close", class_124.field_1061), class_3222::method_7346);
+        g.open(p);
         return 1;
     }
 
@@ -244,22 +238,35 @@ final class CharacterMenu {
     private static class_1799 head(StoryCharacter c, boolean member, boolean selected, String taken) {
         boolean story = ChapterCast.PLAYABLE.contains(c);
         boolean canPick = member || story;
-        class_1799 s = new class_1799(class_1802.field_8575);
-        s.method_57379(class_9334.field_49617, class_9296.method_74889(c.ign));
-        class_124 color = !canPick ? class_124.field_1080 : story ? class_124.field_1065 : class_124.field_1068;
-        s.method_57379(class_9334.field_49631, plain((selected ? "✔ " : "") + c.displayName, color).method_27694(st -> st.method_10982(selected)));
+        class_1799 s = Gui.skinHead(c.ign);
+        class_124 color = !canPick ? class_124.field_1080 : story ? class_124.field_1065 : class_124.field_1060;
+        // Real in-game name as the title, the story's nickname under it.
+        s.method_57379(class_9334.field_49631, Gui.title((selected ? "\u2714 " : "") + c.ign, color));
         List<class_2561> lore = new ArrayList<>();
-        lore.add(plain(c.ign + " - " + role(c.role), class_124.field_1080));
+        if (!c.displayName.equalsIgnoreCase(c.ign)) lore.add(plain("\"" + c.displayName + "\"", class_124.field_1068));
+        lore.add(plain(role(c.role), roleColor(c.role)));
+        lore.add(plain(" ", class_124.field_1080));
         if (story) {
             int n = chapters(c);
-            lore.add(plain("Own storyline" + (n > 0 ? ": " + n + " chapter" + (n == 1 ? "" : "s") : ""), class_124.field_1054));
+            lore.add(plain("\u2726 Own storyline" + (n > 0 ? " (" + n + " chapter" + (n == 1 ? "" : "s") + ")" : ""), class_124.field_1054));
         }
-        if (taken != null) lore.add(plain("Played by " + taken + " in your party", class_124.field_1076));
-        if (selected) lore.add(plain("Selected", class_124.field_1060));
-        else if (canPick) lore.add(plain("Click to play as " + c.displayName, class_124.field_1060));
-        else lore.add(plain("Party members only - join a party to play them", class_124.field_1061));
+        if (taken != null) lore.add(plain("\u2726 Played by " + taken + " in your party", class_124.field_1076));
+        if (selected) lore.add(plain("\u25b6 SELECTED", class_124.field_1060));
+        else if (canPick) lore.add(plain("\u25b6 Click to play as " + c.displayName, class_124.field_1060));
+        else lore.add(plain("\u2716 Party members only", class_124.field_1061));
         s.method_57379(class_9334.field_49632, new class_9290(lore));
+        if (selected) Gui.glow(s);
         return s;
+    }
+
+    private static class_124 roleColor(StoryCharacter.Role r) {
+        return switch (r) {
+            case PLAYER -> class_124.field_1065;
+            case COMPANION, ALLY -> class_124.field_1060;
+            case ANTAGONIST, BOSS -> class_124.field_1079;
+            case ENEMY -> class_124.field_1061;
+            case NPC -> class_124.field_1075;
+        };
     }
 
     private static class_1799 item(class_1792 it, String name, class_124 color, List<String> lines) {
@@ -302,49 +309,5 @@ final class CharacterMenu {
         }
         picks.put(p.method_5667().toString(), c == null ? "" : c.id());
         save();
-    }
-
-    /** Chest menu that only reacts to clicks - nothing can be taken out. */
-    private static final class Menu extends class_1707 {
-        private final Map<Integer, StoryCharacter> slots;
-        private final int page;
-
-        Menu(int syncId, class_1661 playerInv, class_1277 inv, Map<Integer, StoryCharacter> slots, int page) {
-            super(class_3917.field_17327, syncId, playerInv, inv, 6);
-            this.slots = slots;
-            this.page = page;
-        }
-
-        @Override
-        public void method_7593(int slot, int button, class_1713 type, class_1657 player) {
-            if (!(player instanceof class_3222 p)) return;
-            this.method_34252(); // undo the client's "picked up the item" prediction
-            try {
-                if (slot == PREV && page > 0) {
-                    open(p, page - 1);
-                } else if (slot == NEXT) {
-                    open(p, page + 1);
-                } else if (slot == CLOSE) {
-                    p.method_7346();
-                } else if (slot == DEFAULT) {
-                    choose(p, null);
-                } else if (slots.containsKey(slot)) {
-                    choose(p, slots.get(slot));
-                }
-            } catch (Throwable t) {
-                UnstableSmp.LOG.warn("Character menu click failed", t);
-                this.method_34252();
-            }
-        }
-
-        @Override
-        public class_1799 method_7601(class_1657 player, int slot) {
-            return class_1799.field_8037;
-        }
-
-        @Override
-        public boolean method_7597(class_1657 player) {
-            return true;
-        }
     }
 }

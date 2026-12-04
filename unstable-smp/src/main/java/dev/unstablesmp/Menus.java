@@ -94,42 +94,42 @@ final class Menus {
         if (in) {
             class_3222 leader = Party.leader(p);
             for (class_3222 m : Party.online(p)) {
-                if (slot >= 27) break;
+                if (slot >= 14) break;
                 boolean isLeader = m == leader;
                 String role = isLeader ? "Leader" : "Member";
                 String plays = isLeader ? "Story: " + storyState(m) : (Party.character(m) != null ? "Plays " + Party.character(m).displayName : "Plays the mission's character");
                 if (lead && m != p) {
-                    g.set(slot++, Gui.head(m.method_7334(), m.method_7334().name(), class_124.field_1060, role, plays, "Click to remove from party"),
+                    g.set(g.inner(slot++), Gui.head(m.method_7334(), m.method_7334().name(), class_124.field_1060, role, plays, "Click to remove from party"),
                         pl -> confirmKick(pl, m));
                 } else {
-                    g.set(slot++, Gui.head(m.method_7334(), m.method_7334().name() + (m == p ? " (you)" : ""), isLeader ? class_124.field_1065 : class_124.field_1060, role, plays), null);
+                    g.set(g.inner(slot++), Gui.head(m.method_7334(), m.method_7334().name() + (m == p ? " (you)" : ""), isLeader ? class_124.field_1065 : class_124.field_1060, role, plays), null);
                 }
             }
         } else {
-            g.set(13, Gui.item(class_1802.field_8529, "You play solo", class_124.field_1080,
+            g.set(22, Gui.item(class_1802.field_8529, "You play solo", class_124.field_1080,
                 "Your story progress is your own.", "Invite friends, or accept an invite,", "to play the story together."), null);
         }
 
         // Open invites to me (from the story's own invite list).
-        int inv = 36;
+        int inv = 21;
         for (UUID from : invitesTo(p)) {
             class_3222 f = server(p).method_3760().method_14602(from);
-            if (f == null || inv > 44) continue;
-            g.set(inv++, Gui.head(f.method_7334(), "Invite from " + f.method_7334().name(), class_124.field_1065, "Click to join their party",
+            if (f == null || inv > 27) continue;
+            g.set(g.inner(inv++), Gui.head(f.method_7334(), "Invite from " + f.method_7334().name(), class_124.field_1065, "Click to join their party",
                 in ? "(you'll leave your current party)" : "Their story becomes yours"), pl -> {
                     pl.method_7346();
                     Party.join(pl, f);
                 });
         }
 
-        if (!in || lead) g.set(45, Gui.item(class_1802.field_8107, "Invite players", class_124.field_1060, "Pick an online player"), Menus::invitePage);
-        g.set(47, Gui.item(class_1802.field_8575, "Characters", class_124.field_1065, "Choose who you play"), CharacterMenu::openFirst);
-        if (in) g.set(51, Gui.item(class_1802.field_8077, "Leave party", class_124.field_1061, "Back to your own story"), pl -> {
+        if (!in || lead) g.set(g.bottom(1), Gui.item(class_1802.field_8107, "Invite players", class_124.field_1060, "Pick an online player"), Menus::invitePage);
+        g.set(g.bottom(3), Gui.item(class_1802.field_8575, "Characters", class_124.field_1065, "Choose who you play"), CharacterMenu::openFirst);
+        if (in) g.set(g.bottom(5), Gui.item(class_1802.field_8077, "Leave party", class_124.field_1061, "Back to your own story"), pl -> {
             pl.method_7346();
             Party.leave(pl);
         });
-        g.set(49, Gui.item(class_1802.field_8529, "Party chat", class_124.field_1075, "/pc <message>"), null);
-        g.set(53, Gui.item(class_1802.field_8137, "Back", class_124.field_1080), Menus::hub);
+        g.set(g.bottom(4), Gui.item(class_1802.field_8529, "Party chat", class_124.field_1075, "/pc <message>"), null);
+        g.set(g.bottom(7), Gui.item(class_1802.field_8137, "Back", class_124.field_1080), Menus::hub);
         g.open(p);
         return 1;
     }
@@ -149,14 +149,14 @@ final class Menus {
         int slot = 0;
         for (class_3222 o : server(p).method_3760().method_14571()) {
             if (o == p || !Allies.real(server(p), o) || Party.inParty(o)) continue;
-            if (slot >= 45) break;
-            g.set(slot++, Gui.head(o.method_7334(), o.method_7334().name(), class_124.field_1060, "Story: " + storyState(o), "Click to invite"), pl -> {
+            if (slot >= g.innerCount()) break;
+            g.set(g.inner(slot++), Gui.head(o.method_7334(), o.method_7334().name(), class_124.field_1060, "Story: " + storyState(o), "Click to invite"), pl -> {
                 Party.invite(pl, o);
                 party(pl);
             });
         }
         if (slot == 0) g.set(22, Gui.item(class_1802.field_8529, "Nobody to invite", class_124.field_1080, "Everyone online is already in a party."), null);
-        g.set(49, Gui.item(class_1802.field_8137, "Back", class_124.field_1080), Menus::party);
+        g.set(g.bottom(4), Gui.item(class_1802.field_8137, "Back", class_124.field_1080), Menus::party);
         g.open(p);
     }
 
@@ -179,28 +179,28 @@ final class Menus {
         Gui g = new Gui("Your allies", 6);
         int slot = 0;
         for (UUID id : Shared.allies(p.method_5667())) {
-            if (slot >= 36) break;
+            if (slot >= 14) break;
             class_3222 a = server(p).method_3760().method_14602(id);
             String name = Shared.name(id);
             var item = a != null
                 ? Gui.head(a.method_7334(), name, class_124.field_1060, "Online", "Click to remove")
                 : Gui.head(name, name, class_124.field_1080, "Offline", "Click to remove");
-            g.set(slot++, item, pl -> confirmUnally(pl, id, name));
+            g.set(g.inner(slot++), item, pl -> confirmUnally(pl, id, name));
         }
-        if (slot == 0) g.set(13, Gui.item(class_1802.field_8529, "No allies yet", class_124.field_1080,
+        if (slot == 0) g.set(22, Gui.item(class_1802.field_8529, "No allies yet", class_124.field_1080,
             "Allies can't hurt each other,", "in the Story and in the Kingdoms."), null);
 
-        int req = 36;
+        int req = 21;
         for (UUID from : Allies.requestsTo(p)) {
             class_3222 f = server(p).method_3760().method_14602(from);
-            if (f == null || req > 44) continue;
-            g.set(req++, Gui.head(f.method_7334(), "Request from " + f.method_7334().name(), class_124.field_1065, "Click to accept"), pl -> {
+            if (f == null || req > 27) continue;
+            g.set(g.inner(req++), Gui.head(f.method_7334(), "Request from " + f.method_7334().name(), class_124.field_1065, "Click to accept"), pl -> {
                 Allies.accept(pl, f);
                 allies(pl);
             });
         }
-        g.set(45, Gui.item(class_1802.field_8107, "Add an ally", class_124.field_1060, "Pick an online player"), Menus::allyPage);
-        g.set(53, Gui.item(class_1802.field_8137, "Back", class_124.field_1080), Menus::hub);
+        g.set(g.bottom(1), Gui.item(class_1802.field_8107, "Add an ally", class_124.field_1060, "Pick an online player"), Menus::allyPage);
+        g.set(g.bottom(7), Gui.item(class_1802.field_8137, "Back", class_124.field_1080), Menus::hub);
         g.open(p);
         return 1;
     }
@@ -220,14 +220,14 @@ final class Menus {
         int slot = 0;
         for (class_3222 o : server(p).method_3760().method_14571()) {
             if (o == p || !Allies.real(server(p), o) || Shared.allied(p.method_5667(), o.method_5667())) continue;
-            if (slot >= 45) break;
-            g.set(slot++, Gui.head(o.method_7334(), o.method_7334().name(), class_124.field_1060, "Click to send an ally request"), pl -> {
+            if (slot >= g.innerCount()) break;
+            g.set(g.inner(slot++), Gui.head(o.method_7334(), o.method_7334().name(), class_124.field_1060, "Click to send an ally request"), pl -> {
                 Allies.request(pl, o);
                 allies(pl);
             });
         }
         if (slot == 0) g.set(22, Gui.item(class_1802.field_8529, "Nobody new online", class_124.field_1080), null);
-        g.set(49, Gui.item(class_1802.field_8137, "Back", class_124.field_1080), Menus::allies);
+        g.set(g.bottom(4), Gui.item(class_1802.field_8137, "Back", class_124.field_1080), Menus::allies);
         g.open(p);
     }
 }
