@@ -25,6 +25,9 @@ public final class UnstableSmp implements ModInitializer {
         SmpConfig.load();
         Updater.checkAsync(); // servers and players' games
 
+        // Before the worlds load: make sure every VexBot kit the stories use is there.
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> KitRepair.run());
+
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             Shared.open(server);
             Updater.markServer();
