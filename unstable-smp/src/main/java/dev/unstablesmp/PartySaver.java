@@ -130,6 +130,7 @@ final class PartySaver {
                 continue;
             }
             byMember.put(me, p);
+            CharacterMenu.restoreMemberPick(pl);
             Txt.tell(pl, "You're back in your story party.", class_124.field_1065);
             StoryManager.syncAffected(pl);
 

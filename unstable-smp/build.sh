@@ -34,6 +34,6 @@ cp -r classes/* pack/
 cp "$HERE/src/main/resources/fabric.mod.json" pack/
 cp "$STORY" pack/META-INF/jars/UnstableStory-1.0.39.1.jar
 cp "$KINGDOMS" pack/META-INF/jars/UnstableKingdoms-1.0.53.jar
-rm -f "$OUT/UnstableSMP-1.0.0.jar"
-(cd pack && zip -qr0 "$OUT/UnstableSMP-1.0.0.jar" .)
-echo "Built $OUT/UnstableSMP-1.0.0.jar"
+rm -f "$OUT/UnstableSMP-1.1.0.jar"
+(cd pack && zip -qr0 "$OUT/UnstableSMP-1.1.0.jar" .)
+echo "Built $OUT/UnstableSMP-1.1.0.jar"

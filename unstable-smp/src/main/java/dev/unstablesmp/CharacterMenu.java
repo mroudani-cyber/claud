@@ -1,0 +1,346 @@
+package dev.unstablesmp;
+
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+import com.mojang.brigadier.CommandDispatcher;
+import dev.unstablefarlands.characters.StoryCharacter;
+import dev.unstablefarlands.story.ChapterCast;
+import dev.unstablefarlands.story.Party;
+import dev.unstablefarlands.story.StoryChapter;
+import dev.unstablefarlands.story.StoryManager;
+import java.lang.reflect.Field;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.class_124;
+import net.minecraft.class_1270;
+import net.minecraft.class_1277;
+import net.minecraft.class_1657;
+import net.minecraft.class_1661;
+import net.minecraft.class_1707;
+import net.minecraft.class_1713;
+import net.minecraft.class_1792;
+import net.minecraft.class_1799;
+import net.minecraft.class_1802;
+import net.minecraft.class_2168;
+import net.minecraft.class_2170;
+import net.minecraft.class_2561;
+import net.minecraft.class_3222;
+import net.minecraft.class_3917;
+import net.minecraft.class_5218;
+import net.minecraft.class_5250;
+import net.minecraft.class_747;
+import net.minecraft.class_9290;
+import net.minecraft.class_9296;
+import net.minecraft.class_9334;
+import net.minecraft.server.MinecraftServer;
+
+/**
+ * Character picker: a chest menu with a head for every Unstable SMP character.
+ * Opens on a player's first join to the Story server, and any time with /characters.
+ *
+ * Picking goes straight through UnstableStory's own Party.pick, so it follows the
+ * story's rules exactly:
+ *  - solo players and party leaders play one of the characters that have their
+ *    own storyline (ChapterCast.PLAYABLE) - the story ignores any other pick;
+ *  - party members can be any character: they take over that character whenever
+ *    it is in the leader's mission, and watch otherwise.
+ */
+final class CharacterMenu {
+    private static final int PAGE = 45;
+    private static final int PREV = 45, DEFAULT = 47, INFO = 49, CLOSE = 51, NEXT = 53;
+
+    private static Path file;
+    private static final Gson GSON = new Gson();
+    /** uuid -> last picked character id ("" = default). Also marks "has seen the picker". */
+    private static Map<String, String> picks = new HashMap<>();
+    private static String lastJson = "";
+    private static final Map<UUID, Long> OPEN_AT = new HashMap<>();
+    private static final Set<UUID> ONLINE = new HashSet<>();
+    private static long ticks;
+    private static Map<UUID, StoryCharacter> partyChars;
+
+    private CharacterMenu() {}
+
+    /** Playable characters first (they have storylines), then everyone else by role. */
+    private static List<StoryCharacter> ordered() {
+        List<StoryCharacter> out = new ArrayList<>(ChapterCast.PLAYABLE);
+        for (StoryCharacter.Role r : StoryCharacter.Role.values()) {
+            for (StoryCharacter c : StoryCharacter.values()) if (c.role == r && !out.contains(c)) out.add(c);
+        }
+        return out;
+    }
+
+    // ---------------------------------------------------------------- data
+
+    static void start(MinecraftServer server) {
+        file = server.method_27050(class_5218.field_24188).resolve("unstablesmp-characters.json");
+        picks = new HashMap<>();
+        try {
+            if (Files.exists(file)) {
+                Map<String, String> m = GSON.fromJson(Files.readString(file), new TypeToken<Map<String, String>>() {}.getType());
+                if (m != null) picks = new HashMap<>(m);
+            }
+        } catch (Exception e) {
+            UnstableSmp.LOG.warn("Could not read {}: {}", file, e.toString());
+        }
+        lastJson = GSON.toJson(picks);
+    }
+
+    private static void save() {
+        if (file == null) return;
+        String json = GSON.toJson(picks);
+        if (json.equals(lastJson)) return;
+        try {
+            Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+            Files.writeString(tmp, json);
+            Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            lastJson = json;
+        } catch (Exception e) {
+            UnstableSmp.LOG.warn("Could not write {}: {}", file, e.toString());
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<UUID, StoryCharacter> partyChars() {
+        if (partyChars == null) {
+            try {
+                Field f = Party.class.getDeclaredField("CHAR");
+                f.setAccessible(true);
+                partyChars = (Map<UUID, StoryCharacter>) f.get(null);
+            } catch (Throwable t) {
+                partyChars = new HashMap<>();
+                UnstableSmp.LOG.error("Can't read party character picks - they won't survive restarts: {}", t.toString());
+            }
+        }
+        return partyChars;
+    }
+
+    private static boolean member(class_3222 p) {
+        return Party.inParty(p) && !Party.isLeader(p);
+    }
+
+    /** What the player plays now (null = the mission's own character). */
+    private static StoryCharacter current(class_3222 p) {
+        return member(p) ? Party.character(p) : StoryManager.pov(StoryManager.progress(p));
+    }
+
+    /** After a restart, put a party member's character pick back (the story keeps it in memory only). */
+    static void restoreMemberPick(class_3222 p) {
+        if (!member(p) || Party.character(p) != null) return;
+        String id = picks.get(p.method_5667().toString());
+        StoryCharacter c = id == null || id.isEmpty() ? null : StoryCharacter.byId(id);
+        if (c != null) partyChars().put(p.method_5667(), c);
+    }
+
+    // ---------------------------------------------------------------- tick
+
+    static void tick(MinecraftServer server) {
+        ticks++;
+        if (ticks % 20 != 0) return;
+        Set<UUID> now = new HashSet<>();
+        for (class_3222 p : server.method_3760().method_14571()) {
+            if (!Allies.real(server, p)) continue;
+            UUID id = p.method_5667();
+            now.add(id);
+            String key = id.toString();
+            // First time on the Story server: show the picker a few seconds after joining.
+            if (!ONLINE.contains(id) && !picks.containsKey(key)) OPEN_AT.put(id, ticks + 60);
+            Long at = OPEN_AT.get(id);
+            if (at != null && ticks >= at) {
+                OPEN_AT.remove(id);
+                open(p, 0);
+                Txt.tell(p, "Pick who you play in the story. Change it any time with /characters.", class_124.field_1076);
+            }
+            // Keep picks made through the story's own journal / commands too.
+            if (member(p)) {
+                StoryCharacter c = Party.character(p);
+                if (c != null) picks.put(key, c.id());
+            }
+        }
+        ONLINE.clear();
+        ONLINE.addAll(now);
+        OPEN_AT.keySet().retainAll(now);
+        save();
+    }
+
+    static void register(CommandDispatcher<class_2168> d) {
+        d.register(class_2170.method_9247("characters").executes(c -> open(c.getSource().method_9207(), 0)));
+        d.register(class_2170.method_9247("character").executes(c -> open(c.getSource().method_9207(), 0)));
+    }
+
+    // ---------------------------------------------------------------- menu
+
+    static int open(class_3222 p, int page) {
+        if (Journey.kingdomsWorld()) {
+            Txt.tell(p, "Characters are for Unstable Story - use /story to go there.", class_124.field_1080);
+            return 0;
+        }
+        List<StoryCharacter> all = ordered();
+        int pages = (all.size() + PAGE - 1) / PAGE;
+        int pg = Math.max(0, Math.min(page, pages - 1));
+        class_1277 inv = new class_1277(54);
+        Map<Integer, StoryCharacter> slots = new HashMap<>();
+        boolean member = member(p);
+        StoryCharacter cur = current(p);
+        Map<StoryCharacter, String> takenBy = takenInParty(p);
+
+        for (int i = 0; i < PAGE && pg * PAGE + i < all.size(); i++) {
+            StoryCharacter c = all.get(pg * PAGE + i);
+            slots.put(i, c);
+            inv.method_5447(i, head(c, member, c == cur, takenBy.get(c)));
+        }
+        if (pg > 0) inv.method_5447(PREV, item(class_1802.field_8107, "Previous page", class_124.field_1068, List.of()));
+        if (pg < pages - 1) inv.method_5447(NEXT, item(class_1802.field_8107, "Next page", class_124.field_1068, List.of()));
+        inv.method_5447(DEFAULT, item(class_1802.field_8137,
+            member ? "Play the mission's own character" : "Play as Wemmbu (default)", class_124.field_1065,
+            List.of(member ? "You play whoever the mission gives you." : "The main storyline.")));
+        inv.method_5447(INFO, item(class_1802.field_8529, "How it works", class_124.field_1054, member
+            ? List.of("You're in a party: pick ANY character.", "You become them whenever they're", "in the mission, and watch otherwise.")
+            : List.of("Gold names have their own storyline.", "Others: join a party and pick them", "to play them in your friend's story.")));
+        inv.method_5447(CLOSE, item(class_1802.field_8077, "Close", class_124.field_1061, List.of()));
+
+        final int fpg = pg;
+        p.method_17355(new class_747(
+            (class_1270) (syncId, playerInv, pl) -> new Menu(syncId, playerInv, inv, slots, fpg),
+            class_2561.method_43470("Choose your character (" + (pg + 1) + "/" + pages + ")")));
+        return 1;
+    }
+
+    private static Map<StoryCharacter, String> takenInParty(class_3222 p) {
+        Map<StoryCharacter, String> out = new EnumMap<>(StoryCharacter.class);
+        if (!Party.inParty(p)) return out;
+        class_3222 leader = Party.leader(p);
+        for (class_3222 m : Party.online(p)) {
+            if (m == p) continue;
+            StoryCharacter c = m == leader ? StoryManager.pov(StoryManager.progress(m)) : Party.character(m);
+            if (c != null) out.put(c, m.method_7334().name());
+        }
+        return out;
+    }
+
+    private static int chapters(StoryCharacter c) {
+        int n = 0;
+        for (StoryChapter ch : StoryChapter.values()) {
+            try {
+                if (ChapterCast.playable(ch, c)) n++;
+            } catch (Throwable ignored) {
+            }
+        }
+        return n;
+    }
+
+    private static class_1799 head(StoryCharacter c, boolean member, boolean selected, String taken) {
+        boolean story = ChapterCast.PLAYABLE.contains(c);
+        boolean canPick = member || story;
+        class_1799 s = new class_1799(class_1802.field_8575);
+        s.method_57379(class_9334.field_49617, class_9296.method_74889(c.ign));
+        class_124 color = !canPick ? class_124.field_1080 : story ? class_124.field_1065 : class_124.field_1068;
+        s.method_57379(class_9334.field_49631, plain((selected ? "✔ " : "") + c.displayName, color).method_27694(st -> st.method_10982(selected)));
+        List<class_2561> lore = new ArrayList<>();
+        lore.add(plain(c.ign + " - " + role(c.role), class_124.field_1080));
+        if (story) {
+            int n = chapters(c);
+            lore.add(plain("Own storyline" + (n > 0 ? ": " + n + " chapter" + (n == 1 ? "" : "s") : ""), class_124.field_1054));
+        }
+        if (taken != null) lore.add(plain("Played by " + taken + " in your party", class_124.field_1076));
+        if (selected) lore.add(plain("Selected", class_124.field_1060));
+        else if (canPick) lore.add(plain("Click to play as " + c.displayName, class_124.field_1060));
+        else lore.add(plain("Party members only - join a party to play them", class_124.field_1061));
+        s.method_57379(class_9334.field_49632, new class_9290(lore));
+        return s;
+    }
+
+    private static class_1799 item(class_1792 it, String name, class_124 color, List<String> lines) {
+        class_1799 s = new class_1799(it);
+        s.method_57379(class_9334.field_49631, plain(name, color));
+        List<class_2561> lore = new ArrayList<>();
+        for (String l : lines) lore.add(plain(l, class_124.field_1080));
+        if (!lore.isEmpty()) s.method_57379(class_9334.field_49632, new class_9290(lore));
+        return s;
+    }
+
+    private static class_5250 plain(String s, class_124 color) {
+        return class_2561.method_43470(s).method_27694(st -> st.method_10977(color).method_10978(false));
+    }
+
+    private static String role(StoryCharacter.Role r) {
+        return switch (r) {
+            case PLAYER -> "Protagonist";
+            case COMPANION -> "Companion";
+            case ANTAGONIST -> "Antagonist";
+            case ALLY -> "Ally";
+            case BOSS -> "Boss";
+            case NPC -> "Side character";
+            case ENEMY -> "Enemy";
+        };
+    }
+
+    private static void choose(class_3222 p, StoryCharacter c) {
+        boolean member = member(p);
+        if (c != null && !member && !ChapterCast.PLAYABLE.contains(c)) {
+            Txt.tell(p, c.displayName + " has no storyline of their own. Join a friend's party (/flstory party join <player>) and pick "
+                + c.displayName + " to play them in that story.", class_124.field_1054);
+            return;
+        }
+        p.method_7346();
+        if (member) {
+            Party.pick(p, c); // null = mission's own character
+        } else {
+            Party.pick(p, c == null ? StoryCharacter.WEMMBU : c);
+        }
+        picks.put(p.method_5667().toString(), c == null ? "" : c.id());
+        save();
+    }
+
+    /** Chest menu that only reacts to clicks - nothing can be taken out. */
+    private static final class Menu extends class_1707 {
+        private final Map<Integer, StoryCharacter> slots;
+        private final int page;
+
+        Menu(int syncId, class_1661 playerInv, class_1277 inv, Map<Integer, StoryCharacter> slots, int page) {
+            super(class_3917.field_17327, syncId, playerInv, inv, 6);
+            this.slots = slots;
+            this.page = page;
+        }
+
+        @Override
+        public void method_7593(int slot, int button, class_1713 type, class_1657 player) {
+            if (!(player instanceof class_3222 p)) return;
+            this.method_34252(); // undo the client's "picked up the item" prediction
+            try {
+                if (slot == PREV && page > 0) {
+                    open(p, page - 1);
+                } else if (slot == NEXT) {
+                    open(p, page + 1);
+                } else if (slot == CLOSE) {
+                    p.method_7346();
+                } else if (slot == DEFAULT) {
+                    choose(p, null);
+                } else if (slots.containsKey(slot)) {
+                    choose(p, slots.get(slot));
+                }
+            } catch (Throwable t) {
+                UnstableSmp.LOG.warn("Character menu click failed", t);
+                this.method_34252();
+            }
+        }
+
+        @Override
+        public class_1799 method_7601(class_1657 player, int slot) {
+            return class_1799.field_8037;
+        }
+
+        @Override
+        public boolean method_7597(class_1657 player) {
+            return true;
+        }
+    }
+}
