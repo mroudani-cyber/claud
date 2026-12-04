@@ -1,0 +1,10 @@
+package net.fabricmc.fabric.api.event.lifecycle.v1;
+import net.fabricmc.fabric.api.event.Event;
+import net.minecraft.server.MinecraftServer;
+/** Compile-only stub. */
+public final class ServerLifecycleEvents {
+    public static final Event<ServerStarted> SERVER_STARTED = null;
+    public static final Event<ServerStopping> SERVER_STOPPING = null;
+    @FunctionalInterface public interface ServerStarted { void onServerStarted(MinecraftServer server); }
+    @FunctionalInterface public interface ServerStopping { void onServerStopping(MinecraftServer server); }
+}

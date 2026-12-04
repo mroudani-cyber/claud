@@ -1,0 +1,99 @@
+# Unstable SMP
+
+**UnstableStory 1.0.39.1** and **UnstableKingdoms 1.0.53** in one jar, made for a
+multiplayer Fabric server (Minecraft **1.21.11**, 10–20 players).
+
+Neither story is changed. Both original mods ship inside `UnstableSMP-1.0.0.jar` (Fabric
+jar-in-jar) exactly as they were. This mod adds the multiplayer layer on top.
+
+## How it plays
+
+1. **Unstable Story comes first.** Play it solo, or team up:
+   - `/flstory party invite <player>` and `/flstory party join <player>`. These are the story's own party commands.
+   - Everyone in a party shares one story progress. Each member picks a story character.
+   - **Parties are now saved.** In the original mod they vanished on restart and the party's progress was orphaned. Now everyone is put back in their party when they log in.
+   - **Not in a party?** Your story is your own, and you can finish it alone.
+   - **Bigger parties get tougher bosses.** A story boss gets +1 totem for each extra party member at the fight (configurable).
+   - Only one party can run a story mission at a time, because the story characters exist once. Other players get a "[JOIN THEM]" button or do Freeplay jobs meanwhile. That's the original mod's design and is unchanged.
+2. **Finish the story, then go to Unstable Kingdoms.** When your story is done, you get an **[ENTER UNSTABLE KINGDOMS]** button (or type `/kingdoms`). `/story` takes you back.
+3. **Allies work in both worlds.**
+   - `/ally add <player>`, `/ally accept <player>`, `/ally remove <name>`, `/ally list`
+   - Allies and members of the same story party can't hurt each other. Story arena duels still work.
+4. `/smp` shows a summary in game.
+
+## Why two servers
+
+The two mods were built to switch each other off per world:
+- Kingdoms is on only in a world whose name contains `kingdom`.
+- Story runs everywhere else.
+
+Both also reshape the overworld. So "Story, then Kingdoms" means two Fabric servers with the
+**same mods**. Players hop between them with Minecraft's built-in transfer: no proxy, no
+reconnecting by hand.
+
+| | Story server | Kingdoms server |
+|---|---|---|
+| `server.properties` → `level-name` | `world` | `kingdoms` (must contain "kingdom") |
+| `server.properties` → `server-port` | `25565` | `25566` |
+| `server.properties` → `accepts-transfers` | `true` | `true` |
+
+Both can run on the same machine.
+
+## Install
+
+**Each server's `mods/` folder:**
+- `UnstableSMP-1.0.0.jar` (this). Don't add the separate Story or Kingdoms jars as well.
+- Fabric API for 1.21.11
+- **VexBot** 3.1.15+. The story characters and kingdom NPCs are VexBot bots.
+- **Unstable Generation** 1.0.7+. The Story needs it.
+
+**Players:** the same four jars in their own `mods/` folder (Fabric 1.21.11). The custom
+screens, books and effects are client-side.
+
+## Config: `config/unstablesmp.json` (created on first start)
+
+```json
+{
+  "kingdomsHost": "play.yourserver.net",
+  "kingdomsPort": 25566,
+  "storyHost": "play.yourserver.net",
+  "storyPort": 25565,
+  "sharedDataDir": "/srv/unstable-shared",
+  "requireStoryForKingdoms": false,
+  "protectPartyAndAllies": true,
+  "allowArenaDuels": true,
+  "saveParties": true,
+  "bossExtraTotemsPerPlayer": 1,
+  "bossExtraTotemsMax": 6
+}
+```
+
+- Use the **same file on both servers**.
+- `sharedDataDir`: a folder both servers can reach. Allies and "who finished the story" are kept there so both servers agree. Leave it empty and each server keeps its own copy.
+- `requireStoryForKingdoms`: `true` sends players who haven't finished the story back to it. Needs `sharedDataDir`.
+
+## Build from source
+
+```bash
+./build.sh /path/UnstableStory-1.0.39.1.jar /path/UnstableKingdoms-1.0.53.jar
+# -> build/libs/UnstableSMP-1.0.0.jar
+```
+
+The build needs only Java 21, Mojang's servers and GitHub. Fabric's maven isn't required.
+`stubs/` holds compile-only copies of the few Fabric API hooks this mod uses. They're not
+packed into the jar.
+
+## Code
+
+| File | What it does |
+|---|---|
+| `PartySaver` | Saves and restores story parties (`world/unstablesmp-parties.json`) |
+| `Allies` | `/ally` commands; no friendly fire for allies and party members |
+| `BossScaling` | Extra boss totems for bigger parties |
+| `Journey` | Story → Kingdoms hand-off, `/kingdoms`, `/story` |
+| `Shared` | Allies and story completion shared by both servers |
+| `SmpConfig` | `config/unstablesmp.json` |
+
+`PartySaver` reads UnstableStory's party table by reflection, so it's written for story
+**1.0.39.x**. On a different story version it switches itself off and logs an error
+instead of crashing.
