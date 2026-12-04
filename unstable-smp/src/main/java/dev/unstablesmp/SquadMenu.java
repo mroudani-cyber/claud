@@ -27,7 +27,7 @@ final class SquadMenu {
             Txt.tell(p, "Squad orders are for Unstable Story.", class_124.field_1080);
             return 0;
         }
-        Gui g = new Gui("Squad orders", 3);
+        Gui g = new Gui("Squad Orders", 3, class_124.field_1061);
         order(g, 10, class_1802.field_8719, "FOLLOW ME", "Back to your side", "follow");
         order(g, 12, class_1802.field_8251, "GO THERE", "Where you're looking (look first, then /squad)", "goto");
         order(g, 14, class_1802.field_8371, "CHARGE", "Attack the nearest enemies", "charge");

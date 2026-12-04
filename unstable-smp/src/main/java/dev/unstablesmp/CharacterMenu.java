@@ -252,7 +252,7 @@ final class CharacterMenu {
         StoryCharacter cur = current(p);
         Map<StoryCharacter, String> takenBy = takenInParty(p);
 
-        Gui g = new Gui("Choose your character  " + (pg + 1) + "/" + pages, 6);
+        Gui g = new Gui("Characters  " + (pg + 1) + "/" + pages, 6, class_124.field_1065);
         dev.unstablefarlands.story.PlayerProgress pr = StoryManager.progress(p);
         if (member && pr.started && !pr.finished && pr.chapter != null && !StoryManager.paused(pr)) {
             final int step = pr.step;
@@ -322,6 +322,7 @@ final class CharacterMenu {
         boolean ownStory = story && (c == StoryCharacter.WEMMBU || counts(c)[0] > 0);
         s.method_57379(class_9334.field_49631, Gui.title((selected ? "\u2714 " : "") + c.ign + (ownStory ? "  \u2605 OWN STORY" : ""), color));
         List<class_2561> lore = new ArrayList<>();
+        lore.add(plain(Gui.LINE, class_124.field_1063));
         if (ownStory) lore.add(Gui.title("\u2605 HAS THEIR OWN STORY \u2605", class_124.field_1054));
         if (!c.displayName.equalsIgnoreCase(c.ign)) lore.add(plain("\"" + c.displayName + "\"", class_124.field_1068));
         lore.add(plain(role(c.role), roleColor(c.role)));
@@ -348,7 +349,10 @@ final class CharacterMenu {
                 : plain("\u2726 Not in this scene - you'll WATCH until they appear", class_124.field_1054));
         }
         if (selected) lore.add(plain("\u25b6 SELECTED", class_124.field_1060));
-        else if (canPick) lore.add(plain("\u25b6 Click to play as " + c.displayName, class_124.field_1060));
+        else if (canPick) {
+            lore.add(plain(" ", class_124.field_1080));
+            lore.add(plain("\u00bb Click to play as " + c.displayName, class_124.field_1054));
+        }
         else lore.add(plain("\u2716 Party members only", class_124.field_1061));
         s.method_57379(class_9334.field_49632, new class_9290(lore));
         if (selected || ownStory) Gui.glow(s);

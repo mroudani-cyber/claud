@@ -41,7 +41,7 @@ final class Menus {
 
     static int hub(class_3222 p) {
         boolean k = Journey.kingdomsWorld();
-        Gui g = new Gui("Unstable SMP" + (k ? " - Kingdoms" : " - Story"), 3);
+        Gui g = new Gui("Unstable SMP" + (k ? " \u2503 Kingdoms" : " \u2503 Story"), 3, class_124.field_1065);
         if (!k) {
             g.set(10, Gui.item(class_1802.field_8575, "Characters", class_124.field_1065, "Choose who you play"), CharacterMenu::openFirst);
             g.set(11, Gui.item(class_1802.field_8529, "Story", class_124.field_1076, "Start, continue, chapters", "Your story: " + storyState(p)), StoryMenu::open);
@@ -89,7 +89,7 @@ final class Menus {
             return 0;
         }
         boolean in = Party.inParty(p), lead = Party.isLeader(p);
-        Gui g = new Gui(in ? "Your party" : "Party - solo", 6);
+        Gui g = new Gui(in ? "Your Party" : "Party \u2503 Solo", 6, class_124.field_1060);
 
         // Members (online ones from the story; leader first).
         int slot = 0;
@@ -137,7 +137,7 @@ final class Menus {
     }
 
     private static void confirmKick(class_3222 p, class_3222 target) {
-        Gui g = new Gui("Remove " + target.method_7334().name() + "?", 1);
+        Gui g = new Gui("Remove " + target.method_7334().name() + "?", 1, class_124.field_1061);
         g.set(2, Gui.item(class_1802.field_8077, "Yes, remove " + target.method_7334().name(), class_124.field_1061), pl -> {
             Party.kick(pl, target);
             party(pl);
@@ -147,7 +147,7 @@ final class Menus {
     }
 
     private static void invitePage(class_3222 p) {
-        Gui g = new Gui("Invite to your party", 6);
+        Gui g = new Gui("Invite to Party", 6, class_124.field_1060);
         int slot = 0;
         for (class_3222 o : server(p).method_3760().method_14571()) {
             if (o == p || !Allies.real(server(p), o) || Party.inParty(o)) continue;
@@ -178,7 +178,7 @@ final class Menus {
     // --------------------------------------------------------------- allies
 
     static int allies(class_3222 p) {
-        Gui g = new Gui("Your allies", 6);
+        Gui g = new Gui("Your Allies", 6, class_124.field_1075);
         int slot = 0;
         for (UUID id : Shared.allies(p.method_5667())) {
             if (slot >= 14) break;
@@ -208,7 +208,7 @@ final class Menus {
     }
 
     private static void confirmUnally(class_3222 p, UUID id, String name) {
-        Gui g = new Gui("Stop being allies with " + name + "?", 1);
+        Gui g = new Gui("Unally " + name + "?", 1, class_124.field_1061);
         g.set(2, Gui.item(class_1802.field_8077, "Yes, end the alliance", class_124.field_1061), pl -> {
             Allies.remove(pl, name);
             allies(pl);
@@ -218,7 +218,7 @@ final class Menus {
     }
 
     private static void allyPage(class_3222 p) {
-        Gui g = new Gui("Send an ally request", 6);
+        Gui g = new Gui("Ally Request", 6, class_124.field_1075);
         int slot = 0;
         for (class_3222 o : server(p).method_3760().method_14571()) {
             if (o == p || !Allies.real(server(p), o) || Shared.allied(p.method_5667(), o.method_5667())) continue;

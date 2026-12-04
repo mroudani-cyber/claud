@@ -73,7 +73,7 @@ final class StoryMenu {
         boolean leader = Party.isLeader(p);
         boolean paused = StoryManager.paused(pr);
 
-        Gui g = new Gui("Story", 5);
+        Gui g = new Gui("Story", 5, class_124.field_1076);
 
         // Status
         List<String> st = new ArrayList<>();
@@ -232,7 +232,7 @@ final class StoryMenu {
         PlayerProgress pr = StoryManager.progress(p);
         StoryCharacter pov = StoryManager.pov(pr);
         List<StoryChapter> list = missions(p);
-        Gui g = new Gui(pov.displayName + "'s chapters", 6);
+        Gui g = new Gui(pov.displayName + "'s Missions", 6, class_124.field_1076);
         int per = g.innerCount(), pages = Math.max(1, (list.size() + per - 1) / per), pg = Math.max(0, Math.min(page, pages - 1));
         for (int i = 0; i < per && pg * per + i < list.size(); i++) {
             StoryChapter ch = list.get(pg * per + i);
