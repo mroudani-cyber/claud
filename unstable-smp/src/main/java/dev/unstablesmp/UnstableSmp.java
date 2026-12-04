@@ -23,6 +23,7 @@ public final class UnstableSmp implements ModInitializer {
     @Override
     public void onInitialize() {
         SmpConfig.load();
+        Updater.checkAsync(); // servers and players' games
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             Shared.open(server);
@@ -44,7 +45,7 @@ public final class UnstableSmp implements ModInitializer {
             d.register(class_2170.method_9247("smp").executes(c -> {
                 var p = c.getSource().method_9207();
                 boolean k = Journey.kingdomsWorld();
-                Txt.tell(p, "Unstable SMP - you're in " + (k ? "Unstable Kingdoms" : "Unstable Story") + ".", class_124.field_1065);
+                Txt.tell(p, "Unstable SMP " + Updater.VERSION + (Updater.ready() != null ? " (update " + Updater.ready() + " installed - applies on restart)" : "") + " - you're in " + (k ? "Unstable Kingdoms" : "Unstable Story") + ".", class_124.field_1065);
                 if (!k) {
                     Txt.tell(p, "Story co-op: /flstory party invite <player>, /flstory party join <player>. Party progress is shared and saved. Not in a party? Your story is your own.", class_124.field_1080);
                     Txt.tell(p, "Choose who you play: /characters", class_124.field_1080);
@@ -63,6 +64,7 @@ public final class UnstableSmp implements ModInitializer {
         try {
             Journey.tick(server);
             if (ticks % 100 == 0) Shared.reload(false);
+            if (ticks % (20L * 60 * 60 * 6) == 0) Updater.checkAsync();
             if (ticks % 20 == 0) Allies.tick(server);
             if (!Journey.kingdomsWorld()) {
                 if (ticks % 20 == 0) PartySaver.tick(server);

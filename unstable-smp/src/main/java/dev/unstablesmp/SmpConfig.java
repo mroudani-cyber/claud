@@ -44,6 +44,13 @@ public final class SmpConfig {
     /** Cap on extra totems per boss fight. */
     public int bossExtraTotemsMax = 6;
 
+    /** Download new versions automatically (servers and players' games). Used from the next restart. */
+    public boolean autoUpdate = true;
+    /** Public GitHub repo whose releases carry UnstableSMP-x.y.z.jar. */
+    public String updateRepo = "Rayanboonty/3Dmodel";
+    /** Also take releases marked "pre-release" (for testing). */
+    public boolean updatePrereleases = false;
+
     private static SmpConfig INSTANCE = new SmpConfig();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 

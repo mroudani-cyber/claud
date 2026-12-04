@@ -9,6 +9,10 @@
 set -euo pipefail
 STORY=$(realpath "$1"); KINGDOMS=$(realpath "$2")
 HERE=$(cd "$(dirname "$0")" && pwd)
+# Updater.VERSION must equal fabric.mod.json's version, or players would re-download the same update forever.
+V_JSON=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["version"])' "$HERE/src/main/resources/fabric.mod.json")
+V_CODE=$(grep -o 'VERSION = "[^"]*"' "$HERE/src/main/java/dev/unstablesmp/Updater.java" | cut -d'"' -f2)
+[ "$V_JSON" = "$V_CODE" ] || { echo "Version mismatch: fabric.mod.json=$V_JSON Updater.VERSION=$V_CODE"; exit 1; }
 W="$HERE/build/work"; OUT="$HERE/build/libs"
 mkdir -p "$W" "$OUT"
 cd "$W"
@@ -34,6 +38,6 @@ cp -r classes/* pack/
 cp "$HERE/src/main/resources/fabric.mod.json" pack/
 cp "$STORY" pack/META-INF/jars/UnstableStory-1.0.39.1.jar
 cp "$KINGDOMS" pack/META-INF/jars/UnstableKingdoms-1.0.53.jar
-rm -f "$OUT/UnstableSMP-1.1.0.jar"
-(cd pack && zip -qr0 "$OUT/UnstableSMP-1.1.0.jar" .)
-echo "Built $OUT/UnstableSMP-1.1.0.jar"
+rm -f "$OUT/UnstableSMP-$V_JSON.jar"
+(cd pack && zip -qr0 "$OUT/UnstableSMP-$V_JSON.jar" .)
+echo "Built $OUT/UnstableSMP-$V_JSON.jar"

@@ -3,7 +3,7 @@
 **UnstableStory 1.0.39.1** and **UnstableKingdoms 1.0.53** in one jar, made for a
 multiplayer Fabric server (Minecraft **1.21.11**, 10–20 players).
 
-Neither story is changed. Both original mods ship inside `UnstableSMP-1.1.0.jar` (Fabric
+Neither story is changed. Both original mods ship inside `UnstableSMP-1.2.0.jar` (Fabric
 jar-in-jar) exactly as they were. This mod adds the multiplayer layer on top.
 
 ## How it plays
@@ -51,7 +51,7 @@ Both can run on the same machine.
 ## Install
 
 **Each server's `mods/` folder:**
-- `UnstableSMP-1.1.0.jar` (this). Don't add the separate Story or Kingdoms jars as well.
+- `UnstableSMP-1.2.0.jar` (this). Don't add the separate Story or Kingdoms jars as well.
 - Fabric API for 1.21.11
 - **VexBot** 3.1.15+. The story characters and kingdom NPCs are VexBot bots.
 - **Unstable Generation** 1.0.7+. The Story needs it.
@@ -81,11 +81,27 @@ screens, books and effects are client-side.
 - `sharedDataDir`: a folder both servers can reach. Allies and "who finished the story" are kept there so both servers agree. Leave it empty and each server keeps its own copy.
 - `requireStoryForKingdoms`: `true` sends players who haven't finished the story back to it. Needs `sharedDataDir`.
 
+## Auto-update
+
+Servers and players' games check GitHub for a newer Unstable SMP when they start, and servers check
+again every 6 hours. A newer version is downloaded and verified (size, SHA-256 checksum, and that it
+really is this mod), then used from the **next restart**. Players stay on the same version as the
+server without doing anything. `/smp` shows the version and whether an update is waiting.
+
+**To publish an update:**
+1. Raise the version in `fabric.mod.json` **and** `Updater.VERSION` (the build refuses if they differ).
+2. Run `./build.sh ...`.
+3. On the GitHub repo set in `updateRepo` (default `Rayanboonty/3Dmodel`, which must be **public**),
+   create a new release and attach `UnstableSMP-x.y.z.jar`.
+
+Releases marked "pre-release" are skipped unless `updatePrereleases` is `true`, so you can test on
+one machine first. Turn updates off with `"autoUpdate": false`.
+
 ## Build from source
 
 ```bash
 ./build.sh /path/UnstableStory-1.0.39.1.jar /path/UnstableKingdoms-1.0.53.jar
-# -> build/libs/UnstableSMP-1.1.0.jar
+# -> build/libs/UnstableSMP-1.2.0.jar
 ```
 
 The build needs only Java 21, Mojang's servers and GitHub. Fabric's maven isn't required.
