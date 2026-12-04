@@ -51,6 +51,11 @@ public final class SmpConfig {
     /** Also take releases marked "pre-release" (for testing). */
     public boolean updatePrereleases = false;
 
+    /** Discord webhook URL for announcements (story finished, server updated). Empty = off. */
+    public String discordWebhook = "";
+    /** How many data backups (world/unstablesmp-backups) to keep. */
+    public int backupsToKeep = 20;
+
     private static SmpConfig INSTANCE = new SmpConfig();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 

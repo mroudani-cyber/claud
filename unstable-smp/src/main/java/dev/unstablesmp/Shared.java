@@ -124,6 +124,11 @@ public final class Shared {
         return data.finishedStory.contains(id.toString());
     }
 
+    static synchronized void unmarkFinished(UUID id) {
+        reload(false);
+        if (data.finishedStory.remove(id.toString())) save();
+    }
+
     static synchronized void markFinished(UUID id) {
         if (!data.finishedStory.contains(id.toString())) {
             reload(false);

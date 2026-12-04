@@ -178,6 +178,10 @@ final class CharacterMenu {
 
     // ---------------------------------------------------------------- menu
 
+    static void openFirst(class_3222 p) {
+        open(p, 0);
+    }
+
     static int open(class_3222 p, int page) {
         if (Journey.kingdomsWorld()) {
             Txt.tell(p, "Characters are for Unstable Story - use /story to go there.", class_124.field_1080);

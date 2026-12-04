@@ -109,7 +109,10 @@ final class Journey {
         }
         if (pr == null || !pr.finished) return;
         boolean first = !Shared.finishedStory(id);
-        if (first) Shared.markFinished(id);
+        if (first) {
+            Shared.markFinished(id);
+            Extras.discord("**" + p.method_7334().name() + "** finished Unstable Story!");
+        }
         if (!TOLD.add(id) || SmpConfig.get().kingdomsHost.isBlank()) return;
         p.method_64398(Txt.text(first ? "You finished Unstable Story! The Kingdoms await. " : "Your story is done - the Kingdoms await. ", class_124.field_1065)
             .method_10852(Txt.button("[ENTER UNSTABLE KINGDOMS]", "/kingdoms", class_124.field_1060)));

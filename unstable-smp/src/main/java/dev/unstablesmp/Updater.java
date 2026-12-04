@@ -31,7 +31,7 @@ import java.util.zip.ZipFile;
  *  - Windows: a loaded jar can't be replaced, so the swap runs right after the game closes.
  */
 final class Updater {
-    static final String VERSION = "1.2.0";
+    static final String VERSION = "1.3.0";
     private static final Pattern ASSET = Pattern.compile("UnstableSMP-(\\d+(?:\\.\\d+)*)\\.jar");
     private static volatile String ready; // version downloaded and waiting for a restart
     private static volatile boolean running;
@@ -43,6 +43,22 @@ final class Updater {
     }
 
     /** Check in the background; never blocks the game. */
+    /** True on a dedicated server (the client's main class isn't there). */
+    private static volatile boolean isServer = !hasClass("net.minecraft.class_310");
+
+    private static boolean hasClass(String n) {
+        try {
+            Class.forName(n, false, Updater.class.getClassLoader());
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    static void markServer() {
+        isServer = true;
+    }
+
     static void checkAsync() {
         if (!SmpConfig.get().autoUpdate || SmpConfig.get().updateRepo.isBlank() || running || ready != null) return;
         running = true;
@@ -135,6 +151,7 @@ final class Updater {
         Files.move(part, fresh, StandardCopyOption.REPLACE_EXISTING);
         install(jar, fresh);
         ready = bestVer;
+        if (isServer) Extras.discord("Unstable SMP **" + bestVer + "** downloaded - it starts with the next server restart.");
         UnstableSmp.LOG.info("Unstable SMP {} installed - it is used from the next restart", bestVer);
     }
 

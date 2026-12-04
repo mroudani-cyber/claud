@@ -22,10 +22,11 @@ import net.minecraft.server.MinecraftServer;
  * Kingdoms) and is saved. Allies - and members of the same story party - can't
  * hurt each other.
  *
- *   /ally add <player>     send an ally request
- *   /ally accept <player>  accept one
- *   /ally remove <name>    stop being allies
- *   /ally list
+ *   /allies                  menu
+ *   /allies add <player>     send an ally request
+ *   /allies accept <player>  accept one
+ *   /allies remove <name>    stop being allies
+ *   /allies list
  */
 public final class Allies {
     /** target -> (requester, expiry millis) */
@@ -72,8 +73,9 @@ public final class Allies {
     }
 
     static void register(CommandDispatcher<class_2168> d) {
-        d.register(class_2170.method_9247("ally")
-            .executes(c -> list(c.getSource().method_9207()))
+        // Not "/ally": Unstable Kingdoms has its own "/ally <hero>".
+        d.register(class_2170.method_9247("allies")
+            .executes(c -> Menus.allies(c.getSource().method_9207()))
             .then(class_2170.method_9247("list").executes(c -> list(c.getSource().method_9207())))
             .then(class_2170.method_9247("add").then(class_2170.method_9244("player", class_2186.method_9305())
                 .executes(c -> request(c.getSource().method_9207(), class_2186.method_9315(c, "player")))))
@@ -83,7 +85,7 @@ public final class Allies {
                 .executes(c -> remove(c.getSource().method_9207(), StringArgumentType.getString(c, "name"))))));
     }
 
-    private static int request(class_3222 from, class_3222 to) {
+    static int request(class_3222 from, class_3222 to) {
         if (from == to) {
             Txt.tell(from, "You can't ally yourself.", class_124.field_1061);
             return 0;
@@ -100,11 +102,11 @@ public final class Allies {
         REQUESTS.computeIfAbsent(to.method_5667(), k -> new HashMap<>()).put(from.method_5667(), System.currentTimeMillis() + 120_000L);
         Txt.tell(from, "Ally request sent to " + to.method_7334().name() + ".", class_124.field_1060);
         to.method_64398(Txt.text(from.method_7334().name() + " wants to be your ally. ", class_124.field_1054)
-            .method_10852(Txt.button("[ACCEPT]", "/ally accept " + from.method_7334().name(), class_124.field_1060)));
+            .method_10852(Txt.button("[ACCEPT]", "/allies accept " + from.method_7334().name(), class_124.field_1060)));
         return 1;
     }
 
-    private static int accept(class_3222 me, class_3222 from) {
+    static int accept(class_3222 me, class_3222 from) {
         Map<UUID, Long> mine = REQUESTS.get(me.method_5667());
         Long until = mine == null ? null : mine.remove(from.method_5667());
         if (until == null || until < System.currentTimeMillis()) {
@@ -117,7 +119,7 @@ public final class Allies {
         return 1;
     }
 
-    private static int remove(class_3222 me, String name) {
+    static int remove(class_3222 me, String name) {
         for (UUID id : Shared.allies(me.method_5667())) {
             if (Shared.name(id).equalsIgnoreCase(name)) {
                 Shared.unally(me.method_5667(), id);
@@ -134,7 +136,7 @@ public final class Allies {
     private static int list(class_3222 me) {
         var ids = Shared.allies(me.method_5667());
         if (ids.isEmpty()) {
-            Txt.tell(me, "No allies yet. Use /ally add <player>.", class_124.field_1080);
+            Txt.tell(me, "No allies yet. Use /allies add <player>.", class_124.field_1080);
             return 1;
         }
         MinecraftServer server = me.method_51469().method_8503();
@@ -147,6 +149,14 @@ public final class Allies {
         }
         Txt.tell(me, sb.toString(), class_124.field_1065);
         return 1;
+    }
+
+    /** Players who sent me an ally request that's still open. */
+    static java.util.List<UUID> requestsTo(class_3222 me) {
+        Map<UUID, Long> m = REQUESTS.get(me.method_5667());
+        java.util.List<UUID> out = new java.util.ArrayList<>();
+        if (m != null) m.forEach((id, t) -> { if (t > System.currentTimeMillis()) out.add(id); });
+        return out;
     }
 
     static void tick(MinecraftServer server) {

@@ -3,7 +3,7 @@
 **UnstableStory 1.0.39.1** and **UnstableKingdoms 1.0.53** in one jar, made for a
 multiplayer Fabric server (Minecraft **1.21.11**, 10–20 players).
 
-Neither story is changed. Both original mods ship inside `UnstableSMP-1.2.0.jar` (Fabric
+Neither story is changed. Both original mods ship inside `UnstableSMP-1.3.0.jar` (Fabric
 jar-in-jar) exactly as they were. This mod adds the multiplayer layer on top.
 
 ## How it plays
@@ -17,8 +17,10 @@ jar-in-jar) exactly as they were. This mod adds the multiplayer layer on top.
    - Only one party can run a story mission at a time, because the story characters exist once. Other players get a "[JOIN THEM]" button or do Freeplay jobs meanwhile. That's the original mod's design and is unchanged.
 2. **Finish the story, then go to Unstable Kingdoms.** When your story is done, you get an **[ENTER UNSTABLE KINGDOMS]** button (or type `/kingdoms`). `/story` takes you back.
 3. **Allies work in both worlds.**
-   - `/ally add <player>`, `/ally accept <player>`, `/ally remove <name>`, `/ally list`
+   - `/allies` opens the menu. Commands: `/allies add|accept|remove|list`.
    - Allies and members of the same story party can't hurt each other. Story arena duels still work.
+   - It's `/allies`, not `/ally`, because Unstable Kingdoms has its own `/ally <hero>` and `/party`.
+     Those are left untouched.
 4. **Character picker.** On their first visit to the Story server, each player gets a menu with a head for
    every Unstable SMP character (62). `/characters` reopens it any time.
    - **Gold names** (Wemmbu, Spoke, ClownPierce, Saparata, LettuceK, FlameFrags, Theobald, eggchan,
@@ -28,7 +30,26 @@ jar-in-jar) exactly as they were. This mod adds the multiplayer layer on top.
      leader's mission, and watch otherwise.
    - Picking goes through the story's own `Party.pick`, the same as the J journal. Party members'
      picks are saved across restarts.
-5. `/smp` shows a summary in game.
+5. **Menus.**
+   - `/menu` is the hub: characters, story party, allies and travel.
+   - `/storyparty` shows members (the leader can remove them), lets you invite online players, accept
+     invites and leave.
+   - Every button runs the story's own party code, so nothing behaves differently from the commands.
+6. **Chat.** `/pc <message>` is story party chat. `/ac <message>` is chat to your online allies.
+7. **Rejoining a mission.** A party member who logs back in during a mission is put next to the
+   party with their kit, using the story's own catch-up.
+8. **Discord (optional).** Set `discordWebhook` to post "X finished Unstable Story!" and "update
+   downloaded".
+9. **Backups.** The stories' save data plus parties, picks and allies are zipped into
+   `world/unstablesmp-backups/` on every start and once a day. The newest 20 are kept
+   (`backupsToKeep`).
+10. **Admin commands (operators).**
+    - `/smpadmin reload`: re-read the config without a restart
+    - `/smpadmin backup`: back up now
+    - `/smpadmin update`: check for an update now
+    - `/smpadmin finished <player> true|false`: set whether someone counts as having finished the
+      story, for the Kingdoms gate
+11. `/smp` shows a summary in game.
 
 ## Why two servers
 
@@ -51,7 +72,7 @@ Both can run on the same machine.
 ## Install
 
 **Each server's `mods/` folder:**
-- `UnstableSMP-1.2.0.jar` (this). Don't add the separate Story or Kingdoms jars as well.
+- `UnstableSMP-1.3.0.jar` (this). Don't add the separate Story or Kingdoms jars as well.
 - Fabric API for 1.21.11
 - **VexBot** 3.1.15+. The story characters and kingdom NPCs are VexBot bots.
 - **Unstable Generation** 1.0.7+. The Story needs it.
@@ -73,7 +94,12 @@ screens, books and effects are client-side.
   "allowArenaDuels": true,
   "saveParties": true,
   "bossExtraTotemsPerPlayer": 1,
-  "bossExtraTotemsMax": 6
+  "bossExtraTotemsMax": 6,
+  "autoUpdate": true,
+  "updateRepo": "Rayanboonty/3Dmodel",
+  "updatePrereleases": false,
+  "discordWebhook": "",
+  "backupsToKeep": 20
 }
 ```
 
@@ -101,7 +127,7 @@ one machine first. Turn updates off with `"autoUpdate": false`.
 
 ```bash
 ./build.sh /path/UnstableStory-1.0.39.1.jar /path/UnstableKingdoms-1.0.53.jar
-# -> build/libs/UnstableSMP-1.2.0.jar
+# -> build/libs/UnstableSMP-1.3.0.jar
 ```
 
 The build needs only Java 21, Mojang's servers and GitHub. Fabric's maven isn't required.
@@ -116,6 +142,9 @@ packed into the jar.
 | `Allies` | `/ally` commands; no friendly fire for allies and party members |
 | `BossScaling` | Extra boss totems for bigger parties |
 | `CharacterMenu` | Character picker menu, `/characters` |
+| `Menus`, `Gui` | `/menu`, `/storyparty`, `/allies` click menus |
+| `Extras` | `/pc`, `/ac`, rejoin catch-up, Discord, backups, `/smpadmin` |
+| `Updater` | Auto-update from GitHub releases |
 | `Journey` | Story → Kingdoms hand-off, `/kingdoms`, `/story` |
 | `Shared` | Allies and story completion shared by both servers |
 | `SmpConfig` | `config/unstablesmp.json` |

@@ -27,6 +27,8 @@ public final class UnstableSmp implements ModInitializer {
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             Shared.open(server);
+            Updater.markServer();
+            Extras.backup(server, "start");
             if (!Journey.kingdomsWorld()) {
                 PartySaver.start(server);
                 CharacterMenu.start(server);
@@ -42,6 +44,8 @@ public final class UnstableSmp implements ModInitializer {
             Allies.register(d);
             Journey.register(d);
             CharacterMenu.register(d);
+            Menus.register(d);
+            Extras.register(d);
             d.register(class_2170.method_9247("smp").executes(c -> {
                 var p = c.getSource().method_9207();
                 boolean k = Journey.kingdomsWorld();
@@ -53,7 +57,7 @@ public final class UnstableSmp implements ModInitializer {
                 } else {
                     Txt.tell(p, "Back to the story: /story", class_124.field_1080);
                 }
-                Txt.tell(p, "Allies (no friendly fire, both worlds): /ally add|accept|remove|list", class_124.field_1080);
+                Txt.tell(p, "Menus: /menu  -  story party: /storyparty  -  allies (no friendly fire, both worlds): /allies", class_124.field_1080);
                 return 1;
             }));
         });
@@ -63,6 +67,7 @@ public final class UnstableSmp implements ModInitializer {
         ticks++;
         try {
             Journey.tick(server);
+            Extras.tick(server);
             if (ticks % 100 == 0) Shared.reload(false);
             if (ticks % (20L * 60 * 60 * 6) == 0) Updater.checkAsync();
             if (ticks % 20 == 0) Allies.tick(server);
