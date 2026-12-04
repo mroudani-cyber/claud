@@ -156,6 +156,11 @@ final class CharacterMenu {
                 open(p, 0);
                 Txt.tell(p, "Pick who you play in the story. Change it any time with /characters.", class_124.field_1076);
             }
+            // Just joined a party: play the character they picked in this menu (the story itself
+            // only knows picks made while already in the party, so they'd get Wemmbu's kit and
+            // the picked character would stay a bot).
+            if (member(p) && MEMBERS.add(id)) applyWish(p, picks.get(key));
+            if (!member(p)) MEMBERS.remove(id);
             // Keep picks made through the story's own journal / commands too.
             if (member(p)) {
                 StoryCharacter c = Party.character(p);
@@ -165,7 +170,35 @@ final class CharacterMenu {
         ONLINE.clear();
         ONLINE.addAll(now);
         OPEN_AT.keySet().retainAll(now);
+        MEMBERS.retainAll(now);
         save();
+    }
+
+    private static final Set<UUID> MEMBERS = new HashSet<>();
+
+    private static void applyWish(class_3222 p, String id) {
+        if (Party.character(p) != null || id == null || id.isEmpty()) return;
+        StoryCharacter c = StoryCharacter.byId(id);
+        if (c == null) return;
+        class_3222 leader = Party.leader(p);
+        if (c == StoryManager.pov(StoryManager.progress(leader))) {
+            Txt.tell(p, leader.method_7334().name() + " already plays " + c.displayName
+                + " - you play the mission's own character. Pick someone else with /characters.", class_124.field_1054);
+            return;
+        }
+        Party.pick(p, c); // the story's own pick: takes the bot's place and gives its kit
+        warnNoKit(p, c);
+    }
+
+    /** The story silently skips the kit when a character has none for this part. */
+    private static void warnNoKit(class_3222 p, StoryCharacter c) {
+        try {
+            dev.unstablefarlands.story.PlayerProgress pr = StoryManager.progress(p);
+            if (pr.chapter != null && Party.takesOver(p) && dev.unstablefarlands.story.StoryCast.kitFor(c, pr.chapter.part) == null) {
+                Txt.tell(p, c.displayName + " has no kit in this part of the story - you keep your current gear.", class_124.field_1054);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     static void register(CommandDispatcher<class_2168> d) {
@@ -323,13 +356,18 @@ final class CharacterMenu {
     private static void choose(class_3222 p, StoryCharacter c) {
         boolean member = member(p);
         if (c != null && !member && !ChapterCast.PLAYABLE.contains(c)) {
-            Txt.tell(p, c.displayName + " has no storyline of their own. Join a friend's party (/flstory party join <player>) and pick "
-                + c.displayName + " to play them in that story.", class_124.field_1054);
+            // Remember it: they become this character as soon as they join a party.
+            p.method_7346();
+            picks.put(p.method_5667().toString(), c.id());
+            save();
+            Txt.tell(p, "You'll play " + c.displayName + " when you join a friend's party (/storyparty or /flstory party join <player>). "
+                + c.displayName + " has no storyline of their own to play alone.", class_124.field_1076);
             return;
         }
         p.method_7346();
         if (member) {
             Party.pick(p, c); // null = mission's own character
+            if (c != null) warnNoKit(p, c);
         } else {
             Party.pick(p, c == null ? StoryCharacter.WEMMBU : c);
             StoryMenu.afterPick(p, c); // picking alone doesn't start anything in the story - get them playing
