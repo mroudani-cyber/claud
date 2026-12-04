@@ -194,6 +194,18 @@ final class CharacterMenu {
         Map<StoryCharacter, String> takenBy = takenInParty(p);
 
         Gui g = new Gui("Choose your character  " + (pg + 1) + "/" + pages, 6);
+        dev.unstablefarlands.story.PlayerProgress pr = StoryManager.progress(p);
+        if (member && pr.started && !pr.finished && pr.chapter != null && !StoryManager.paused(pr)) {
+            final int step = pr.step;
+            final StoryChapter ch = pr.chapter;
+            SCENE.set(c -> {
+                if (ch.playAs == c || StoryManager.pov(pr) == c) return true;
+                boolean[] on = ChapterCast.onStage(ch, c);
+                return step >= 0 && step < on.length && on[step];
+            });
+        } else {
+            SCENE.remove();
+        }
         for (int i = 0; i < per && pg * per + i < all.size(); i++) {
             StoryCharacter c = all.get(pg * per + i);
             g.set(g.inner(i), head(c, member, c == cur, takenBy.get(c)), pl -> choose(pl, c));
@@ -208,6 +220,7 @@ final class CharacterMenu {
             ? new String[] {"You're in a party: pick ANY character.", "You become them whenever they're", "in the mission, and watch otherwise."}
             : new String[] {"Gold = has their own storyline.", "Gray = join a party and pick them", "to play them in a friend's story."}), null);
         g.set(g.bottom(6), Gui.item(class_1802.field_8077, "Close", class_124.field_1061), class_3222::method_7346);
+        SCENE.remove();
         g.open(p);
         return 1;
     }
@@ -251,6 +264,12 @@ final class CharacterMenu {
             lore.add(plain("\u2726 Own storyline" + (n > 0 ? " (" + n + " chapter" + (n == 1 ? "" : "s") + ")" : ""), class_124.field_1054));
         }
         if (taken != null) lore.add(plain("\u2726 Played by " + taken + " in your party", class_124.field_1076));
+        if (member) {
+            Boolean here = inScene(c);
+            if (here != null) lore.add(here
+                ? plain("\u2726 In the current scene - you play right away", class_124.field_1060)
+                : plain("\u2726 Not in this scene - you'll WATCH until they appear", class_124.field_1054));
+        }
         if (selected) lore.add(plain("\u25b6 SELECTED", class_124.field_1060));
         else if (canPick) lore.add(plain("\u25b6 Click to play as " + c.displayName, class_124.field_1060));
         else lore.add(plain("\u2716 Party members only", class_124.field_1061));
@@ -258,6 +277,13 @@ final class CharacterMenu {
         if (selected) Gui.glow(s);
         return s;
     }
+
+    /** For party members: is this character on stage in the party's current step? null = no mission running. */
+    private static Boolean inScene(StoryCharacter c) {
+        return SCENE.get() == null ? null : SCENE.get().apply(c);
+    }
+
+    private static final ThreadLocal<java.util.function.Function<StoryCharacter, Boolean>> SCENE = new ThreadLocal<>();
 
     private static class_124 roleColor(StoryCharacter.Role r) {
         return switch (r) {

@@ -35,6 +35,7 @@ public final class UnstableSmp implements ModInitializer {
             if (!Journey.kingdomsWorld()) {
                 PartySaver.start(server);
                 CharacterMenu.start(server);
+                Watch.start(server);
             }
             LOG.info("Unstable SMP ready - this server runs {}", Journey.kingdomsWorld() ? "UNSTABLE KINGDOMS" : "UNSTABLE STORY");
         });
@@ -49,6 +50,7 @@ public final class UnstableSmp implements ModInitializer {
             CharacterMenu.register(d);
             Menus.register(d);
             StoryMenu.register(d);
+            Watch.register(d);
             Extras.register(d);
             d.register(class_2170.method_9247("smp").executes(c -> {
                 var p = c.getSource().method_9207();
@@ -80,6 +82,7 @@ public final class UnstableSmp implements ModInitializer {
                 if (ticks % 10 == 0) BossScaling.tick(server);
                 CharacterMenu.tick(server);
                 StoryMenu.tick(server);
+                Watch.tick(server);
             }
         } catch (Throwable t) {
             if (LOGGED.add(t.toString())) LOG.warn("Unstable SMP tick error (logged once)", t);

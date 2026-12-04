@@ -3,7 +3,7 @@
 **UnstableStory 1.0.39.1** and **UnstableKingdoms 1.0.53** in one jar, made for a
 multiplayer Fabric server (Minecraft **1.21.11**, 10–20 players).
 
-Neither story is changed. Both original mods ship inside `UnstableSMP-1.6.1.jar` (Fabric
+Neither story is changed. Both original mods ship inside `UnstableSMP-1.6.2.jar` (Fabric
 jar-in-jar) exactly as they were. This mod adds the multiplayer layer on top.
 
 ## How it plays
@@ -79,7 +79,7 @@ Both can run on the same machine.
 ## Install
 
 **Each server's `mods/` folder:**
-- `UnstableSMP-1.6.1.jar` (this). Don't add the separate Story or Kingdoms jars as well.
+- `UnstableSMP-1.6.2.jar` (this). Don't add the separate Story or Kingdoms jars as well.
 - Fabric API for 1.21.11
 - **VexBot** 3.1.15+. The story characters and kingdom NPCs are VexBot bots.
 - **Unstable Generation** 1.0.7+. The Story needs it.
@@ -140,7 +140,7 @@ one machine first. Turn updates off with `"autoUpdate": false`.
 ```bash
 ./build.sh /path/UnstableStory-1.0.39.1.jar /path/UnstableKingdoms-1.0.53.jar [/path/fabric-api.jar /path/VexBot.jar /path/UnstableGeneration.jar]
 # extra jars after the first two are bundled inside (jar-in-jar)
-# -> build/libs/UnstableSMP-1.6.1.jar
+# -> build/libs/UnstableSMP-1.6.2.jar
 ```
 
 The build needs only Java 21, Mojang's servers and GitHub. Fabric's maven isn't required.
