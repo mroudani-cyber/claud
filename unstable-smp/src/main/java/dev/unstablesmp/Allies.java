@@ -62,7 +62,8 @@ public final class Allies {
         if (!(victim instanceof class_3222 v) || !(source.method_5529() instanceof class_3222 a) || a == v) return true;
         MinecraftServer server = v.method_51469().method_8503();
         if (!real(server, v) || !real(server, a)) return true;
-        if (!friends(a, v)) return true;
+        boolean protect = Shared.allied(a.method_5667(), v.method_5667()) || (sameParty(a, v) && !SmpConfig.get().partyFriendlyFire);
+        if (!protect) return true;
         if (SmpConfig.get().allowArenaDuels) {
             try {
                 if (Arena.in(v) && Arena.in(a)) return true;

@@ -3,7 +3,7 @@
 **UnstableStory 1.0.39.1** and **UnstableKingdoms 1.0.53** in one jar, made for a
 multiplayer Fabric server (Minecraft **1.21.11**, 10–20 players).
 
-Neither story is changed. Both original mods ship inside `UnstableSMP-1.7.0.jar` (Fabric
+Neither story is changed. Both original mods ship inside `UnstableSMP-1.8.0.jar` (Fabric
 jar-in-jar) exactly as they were. This mod adds the multiplayer layer on top.
 
 ## How it plays
@@ -54,6 +54,8 @@ jar-in-jar) exactly as they were. This mod adds the multiplayer layer on top.
     - `/smpadmin reload`: re-read the config without a restart
     - `/smpadmin backup`: back up now
     - `/update`: download the newest version and restart safely (see Auto-update)
+    - `/smpadmin character <player> <character|none>`: set what someone plays (same as clicking it in the menu)
+    - `/smpadmin look <player> <name|off>`: make someone look like any account (name + skin) to everyone else
     - `/smpadmin finished <player> true|false`: set whether someone counts as having finished the
       story, for the Kingdoms gate
 11. `/smp` shows a summary in game.
@@ -79,7 +81,7 @@ Both can run on the same machine.
 ## Install
 
 **Each server's `mods/` folder:**
-- `UnstableSMP-1.7.0.jar` (this). Don't add the separate Story or Kingdoms jars as well.
+- `UnstableSMP-1.8.0.jar` (this). Don't add the separate Story or Kingdoms jars as well.
 - Fabric API for 1.21.11
 - **VexBot** 3.1.15+. The story characters and kingdom NPCs are VexBot bots.
 - **Unstable Generation** 1.0.7+. The Story needs it.
@@ -117,6 +119,13 @@ screens, books and effects are client-side.
 
 - Use the **same file on both servers**.
 - `sharedDataDir`: a folder both servers can reach. Allies and "who finished the story" are kept there so both servers agree. Leave it empty and each server keeps its own copy.
+- `partyFriendlyFire` (default `true`): party members can hit each other (allies from `/allies` stay protected).
+- `characterLook` (default `true`): players look like the character they play to everyone else: the
+  name above the head, the tab list and the character's real skin. Only the other players' screens
+  change; the server keeps the real name, so the story, commands and chat are unaffected.
+- `armyPercent` (default `150`): size of story armies, crowds and reinforcement waves; `100` = the story's own numbers.
+- `soldiersPerSide` (default `30`, story's own `15`): soldiers alive at once per side.
+- `activeSoldiers` (default `40`, story's own `24`): soldiers fighting at once. Lower these if the server lags.
 - `requireStoryForKingdoms`: `true` sends players who haven't finished the story back to it. Needs `sharedDataDir`.
 
 ## Auto-update
@@ -153,7 +162,7 @@ one machine first. Turn updates off with `"autoUpdate": false`.
 ```bash
 ./build.sh /path/UnstableStory-1.0.39.1.jar /path/UnstableKingdoms-1.0.53.jar [/path/fabric-api.jar /path/VexBot.jar /path/UnstableGeneration.jar]
 # extra jars after the first two are bundled inside (jar-in-jar)
-# -> build/libs/UnstableSMP-1.7.0.jar
+# -> build/libs/UnstableSMP-1.8.0.jar
 ```
 
 The build needs only Java 21, Mojang's servers and GitHub. Fabric's maven isn't required.
@@ -171,6 +180,8 @@ packed into the jar.
 | `Menus`, `Gui`, `Skins` | `/menu`, `/storyparty`, `/allies` click menus |
 | `Extras` | `/pc`, `/ac`, rejoin catch-up, Discord, backups, `/smpadmin` |
 | `Updater` | Auto-update from GitHub releases |
+| `Disguise` | Players look like their character (name + skin) |
+| `Army` | Bigger story battles (`armyPercent` etc.) |
 | `Restart` | `/update`: download + safe restart |
 | `Watch` | Story watch mode: `/playnow`, no stuck spectators |
 | `KitRepair` | Puts back missing VexBot kits (from Unstable Kingdoms' 709) on every start |

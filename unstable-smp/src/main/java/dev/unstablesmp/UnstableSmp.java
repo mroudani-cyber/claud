@@ -32,6 +32,8 @@ public final class UnstableSmp implements ModInitializer {
             Shared.open(server);
             Updater.markServer();
             Extras.backup(server, "start");
+            Disguise.start(server);
+            if (!Journey.kingdomsWorld()) Army.apply();
             if (!Journey.kingdomsWorld()) {
                 PartySaver.start(server);
                 CharacterMenu.start(server);
@@ -74,6 +76,7 @@ public final class UnstableSmp implements ModInitializer {
         ticks++;
         try {
             Journey.tick(server);
+            Disguise.tick(server);
             Restart.tick(server);
             Extras.tick(server);
             if (ticks % 100 == 0) Shared.reload(false);

@@ -61,6 +61,7 @@ final class Extras {
         d.register(class_2170.method_9247("smpadmin").requires(class_2170.method_71774(class_2170.field_31839))
             .then(class_2170.method_9247("reload").executes(c -> {
                 SmpConfig.load();
+                if (!Journey.kingdomsWorld()) Army.apply();
                 Shared.reload(true);
                 c.getSource().method_9226(() -> class_2561.method_43470("Unstable SMP config reloaded."), true);
                 return 1;
@@ -76,6 +77,40 @@ final class Extras {
                     + (Updater.ready() != null ? Updater.ready() + " (applies on restart)" : "none yet")), true);
                 return 1;
             }))
+            .then(class_2170.method_9247("character").then(class_2170.method_9244("player", class_2186.method_9305())
+                .then(class_2170.method_9244("character", StringArgumentType.word())
+                    .suggests((c, b) -> {
+                        b.suggest("none");
+                        for (dev.unstablefarlands.characters.StoryCharacter ch : dev.unstablefarlands.characters.StoryCharacter.values()) b.suggest(ch.id());
+                        return b.buildFuture();
+                    })
+                    .executes(c -> {
+                        class_3222 t = class_2186.method_9315(c, "player");
+                        String n = StringArgumentType.getString(c, "character");
+                        dev.unstablefarlands.characters.StoryCharacter ch = n.equalsIgnoreCase("none") ? null : dev.unstablefarlands.characters.StoryCharacter.byId(n);
+                        if (ch == null && !n.equalsIgnoreCase("none")) {
+                            c.getSource().method_9213(class_2561.method_43470("No story character called " + n + "."));
+                            return 0;
+                        }
+                        CharacterMenu.set(t, ch);
+                        c.getSource().method_9226(() -> class_2561.method_43470(t.method_7334().name() + " now plays " + (ch == null ? "the mission's own character" : ch.displayName) + "."), true);
+                        return 1;
+                    }))))
+            .then(class_2170.method_9247("look").then(class_2170.method_9244("player", class_2186.method_9305())
+                .then(class_2170.method_9244("name", StringArgumentType.word()).executes(c -> {
+                    class_3222 t = class_2186.method_9315(c, "player");
+                    String n = StringArgumentType.getString(c, "name");
+                    boolean off = n.equalsIgnoreCase("off");
+                    if (!off && !n.matches("[A-Za-z0-9_]{1,16}")) {
+                        c.getSource().method_9213(class_2561.method_43470("Use a Minecraft account name (letters, numbers, _; up to 16)."));
+                        return 0;
+                    }
+                    Disguise.setOverride(t.method_5667(), off ? null : n);
+                    if (!off) Skins.fetch(n);
+                    c.getSource().method_9226(() -> class_2561.method_43470(off ? t.method_7334().name() + " looks like their character again (automatic)."
+                        : t.method_7334().name() + " now looks like " + n + " (name and skin) to everyone else."), true);
+                    return 1;
+                }))))
             .then(class_2170.method_9247("finished").then(class_2170.method_9244("player", class_2186.method_9305())
                 .then(class_2170.method_9244("value", BoolArgumentType.bool()).executes(c -> {
                     class_3222 t = class_2186.method_9315(c, "player");

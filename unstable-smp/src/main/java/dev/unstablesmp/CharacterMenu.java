@@ -353,6 +353,11 @@ final class CharacterMenu {
         };
     }
 
+    /** Admin: set what someone plays, exactly as if they had clicked it in the menu. */
+    static void set(class_3222 p, StoryCharacter c) {
+        choose(p, c);
+    }
+
     private static void choose(class_3222 p, StoryCharacter c) {
         boolean member = member(p);
         if (c != null && !member && !ChapterCast.PLAYABLE.contains(c)) {

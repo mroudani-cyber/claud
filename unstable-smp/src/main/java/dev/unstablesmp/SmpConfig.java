@@ -33,6 +33,18 @@ public final class SmpConfig {
 
     /** Party members and allies can't hurt each other. */
     public boolean protectPartyAndAllies = true;
+    /** ...except party members, who CAN hit each other (so you can fight the friend playing Eggchan). */
+    public boolean partyFriendlyFire = true;
+
+    /** Players look like the character they play (name above the head, tab list and skin) to everyone else. */
+    public boolean characterLook = true;
+
+    /** Story army size in percent: crowds, reinforcement waves, NULL armies and faction caps. 100 = the story's own numbers. */
+    public int armyPercent = 150;
+    /** Soldiers alive at once on each side (the story's own default is 15, max 60). */
+    public int soldiersPerSide = 30;
+    /** Soldiers that actively fight at once (the story's own default is 24). Lower it if the server lags. */
+    public int activeSoldiers = 40;
     /** Story arena duels still work between allies. */
     public boolean allowArenaDuels = true;
 
