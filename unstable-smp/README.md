@@ -3,7 +3,7 @@
 **UnstableStory 1.0.39.1** and **UnstableKingdoms 1.0.53** in one jar, made for a
 multiplayer Fabric server (Minecraft **1.21.11**, 10–20 players).
 
-Neither story is changed. Both original mods ship inside `UnstableSMP-1.4.0.jar` (Fabric
+Neither story is changed. Both original mods ship inside `UnstableSMP-1.5.0.jar` (Fabric
 jar-in-jar) exactly as they were. This mod adds the multiplayer layer on top.
 
 ## How it plays
@@ -75,12 +75,17 @@ Both can run on the same machine.
 ## Install
 
 **Each server's `mods/` folder:**
-- `UnstableSMP-1.4.0.jar` (this). Don't add the separate Story or Kingdoms jars as well.
+- `UnstableSMP-1.5.0.jar` (this). Don't add the separate Story or Kingdoms jars as well.
 - Fabric API for 1.21.11
 - **VexBot** 3.1.15+. The story characters and kingdom NPCs are VexBot bots.
 - **Unstable Generation** 1.0.7+. The Story needs it.
 
-**Players:** the same four jars in their own `mods/` folder (Fabric 1.21.11). The custom
+**Players can join without any mods.** The story's only custom item (the Serpentbound Compass) is
+swapped for a vanilla compass at build time (`tools/PatchStory.java`). The story points it at the
+mission target exactly the same way. Without the mods, players miss the client-only parts: the J
+journal, choice and cutscene screens, on-screen mission displays and mission music.
+
+**For the full experience,** players install the same four jars in their own `mods/` folder (Fabric 1.21.11). The custom
 screens, books and effects are client-side.
 
 ## Config: `config/unstablesmp.json` (created on first start)
@@ -130,7 +135,7 @@ one machine first. Turn updates off with `"autoUpdate": false`.
 
 ```bash
 ./build.sh /path/UnstableStory-1.0.39.1.jar /path/UnstableKingdoms-1.0.53.jar
-# -> build/libs/UnstableSMP-1.4.0.jar
+# -> build/libs/UnstableSMP-1.5.0.jar
 ```
 
 The build needs only Java 21, Mojang's servers and GitHub. Fabric's maven isn't required.

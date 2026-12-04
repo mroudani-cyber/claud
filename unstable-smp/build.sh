@@ -36,7 +36,10 @@ javac -nowarn -d stubs -cp "$CP" $(find "$HERE/stubs" -name '*.java')
 javac -nowarn --release 21 -d classes -cp "$CP:stubs" $(find "$HERE/src/main/java" -name '*.java')
 cp -r classes/* pack/
 cp "$HERE/src/main/resources/fabric.mod.json" pack/
-cp "$STORY" pack/META-INF/jars/UnstableStory-1.0.39.1.jar
+# Story without its one custom item, so players can join without the mod (see tools/PatchStory.java).
+TCP="tool-asm.jar:tool-asm-commons.jar:tool-asm-tree.jar"
+mkdir -p patch && javac -nowarn -d patch -cp "$TCP" "$HERE/tools/PatchStory.java"
+java -cp "$TCP:patch" PatchStory "$STORY" pack/META-INF/jars/UnstableStory-1.0.39.1.jar
 cp "$KINGDOMS" pack/META-INF/jars/UnstableKingdoms-1.0.53.jar
 rm -f "$OUT/UnstableSMP-$V_JSON.jar"
 (cd pack && zip -qr0 "$OUT/UnstableSMP-$V_JSON.jar" .)
