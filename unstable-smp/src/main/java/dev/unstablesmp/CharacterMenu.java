@@ -91,7 +91,7 @@ final class CharacterMenu {
         lastJson = GSON.toJson(picks);
     }
 
-    private static void save() {
+    static void save() {
         if (file == null) return;
         String json = GSON.toJson(picks);
         if (json.equals(lastJson)) return;

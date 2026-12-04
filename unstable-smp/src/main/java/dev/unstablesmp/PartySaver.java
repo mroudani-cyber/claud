@@ -141,7 +141,7 @@ final class PartySaver {
         }
     }
 
-    private static void save() throws Exception {
+    static void save() throws Exception {
         Map<String, Saved> out = new LinkedHashMap<>();
         Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<>());
         for (Object p : byMember.values()) {

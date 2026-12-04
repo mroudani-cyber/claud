@@ -3,7 +3,7 @@
 **UnstableStory 1.0.39.1** and **UnstableKingdoms 1.0.53** in one jar, made for a
 multiplayer Fabric server (Minecraft **1.21.11**, 10–20 players).
 
-Neither story is changed. Both original mods ship inside `UnstableSMP-1.6.3.jar` (Fabric
+Neither story is changed. Both original mods ship inside `UnstableSMP-1.7.0.jar` (Fabric
 jar-in-jar) exactly as they were. This mod adds the multiplayer layer on top.
 
 ## How it plays
@@ -53,7 +53,7 @@ jar-in-jar) exactly as they were. This mod adds the multiplayer layer on top.
 10. **Admin commands (operators).**
     - `/smpadmin reload`: re-read the config without a restart
     - `/smpadmin backup`: back up now
-    - `/smpadmin update`: check for an update now
+    - `/update`: download the newest version and restart safely (see Auto-update)
     - `/smpadmin finished <player> true|false`: set whether someone counts as having finished the
       story, for the Kingdoms gate
 11. `/smp` shows a summary in game.
@@ -79,7 +79,7 @@ Both can run on the same machine.
 ## Install
 
 **Each server's `mods/` folder:**
-- `UnstableSMP-1.6.3.jar` (this). Don't add the separate Story or Kingdoms jars as well.
+- `UnstableSMP-1.7.0.jar` (this). Don't add the separate Story or Kingdoms jars as well.
 - Fabric API for 1.21.11
 - **VexBot** 3.1.15+. The story characters and kingdom NPCs are VexBot bots.
 - **Unstable Generation** 1.0.7+. The Story needs it.
@@ -132,6 +132,19 @@ server without doing anything. `/smp` shows the version and whether an update is
 3. On the GitHub repo set in `updateRepo` (default `Rayanboonty/3Dmodel`, which must be **public**),
    create a new release and attach `UnstableSMP-x.y.z.jar`.
 
+**Update right now from the console:** `/update` (console or op) downloads the newest release,
+counts down 15 seconds in chat, then restarts the server without losing progress:
+running replays are ended first (the story keeps your real inventory only in memory during a
+replay), watchers get their game mode back, parties/picks are saved, a backup zip is made, and
+then Minecraft's normal stop saves the world, players and story data.
+- `/update check`: only download (installs on the next restart)
+- `/update restart`: safe restart without checking for updates
+- `/update cancel`: stop the countdown
+
+Minecraft can't start itself again, so run the server with `server-scripts/start.sh` (Linux/macOS)
+or `server-scripts/start.bat` (Windows): they start it again 10 seconds after it stops. On a
+hosting panel, turn on its auto-restart / "restart on stop" option instead.
+
 Releases marked "pre-release" are skipped unless `updatePrereleases` is `true`, so you can test on
 one machine first. Turn updates off with `"autoUpdate": false`.
 
@@ -140,7 +153,7 @@ one machine first. Turn updates off with `"autoUpdate": false`.
 ```bash
 ./build.sh /path/UnstableStory-1.0.39.1.jar /path/UnstableKingdoms-1.0.53.jar [/path/fabric-api.jar /path/VexBot.jar /path/UnstableGeneration.jar]
 # extra jars after the first two are bundled inside (jar-in-jar)
-# -> build/libs/UnstableSMP-1.6.3.jar
+# -> build/libs/UnstableSMP-1.7.0.jar
 ```
 
 The build needs only Java 21, Mojang's servers and GitHub. Fabric's maven isn't required.
@@ -158,6 +171,8 @@ packed into the jar.
 | `Menus`, `Gui`, `Skins` | `/menu`, `/storyparty`, `/allies` click menus |
 | `Extras` | `/pc`, `/ac`, rejoin catch-up, Discord, backups, `/smpadmin` |
 | `Updater` | Auto-update from GitHub releases |
+| `Restart` | `/update`: download + safe restart |
+| `Watch` | Story watch mode: `/playnow`, no stuck spectators |
 | `KitRepair` | Puts back missing VexBot kits (from Unstable Kingdoms' 709) on every start |
 | `StoryMenu` | `/storymenu`: start, continue, chapters, objectives |
 | `Journey` | Story → Kingdoms hand-off, `/kingdoms`, `/story` |

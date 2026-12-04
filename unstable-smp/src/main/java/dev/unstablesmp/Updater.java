@@ -31,7 +31,7 @@ import java.util.zip.ZipFile;
  *  - Windows: a loaded jar can't be replaced, so the swap runs right after the game closes.
  */
 final class Updater {
-    static final String VERSION = "1.6.3";
+    static final String VERSION = "1.7.0";
     private static final Pattern ASSET = Pattern.compile("UnstableSMP-(\\d+(?:\\.\\d+)*)\\.jar");
     private static volatile String ready; // version downloaded and waiting for a restart
     private static volatile boolean running;
@@ -89,17 +89,27 @@ final class Updater {
         return Files.isRegularFile(p) && p.getFileName().toString().endsWith(".jar") ? p : null;
     }
 
-    private static void check() throws Exception {
+    /**
+     * Check, download and install now (blocks - call off the server thread).
+     * Returns the version installed (or already waiting), null when up to date.
+     */
+    static synchronized String checkNow() throws Exception {
+        if (ready != null) return ready;
+        check();
+        return ready;
+    }
+
+    private static synchronized void check() throws Exception {
+        if (ready != null) return;
         Path jar = ownJar();
-        if (jar == null) return; // running from a dev folder, not a jar
+        if (jar == null) throw new IllegalStateException("the mod isn't running from a jar in mods/");
 
         HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(15)).build();
         HttpRequest req = HttpRequest.newBuilder(URI.create("https://api.github.com/repos/" + SmpConfig.get().updateRepo + "/releases?per_page=30"))
             .header("Accept", "application/vnd.github+json").header("User-Agent", "UnstableSMP-Updater").timeout(Duration.ofSeconds(30)).build();
         HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
         if (res.statusCode() != 200) {
-            UnstableSmp.LOG.warn("Update check: GitHub answered {} for {}", res.statusCode(), SmpConfig.get().updateRepo);
-            return;
+            throw new IllegalStateException("GitHub answered " + res.statusCode() + " for " + SmpConfig.get().updateRepo);
         }
 
         String bestVer = VERSION, url = null, sha = null;

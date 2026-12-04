@@ -101,6 +101,26 @@ final class Watch {
         }
     }
 
+    /** Before a restart: give every watcher their game mode back. */
+    static void releaseAll(MinecraftServer server) {
+        if (!hook()) return;
+        for (class_3222 p : server.method_3760().method_14571()) {
+            if (!live.containsKey(p.method_5667())) continue;
+            try {
+                unspectate.invoke(null, p);
+                saved.remove(p.method_5667().toString());
+            } catch (Throwable t) {
+                UnstableSmp.LOG.warn("Could not stop {} watching: {}", p.method_7334().name(), t.toString());
+            }
+        }
+        if (file != null) {
+            try {
+                Files.writeString(file, GSON.toJson(saved));
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
     static void tick(MinecraftServer server) {
         ticks++;
         if (ticks % 20 != 0 || file == null || !hook()) return;
