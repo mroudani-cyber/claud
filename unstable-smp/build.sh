@@ -5,7 +5,8 @@
 #   3. compiles src/ against it, the two original mods and compile-only Fabric API stubs
 #   4. packs one jar with both original mods nested inside (Fabric jar-in-jar)
 #
-# Usage: ./build.sh <UnstableStory.jar> <UnstableKingdoms.jar>
+# Usage: ./build.sh <UnstableStory.jar> <UnstableKingdoms.jar> [more mod jars to bundle...]
+#   e.g. also fabric-api, VexBot and Unstable Generation, so the server needs only this one jar.
 set -euo pipefail
 STORY=$(realpath "$1"); KINGDOMS=$(realpath "$2")
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -36,6 +37,18 @@ javac -nowarn -d stubs -cp "$CP" $(find "$HERE/stubs" -name '*.java')
 javac -nowarn --release 21 -d classes -cp "$CP:stubs" $(find "$HERE/src/main/java" -name '*.java')
 cp -r classes/* pack/
 cp "$HERE/src/main/resources/fabric.mod.json" pack/
+# Extra mods to bundle (jar-in-jar): copy them in and list them in fabric.mod.json.
+for extra in "${@:3}"; do
+  cp "$extra" "pack/META-INF/jars/$(basename "$extra")"
+  python3 - "pack/fabric.mod.json" "$(basename "$extra")" <<'PY'
+import json, sys
+p, name = sys.argv[1], sys.argv[2]
+d = json.load(open(p))
+d.setdefault("jars", []).append({"file": "META-INF/jars/" + name})
+json.dump(d, open(p, "w"), indent=2)
+PY
+  echo "Bundled $(basename "$extra")"
+done
 # Story without its one custom item, so players can join without the mod (see tools/PatchStory.java).
 TCP="tool-asm.jar:tool-asm-commons.jar:tool-asm-tree.jar"
 mkdir -p patch && javac -nowarn -d patch -cp "$TCP" "$HERE/tools/PatchStory.java"

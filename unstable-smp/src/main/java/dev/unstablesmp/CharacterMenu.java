@@ -306,6 +306,7 @@ final class CharacterMenu {
             Party.pick(p, c); // null = mission's own character
         } else {
             Party.pick(p, c == null ? StoryCharacter.WEMMBU : c);
+            StoryMenu.afterPick(p, c); // picking alone doesn't start anything in the story - get them playing
         }
         picks.put(p.method_5667().toString(), c == null ? "" : c.id());
         save();

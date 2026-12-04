@@ -45,6 +45,7 @@ public final class UnstableSmp implements ModInitializer {
             Journey.register(d);
             CharacterMenu.register(d);
             Menus.register(d);
+            StoryMenu.register(d);
             Extras.register(d);
             d.register(class_2170.method_9247("smp").executes(c -> {
                 var p = c.getSource().method_9207();
@@ -52,7 +53,7 @@ public final class UnstableSmp implements ModInitializer {
                 Txt.tell(p, "Unstable SMP " + Updater.VERSION + (Updater.ready() != null ? " (update " + Updater.ready() + " installed - applies on restart)" : "") + " - you're in " + (k ? "Unstable Kingdoms" : "Unstable Story") + ".", class_124.field_1065);
                 if (!k) {
                     Txt.tell(p, "Story co-op: /flstory party invite <player>, /flstory party join <player>. Party progress is shared and saved. Not in a party? Your story is your own.", class_124.field_1080);
-                    Txt.tell(p, "Choose who you play: /characters", class_124.field_1080);
+                    Txt.tell(p, "Story (start, chapters): /storymenu  -  who you play: /characters", class_124.field_1080);
                     Txt.tell(p, "Done with the story? /kingdoms", class_124.field_1080);
                 } else {
                     Txt.tell(p, "Back to the story: /story", class_124.field_1080);
@@ -75,6 +76,7 @@ public final class UnstableSmp implements ModInitializer {
                 if (ticks % 20 == 0) PartySaver.tick(server);
                 if (ticks % 10 == 0) BossScaling.tick(server);
                 CharacterMenu.tick(server);
+                StoryMenu.tick(server);
             }
         } catch (Throwable t) {
             if (LOGGED.add(t.toString())) LOG.warn("Unstable SMP tick error (logged once)", t);

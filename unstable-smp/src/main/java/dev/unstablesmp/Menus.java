@@ -44,6 +44,7 @@ final class Menus {
         Gui g = new Gui("Unstable SMP" + (k ? " - Kingdoms" : " - Story"), 3);
         if (!k) {
             g.set(10, Gui.item(class_1802.field_8575, "Characters", class_124.field_1065, "Choose who you play"), CharacterMenu::openFirst);
+            g.set(11, Gui.item(class_1802.field_8529, "Story", class_124.field_1076, "Start, continue, chapters", "Your story: " + storyState(p)), StoryMenu::open);
             g.set(12, Gui.item(class_1802.field_8529, "Party", class_124.field_1060, partyLine(p), "Play the story together"), Menus::party);
             g.set(16, Gui.item(class_1802.field_8137, "Go to Unstable Kingdoms", class_124.field_1076,
                 "After the story", "Your story: " + storyState(p)), pl -> {
