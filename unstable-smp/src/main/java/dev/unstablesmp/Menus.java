@@ -62,6 +62,8 @@ final class Menus {
         g.set(14, Gui.item(class_1802.field_8107, "Allies", class_124.field_1075,
             Shared.allies(p.method_5667()).size() + " allies", "No friendly fire, both worlds"), Menus::allies);
         g.set(22, Gui.item(class_1802.field_8077, "Close", class_124.field_1061), class_3222::method_7346);
+        if (Builder.has("lobby")) g.set(21, Gui.item(class_1802.field_8251, "Lobby", class_124.field_1068, "The spawn piazza", "Click to go - /lobby"), pl -> Builder.warp(pl, "lobby"));
+        if (Builder.has("arena")) g.set(23, Gui.item(class_1802.field_8371, "Arena", class_124.field_1061, "The colosseum and castle", "Click to go - /arena"), pl -> Builder.warp(pl, "arena"));
         g.open(p);
         return 1;
     }

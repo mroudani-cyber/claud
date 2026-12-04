@@ -58,6 +58,7 @@ public final class UnstableSmp implements ModInitializer {
             Ready.register(d);
             Sidebar.register(d);
             Finder.register(d);
+            Builder.register(d);
             Journey.register(d);
             CharacterMenu.register(d);
             Menus.register(d);
@@ -91,6 +92,7 @@ public final class UnstableSmp implements ModInitializer {
             Missions.tick(server);
             Army.tick(server);
             Restart.tick(server);
+            Builder.tick(server);
             Extras.tick(server);
             if (ticks % 100 == 0) Shared.reload(false);
             if (ticks % (20L * 60 * 60 * 6) == 0) Updater.checkAsync();

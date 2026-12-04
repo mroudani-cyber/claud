@@ -60,6 +60,7 @@ final class Extras {
 
         d.register(class_2170.method_9247("smpadmin").requires(class_2170.method_71774(class_2170.field_31839))
             .executes(c -> AdminMenu.open(c.getSource().method_9207()))
+            .then(Builder.adminNode())
             .then(class_2170.method_9247("reload").executes(c -> {
                 SmpConfig.load();
                 if (!Journey.kingdomsWorld()) Army.apply();

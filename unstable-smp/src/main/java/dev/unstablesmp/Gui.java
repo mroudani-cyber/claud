@@ -135,6 +135,10 @@ final class Gui {
         return l;
     }
 
+    static void ding(class_3222 p) {
+        sound(p, net.minecraft.class_3417.field_14622, 1.2F);
+    }
+
     private static void sound(class_3222 p, net.minecraft.class_6880<net.minecraft.class_3414> snd, float pitch) {
         try {
             p.field_13987.method_14364(new net.minecraft.class_2767(snd, net.minecraft.class_3419.field_15250,

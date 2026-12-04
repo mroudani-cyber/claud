@@ -65,6 +65,30 @@ jar-in-jar) exactly as they were. This mod adds the multiplayer layer on top.
       story, for the Kingdoms gate
 11. `/smp` shows a summary in game.
 
+## Arena and lobby (2.0.0)
+
+Two big builds an admin can place anywhere, made block by block by the mod (no schematic files):
+
+- **Arena** (277 x 277): a Roman colosseum with three storeys of arches, a ruined top like the real
+  one in Rome, seating with aisles, gladiator gates and the emperor's box, inside a castle with
+  nine towers, a gatehouse with portcullis, moat and drawbridge, a timber-frame village, fountain
+  and market, all in hills with forests and a winding road.
+- **Lobby** (129 x 129): an Italian hilltop piazza with a star-pattern pavement, an obelisk
+  fountain and eight domed pavilions, one per menu (Characters, Story, Party Finder, Squad, Allies,
+  Arena, Kingdoms, Main Menu), each with a clickable sign and a floating title. Cypress avenues and
+  olive groves on the slopes.
+
+Commands (op):
+
+- `/smpadmin build arena` or `/smpadmin build lobby`: shows what will happen, then click [BUILD HERE].
+  It's centred on you, at the height you stand on. It builds over a minute or two while the server runs.
+  The outer edge blends into the land around it.
+- `/smpadmin build undo`: puts the land back from the last build (chest contents aren't restored).
+- `/smpadmin build cancel`: stops a build halfway.
+
+Players: `/arena` (the arena floor), `/arena gate` (the castle gate), `/lobby`. Building the lobby
+in the overworld also makes it the world spawn. Both show up in `/menu` once built.
+
 ## Why two servers
 
 The two mods were built to switch each other off per world:
