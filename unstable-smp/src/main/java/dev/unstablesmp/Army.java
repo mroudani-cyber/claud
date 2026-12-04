@@ -17,13 +17,35 @@ public final class Army {
 
     /** Faction cap (story: 30, big factions 75). */
     public static int cap(int cap) {
-        return Math.max(1, Math.round(cap * pct() / 100f));
+        return Math.max(1, Math.round(cap * pct() / 100f * partyFactor()));
     }
 
-    /** Soldiers in one crowd / reinforcement wave. Civilians stay as they are. */
+    /** Biggest party online (set every 5 s). */
+    private static volatile int partySize = 1;
+    private static long ticks;
+
+    static void tick(net.minecraft.server.MinecraftServer server) {
+        if (++ticks % 100 != 0) return;
+        int best = 1;
+        try {
+            for (net.minecraft.class_3222 p : server.method_3760().method_14571()) {
+                if (Allies.real(server, p) && dev.unstablefarlands.story.Party.inParty(p))
+                    best = Math.max(best, dev.unstablefarlands.story.Party.online(p).size());
+            }
+        } catch (Throwable ignored) {
+        }
+        partySize = best;
+    }
+
+    private static float partyFactor() {
+        int per = Math.max(0, SmpConfig.get().armyPerExtraPlayer);
+        return Math.min(2f, 1f + per * (partySize - 1) / 100f);
+    }
+
+    /** Soldiers in one crowd / reinforcement wave. Civilians stay as they are. Grows with party size. */
     public static int crowd(int count, Object side) {
         if (count <= 0 || side == null || "CIVILIAN".equals(side.toString())) return count;
-        return Math.max(1, Math.round(count * pct() / 100f));
+        return Math.max(1, Math.round(count * pct() / 100f * partyFactor()));
     }
 
     /** Push our numbers into the story's settings (at server start and on /smpadmin reload). */

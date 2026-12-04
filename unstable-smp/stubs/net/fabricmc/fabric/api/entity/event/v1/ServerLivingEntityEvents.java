@@ -6,4 +6,6 @@ import net.minecraft.class_1309;
 public final class ServerLivingEntityEvents {
     public static final Event<AllowDamage> ALLOW_DAMAGE = null;
     @FunctionalInterface public interface AllowDamage { boolean allowDamage(class_1309 entity, class_1282 source, float amount); }
+    public static final Event<AfterDeath> AFTER_DEATH = null;
+    @FunctionalInterface public interface AfterDeath { void afterDeath(class_1309 entity, class_1282 damageSource); }
 }

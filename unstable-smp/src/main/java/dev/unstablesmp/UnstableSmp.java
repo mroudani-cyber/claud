@@ -40,16 +40,24 @@ public final class UnstableSmp implements ModInitializer {
                 Watch.start(server);
             }
             LOG.info("Unstable SMP ready - this server runs {}", Journey.kingdomsWorld() ? "UNSTABLE KINGDOMS" : "UNSTABLE STORY");
+            Extras.discord("\ud83d\udfe2 " + (Journey.kingdomsWorld() ? "Unstable Kingdoms" : "Unstable Story") + " server is up (Unstable SMP " + Updater.VERSION + ")");
+        });
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            Extras.discord("\ud83d\udd34 " + (Journey.kingdomsWorld() ? "Unstable Kingdoms" : "Unstable Story") + " server is stopping");
         });
 
         ServerTickEvents.END_SERVER_TICK.register(UnstableSmp::tick);
 
         ServerLivingEntityEvents.ALLOW_DAMAGE.register(Allies::allowDamage);
+        ServerLivingEntityEvents.AFTER_DEATH.register(Missions::afterDeath);
 
         CommandRegistrationCallback.EVENT.register((d, access, env) -> {
             Allies.register(d);
             Restart.register(d);
             SquadMenu.register(d);
+            Ready.register(d);
+            Sidebar.register(d);
+            Finder.register(d);
             Journey.register(d);
             CharacterMenu.register(d);
             Menus.register(d);
@@ -78,6 +86,10 @@ public final class UnstableSmp implements ModInitializer {
         try {
             Journey.tick(server);
             Disguise.tick(server);
+            Sidebar.tick(server);
+            Ready.tick(server);
+            Missions.tick(server);
+            Army.tick(server);
             Restart.tick(server);
             Extras.tick(server);
             if (ticks % 100 == 0) Shared.reload(false);

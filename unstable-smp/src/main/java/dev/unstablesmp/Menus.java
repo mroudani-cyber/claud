@@ -57,6 +57,7 @@ final class Menus {
                 Journey.toStory(pl);
             });
         }
+        if (!k) g.set(15, Gui.item(class_1802.field_8719, "Party Finder", class_124.field_1060, "Join a party that's playing", "Click to browse - /parties"), Finder::open);
         if (!k) g.set(13, Gui.item(class_1802.field_8371, "Squad orders", class_124.field_1065, "Follow, go there, charge, guard", "Same as the G key - /squad"), SquadMenu::open);
         g.set(14, Gui.item(class_1802.field_8107, "Allies", class_124.field_1075,
             Shared.allies(p.method_5667()).size() + " allies", "No friendly fire, both worlds"), Menus::allies);

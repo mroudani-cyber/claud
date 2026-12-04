@@ -39,6 +39,15 @@ public final class SmpConfig {
     /** Players look like the character they play (name above the head, tab list and skin) to everyone else. */
     public boolean characterLook = true;
 
+    /** Scoreboard on the right with character, mission, party health (players can hide it with /sidebar). */
+    public boolean sidebar = true;
+    /** Big titles when a mission starts, results screen (time, kills, MVP) when it's completed. */
+    public boolean missionTitles = true;
+    /** Party members get [READY] before the leader's mission starts (max 30 s). */
+    public boolean readyCheck = true;
+    /** Extra army size per extra player in the biggest party online, in percent (max x2). 0 = off. */
+    public int armyPerExtraPlayer = 15;
+
     /** Story army size in percent: crowds, reinforcement waves, NULL armies and faction caps. 100 = the story's own numbers. */
     public int armyPercent = 150;
     /** Soldiers alive at once on each side (the story's own default is 15, max 60). */

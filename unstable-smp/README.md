@@ -3,7 +3,7 @@
 **UnstableStory 1.0.39.1** and **UnstableKingdoms 1.0.53** in one jar, made for a
 multiplayer Fabric server (Minecraft **1.21.11**, 10–20 players).
 
-Neither story is changed. Both original mods ship inside `UnstableSMP-1.8.2.jar` (Fabric
+Neither story is changed. Both original mods ship inside `UnstableSMP-1.9.0.jar` (Fabric
 jar-in-jar) exactly as they were. This mod adds the multiplayer layer on top.
 
 ## How it plays
@@ -53,6 +53,10 @@ jar-in-jar) exactly as they were. This mod adds the multiplayer layer on top.
 10. **Admin commands (operators).**
     - `/smpadmin reload`: re-read the config without a restart
     - `/smpadmin backup`: back up now
+    - `/parties`: party finder (ask to join; leaders: `/parties close|open`)
+    - `/ready`: answer a party ready check (leader: `/ready now`)
+    - `/sidebar`: hide/show your scoreboard
+    - `/smpadmin` (no arguments): admin panel menu
     - `/squad` or `/orders`: the story's squad orders (follow, go there, charge, guard) as a menu, for players without the mod
     - `/update`: download the newest version and restart safely (see Auto-update)
     - `/smpadmin character <player> <character|none>`: set what someone plays (same as clicking it in the menu)
@@ -82,7 +86,7 @@ Both can run on the same machine.
 ## Install
 
 **Each server's `mods/` folder:**
-- `UnstableSMP-1.8.2.jar` (this). Don't add the separate Story or Kingdoms jars as well.
+- `UnstableSMP-1.9.0.jar` (this). Don't add the separate Story or Kingdoms jars as well.
 - Fabric API for 1.21.11
 - **VexBot** 3.1.15+. The story characters and kingdom NPCs are VexBot bots.
 - **Unstable Generation** 1.0.7+. The Story needs it.
@@ -127,6 +131,8 @@ screens, books and effects are client-side.
 - `armyPercent` (default `150`): size of story armies, crowds and reinforcement waves; `100` = the story's own numbers.
 - `soldiersPerSide` (default `30`, story's own `15`): soldiers alive at once per side.
 - `activeSoldiers` (default `40`, story's own `24`): soldiers fighting at once. Lower these if the server lags.
+- `sidebar`, `missionTitles`, `readyCheck` (all `true`): scoreboard, mission title/results screens, party ready check.
+- `armyPerExtraPlayer` (default `15`): armies grow 15% per extra player in the biggest party online (max x2).
 - `requireStoryForKingdoms`: `true` sends players who haven't finished the story back to it. Needs `sharedDataDir`.
 
 ## Auto-update
@@ -163,7 +169,7 @@ one machine first. Turn updates off with `"autoUpdate": false`.
 ```bash
 ./build.sh /path/UnstableStory-1.0.39.1.jar /path/UnstableKingdoms-1.0.53.jar [/path/fabric-api.jar /path/VexBot.jar /path/UnstableGeneration.jar]
 # extra jars after the first two are bundled inside (jar-in-jar)
-# -> build/libs/UnstableSMP-1.8.2.jar
+# -> build/libs/UnstableSMP-1.9.0.jar
 ```
 
 The build needs only Java 21, Mojang's servers and GitHub. Fabric's maven isn't required.
