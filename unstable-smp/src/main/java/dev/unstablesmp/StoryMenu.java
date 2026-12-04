@@ -155,8 +155,48 @@ final class StoryMenu {
             else if (StoryManager.paused(pr)) StoryManager.unpause(p);
             else Txt.tell(p, "Your story continues: " + (pr.chapter != null ? pr.chapter.title : "") + ". /storymenu for more.", class_124.field_1076);
         } else {
-            chapters(p);
+            playAs(p, pr, picked);
         }
+    }
+
+    /**
+     * Only Spoke and ClownPierce have missions of their own; every other character plays the
+     * main-story missions they appear in, from their side. Put the player straight into one.
+     */
+    private static void playAs(class_3222 p, PlayerProgress pr, StoryCharacter c) {
+        int[] n = CharacterMenu.counts(c);
+        Txt.tell(p, n[0] > 0
+            ? "\u2605 " + c.displayName + " HAS THEIR OWN STORY: " + n[0] + " mission" + (n[0] == 1 ? "" : "s") + " as " + c.displayName
+                + " - starting it now. (Also in " + n[1] + " main-story missions.)"
+            : c.displayName + " has no storyline of their own - you play the " + n[1] + " main-story missions " + c.displayName
+                + " is in, from their side.", class_124.field_1076);
+        // Already in a mission this character is part of: just keep playing it.
+        if (pr.started && !pr.finished && pr.chapter != null && ChapterCast.playable(pr.chapter, c) && (n[0] == 0 || pr.chapter.playAs == c)) {
+            if (StoryManager.paused(pr)) StoryManager.unpause(p);
+            Txt.tell(p, "You play " + pr.chapter.title + " as " + c.displayName + ".", class_124.field_1076);
+            return;
+        }
+        StoryChapter target = null;
+        for (StoryChapter ch : StoryChapter.values()) {
+            if (ch.playAs == c) {
+                target = ch;
+                break;
+            }
+        }
+        if (target == null) {
+            // the next main-story mission (from where they are) that this character is in
+            List<StoryChapter> main = StoryChapter.story();
+            int from = pr.chapter != null && main.contains(pr.chapter) ? main.indexOf(pr.chapter) : 0;
+            for (int i = 0; i < main.size() && target == null; i++) {
+                StoryChapter ch = main.get((from + i) % main.size());
+                if (ch.playAs == null && ChapterCast.playable(ch, c)) target = ch;
+            }
+        }
+        if (target == null || !StoryManager.maySkip(p)) {
+            chapters(p);
+            return;
+        }
+        jump(p, target);
     }
 
     /** Same list the J journal shows (journal order, party characters must fit the mission). */

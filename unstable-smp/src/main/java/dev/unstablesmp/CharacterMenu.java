@@ -68,7 +68,10 @@ final class CharacterMenu {
 
     /** Playable characters first (they have storylines), then everyone else by role. */
     private static List<StoryCharacter> ordered() {
-        List<StoryCharacter> out = new ArrayList<>(ChapterCast.PLAYABLE);
+        // Wemmbu, then characters with a story of their own, then the other playable ones
+        List<StoryCharacter> out = new ArrayList<>(List.of(StoryCharacter.WEMMBU));
+        for (StoryCharacter c : ChapterCast.PLAYABLE) if (!out.contains(c) && counts(c)[0] > 0) out.add(c);
+        for (StoryCharacter c : ChapterCast.PLAYABLE) if (!out.contains(c)) out.add(c);
         for (StoryCharacter.Role r : StoryCharacter.Role.values()) {
             for (StoryCharacter c : StoryCharacter.values()) if (c.role == r && !out.contains(c)) out.add(c);
         }
@@ -188,6 +191,29 @@ final class CharacterMenu {
         }
         Party.pick(p, c); // the story's own pick: takes the bot's place and gives its kit
         warnNoKit(p, c);
+        joinScene(p);
+    }
+
+    /**
+     * After a party member picks: if the story didn't put them in the scene (their character's
+     * bot wasn't standing there yet), bring them to the leader - where the party's story is.
+     */
+    static void joinScene(class_3222 p) {
+        try {
+            if (!member(p) || Party.spectating(p)) return;
+            class_3222 leader = Party.leader(p);
+            if (leader == p || leader.method_51469() == null) return;
+            dev.unstablefarlands.story.PlayerProgress pr = StoryManager.progress(leader);
+            if (!pr.started || pr.finished) return;
+            boolean far = p.method_51469() != leader.method_51469() || p.method_5858(leader) > 32 * 32;
+            if (!far) return;
+            p.method_48105(leader.method_51469(), leader.method_23317() + 1.5, leader.method_23318(), leader.method_23321() + 1.5,
+                java.util.Set.of(), p.method_36454(), 0.0F, true);
+            p.field_6017 = 0.0;
+            Txt.tell(p, "Brought you to " + leader.method_7334().name() + " - that's where your party's story is.", class_124.field_1076);
+        } catch (Throwable t) {
+            UnstableSmp.LOG.warn("Could not bring {} to the party: {}", p.method_7334().name(), t.toString());
+        }
     }
 
     /** The story silently skips the kit when a character has none for this part. */
@@ -270,15 +296,21 @@ final class CharacterMenu {
         return out;
     }
 
-    private static int chapters(StoryCharacter c) {
-        int n = 0;
-        for (StoryChapter ch : StoryChapter.values()) {
-            try {
-                if (ChapterCast.playable(ch, c)) n++;
-            } catch (Throwable ignored) {
+    /** [missions played AS this character, Wemmbu's main-story missions they appear in] */
+    private static final Map<StoryCharacter, int[]> COUNTS = new EnumMap<>(StoryCharacter.class);
+
+    static int[] counts(StoryCharacter c) {
+        return COUNTS.computeIfAbsent(c, k -> {
+            int own = 0, in = 0;
+            for (StoryChapter ch : StoryChapter.values()) if (ch.playAs == k) own++;
+            for (StoryChapter ch : StoryChapter.story()) {
+                try {
+                    if (ch.playAs == null && ChapterCast.playable(ch, k)) in++;
+                } catch (Throwable ignored) {
+                }
             }
-        }
-        return n;
+            return new int[] {own, in};
+        });
     }
 
     private static class_1799 head(StoryCharacter c, boolean member, boolean selected, String taken) {
@@ -287,14 +319,26 @@ final class CharacterMenu {
         class_1799 s = Gui.skinHead(c.ign);
         class_124 color = !canPick ? class_124.field_1080 : story ? class_124.field_1065 : class_124.field_1060;
         // Real in-game name as the title, the story's nickname under it.
-        s.method_57379(class_9334.field_49631, Gui.title((selected ? "\u2714 " : "") + c.ign, color));
+        boolean ownStory = story && (c == StoryCharacter.WEMMBU || counts(c)[0] > 0);
+        s.method_57379(class_9334.field_49631, Gui.title((selected ? "\u2714 " : "") + c.ign + (ownStory ? "  \u2605 OWN STORY" : ""), color));
         List<class_2561> lore = new ArrayList<>();
+        if (ownStory) lore.add(Gui.title("\u2605 HAS THEIR OWN STORY \u2605", class_124.field_1054));
         if (!c.displayName.equalsIgnoreCase(c.ign)) lore.add(plain("\"" + c.displayName + "\"", class_124.field_1068));
         lore.add(plain(role(c.role), roleColor(c.role)));
         lore.add(plain(" ", class_124.field_1080));
         if (story) {
-            int n = chapters(c);
-            lore.add(plain("\u2726 Own storyline" + (n > 0 ? " (" + n + " chapter" + (n == 1 ? "" : "s") + ")" : ""), class_124.field_1054));
+            int[] n = counts(c);
+            if (c == StoryCharacter.WEMMBU) {
+                lore.add(plain("\u2726 The main storyline (" + n[1] + " missions)", class_124.field_1054));
+            } else {
+                if (n[0] > 0) lore.add(plain("\u2726 Own missions as " + c.displayName + ": " + n[0], class_124.field_1054));
+                else lore.add(plain("\u2726 No storyline of their own", class_124.field_1080));
+                lore.add(plain("\u2726 Plays the " + n[1] + " main-story missions " + c.displayName + " is in,", class_124.field_1054));
+                lore.add(plain("   from " + c.displayName + "'s side", class_124.field_1054));
+            }
+        } else {
+            lore.add(plain("\u2726 No missions of their own - join a party", class_124.field_1080));
+            lore.add(plain("   and take " + c.displayName + "'s place in the story", class_124.field_1080));
         }
         if (taken != null) lore.add(plain("\u2726 Played by " + taken + " in your party", class_124.field_1076));
         if (member) {
@@ -307,7 +351,7 @@ final class CharacterMenu {
         else if (canPick) lore.add(plain("\u25b6 Click to play as " + c.displayName, class_124.field_1060));
         else lore.add(plain("\u2716 Party members only", class_124.field_1061));
         s.method_57379(class_9334.field_49632, new class_9290(lore));
-        if (selected) Gui.glow(s);
+        if (selected || ownStory) Gui.glow(s);
         return s;
     }
 
@@ -373,6 +417,7 @@ final class CharacterMenu {
         if (member) {
             Party.pick(p, c); // null = mission's own character
             if (c != null) warnNoKit(p, c);
+            joinScene(p);
         } else {
             Party.pick(p, c == null ? StoryCharacter.WEMMBU : c);
             StoryMenu.afterPick(p, c); // picking alone doesn't start anything in the story - get them playing

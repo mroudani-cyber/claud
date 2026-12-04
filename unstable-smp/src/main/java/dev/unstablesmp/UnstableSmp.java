@@ -49,6 +49,7 @@ public final class UnstableSmp implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((d, access, env) -> {
             Allies.register(d);
             Restart.register(d);
+            SquadMenu.register(d);
             Journey.register(d);
             CharacterMenu.register(d);
             Menus.register(d);
