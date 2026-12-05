@@ -142,6 +142,14 @@ reconnecting by hand.
 
 Both can run on the same machine.
 
+## 2.3.2: Kingdoms on the same server
+
+- `/kingdoms` (or the hub's "Go to Unstable Kingdoms") no longer needs a second server. It switches this server to its Kingdoms world: save, 15-second countdown, restart, and everyone is in Unstable Kingdoms. `/story` switches back.
+- If there's no Kingdoms world yet, a fresh one called `kingdoms` is made on the restart.
+- Admins can always switch. Other players can only when they're alone online, because the whole server goes along.
+- The server has to come back up by itself after it stops (the included `start.sh` / `start.bat` do that).
+- Only if `kingdomsHost` / `storyHost` are set in `config/unstablesmp.json` are players sent to a separate server, as before.
+
 ## 2.3.1: you stay the character you picked
 
 - Pick a character while a mission is already running (right after joining, from /characters or the journal) and the mission now restarts as that character. Before, you kept Wemmbu's place and kit and your character stayed a bot until you rejoined or it died.
