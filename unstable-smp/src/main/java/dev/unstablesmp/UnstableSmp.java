@@ -93,6 +93,7 @@ public final class UnstableSmp implements ModInitializer {
             Army.tick(server);
             Restart.tick(server);
             Builder.tick(server);
+            Guide.tick(server);
             Extras.tick(server);
             if (ticks % 100 == 0) Shared.reload(false);
             if (ticks % (20L * 60 * 60 * 6) == 0) Updater.checkAsync();

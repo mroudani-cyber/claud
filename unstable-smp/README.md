@@ -54,7 +54,7 @@ jar-in-jar) exactly as they were. This mod adds the multiplayer layer on top.
     - `/smpadmin reload`: re-read the config without a restart
     - `/smpadmin backup`: back up now
     - `/parties`: party finder (ask to join; leaders: `/parties close|open`)
-    - `/ready`: answer a party ready check (leader: `/ready now`)
+    - `/ready`: answer a party ready check (a READY / NOT YET menu pops up; it starts by itself after 10 s; leader: `/ready now`)
     - `/sidebar`: hide/show your scoreboard
     - `/smpadmin` (no arguments): admin panel menu
     - `/squad` or `/orders`: the story's squad orders (follow, go there, charge, guard) as a menu, for players without the mod
@@ -156,6 +156,7 @@ screens, books and effects are client-side.
 - `soldiersPerSide` (default `30`, story's own `15`): soldiers alive at once per side.
 - `activeSoldiers` (default `40`, story's own `24`): soldiers fighting at once. Lower these if the server lags.
 - `sidebar`, `missionTitles`, `readyCheck` (all `true`): scoreboard, mission title/results screens, party ready check.
+- `objectiveBar` (`true`): players without the mod on their own game see the story objective, distance and direction in a bar at the top of the screen.
 - `armyPerExtraPlayer` (default `15`): armies grow 15% per extra player in the biggest party online (max x2).
 - `requireStoryForKingdoms`: `true` sends players who haven't finished the story back to it. Needs `sharedDataDir`.
 

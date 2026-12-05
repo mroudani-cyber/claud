@@ -64,7 +64,7 @@ final class Missions {
         }
     }
 
-    private static void title(Collection<class_3222> to, class_2561 title, class_2561 sub, int stay) {
+    static void title(Collection<class_3222> to, class_2561 title, class_2561 sub, int stay) {
         for (class_3222 p : to) {
             p.field_13987.method_14364(new class_5905(10, stay, 20));
             p.field_13987.method_14364(new class_5903(sub));

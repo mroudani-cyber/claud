@@ -43,8 +43,10 @@ public final class SmpConfig {
     public boolean sidebar = true;
     /** Big titles when a mission starts, results screen (time, kills, MVP) when it's completed. */
     public boolean missionTitles = true;
-    /** Party members get [READY] before the leader's mission starts (max 30 s). */
+    /** Party members get a READY / NOT YET menu before the leader's mission starts (starts by itself after 10 s). */
     public boolean readyCheck = true;
+    /** Players without the mod on their own game get the story objective in a bar at the top of the screen. */
+    public boolean objectiveBar = true;
     /** Extra army size per extra player in the biggest party online, in percent (max x2). 0 = off. */
     public int armyPerExtraPlayer = 15;
 
