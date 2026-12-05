@@ -77,6 +77,7 @@ final class BetaScript {
             l.add(r -> {
                 Builder.Place pl = Beta.place(site, point);
                 if (pl == null) return true;
+                r.goal = site + "|" + point;
                 double best = Double.MAX_VALUE;
                 for (class_3222 p : r.online()) {
                     if (!p.method_51469().method_27983().method_29177().toString().equals(pl.dim())) continue;
@@ -87,6 +88,7 @@ final class BetaScript {
                 Beta.showBar(r, label + (best < Double.MAX_VALUE ? "  (" + Math.round(best) + " blocks)" : ""), best == Double.MAX_VALUE ? 0 : (float) (1 - Math.min(1, best / 200)));
                 if (best <= radius) {
                     r.checkpoint = site + "|" + point;
+                    r.goal = null;
                     return true;
                 }
                 return false;
@@ -176,6 +178,15 @@ final class BetaScript {
             return cmd("execute as @a[tag=usmp_beta_p] at @s run playsound " + id + " master @s ~ ~ ~ 1 " + pitch);
         }
 
+        /** The chapter's gear: Parrot-style netherite set plus these. */
+        S kit(String... extra) {
+            l.add(r -> {
+                Beta.loadout(r, extra);
+                return true;
+            });
+            return this;
+        }
+
         S wait(int seconds) {
             l.add(r -> r.age() >= seconds * 20L);
             return this;
@@ -190,6 +201,7 @@ final class BetaScript {
         // ---------------------------------------------------------- 1
         S s = new S();
         s.title("THE NETHER WAR", "1. Into High Water")
+            .kit(Kits.BOW, "minecraft:arrow 64", "minecraft:potion[potion_contents={potion:\"minecraft:long_invisibility\"}]", "minecraft:potion[potion_contents={potion:\"minecraft:long_invisibility\"}]", "minecraft:potion[potion_contents={potion:\"minecraft:long_invisibility\"}]", "minecraft:potion[potion_contents={potion:\"minecraft:long_water_breathing\"}]", "minecraft:potion[potion_contents={potion:\"minecraft:long_water_breathing\"}]", "minecraft:potion[potion_contents={potion:\"minecraft:long_water_breathing\"}]")
             .narr("The Unstable SMP: the biggest hardcore server, split into the Overworld, the Nether and the End.")
             .narr("The Nether attacked. In a few hours King ClownPierce took most of Spawn.")
             .narr("At Ntopia the Overworld held for over two hours - and won. But the war is far from over.")
@@ -205,7 +217,8 @@ final class BetaScript {
             .effect("minecraft:invisibility", 240, 0).effect("minecraft:water_breathing", 240, 0)
             .gone("saps", "reina", "theo")
             .go("highwater", "cove", 6, "Swim to the cove under the walls")
-            .say("theo", "Who brought a pickaxe? ...Nobody brought a pickaxe to the stealth mission?")
+            .say("parrot", "We break in through the wall. ...Who has a pickaxe? I don't have a pickaxe.")
+            .say("theo", "You didn't bring a pickaxe to the stealth mission? Lock in, Parrot.")
             .say("parrot", "Once we're inside: no talking. There's a cave up through the island.")
             .go("highwater", "columns", 4, "Take the water columns up into the city")
             .npc("saps", "saps", "highwater", "portal", 2, 0, 1, 180).npc("reina", "reina", "highwater", "columns", 1, 0, 2, 0).npc("theo", "theo", "highwater", "columns", -1, 0, 2, 0)
@@ -218,6 +231,7 @@ final class BetaScript {
         // ---------------------------------------------------------- 2
         s = new S();
         s.title("THE NETHER WAR", "2. The Emperor's Speech")
+            .kit(Kits.BOW, "minecraft:arrow 64", "minecraft:potion[potion_contents={potion:\"minecraft:long_invisibility\"}]", "minecraft:potion[potion_contents={potion:\"minecraft:long_invisibility\"}]", "minecraft:potion[potion_contents={potion:\"minecraft:long_invisibility\"}]")
             .tp("clowncastle", "spawn")
             .npc("saps", "saps", "clowncastle", "spawn", 1, 0, 1, 180)
             .npc("clown", "clown", "clowncastle", "torin", 0, 0, 0, 180).npc("torin", "torin", "clowncastle", "torin", 2, 0, 0, 180)
@@ -248,6 +262,7 @@ final class BetaScript {
         // ---------------------------------------------------------- 3
         s = new S();
         s.title("THE NETHER WAR", "3. Caught")
+            .kit(Kits.BOW, "minecraft:arrow 64", "minecraft:potion[potion_contents={potion:\"minecraft:long_invisibility\"}]", "minecraft:potion[potion_contents={potion:\"minecraft:long_invisibility\"}]", "minecraft:potion[potion_contents={potion:\"minecraft:long_invisibility\"}]")
             .tp("highwater", "portal")
             .npc("saps", "saps", "highwater", "portal", 1, 0, 1, 180)
             .say("parrot", "Where is everyone? ...Armor on. ARMOR ON.")
@@ -279,6 +294,7 @@ final class BetaScript {
         // ---------------------------------------------------------- 4
         s = new S();
         s.title("THE NETHER WAR", "4. The Kingdom of the Caves")
+            .kit(Kits.BOW, "minecraft:arrow 64", "minecraft:oak_boat")
             .tp("cavekingdom", "spawn")
             .npc("saps", "saps", "cavekingdom", "spawn", 1, 0, 1, 180)
             .say("parrot", "They have ice boat highways all over the server - one goes all the way to the Great Sea.")
@@ -318,12 +334,20 @@ final class BetaScript {
             .sound("minecraft:event.raid.horn", 1.4f)
             .gone("crowd")
             .go("cavekingdom", "tunnel", 4, "Take the ice boat tunnel - a four hour ride to the Great Sea")
+            .at("cavekingdom", "tunnel", "execute as @a[tag=usmp_beta_p,distance=..30] at @s run summon minecraft:oak_boat ~ ~0.5 ~ {Tags:[\"usmp_beta\",\"usmp_beta_temp\",\"usmp_iceboat\"]}")
+            .cmd("execute as @a[tag=usmp_beta_p] at @s run ride @s mount @e[type=minecraft:oak_boat,tag=usmp_iceboat,limit=1,sort=nearest,distance=..3]")
+            .say("young", "Keep your head down in the tunnel. Packed ice the whole way - you'll be at the sea before you know it.")
+            .sound("minecraft:entity.boat.paddle_water", 1f)
+            .wait(8)
+            .narr("Four hours of ice later...")
+            .cmd("kill @e[tag=usmp_iceboat]")
             .gone("saps");
         c.add(new Beta.Chapter("The Kingdom of the Caves", "0:20-0:37", "Young's kingdom, the ice boat tunnel, 10,000 troops", s.l));
 
         // ---------------------------------------------------------- 5
         s = new S();
         s.title("THE NETHER WAR", "5. Guardian City")
+            .kit(Kits.BOW, "minecraft:arrow 64", "minecraft:mace[enchantments={density:5,wind_burst:3,unbreaking:3,mending:1}]", "minecraft:wind_charge 16")
             .tp("guardiancity", "spawn")
             .narr("The next civilization is 15,000 blocks out: Guardian City, the biggest in the Great Sea.")
             .say("parrot", "Clown has hundreds of thousands of players, and two elite PvPers: Torin the Titan and Fere.")
@@ -348,6 +372,11 @@ final class BetaScript {
             .fight("guardiancity", "beacon", 4, "scout", 4, "Kill all four scouts - if one escapes, it's over")
             .at("guardiancity", "beacon", "setblock ~ ~ ~ minecraft:air")
             .say("reina", "They were signalling the army with that beacon. Destroy any trace we were here.")
+            .at("guardiancity", "beacon", "summon minecraft:happy_ghast ~ ~2 ~-6 {PersistenceRequired:1b,equipment:{body:{id:\"minecraft:red_harness\",count:1}},Tags:[\"usmp_beta\",\"usmp_beta_temp\"],CustomName:{text:\"Clown's ghast\",color:\"red\"}}")
+            .say("reina", "And they left their ghast behind. Climb on - we fly back to the wall.")
+            .cmd("execute as @a[tag=usmp_beta_p] at @s run ride @s mount @e[type=minecraft:happy_ghast,limit=1,sort=nearest,distance=..40]")
+            .wait(12)
+            .cmd("execute as @a[tag=usmp_beta_p] run ride @s dismount")
             .give("minecraft:wind_charge 16")
             .go("guardiancity", "ships", 12, "Redstone battleships! Get to the wall and see")
             .say("billy", "There are about twenty more ships behind these three. Fifty, sixty players on each.")
@@ -385,10 +414,12 @@ final class BetaScript {
         // ---------------------------------------------------------- 6
         s = new S();
         s.title("THE NETHER WAR", "6. The Nether Roof")
+            .kit("minecraft:mace[enchantments={density:5,wind_burst:3,unbreaking:3,mending:1}]", "minecraft:elytra[unbreakable={}]", "minecraft:firework_rocket 64", "minecraft:wind_charge 32")
             .tp("netherroof", "spawn")
             .narr("About 100,000 blocks of bedrock to the Amplified - eight times shorter than the Overworld.")
             .say("billy", "Behind us - a legion on horses. Five hundred at least, two or three thousand blocks back.")
             .say("parrot", "Eighty thousand blocks to go. Those with elytras and a mace - Flame, Billy - hold them. Thirty kills is something.")
+            .fight("netherroof", "spawn", 8, "rider", 10, "The horse legion's vanguard caught up - hold them off")
             .narr("Flame, ShoeBilly and Lettuce turn back to fight. The rest run.")
             .strikes(40)
             .say("parrot", "That sound - the wither... but no death message. SHIELDS!")
@@ -413,6 +444,7 @@ final class BetaScript {
         // ---------------------------------------------------------- 7
         s = new S();
         s.title("THE NETHER WAR", "7. The Amplified")
+            .kit("minecraft:mace[enchantments={density:5,wind_burst:3,unbreaking:3,mending:1}]", "minecraft:elytra[unbreakable={}]", "minecraft:firework_rocket 64", Kits.PICK)
             .tp("amplified", "spawn")
             .go("amplified", "monoliths", 10, "What are those gold pillars?")
             .narr("Eight gold monoliths. Three of them carry writing.")
@@ -443,6 +475,7 @@ final class BetaScript {
         // ---------------------------------------------------------- 8
         s = new S();
         s.title("THE NETHER WAR", "8. Treebo and the Mist")
+            .kit("minecraft:mace[enchantments={density:5,wind_burst:3,unbreaking:3,mending:1}]", "minecraft:elytra[unbreakable={}]", "minecraft:firework_rocket 64", Kits.BOW, "minecraft:arrow 64")
             .tp("treebo", "spawn")
             .narr("With nowhere to go, Parrot, Reina and ShoeBilly reach Treebo Village - a year after Parrot last saved it.")
             .npc("dtown", "dtown", "treebo", "mayor", 0, 0, 0, 180).npc("sammy", "sammy", "treebo", "mayor", 2, 0, 0, 180)

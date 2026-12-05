@@ -105,11 +105,15 @@ final class Disguise {
 
     /** The account name (= skin) this player should look like, or null for himself. */
     /** SMP map: who each player plays (from /kits). */
+    /** Beta storyline: the character each player plays (Parrot for whoever started the chapter). */
+    static final java.util.Map<java.util.UUID, String> BETA_LOOK = new java.util.concurrent.ConcurrentHashMap<>();
     static final java.util.Map<java.util.UUID, String> KIT_LOOK = new java.util.concurrent.ConcurrentHashMap<>();
 
     static String lookOf(class_3222 p) {
         String o = overrides.get(p.method_5667().toString());
         if (o != null) return o;
+        String beta = BETA_LOOK.get(p.method_5667());
+        if (beta != null) return beta;
         if (!SmpConfig.get().characterLook) return null;
         if (Mode.smp()) return KIT_LOOK.get(p.method_5667()); // the character whose kit they took
         if (!Mode.story()) return null;

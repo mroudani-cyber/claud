@@ -5,6 +5,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.unstablesmp.build.BetaSites;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -129,6 +130,7 @@ final class Beta {
         final Set<UUID> players = new java.util.HashSet<>();
         final Map<UUID, Essentials.Loc> back = new HashMap<>();
         String checkpoint;
+        String goal; // where the story is sending everyone right now (the leash allows the way there)
         final class_3213 bar = new class_3213(class_2561.method_43473(), class_1259.class_1260.field_5782, class_1259.class_1261.field_5795);
         boolean barOn;
         // the Nether roof strikes
@@ -136,6 +138,17 @@ final class Beta {
         long nextStrike;
         final List<long[]> pending = new ArrayList<>(); // {tick, x*100, y*100, z*100}
         boolean fog;
+        final Map<UUID, String> roles = new HashMap<>();          // player -> cast key they play
+        final Map<UUID, net.minecraft.class_1799[]> saved = new HashMap<>(); // their own inventory, given back at the end
+
+        String roleOf(class_3222 p) {
+            return roles.get(p.method_5667());
+        }
+
+        class_3222 playing(String who) {
+            for (class_3222 p : online()) if (who.equals(roles.get(p.method_5667()))) return p;
+            return null;
+        }
 
         Run(MinecraftServer server, int chapter, List<Step> steps) {
             this.server = server;
@@ -209,6 +222,13 @@ final class Beta {
                 stop("Stopped by " + c.getSource().method_9214());
                 return 1;
             }))
+            .then(class_2170.method_9247("as").executes(c -> roles(c.getSource().method_9207()))
+                .then(class_2170.method_9244("character", StringArgumentType.word())
+                    .suggests((c, b) -> {
+                        for (String k : CAST.keySet()) if (!k.equals("narrator")) b.suggest(k);
+                        return b.buildFuture();
+                    })
+                    .executes(c -> choose(c.getSource().method_9207(), StringArgumentType.getString(c, "character")))))
             .then(class_2170.method_9247("join").executes(c -> {
                 class_3222 p = c.getSource().method_9207();
                 if (run != null) join(p);
@@ -230,8 +250,8 @@ final class Beta {
         for (int i = 0; i < chs.size() && i < slots.length; i++) {
             Chapter ch = chs.get(i);
             int n = i + 1;
-            g.set(slots[i], Gui.item(ready ? class_1802.field_8407 : class_1802.field_8529, n + ". " + ch.title(), class_124.field_1065,
-                "Video " + ch.time(), ch.blurb(), ready ? "Click to play (everyone within 64 blocks joins)" : "Build the sites first"),
+            g.set(slots[i], Gui.item(ready ? class_1802.field_8407 : class_1802.field_8407, n + ". " + ch.title(), class_124.field_1065,
+                "Video " + ch.time(), ch.blurb(), ready ? "Click to play (everyone within 64 blocks joins)" : "Click: the places build themselves, then it starts"),
                 pl -> {
                     pl.method_7346();
                     play(pl, n);
@@ -250,6 +270,9 @@ final class Beta {
         g.set(g.bottom(5), Gui.item(class_1802.field_8557, "Next step", class_124.field_1060, "Skip what's happening now"), pl -> {
             if (run != null) advance();
         });
+        String mine = WANT.getOrDefault(p.method_5667(), "parrot");
+        g.set(g.bottom(6), Gui.glow(Gui.item(class_1802.field_8575, "You play: " + actor(mine).name(), class_124.field_1060,
+            "Click to choose who you are", "You say their lines and follow the story", "Nobody else can take the same character")), pl -> roles(pl));
         g.set(g.bottom(7), Gui.item(class_1802.field_8674, "Cast", class_124.field_1075, "Names and skins: world/unstablesmp-beta-cast.json",
             "Put each person's Minecraft username as \"skin\"", "Restart to load changes"), null);
         g.open(p);
@@ -283,12 +306,17 @@ final class Beta {
             return 0;
         }
         if (!built()) {
-            Txt.tell(p, "Build the sites first: /storybeta build", class_124.field_1061);
-            return 0;
+            // like the story mod: the places build themselves, then the chapter starts
+            if (Builder.queued() == 0) build(p);
+            waiting = p.method_5667();
+            waitingChapter = n;
+            Txt.tell(p, "Building the chapter's places first - chapter " + n + " starts by itself when they're done.", class_124.field_1060);
+            return 1;
         }
         if (run != null) stop("A new chapter is starting.");
         loadCast(p.method_51469().method_8503());
         run = new Run(p.method_51469().method_8503(), n, chs.get(n - 1).steps());
+        run.roles.put(p.method_5667(), WANT.getOrDefault(p.method_5667(), "parrot")); // the starter is Parrot unless they picked someone
         join(p);
         for (class_3222 o : p.method_51469().method_18456())
             if (o != p && o.method_5858(p) < 64 * 64 && !o.method_7325()) join(o);
@@ -296,12 +324,136 @@ final class Beta {
         return 1;
     }
 
+    /** Who each player wants to be in the next chapters (Parrot if they never chose). */
+    static final Map<UUID, String> WANT = new java.util.concurrent.ConcurrentHashMap<>();
+
+    static int roles(class_3222 p) {
+        Gui g = new Gui("Choose who you play", 6, class_124.field_1060);
+        int slot = 10;
+        for (String k : CAST.keySet()) {
+            if (k.equals("narrator") || slot > 43) continue;
+            Actor a = actor(k);
+            class_3222 taken = run == null ? null : run.playing(k);
+            boolean mine = k.equals(WANT.getOrDefault(p.method_5667(), "parrot"));
+            var it = Gui.item(class_1802.field_8575, a.name(), class_124.field_1068,
+                taken != null && taken != p ? "Played by " + taken.method_7334().name() + " right now" : "Click to play " + a.name(),
+                "You say their lines and go where the story goes", "(the story itself doesn't change)");
+            g.set(slot, mine ? Gui.glow(it) : it, pl -> {
+                pl.method_7346();
+                choose(pl, k);
+            });
+            slot += (slot % 9 == 7) ? 3 : 1;
+        }
+        g.open(p);
+        return 1;
+    }
+
+    static int choose(class_3222 p, String key) {
+        key = key.toLowerCase();
+        if (!CAST.containsKey(key) || key.equals("narrator")) {
+            Txt.tell(p, "Unknown character. Try: " + String.join(", ", CAST.keySet()), class_124.field_1061);
+            return 0;
+        }
+        for (Map.Entry<UUID, String> e : WANT.entrySet())
+            if (e.getValue().equals(key) && !e.getKey().equals(p.method_5667())) {
+                Txt.tell(p, actor(key).name() + " is already taken by another player.", class_124.field_1061);
+                return 0;
+            }
+        WANT.put(p.method_5667(), key);
+        Txt.tell(p, "You will play " + actor(key).name() + " (from the next chapter you start or join).", class_124.field_1060);
+        if (run != null && run.players.contains(p.method_5667()) && !run.roles.containsValue(key)) {
+            String old = run.roles.put(p.method_5667(), key);
+            Actor a = actor(key);
+            Disguise.BETA_LOOK.put(p.method_5667(), a.skin().isEmpty() ? a.name().replace(" ", "") : a.skin());
+            npcGone(run, key);
+            Txt.tell(p, "You are now " + a.name() + (old != null ? " (" + actor(old).name() + " is played by the story again)" : "") + ".", class_124.field_1060);
+        }
+        return 1;
+    }
+
+    /** Follow the story: players who go too far from where the story is get brought back. */
+    static void leash(Run r) {
+        if (r.checkpoint == null) return;
+        String[] s = r.checkpoint.split("\\|");
+        Builder.Place pl = place(s[0], s[1]);
+        class_3218 w = pl == null ? null : level(r.server, pl);
+        if (w == null) return;
+        Builder.Place goal = r.goal == null ? null : place(r.goal.split("\\|")[0], r.goal.split("\\|")[1]);
+        if (goal != null && !goal.dim().equals(pl.dim())) return; // going through a portal: let them
+        for (class_3222 p : r.online()) {
+            if (p.method_7325() || p.method_68878()) continue; // spectators / creative staff can look around
+            boolean away = p.method_51469() != w;
+            if (!away) away = far(p.method_23317(), p.method_23321(), pl, goal);
+            if (away) {
+                p.method_48105(w, pl.x(), pl.y(), pl.z(), Set.of(), p.method_36454(), 0, true);
+                unstick(w, p);
+                p.method_7353(Txt.text("Stay with the story! (" + actor(r.roleOf(p) == null ? "narrator" : r.roleOf(p)).name() + " wouldn't wander off now)", class_124.field_1065), true);
+            }
+        }
+    }
+
+    /** Further than 110 blocks from the checkpoint, and from the way to the current goal? */
+    static boolean far(double x, double z, Builder.Place from, Builder.Place to) {
+        double ax = from.x(), az = from.z(), bx = to == null ? ax : to.x(), bz = to == null ? az : to.z();
+        double vx = bx - ax, vz = bz - az, len = vx * vx + vz * vz;
+        double t = len == 0 ? 0 : Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / len));
+        double cx = ax + t * vx - x, cz = az + t * vz - z;
+        return cx * cx + cz * cz > 110 * 110;
+    }
+
+    /** Squad roles for the other players, in this order (Parrot is whoever started the chapter). */
+    static final String[] SQUAD = {"reina", "flame", "skrilly", "lettuce", "theo", "saps", "codm", "billy"};
+
     static void join(class_3222 p) {
         if (run == null || !run.players.add(p.method_5667())) return;
         run.back.put(p.method_5667(), Essentials.here(p));
+        String want = WANT.get(p.method_5667());
+        if (!run.roles.containsKey(p.method_5667()) && want != null && !run.roles.containsValue(want)) run.roles.put(p.method_5667(), want);
+        if (!run.roles.containsKey(p.method_5667()))
+            for (String k : SQUAD)
+                if (!run.roles.containsValue(k)) {
+                    run.roles.put(p.method_5667(), k);
+                    break;
+                }
+        String role = run.roles.get(p.method_5667());
+        // keep their own things safe: the chapter gives its own gear
+        var inv = p.method_31548();
+        net.minecraft.class_1799[] keep = new net.minecraft.class_1799[inv.method_5439()];
+        for (int i = 0; i < keep.length; i++) keep[i] = inv.method_5438(i).method_7972();
+        run.saved.putIfAbsent(p.method_5667(), keep);
+        if (role != null) {
+            Actor a = actor(role);
+            Disguise.BETA_LOOK.put(p.method_5667(), a.skin().isEmpty() ? a.name().replace(" ", "") : a.skin());
+            npcGone(run, role);
+        }
         p.method_5780("usmp_beta_p");
         if (run.barOn) run.bar.method_14088(p);
-        Txt.tell(p, "You joined the beta chapter. You can't really die here: you go back to the last checkpoint.", class_124.field_1080);
+        Missions.title(List.of(p), Gui.title(role == null ? "BETA" : "YOU ARE " + actor(role).name().toUpperCase(), class_124.field_1060),
+            Gui.plain("Your own items come back when the chapter ends", class_124.field_1080), 60);
+        Txt.tell(p, "You play " + (role == null ? "yourself" : actor(role).name()) + ". You can't really die here: you go back to the last checkpoint.", class_124.field_1080);
+    }
+
+    /** The chapter's gear (replaces the inventory; the player's own comes back at the end). */
+    static void loadout(Run r, String... extra) {
+        for (class_3222 p : r.online()) {
+            var inv = p.method_31548();
+            inv.method_5448();
+            String[] base = {Kits.SWORD, "minecraft:shield", Kits.GAPPLES, "minecraft:cooked_beef 32", "minecraft:cobblestone 64", Kits.PEARLS, "minecraft:totem_of_undying"};
+            int slot = 0;
+            for (String s : base) {
+                net.minecraft.class_1799 st = Kits.item(r.server, s);
+                if (st != null) inv.method_5447(slot++, st);
+            }
+            for (String s : extra) {
+                net.minecraft.class_1799 st = Kits.item(r.server, s);
+                if (st != null && slot < 36) inv.method_5447(slot++, st);
+            }
+            inv.method_5447(39, Kits.item(r.server, Kits.HELMET));
+            inv.method_5447(38, Kits.item(r.server, Kits.CHEST));
+            inv.method_5447(37, Kits.item(r.server, Kits.LEGS));
+            inv.method_5447(36, Kits.item(r.server, Kits.BOOTS));
+            p.field_7512.method_7623();
+        }
     }
 
     static void stop(String why) {
@@ -311,6 +463,9 @@ final class Beta {
         r.bar.method_14094();
         for (class_3222 p : r.online()) {
             p.method_5738("usmp_beta_p");
+            Disguise.BETA_LOOK.remove(p.method_5667());
+            net.minecraft.class_1799[] keep = r.saved.remove(p.method_5667());
+            if (keep != null) restore(p, keep);
             if (r.fog) cmd(r, "effect clear " + p.method_7334().name() + " minecraft:darkness");
             Essentials.Loc l = r.back.get(p.method_5667());
             if (l != null) {
@@ -319,6 +474,8 @@ final class Beta {
             }
             Txt.tell(p, why, class_124.field_1080);
         }
+        PENDING.putAll(r.saved); // whoever is offline gets theirs back on return
+        for (UUID id : r.saved.keySet()) Disguise.BETA_LOOK.remove(id);
         cleanup(r.server);
     }
 
@@ -331,7 +488,36 @@ final class Beta {
 
     // ================================================================= ticking
 
+    /** Items of players who were offline when a chapter ended: given back when they are next seen. */
+    static final Map<UUID, net.minecraft.class_1799[]> PENDING = new java.util.concurrent.ConcurrentHashMap<>();
+
+    static void restore(class_3222 p, net.minecraft.class_1799[] keep) {
+        var inv = p.method_31548();
+        inv.method_5448();
+        for (int i = 0; i < keep.length && i < inv.method_5439(); i++) inv.method_5447(i, keep[i]);
+        p.field_7512.method_7623();
+    }
+
+    static UUID waiting;
+    static int waitingChapter;
+
     static void tick(MinecraftServer server) {
+        if (waiting != null && server.method_3780() % 40 == 0 && Builder.queued() == 0 && built()) {
+            class_3222 p = server.method_3760().method_14602(waiting);
+            int n = waitingChapter;
+            waiting = null;
+            if (p != null) play(p, n);
+        }
+        if (!PENDING.isEmpty() && server.method_3780() % 20 == 0)
+            for (class_3222 p : server.method_3760().method_14571()) {
+                net.minecraft.class_1799[] keep = PENDING.remove(p.method_5667());
+                if (keep != null) {
+                    restore(p, keep);
+                    p.method_5738("usmp_beta_p");
+                    Disguise.BETA_LOOK.remove(p.method_5667());
+                    Txt.tell(p, "Your own items are back (the beta chapter ended while you were away).", class_124.field_1080);
+                }
+            }
         Run r = run;
         if (r == null) return;
         r.tick++;
@@ -339,6 +525,7 @@ final class Beta {
             stop("Nobody is left in the chapter.");
             return;
         }
+        if (r.tick % 40 == 0) leash(r);
         if (r.strikeEvery > 0) strikes(r);
         if (r.fog && r.tick % 40 == 0) for (class_3222 p : r.online()) p.method_6092(new net.minecraft.class_1293(net.minecraft.class_1294.field_38092, 100, 0, true, false));
         if (r.index >= r.steps.size()) {
@@ -402,6 +589,7 @@ final class Beta {
             k++;
         }
         r.checkpoint = site + "|" + point;
+        r.goal = null;
     }
 
     /** Step up out of blocks (sites blend into the land, so a point can end up under the ground). */
@@ -414,10 +602,11 @@ final class Beta {
         Actor a = actor(who);
         class_124 c = class_124.method_533(a.color());
         if (c == null) c = class_124.field_1068;
+        class_3222 speaker = who.equals("narrator") ? null : r.playing(who);
         class_5250 line = who.equals("narrator") ? Txt.text(text, class_124.field_1080).method_27692(class_124.field_1056)
-            : Txt.text("[" + a.name() + "] ", c).method_10852(Txt.text(text, class_124.field_1068));
+            : Txt.text("[" + a.name() + (speaker != null ? " - " + speaker.method_7334().name() : "") + "] ", c).method_10852(Txt.text(text, class_124.field_1068));
         for (class_3222 p : r.online()) {
-            p.method_64398(line);
+            p.method_64398(p == speaker ? Txt.text("» ", class_124.field_1060).method_10852(line) : line);
             p.method_7353(who.equals("narrator") ? Txt.text(text, class_124.field_1080) : Txt.text(a.name() + ": ", c).method_10852(Txt.text(text, class_124.field_1068)), true);
         }
     }
@@ -433,6 +622,7 @@ final class Beta {
     }
 
     static void npc(Run r, String id, String who, String site, String point, int dx, int dy, int dz, float yaw) {
+        if (r.playing(who) != null) return; // a player is this character
         Builder.Place pl = place(site, point);
         if (pl == null) return;
         Actor a = actor(who);
@@ -451,6 +641,7 @@ final class Beta {
         for (int i = 0; i < count; i++) {
             int dx = RNG.nextInt(spread * 2 + 1) - spread, dz = RNG.nextInt(spread * 2 + 1) - spread;
             String nbt;
+            if (kind.startsWith("elite:") && r.playing(kind.substring(6)) != null) return; // a player is this one
             if (kind.startsWith("elite:")) {
                 Actor a = actor(kind.substring(6));
                 nbt = "minecraft:husk ~" + dx + " ~ ~" + dz + " {CustomName:{text:\"" + a.name() + "\",color:\"" + a.color() + "\"},CustomNameVisible:1b,PersistenceRequired:1b,"
@@ -458,6 +649,11 @@ final class Beta {
                     + "equipment:{mainhand:{id:\"minecraft:mace\",count:1},head:{id:\"minecraft:netherite_helmet\",count:1},chest:{id:\"minecraft:netherite_chestplate\",count:1},"
                     + "legs:{id:\"minecraft:netherite_leggings\",count:1},feet:{id:\"minecraft:netherite_boots\",count:1}},drop_chances:{mainhand:0f,head:0f,chest:0f,legs:0f,feet:0f},"
                     + "Tags:[\"usmp_beta\",\"usmp_beta_temp\",\"usmp_wave\"]}";
+            } else if (kind.equals("rider")) {
+                nbt = "minecraft:skeleton_horse ~" + dx + " ~ ~" + dz + " {Tame:1b,PersistenceRequired:1b,Tags:[\"usmp_beta\",\"usmp_beta_temp\"],"
+                    + "equipment:{saddle:{id:\"minecraft:saddle\",count:1}},Passengers:[{id:\"minecraft:zombie\",CustomName:{text:\"Horse Legion\",color:\"red\"},"
+                    + "PersistenceRequired:1b,equipment:{mainhand:{id:\"minecraft:iron_sword\",count:1},head:{id:\"minecraft:golden_helmet\",count:1}},"
+                    + "drop_chances:{mainhand:0f,head:0f},Tags:[\"usmp_beta\",\"usmp_beta_temp\",\"usmp_wave\"]}]}";
             } else if (kind.equals("prisoner")) {
                 nbt = "minecraft:zombie ~" + dx + " ~ ~" + dz + " {CustomName:{text:\"Prisoner (bound armor)\",color:\"gray\"},PersistenceRequired:1b,CanPickUpLoot:0b,"
                     + "equipment:{head:{id:\"minecraft:iron_helmet\",count:1,components:{\"minecraft:enchantments\":{\"minecraft:binding_curse\":1}}},chest:{id:\"minecraft:iron_chestplate\",count:1}},"

@@ -142,6 +142,17 @@ reconnecting by hand.
 
 Both can run on the same machine.
 
+## 2.3.0: play the beta storyline as a character
+
+- Whoever starts a chapter **is Parrot**: Parrot's skin, his lines shown as theirs (`» [Parrot - you]`), and his gear.
+- Other players get the squad: Reina, Flame, Skrilly, Lettuce, Theo, Saps, CODMaster, Billy.
+- Choose anyone instead (Clown, ShoeBilly, ...): `/storybeta as <character>`, or the head button in `/storybeta`.
+  - You say that character's lines and their NPC is gone.
+  - You still follow the story: wander more than 110 blocks off the path and you're brought back.
+- Every chapter gives its own gear (bow, invisibility, mace, elytra...). Your own items come back when the chapter ends, even if you were offline.
+- New scenes: the ice boat ride, Clown's happy ghast flight back to the wall, and the horse legion's vanguard on the Nether roof.
+- Click a chapter before the places exist and they build themselves first, then the chapter starts.
+
 ## 2.2.0: worlds, the SMP map, kits, cannons and the beta storyline
 
 **One server, several worlds.** `/smpadmin` → **Worlds** lists the world folders. Each one is set to
