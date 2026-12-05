@@ -31,7 +31,7 @@ import java.util.zip.ZipFile;
  *  - Windows: a loaded jar can't be replaced, so the swap runs right after the game closes.
  */
 final class Updater {
-    static final String VERSION = "2.3.0";
+    static final String VERSION = "2.3.1";
     private static final Pattern ASSET = Pattern.compile("UnstableSMP-(\\d+(?:\\.\\d+)*)\\.jar");
     private static volatile String ready; // version downloaded and waiting for a restart
     private static volatile boolean running;

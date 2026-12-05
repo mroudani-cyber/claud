@@ -142,6 +142,13 @@ reconnecting by hand.
 
 Both can run on the same machine.
 
+## 2.3.1: you stay the character you picked
+
+- Pick a character while a mission is already running (right after joining, from /characters or the journal) and the mission now restarts as that character. Before, you kept Wemmbu's place and kit and your character stayed a bot until you rejoined or it died.
+- The character you play is never also spawned as a bot next to you (no second Eggchan, no leftover Wemmbu stand-in).
+- Party members step into their character's place, with its kit, the moment it appears in the mission.
+- Works for the whole storyline: solo players, party leaders and party members.
+
 ## 2.3.0: play the beta storyline as a character
 
 - Whoever starts a chapter **is Parrot**: Parrot's skin, his lines shown as theirs (`» [Parrot - you]`), and his gear.

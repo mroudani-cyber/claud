@@ -148,6 +148,7 @@ public final class UnstableSmp implements ModInitializer {
             if (ticks % 20 == 0) safe("partysaver", () -> PartySaver.tick(server));
             if (ticks % 10 == 0) safe("bossscaling", () -> BossScaling.tick(server));
             safe("characters", () -> CharacterMenu.tick(server));
+            safe("character guard", () -> CharacterGuard.tick(server));
             safe("storymenu", () -> StoryMenu.tick(server));
             safe("watch", () -> Watch.tick(server));
         }

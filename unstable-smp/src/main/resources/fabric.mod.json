@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "unstablesmp",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "name": "Unstable SMP",
   "description": "Unstable Story and Unstable Kingdoms in one pack, made for a multiplayer server: saved story parties, allies with no friendly fire, bosses scaled for parties, and the road from the Story to the Kingdoms.",
   "authors": ["whoisosman"],
