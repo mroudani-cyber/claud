@@ -103,9 +103,58 @@ final class Builder {
             Txt.tell(p, "That place is in a world that isn't loaded.", class_124.field_1061);
             return 0;
         }
+        if (inMission(p)) {
+            Txt.tell(p, "You're in the middle of a story mission - finish it or pause it first (/storymenu).", class_124.field_1061);
+            return 0;
+        }
         p.method_48105(w, pl.x, pl.y, pl.z, java.util.Set.of(), pl.yaw, 0, true);
+        p.field_6017 = 0;
         Gui.ding(p);
         return 1;
+    }
+
+    /** A story mission is running for this player (their own or their party's) and isn't paused. */
+    static boolean inMission(class_3222 p) {
+        try {
+            dev.unstablefarlands.story.PlayerProgress pr = dev.unstablefarlands.story.StoryManager.progress(p);
+            return pr != null && pr.started && !pr.finished && !dev.unstablefarlands.story.StoryManager.paused(pr)
+                && dev.unstablefarlands.story.StoryDirector.objective(pr) != null;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    // ------------------------------------------------------------------ arena fights
+
+    /**
+     * Dying on the arena floor doesn't count: no lost items, no respawn screen. The loser is
+     * healed and put back at the gate, and everyone nearby hears who won.
+     */
+    static boolean inColosseum(class_3222 p) {
+        Place a = places == null ? null : places.get("arena");
+        if (a == null || !p.method_51469().method_27983().method_29177().toString().equals(a.dim)) return false;
+        double dx = p.method_23317() - a.x, dz = p.method_23321() - a.z, dy = p.method_23318() - a.y;
+        return dx * dx / (34.0 * 34) + dz * dz / (26.0 * 26) <= 1 && dy >= -6 && dy <= 32;
+    }
+
+    static boolean allowDeath(net.minecraft.class_1309 e, net.minecraft.class_1282 src, float amount) {
+        if (!(e instanceof class_3222 p) || places == null) return true;
+        Place a = places.get("arena");
+        if (!inColosseum(p) || inMission(p)) return true; // story deaths are the story's business
+        p.method_6033(p.method_6063());
+        p.field_6017 = 0;
+        p.method_20803(0);
+        p.method_6012();
+        p.method_7344().method_7580(20);
+        Place gate = places.getOrDefault("arena_gate", a);
+        p.method_48105(p.method_51469(), gate.x, gate.y, gate.z, java.util.Set.of(), gate.yaw, 0, true);
+        String killer = src.method_5529() instanceof class_3222 k ? k.method_7334().name() : null;
+        var msg = Txt.text("\u2694 ", class_124.field_1061).method_10852(Txt.text(p.method_7334().name(), class_124.field_1068))
+            .method_10852(Txt.text(killer != null ? " was beaten by " : " was knocked out", class_124.field_1080));
+        if (killer != null) msg = msg.method_10852(Txt.text(killer, class_124.field_1065));
+        for (class_3222 o : p.method_51469().method_18456()) if (o.method_5858(p) < 120 * 120 || o == src.method_5529()) o.method_64398(msg);
+        p.method_64398(Txt.text("You keep your items - arena fights don't count as deaths.", class_124.field_1080));
+        return false;
     }
 
     private static int preview(class_3222 p, String what) {
@@ -187,15 +236,39 @@ final class Builder {
         if (places == null) loadPlaces(server);
         if (job == null) return;
         try {
-            if (job.step(System.nanoTime() + BUDGET_NS)) {
-                job.finish();
+            boolean doneNow = job.step(System.nanoTime() + BUDGET_NS);
+            if (job.ticks % 10 == 0 || doneNow) unstick(server, job.world(), job.cx(), job.cz(), job.r());
+            if (doneNow) {
+                Job j = job;
                 job = null;
+                j.finish();
             } else if (job.ticks++ % 100 == 0 && job.ticks > 1) {
                 broadcastAdmins(server, job.name + ": " + job.percent() + "%");
             }
         } catch (Exception e) {
             UnstableSmp.LOG.error("Build failed", e);
             job.stop("Build stopped with an error: " + e + " - /smpadmin build undo puts the land back.");
+        }
+    }
+
+    /** Server stopping: close the undo file properly so /smpadmin build undo still works after the restart. */
+    static void shutdown() {
+        if (job == null) return;
+        UnstableSmp.LOG.warn("[Builder] the server stopped during the {} - it was left half done; /smpadmin build undo restores the land", job.name);
+        job.close();
+        job = null;
+    }
+
+    /** Anyone standing where blocks were just placed is lifted out instead of suffocating. */
+    private static void unstick(MinecraftServer server, class_3218 w, int cx, int cz, int r) {
+        if (w == null) return;
+        for (class_3222 p : server.method_3760().method_14571()) {
+            if (p.method_51469() != w || Math.abs(p.method_23317() - cx) > r + 1 || Math.abs(p.method_23321() - cz) > r + 1) continue;
+            class_2338 feet = p.method_24515();
+            if (w.method_8587(p, p.method_5829().method_1011(0.05))) continue; // not inside anything
+            int top = w.method_8624(class_2902.class_2903.field_13197, feet.method_10263(), feet.method_10260());
+            p.method_48105(w, p.method_23317(), top, p.method_23321(), java.util.Set.of(), p.method_36454(), p.method_36455(), true);
+            p.field_6017 = 0;
         }
     }
 
@@ -288,6 +361,22 @@ final class Builder {
             this.name = name;
         }
 
+        class_3218 world() {
+            return w;
+        }
+
+        int cx() {
+            return 0;
+        }
+
+        int cz() {
+            return 0;
+        }
+
+        int r() {
+            return -1;
+        }
+
         int percent() {
             return total == 0 ? 0 : (int) Math.min(99, done * 100 / total);
         }
@@ -367,6 +456,21 @@ final class Builder {
             undo.writeInt(cx);
             undo.writeInt(cz);
             undo.writeInt(r);
+        }
+
+        @Override
+        int cx() {
+            return cx;
+        }
+
+        @Override
+        int cz() {
+            return cz;
+        }
+
+        @Override
+        int r() {
+            return plan.r;
         }
 
         private void put(int x, int y, int z, class_2680 s) throws Exception {
@@ -499,6 +603,22 @@ final class Builder {
             total = Files.size(file) * 8; // rough: about 8 changes per compressed byte
         }
 
+        @Override
+        int cx() {
+            return cx;
+        }
+
+        @Override
+        int cz() {
+            return cz;
+        }
+
+        @Override
+        int r() {
+            return r;
+        }
+
+        @Override
         class_3218 world() {
             return server.method_3847(class_5321.method_29179(class_7924.field_41223, class_2960.method_60654(dim)));
         }
@@ -510,20 +630,22 @@ final class Builder {
             int n = 0;
             while (true) {
                 int x, y, z, id;
+                class_2680 s;
                 try {
                     x = in.readInt();
-                } catch (EOFException e) {
+                    y = in.readInt();
+                    z = in.readInt();
+                    id = in.readInt();
+                    if (id < 0) {
+                        s = state(in.readUTF());
+                        palette.add(s);
+                    } else {
+                        s = palette.get(id);
+                    }
+                } catch (java.io.IOException e) {
+                    // end of the file - or the end of what was saved if the server stopped mid-build
+                    if (!(e instanceof EOFException)) UnstableSmp.LOG.warn("[Builder] undo file ends early ({}) - restored what it holds", e.toString());
                     return true;
-                }
-                y = in.readInt();
-                z = in.readInt();
-                id = in.readInt();
-                class_2680 s;
-                if (id < 0) {
-                    s = state(in.readUTF());
-                    palette.add(s);
-                } else {
-                    s = palette.get(id);
                 }
                 pos.method_10103(x, y, z);
                 if (w.method_8320(pos).method_31709()) w.method_8544(pos);

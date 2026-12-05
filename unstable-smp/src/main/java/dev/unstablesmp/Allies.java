@@ -62,7 +62,14 @@ public final class Allies {
         if (!(victim instanceof class_3222 v) || !(source.method_5529() instanceof class_3222 a) || a == v) return true;
         MinecraftServer server = v.method_51469().method_8503();
         if (!real(server, v) || !real(server, a)) return true;
-        boolean protect = Shared.allied(a.method_5667(), v.method_5667()) || (sameParty(a, v) && !SmpConfig.get().partyFriendlyFire);
+        if (Builder.inColosseum(v) && Builder.inColosseum(a)) return true; // arena duels: anything goes (knock-outs, no deaths)
+        boolean party = sameParty(a, v);
+        boolean protect = Shared.allied(a.method_5667(), v.method_5667()) || (party && !SmpConfig.get().partyFriendlyFire);
+        // party friendly fire is on: hits land, but a party member can never kill another one by accident
+        if (!protect && party && amount >= v.method_6032()) {
+            v.method_6033(Math.max(1f, v.method_6032() - Math.max(0, amount - 1)));
+            return false;
+        }
         if (!protect) return true;
         if (SmpConfig.get().allowArenaDuels) {
             try {

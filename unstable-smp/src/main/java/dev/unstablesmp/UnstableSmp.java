@@ -26,30 +26,49 @@ public final class UnstableSmp implements ModInitializer {
         Updater.checkAsync(); // servers and players' games
 
         // Before the worlds load: make sure every VexBot kit the stories use is there.
-        ServerLifecycleEvents.SERVER_STARTING.register(server -> KitRepair.run());
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> safe("kit repair", KitRepair::run));
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
-            Shared.open(server);
-            Updater.markServer();
-            Extras.backup(server, "start");
-            Disguise.start(server);
-            if (!Journey.kingdomsWorld()) Army.apply();
+            safe("shared data", () -> Shared.open(server));
+            safe("updater", Updater::markServer);
+            safe("backup", () -> Extras.backup(server, "start"));
+            safe("disguise", () -> Disguise.start(server));
             if (!Journey.kingdomsWorld()) {
-                PartySaver.start(server);
-                CharacterMenu.start(server);
-                Watch.start(server);
+                safe("army", Army::apply);
+                safe("party saver", () -> PartySaver.start(server));
+                safe("characters", () -> CharacterMenu.start(server));
+                safe("watch", () -> Watch.start(server));
             }
             LOG.info("Unstable SMP ready - this server runs {}", Journey.kingdomsWorld() ? "UNSTABLE KINGDOMS" : "UNSTABLE STORY");
-            Extras.discord("\ud83d\udfe2 " + (Journey.kingdomsWorld() ? "Unstable Kingdoms" : "Unstable Story") + " server is up (Unstable SMP " + Updater.VERSION + ")");
+            safe("discord", () -> Extras.discord("\ud83d\udfe2 " + (Journey.kingdomsWorld() ? "Unstable Kingdoms" : "Unstable Story") + " server is up (Unstable SMP " + Updater.VERSION + ")"));
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
-            Extras.discord("\ud83d\udd34 " + (Journey.kingdomsWorld() ? "Unstable Kingdoms" : "Unstable Story") + " server is stopping");
+            safe("builder", Builder::shutdown);
+            safe("discord", () -> Extras.discord("\ud83d\udd34 " + (Journey.kingdomsWorld() ? "Unstable Kingdoms" : "Unstable Story") + " server is stopping"));
         });
 
         ServerTickEvents.END_SERVER_TICK.register(UnstableSmp::tick);
 
-        ServerLivingEntityEvents.ALLOW_DAMAGE.register(Allies::allowDamage);
-        ServerLivingEntityEvents.AFTER_DEATH.register(Missions::afterDeath);
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((v, src, amt) -> {
+            try {
+                return Allies.allowDamage(v, src, amt);
+            } catch (Throwable t) {
+                if (LOGGED.add("damage" + t)) LOG.warn("Unstable SMP damage hook error (logged once)", t);
+                return true;
+            }
+        });
+        ServerLivingEntityEvents.AFTER_DEATH.register((e, src) -> safe("death", () -> Missions.afterDeath(e, src)));
+        // before the story's own death hook, so an arena knock-out never reaches it
+        net.minecraft.class_2960 first = net.minecraft.class_2960.method_60655("unstablesmp", "arena_first");
+        ServerLivingEntityEvents.ALLOW_DEATH.addPhaseOrdering(first, net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE);
+        ServerLivingEntityEvents.ALLOW_DEATH.register(first, (e, src, amt) -> {
+            try {
+                return Builder.allowDeath(e, src, amt);
+            } catch (Throwable t) {
+                if (LOGGED.add("arena death" + t)) LOG.warn("Unstable SMP arena hook error (logged once)", t);
+                return true;
+            }
+        });
 
         CommandRegistrationCallback.EVENT.register((d, access, env) -> {
             Allies.register(d);
@@ -84,29 +103,34 @@ public final class UnstableSmp implements ModInitializer {
 
     private static void tick(MinecraftServer server) {
         ticks++;
+        // each part on its own: one failing never stops the others
+        safe("journey", () -> Journey.tick(server));
+        safe("disguise", () -> Disguise.tick(server));
+        safe("sidebar", () -> Sidebar.tick(server));
+        safe("ready", () -> Ready.tick(server));
+        safe("missions", () -> Missions.tick(server));
+        safe("army", () -> Army.tick(server));
+        safe("restart", () -> Restart.tick(server));
+        safe("builder", () -> Builder.tick(server));
+        safe("guide", () -> Guide.tick(server));
+        safe("extras", () -> Extras.tick(server));
+        if (ticks % 100 == 0) safe("shared", () -> Shared.reload(false));
+        if (ticks % (20L * 60 * 60 * 6) == 0) safe("updater", Updater::checkAsync);
+        if (ticks % 20 == 0) safe("allies", () -> Allies.tick(server));
+        if (!Journey.kingdomsWorld()) {
+            if (ticks % 20 == 0) safe("partysaver", () -> PartySaver.tick(server));
+            if (ticks % 10 == 0) safe("bossscaling", () -> BossScaling.tick(server));
+            safe("characters", () -> CharacterMenu.tick(server));
+            safe("storymenu", () -> StoryMenu.tick(server));
+            safe("watch", () -> Watch.tick(server));
+        }
+    }
+
+    private static void safe(String what, Runnable r) {
         try {
-            Journey.tick(server);
-            Disguise.tick(server);
-            Sidebar.tick(server);
-            Ready.tick(server);
-            Missions.tick(server);
-            Army.tick(server);
-            Restart.tick(server);
-            Builder.tick(server);
-            Guide.tick(server);
-            Extras.tick(server);
-            if (ticks % 100 == 0) Shared.reload(false);
-            if (ticks % (20L * 60 * 60 * 6) == 0) Updater.checkAsync();
-            if (ticks % 20 == 0) Allies.tick(server);
-            if (!Journey.kingdomsWorld()) {
-                if (ticks % 20 == 0) PartySaver.tick(server);
-                if (ticks % 10 == 0) BossScaling.tick(server);
-                CharacterMenu.tick(server);
-                StoryMenu.tick(server);
-                Watch.tick(server);
-            }
+            r.run();
         } catch (Throwable t) {
-            if (LOGGED.add(t.toString())) LOG.warn("Unstable SMP tick error (logged once)", t);
+            if (LOGGED.add(what + t)) LOG.warn("Unstable SMP {} error (logged once, the rest keeps running)", what, t);
         }
     }
 }

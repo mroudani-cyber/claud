@@ -26,7 +26,7 @@ final class Ready {
     private static final Map<UUID, Check> CHECKS = new HashMap<>(); // leader -> check
     private static long ticks;
 
-    private record Check(UUID leader, String what, Runnable go, Set<UUID> waiting, long until) {}
+    private record Check(UUID leader, String what, java.util.function.Consumer<class_3222> go, Set<UUID> waiting, long until) {}
 
     private Ready() {}
 
@@ -36,14 +36,14 @@ final class Ready {
     }
 
     /** Run go now (solo / disabled) or after the party is ready. */
-    static void gate(class_3222 leader, String what, Runnable go) {
+    static void gate(class_3222 leader, String what, java.util.function.Consumer<class_3222> go) {
         List<class_3222> others = new ArrayList<>();
         try {
             if (Party.inParty(leader)) for (class_3222 m : Party.online(leader)) if (m != leader && Allies.real(leader.method_51469().method_8503(), m)) others.add(m);
         } catch (Throwable ignored) {
         }
         if (!SmpConfig.get().readyCheck || others.isEmpty()) {
-            go.run();
+            go.accept(leader);
             return;
         }
         Set<UUID> waiting = new LinkedHashSet<>();
@@ -129,7 +129,7 @@ final class Ready {
             if (!all.contains(leader)) all.add(leader);
             for (class_3222 m : all) m.method_7346();
             Missions.title(all, Txt.text("GO!", class_124.field_1060).method_27692(class_124.field_1067), Txt.text("Starting " + c.what, class_124.field_1068), 30);
-            c.go.run();
+            c.go.accept(leader); // the leader as they are now (they may have relogged)
         } catch (Throwable t) {
             UnstableSmp.LOG.warn("Ready check action failed: {}", t.toString());
         }

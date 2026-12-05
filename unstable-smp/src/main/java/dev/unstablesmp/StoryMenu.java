@@ -101,7 +101,7 @@ final class StoryMenu {
         } else if (paused) {
             g.set(29, Gui.item(class_1802.field_8137, "Continue", class_124.field_1060, "The mission starts over"), pl -> {
                 pl.method_7346();
-                Ready.gate(pl, "the mission", () -> StoryManager.unpause(pl));
+                Ready.gate(pl, "the mission", StoryManager::unpause);
             });
         } else {
             g.set(29, Gui.item(class_1802.field_8077, "Pause", class_124.field_1054, "Your progress is saved"), pl -> {
@@ -110,7 +110,7 @@ final class StoryMenu {
             });
             g.set(30, Gui.item(class_1802.field_8107, "Retry mission", class_124.field_1054, "Restart this mission"), pl -> {
                 pl.method_7346();
-                Ready.gate(pl, "a retry", () -> StoryDirector.retry(pl));
+                Ready.gate(pl, "a retry", StoryDirector::retry);
             });
             g.set(31, Gui.item(class_1802.field_8107, "Back to checkpoint", class_124.field_1054, "Return to your last checkpoint"), pl -> {
                 pl.method_7346();
@@ -140,7 +140,7 @@ final class StoryMenu {
                 Txt.tell(p, "Shared progression is on: only operators can start the server's story.", class_124.field_1061);
                 return;
             }
-            Ready.gate(p, "the story", () -> StoryManager.start(p));
+            Ready.gate(p, "the story", StoryManager::start);
         } else {
             chapters(p);
         }
@@ -152,7 +152,7 @@ final class StoryMenu {
         PlayerProgress pr = StoryManager.progress(p);
         if (picked == null || picked == StoryCharacter.WEMMBU) {
             if (!pr.started || pr.finished) begin(p);
-            else if (StoryManager.paused(pr)) Ready.gate(p, "the mission", () -> StoryManager.unpause(p));
+            else if (StoryManager.paused(pr)) Ready.gate(p, "the mission", StoryManager::unpause);
             else Txt.tell(p, "Your story continues: " + (pr.chapter != null ? pr.chapter.title : "") + ". /storymenu for more.", class_124.field_1076);
         } else {
             playAs(p, pr, picked);
@@ -172,7 +172,7 @@ final class StoryMenu {
                 + " is in, from their side.", class_124.field_1076);
         // Already in a mission this character is part of: just keep playing it.
         if (pr.started && !pr.finished && pr.chapter != null && ChapterCast.playable(pr.chapter, c) && (n[0] == 0 || pr.chapter.playAs == c)) {
-            if (StoryManager.paused(pr)) Ready.gate(p, "the mission", () -> StoryManager.unpause(p));
+            if (StoryManager.paused(pr)) Ready.gate(p, "the mission", StoryManager::unpause);
             Txt.tell(p, "You play " + pr.chapter.title + " as " + c.displayName + ".", class_124.field_1076);
             return;
         }
@@ -261,7 +261,7 @@ final class StoryMenu {
         // Starting the very first chapter of the main story is always allowed; jumping elsewhere needs skipping on.
         boolean firstStart = !pr.started && ch == StoryChapter.story().get(0);
         if (firstStart) {
-            Ready.gate(p, "the story", () -> StoryManager.start(p));
+            Ready.gate(p, "the story", StoryManager::start);
             return;
         }
         if (!StoryManager.maySkip(p)) {
@@ -279,9 +279,9 @@ final class StoryMenu {
                 return;
             }
         }
-        Ready.gate(p, "\"" + ch.title + "\"", () -> {
-            StoryManager.jump(p, ch);
-            Txt.tell(p, "Now playing: " + ch.title, class_124.field_1076);
+        Ready.gate(p, "\"" + ch.title + "\"", l -> {
+            StoryManager.jump(l, ch);
+            Txt.tell(l, "Now playing: " + ch.title, class_124.field_1076);
         });
     }
 
@@ -290,7 +290,7 @@ final class StoryMenu {
     /** Players without the mod have no objective HUD: show it above the hotbar. */
     static void tick(MinecraftServer server) {
         ticks++;
-        if (ticks % 40 != 0 || !storyMode()) return;
+        if (ticks % 40 != 0 || !storyMode() || SmpConfig.get().objectiveBar) return; // Guide shows it in a bar instead
         for (class_3222 p : server.method_3760().method_14571()) {
             if (!Allies.real(server, p)) continue;
             boolean hasMod;
