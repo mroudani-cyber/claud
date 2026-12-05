@@ -3,7 +3,7 @@
 **UnstableStory 1.0.39.1** and **UnstableKingdoms 1.0.53** in one jar, made for a
 multiplayer Fabric server (Minecraft **1.21.11**, 10–20 players).
 
-Neither story is changed. Both original mods ship inside `UnstableSMP-1.9.0.jar` (Fabric
+Neither story is changed. Both original mods ship inside `UnstableSMP-<version>.jar` (Fabric
 jar-in-jar) exactly as they were. This mod adds the multiplayer layer on top.
 
 ## How it plays
@@ -18,14 +18,14 @@ jar-in-jar) exactly as they were. This mod adds the multiplayer layer on top.
 2. **Finish the story, then go to Unstable Kingdoms.** When your story is done, you get an **[ENTER UNSTABLE KINGDOMS]** button (or type `/kingdoms`). `/story` takes you back.
 3. **Allies work in both worlds.**
    - `/allies` opens the menu. Commands: `/allies add|accept|remove|list`.
-   - Allies and members of the same story party can't hurt each other. Story arena duels still work.
+   - Allies can't hurt each other. Party members can hit each other (so you can fight the friend playing eggchan), but a party hit never kills (`partyFriendlyFire`). Story arena duels and the colosseum still work.
    - It's `/allies`, not `/ally`, because Unstable Kingdoms has its own `/ally <hero>` and `/party`.
      Those are left untouched.
 4. **Character picker.** On their first visit to the Story server, each player gets a menu with a head for
    every Unstable SMP character (62). `/characters` reopens it any time.
-   - **Gold names** (Wemmbu, Spoke, ClownPierce, Saparata, LettuceK, FlameFrags, Theobald, eggchan,
-     Jaden_MAN, Mapicc, MinuteTech, ParrotX2, Wifies) have their own storyline. Solo players and party
-     leaders play as one of these.
+   - **★ OWN STORY**: only Spoke and ClownPierce have missions of their own. Wemmbu plays the main
+     storyline. The other playable characters play the main-story missions they appear in, from their
+     side. Each head says honestly which it is.
    - **Party members** can pick **any** character. They become that character whenever it's in the
      leader's mission, and watch otherwise.
    - Each head wears the character's **real skin**: the same signed texture the story dresses its bot
@@ -43,14 +43,14 @@ jar-in-jar) exactly as they were. This mod adds the multiplayer layer on top.
    Picking Wemmbu in `/characters` starts the main storyline. Picking another storyline character
    opens their chapters. Objectives show above the hotbar for players without the mod.
 7. **Chat.** `/pc <message>` is story party chat. `/ac <message>` is chat to your online allies.
-7. **Rejoining a mission.** A party member who logs back in during a mission is put next to the
+8. **Rejoining a mission.** A party member who logs back in during a mission is put next to the
    party with their kit, using the story's own catch-up.
-8. **Discord (optional).** Set `discordWebhook` to post "X finished Unstable Story!" and "update
+9. **Discord (optional).** Set `discordWebhook` to post "X finished Unstable Story!" and "update
    downloaded".
-9. **Backups.** The stories' save data plus parties, picks and allies are zipped into
+10. **Backups.** The stories' save data plus parties, picks and allies are zipped into
    `world/unstablesmp-backups/` on every start and once a day. The newest 20 are kept
    (`backupsToKeep`).
-10. **Admin commands (operators).**
+11. **Commands.**
     - `/smpadmin reload`: re-read the config without a restart
     - `/smpadmin backup`: back up now
     - `/parties`: party finder (ask to join; leaders: `/parties close|open`)
@@ -63,7 +63,7 @@ jar-in-jar) exactly as they were. This mod adds the multiplayer layer on top.
     - `/smpadmin look <player> <name|off>`: make someone look like any account (name + skin) to everyone else
     - `/smpadmin finished <player> true|false`: set whether someone counts as having finished the
       story, for the Kingdoms gate
-11. `/smp` shows a summary in game.
+12. `/smp` shows a summary in game.
 
 ## Arena and lobby (2.0.0)
 
