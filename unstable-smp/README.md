@@ -152,6 +152,17 @@ Both can run on the same machine.
 - Every chapter gives its own gear (bow, invisibility, mace, elytra...). Your own items come back when the chapter ends, even if you were offline.
 - New scenes: the ice boat ride, Clown's happy ghast flight back to the wall, and the horse legion's vanguard on the Nether roof.
 - Click a chapter before the places exist and they build themselves first, then the chapter starts.
+- All the places are rebuilt from the video's footage, nine of them now (built about 280 blocks apart):
+  - **High Water**: walled half-timbered town with teal roofs, canals, farms, the sea cave with its ship.
+  - **Clown's castle**: the blue-ice tunnel, gothic deepslate spires, beacons and lava trenches, the hall and library.
+  - **Kingdom of the Caves**: the snowy mountain with a dark cavern city inside, the throne hall, the ice tunnel.
+  - **Ntopia**: palaces with teal domes, the round cypress colonnade, the leaders' table, the muster plaza.
+  - **Guardian City**: the boardwalk town, palace tower, aqueduct, causeway, beacon island and the fleet.
+  - **The Nether roof**: bedrock plains, the cobblestone, obsidian and gold-roofed shelters, the orbital machine in the sky.
+  - **The Amplified**: eight leaning stone monoliths (TEN, RIA, JIN) round the pigpen key, the void ravine and the white city with its capitol, spear statue and gold bridge.
+  - **Treebo**: giant jungle trees with round bamboo treehouses, bamboo and rope bridges, the tavern, the festival hall in the cliff, the stone statues.
+  - **The Mist**: the floating islands over the fortress, the stone hall with the wooden and gothic tunnels, the battleship in the sea ice, the grey gothic city and Ten's hut.
+- Skrilly's timing book and Ten's cipher book carry the exact text seen in the video.
 
 ## 2.2.0: worlds, the SMP map, kits, cannons and the beta storyline
 

@@ -48,7 +48,7 @@ import net.minecraft.server.MinecraftServer;
  * never touches the real story or the SMP map.
  *
  * /storybeta            the menu
- * /storybeta build      build the 8 sites in a row east of you (one after another)
+ * /storybeta build      build the 9 sites in a row east of you (one after another)
  * /storybeta play <n>   play chapter n with everyone within 64 blocks of you
  * /storybeta next       skip to the next step   /storybeta stop   end the chapter
  */
@@ -258,7 +258,7 @@ final class Beta {
                 });
         }
         g.set(g.bottom(1), Gui.item(class_1802.field_8782, ready ? "Rebuild the sites" : "Build the sites", class_124.field_1054,
-            "8 sites in a row going east from you", "about 220 blocks apart, at your height", "Takes a few minutes; the server keeps running",
+            "9 sites in a row going east from you", "about 280 blocks apart, at your height", "Takes a few minutes; the server keeps running",
             "Undo each with /smpadmin build undo"), pl -> {
                 pl.method_7346();
                 build(pl);
@@ -292,9 +292,9 @@ final class Beta {
         }
         for (int i = 0; i < BetaSites.IDS.length; i++) {
             String id = BetaSites.IDS[i];
-            Builder.enqueue(new Builder.Queued(w.method_8503(), w, "beta_" + id, () -> BetaSites.make(id), x0 + 120 + i * 220, base, z0));
+            Builder.enqueue(new Builder.Queued(w.method_8503(), w, "beta_" + id, () -> BetaSites.make(id), x0 + 140 + i * 280, base, z0));
         }
-        Txt.tell(p, "Building the 8 beta sites east of you (x " + (x0 + 120) + " to " + (x0 + 120 + 7 * 220) + "). Progress shows in chat.", class_124.field_1060);
+        Txt.tell(p, "Building the " + BetaSites.IDS.length + " beta sites east of you (x " + (x0 + 140) + " to " + (x0 + 140 + (BetaSites.IDS.length - 1) * 280) + "). Progress shows in chat.", class_124.field_1060);
         Txt.tell(p, "Tip: do this in your story world, not on the SMP map.", class_124.field_1080);
         return 1;
     }
