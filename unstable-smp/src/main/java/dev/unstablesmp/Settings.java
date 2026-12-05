@@ -71,89 +71,133 @@ final class Settings {
 
     // ------------------------------------------------------------------ server page (operators)
 
-    /** field, icon, title, description, values to cycle through (ints) */
-    private static final Object[][] SERVER = {
-        {"essentials", class_1802.field_8789, "Essentials", "/spawn /home /tpa /back /afk"},
-        {"protectBuilds", class_1802.field_8782, "Protect arena + lobby", "Only operators build there"},
-        {"protectPartyAndAllies", class_1802.field_8255, "Ally protection", "Allies can't hurt each other"},
-        {"partyFriendlyFire", class_1802.field_8845, "Party friendly fire", "Party members can hit each other", "(never deadly)"},
-        {"allowArenaDuels", class_1802.field_8371, "Story arena duels", "Allies can fight in the story's arena"},
-        {"characterLook", class_1802.field_8575, "Character look", "Players look like their character"},
-        {"sidebar", class_1802.field_8407, "Sidebar", "Scoreboard for everyone"},
-        {"missionTitles", class_1802.field_8529, "Mission titles", "Start / complete titles and results"},
-        {"readyCheck", class_1802.field_8839, "Ready check", "Party gets READY / NOT YET before a mission"},
-        {"objectiveBar", class_1802.field_8251, "Objective bar", "For players without the mod"},
-        {"saveParties", class_1802.field_8674, "Save parties", "Parties survive restarts"},
-        {"autoUpdate", class_1802.field_8668, "Auto-update", "Download new versions by itself"},
-        {"armyPercent", class_1802.field_8371, "Army size %", "Story crowds and waves", new int[] {100, 125, 150, 200, 250, 300}},
-        {"soldiersPerSide", class_1802.field_8255, "Soldiers per side", "Alive at once on each side", new int[] {15, 20, 30, 40, 60}},
-        {"activeSoldiers", class_1802.field_8845, "Fighting soldiers", "Lower it if the server lags", new int[] {24, 30, 40, 60, 80}},
-        {"armyPerExtraPlayer", class_1802.field_8575, "Army +% per player", "Extra per extra party member", new int[] {0, 10, 15, 25, 50}},
-        {"bossExtraTotemsPerPlayer", class_1802.field_8288, "Boss totems / player", "Extra boss totems per party member", new int[] {0, 1, 2, 3}},
-        {"maxHomes", class_1802.field_8789, "Homes per player", "/sethome limit", new int[] {0, 1, 3, 5, 10}},
-        {"teleportDelay", class_1802.field_8557, "Teleport countdown (s)", "Stand still before teleporting", new int[] {0, 3, 5, 10}},
-        {"combatTagSeconds", class_1802.field_8845, "Combat tag (s)", "No teleporting after a PvP hit", new int[] {0, 10, 15, 30}},
-        {"afkMinutes", class_1802.field_8557, "AFK after (min)", "Mark players AFK", new int[] {0, 5, 10, 15}},
-    };
+    /** Nicer names and a line of help for the options; anything else shows its config name. */
+    private static final java.util.Map<String, String[]> INFO = new java.util.HashMap<>();
+    private static final java.util.Map<String, int[]> STEPS = new java.util.HashMap<>();
+
+    private static void info(String f, String title, String help, int... steps) {
+        INFO.put(f, new String[] {title, help});
+        if (steps.length > 0) STEPS.put(f, steps);
+    }
+
+    static {
+        info("essentials", "Essentials", "/spawn /home /tpa /back /afk");
+        info("protectBuilds", "Protect arena + lobby", "Only operators build there");
+        info("protectPartyAndAllies", "Ally protection", "Allies can't hurt each other");
+        info("partyFriendlyFire", "Party friendly fire", "Party members can hit (never deadly)");
+        info("allowArenaDuels", "Story arena duels", "Allies can fight in the story's arena");
+        info("characterLook", "Character look", "Players look like their character");
+        info("sidebar", "Sidebar", "Scoreboard for everyone");
+        info("missionTitles", "Mission titles", "Start / complete titles and results");
+        info("readyCheck", "Ready check", "READY / NOT YET before a mission");
+        info("objectiveBar", "Objective bar", "For players without the mod");
+        info("saveParties", "Save parties", "Parties survive restarts");
+        info("autoUpdate", "Auto-update", "Download new versions by itself");
+        info("updatePrereleases", "Test versions", "Also take pre-releases");
+        info("requireStoryForKingdoms", "Story before Kingdoms", "Kingdoms only after finishing the story");
+        info("armyPercent", "Army size %", "Story crowds and waves", 100, 125, 150, 200, 250, 300);
+        info("soldiersPerSide", "Soldiers per side", "Alive at once on each side", 15, 20, 30, 40, 60);
+        info("activeSoldiers", "Fighting soldiers", "Lower it if the server lags", 24, 30, 40, 60, 80);
+        info("armyPerExtraPlayer", "Army +% per player", "Extra per extra party member", 0, 10, 15, 25, 50);
+        info("bossExtraTotemsPerPlayer", "Boss totems / player", "Extra boss totems per member", 0, 1, 2, 3);
+        info("bossExtraTotemsMax", "Boss totems max", "Cap on extra boss totems", 0, 3, 6, 10);
+        info("backupsToKeep", "Backups kept", "Newest backups kept", 5, 10, 20, 50);
+        info("maxHomes", "Homes per player", "/sethome limit", 0, 1, 3, 5, 10);
+        info("teleportDelay", "Teleport countdown (s)", "Stand still before teleporting", 0, 3, 5, 10);
+        info("teleportCooldown", "Teleport cooldown (s)", "Between two teleports", 0, 5, 15, 30, 60);
+        info("combatTagSeconds", "Combat tag (s)", "No teleporting after a PvP hit", 0, 10, 15, 30);
+        info("tpaTimeout", "/tpa expires (s)", "Requests time out", 30, 60, 120);
+        info("afkMinutes", "AFK after (min)", "Mark players AFK", 0, 5, 10, 15);
+        info("menuClickCooldownMs", "Menu click cooldown (ms)", "Stops spam-clicking", 0, 150, 250, 500);
+        info("mapResetDays", "Map reset (days)", "SMP map back to its original", 0, 1, 2, 3, 4, 7, 14);
+        info("kitCooldownMinutes", "Kit cooldown (min)", "Between two /kits", 0, 1, 3, 5, 10, 30);
+        info("weaponCooldownSeconds", "Cannon cooldown (s)", "Orbital, wither, wolf, arrow", 5, 10, 20, 30, 60);
+        info("orbitalPower", "Orbital strike size", "TNT rings of an orbital strike", 2, 4, 6, 8, 10);
+        info("warArmySize", "War army size", "Bots on each side of a war", 0, 5, 10, 15, 20, 30);
+        info("warMinutes", "War length (min)", "A war ends after this", 3, 5, 10, 15);
+        info("citizenBots", "Citizen bots", "Poor players living on the map", 0, 3, 5, 10, 15, 20);
+        info("roamerBots", "Strong roaming bots", "Geared bots travelling the map", 0, 1, 2, 3, 5, 8);
+        info("roamersAttack", "Roamers attack players", "Strong bots fight players they meet");
+        info("smpCannonsBreakBlocks", "Cannons break blocks", "Orbital / wither damage the map");
+    }
+
+    private static final int[] DEFAULT_STEPS = {0, 1, 2, 3, 5, 10, 15, 20, 30, 50, 100, 150, 200, 300};
 
     static void server(class_3222 p) {
+        server(p, 0);
+    }
+
+    /** Every boolean and number in config/unstablesmp.json, 28 per page. Text options are shown; edit them in the file. */
+    static void server(class_3222 p, int page) {
         if (!op(p)) return;
         SmpConfig cfg = SmpConfig.get();
-        Gui g = new Gui("Server settings", 6, class_124.field_1061);
-        int i = 0;
-        for (Object[] row : SERVER) {
-            String field = (String) row[0];
+        java.util.List<Field> fields = new java.util.ArrayList<>();
+        for (Field f : SmpConfig.class.getFields())
+            if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) && (f.getType() == boolean.class || f.getType() == int.class || f.getType() == String.class)) fields.add(f);
+        int per = 28, pages = Math.max(1, (fields.size() + per - 1) / per);
+        int pg = Math.max(0, Math.min(page, pages - 1));
+        Gui g = new Gui("All settings " + (pg + 1) + "/" + pages, 6, class_124.field_1061);
+        for (int i = 0; i < per && pg * per + i < fields.size(); i++) {
+            Field f = fields.get(pg * per + i);
+            String[] inf = INFO.getOrDefault(f.getName(), new String[] {f.getName(), "config: " + f.getName()});
             try {
-                Field f = SmpConfig.class.getField(field);
                 class_1799 it;
                 if (f.getType() == boolean.class) {
                     boolean on = f.getBoolean(cfg);
-                    it = Gui.item((class_1792) row[1], row[2] + ": " + (on ? "ON" : "OFF"), on ? class_124.field_1060 : class_124.field_1061,
-                        (String) row[3], "Click to turn " + (on ? "off" : "on"));
+                    it = Gui.item(on ? class_1802.field_8839 : class_1802.field_8197, inf[0] + ": " + (on ? "ON" : "OFF"),
+                        on ? class_124.field_1060 : class_124.field_1061, inf[1], "Click to turn " + (on ? "off" : "on"));
                     if (on) it = Gui.glow(it);
+                } else if (f.getType() == int.class) {
+                    it = Gui.item(class_1802.field_8557, inf[0] + ": " + f.getInt(cfg), class_124.field_1065, inf[1], "Click for the next value");
                 } else {
-                    int v = f.getInt(cfg);
-                    it = Gui.item((class_1792) row[1], row[2] + ": " + v, class_124.field_1065, (String) row[3], "Click for the next value");
+                    String v = String.valueOf(f.get(cfg));
+                    boolean secret = f.getName().toLowerCase().contains("webhook");
+                    it = Gui.item(class_1802.field_8407, inf[0], class_124.field_1080,
+                        "= " + (v.isEmpty() ? "(empty)" : secret ? "(set)" : v.length() > 30 ? v.substring(0, 29) + "…" : v), "Text: edit config/unstablesmp.json", "then Reload from file");
                 }
-                g.set(g.inner(i++), it, pl -> change(pl, row));
+                final int fpg = pg;
+                g.set(g.inner(i), it, f.getType() == String.class ? null : pl -> change(pl, f, fpg));
             } catch (Exception e) {
-                UnstableSmp.LOG.warn("Settings: no option {}", field);
+                UnstableSmp.LOG.warn("Settings: can't show {}", f.getName());
             }
         }
+        if (pg > 0) g.set(g.bottom(0), Gui.item(class_1802.field_8107, "Previous page", class_124.field_1068), pl -> server(pl, pg - 1));
+        if (pg < pages - 1) g.set(g.bottom(8), Gui.item(class_1802.field_8107, "Next page", class_124.field_1068), pl -> server(pl, pg + 1));
         g.set(g.bottom(2), Gui.item(class_1802.field_8674, "Reload from file", class_124.field_1054, "After editing config/unstablesmp.json"), pl -> {
             pl.method_51469().method_8503().method_3734().method_44252(pl.method_64396(), "smpadmin reload");
-            server(pl);
+            server(pl, pg);
         });
-        g.set(g.bottom(6), Gui.item(class_1802.field_8137, "Back", class_124.field_1080), Settings::open);
+        g.set(g.bottom(4), Gui.item(class_1802.field_8137, "Back", class_124.field_1080), AdminMenu::open);
+        g.set(g.bottom(6), Gui.item(class_1802.field_8251, "Worlds", class_124.field_1075), Worlds::open);
         g.open(p);
     }
 
-    private static void change(class_3222 p, Object[] row) {
+    private static void change(class_3222 p, Field f, int page) {
         if (!op(p)) return;
         SmpConfig cfg = SmpConfig.get();
         try {
-            Field f = SmpConfig.class.getField((String) row[0]);
             String shown;
             if (f.getType() == boolean.class) {
                 f.setBoolean(cfg, !f.getBoolean(cfg));
                 shown = f.getBoolean(cfg) ? "ON" : "OFF";
             } else {
-                int[] vals = (int[]) row[4];
+                int[] vals = STEPS.getOrDefault(f.getName(), DEFAULT_STEPS);
                 int cur = f.getInt(cfg), next = vals[0];
                 for (int v : vals) if (v > cur) {
                     next = v;
                     break;
                 }
                 f.setInt(cfg, next);
-                shown = String.valueOf(next);
+                SmpConfig.save(); // clamps
+                shown = String.valueOf(f.getInt(cfg));
             }
             SmpConfig.save();
-            if (!Journey.kingdomsWorld()) Army.apply();
-            UnstableSmp.LOG.info("[Settings] {} set {} to {}", p.method_7334().name(), row[0], shown);
-            Txt.tell(p, row[2] + " is now " + shown + " (saved).", class_124.field_1060);
+            if (Mode.story()) Army.apply();
+            UnstableSmp.LOG.info("[Settings] {} set {} to {}", p.method_7334().name(), f.getName(), shown);
+            Txt.tell(p, INFO.getOrDefault(f.getName(), new String[] {f.getName()})[0] + " is now " + shown + " (saved).", class_124.field_1060);
         } catch (Exception e) {
             Txt.tell(p, "Couldn't change that: " + e.getMessage(), class_124.field_1061);
         }
-        server(p);
+        server(p, page);
     }
 }

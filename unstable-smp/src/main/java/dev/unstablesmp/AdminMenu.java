@@ -20,7 +20,7 @@ final class AdminMenu {
             if (i >= g.innerCount() - 7 || !Allies.real(server, o)) continue;
             String plays = "-";
             try {
-                if (!Journey.kingdomsWorld()) {
+                if (Mode.story()) {
                     StoryCharacter c = Party.character(o);
                     plays = c != null ? c.displayName : Party.inParty(o) && !Party.isLeader(o) ? "mission's own" : "leader/solo";
                 }
@@ -29,25 +29,30 @@ final class AdminMenu {
             g.set(g.inner(i++), Gui.head(o.method_7334(), o.method_7334().name(), class_124.field_1068,
                 "Plays: " + plays, "Finished story: " + (Shared.finishedStory(o.method_5667()) ? "yes" : "no"), "Click for actions"), pl -> player(pl, o));
         }
-        g.set(g.inner(28), Gui.item(class_1802.field_8529, "Backup now", class_124.field_1060, "Zip the mod's data"), pl -> {
+        // bottom row: 45..53
+        g.set(45, Gui.glow(Gui.item(class_1802.field_8251, "Worlds", class_124.field_1075, "Playing: " + Mode.level() + " (" + Mode.current().name().toLowerCase() + ")",
+            "Pick which world the server runs", "and what each world is")), Worlds::open);
+        g.set(46, Gui.item(class_1802.field_8529, "Backup now", class_124.field_1060, "Zip the mod's data"), pl -> {
             Path z = Extras.backup(server, "manual");
             Txt.tell(pl, z != null ? "Backup saved: " + z.getFileName() : "Backup failed - see the log.", z != null ? class_124.field_1060 : class_124.field_1061);
         });
-        g.set(g.inner(29), Gui.item(class_1802.field_8251, "Reload config", class_124.field_1054, "config/unstablesmp.json"), pl -> {
+        g.set(47, Gui.item(class_1802.field_8674, "Reload config", class_124.field_1054, "config/unstablesmp.json"), pl -> {
             SmpConfig.load();
             Shared.reload(true);
-            if (!Journey.kingdomsWorld()) Army.apply();
+            if (Mode.story()) Army.apply();
             Txt.tell(pl, "Config reloaded.", class_124.field_1060);
         });
-        g.set(g.inner(31), Gui.item(class_1802.field_8137, "Update & restart", class_124.field_1076, "Same as /update"), pl -> {
+        g.set(48, Gui.glow(Gui.item(class_1802.field_8782, "All settings", class_124.field_1065, "Every option of the mod")), pl -> Settings.server(pl, 0));
+        g.set(49, Gui.item(class_1802.field_8077, "Close", class_124.field_1061), class_3222::method_7346);
+        g.set(50, Gui.item(class_1802.field_8137, "Update & restart", class_124.field_1076, "Same as /update"), pl -> {
             pl.method_7346();
             server.method_3734().method_44252(pl.method_64396(), "update");
         });
-        g.set(g.inner(32), Gui.item(class_1802.field_8077, "Safe restart", class_124.field_1061, "Saves everything, 15s countdown"), pl -> {
+        g.set(51, Gui.item(class_1802.field_8557, "Safe restart", class_124.field_1061, "Saves everything, 15s countdown"), pl -> {
             pl.method_7346();
             Restart.schedule(server, "Server restart");
         });
-        g.set(g.bottom(4), Gui.item(class_1802.field_8077, "Close", class_124.field_1061), class_3222::method_7346);
+        if (Mode.smp()) g.set(52, Gui.glow(Gui.item(class_1802.field_8371, "SMP map", class_124.field_1061, "Bots, wars, places, map reset")), SmpAdmin::open);
         g.open(p);
         return 1;
     }

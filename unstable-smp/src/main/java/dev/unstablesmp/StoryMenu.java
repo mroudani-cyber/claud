@@ -48,7 +48,7 @@ final class StoryMenu {
     }
 
     private static boolean storyMode() {
-        return FarLandsConfig.get().mode == FarLandsConfig.Mode.STORY;
+        return Mode.story() && FarLandsConfig.get().mode == FarLandsConfig.Mode.STORY;
     }
 
     private static String objective(PlayerProgress pr) {
@@ -60,8 +60,8 @@ final class StoryMenu {
     // ------------------------------------------------------------- menu
 
     static int open(class_3222 p) {
-        if (Journey.kingdomsWorld()) {
-            Txt.tell(p, "The story is on the Story server - /story takes you there.", class_124.field_1080);
+        if (!Mode.story()) {
+            Txt.tell(p, Mode.smp() ? "The story isn't played on this map - /kits to pick a character and fight." : "The story is on the Story server - /story takes you there.", class_124.field_1080);
             return 0;
         }
         if (!storyMode()) {

@@ -99,6 +99,12 @@ public final class SmpConfig {
     /** Shortest time between two clicks on a menu button, in milliseconds (stops spam-clicking). */
     public int menuClickCooldownMs = 250;
 
+    // ------------------------------------------------------------ worlds and the SMP map
+    /** The world folder that is your Unstable SMP map and gets reset. */
+    public String mapResetWorld = "world";
+    /** Put the SMP map back to its original copy (folder "<world>-original") every this many days. 0 = never. */
+    public int mapResetDays = 4;
+
     private static SmpConfig INSTANCE = new SmpConfig();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
@@ -150,6 +156,8 @@ public final class SmpConfig {
         tpaTimeout = Math.max(10, Math.min(600, tpaTimeout));
         afkMinutes = Math.max(0, Math.min(120, afkMinutes));
         menuClickCooldownMs = Math.max(0, Math.min(2000, menuClickCooldownMs));
+        mapResetDays = Math.max(0, Math.min(365, mapResetDays));
+        if (mapResetWorld == null || mapResetWorld.isBlank()) mapResetWorld = "world";
         if (updateRepo == null) updateRepo = "";
         if (discordWebhook == null) discordWebhook = "";
         if (kingdomsHost == null) kingdomsHost = "";

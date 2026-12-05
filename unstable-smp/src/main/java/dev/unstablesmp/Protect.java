@@ -84,6 +84,15 @@ final class Protect {
         SWEEP.clear();
     }
 
+    /** Inside the arena or lobby (cannons can't be aimed there). */
+    static boolean protectedAt(class_1937 world, double x, double z) {
+        if (!SmpConfig.get().protectBuilds) return false;
+        String dim = world.method_27983().method_29177().toString();
+        for (Builder.Place r : Builder.regions())
+            if (r.dim().equals(dim) && Math.abs(x - r.x()) <= r.yaw() + 8 && Math.abs(z - r.z()) <= r.yaw() + 8) return true;
+        return false;
+    }
+
     private static boolean blocked(class_1657 player, class_1937 world, class_2338 pos) {
         if (!SmpConfig.get().protectBuilds || !(player instanceof class_3222 p) || world.method_8608()) return false;
         if (class_2170.method_71774(class_2170.field_31839).test(p.method_64396())) return false; // operators build freely

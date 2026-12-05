@@ -50,7 +50,7 @@ final class Missions {
 
     /** AFTER_DEATH: count kills (anything killed by a real player) and real players' deaths. */
     static void afterDeath(class_1309 dead, class_1282 source) {
-        if (Journey.kingdomsWorld()) return;
+        if (!Mode.story()) return;
         try {
             if (source.method_5529() instanceof class_3222 killer && killer != dead && Allies.real(killer.method_51469().method_8503(), killer)) {
                 Run r = RUNS.get(key(killer));
@@ -81,7 +81,7 @@ final class Missions {
 
     static void tick(MinecraftServer server) {
         ticks++;
-        if (ticks % 10 != 0 || Journey.kingdomsWorld() || !SmpConfig.get().missionTitles) return;
+        if (ticks % 10 != 0 || !Mode.story() || !SmpConfig.get().missionTitles) return;
         for (class_3222 p : server.method_3760().method_14571()) {
             if (!Allies.real(server, p)) continue;
             try {

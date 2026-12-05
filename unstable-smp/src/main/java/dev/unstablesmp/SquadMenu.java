@@ -23,7 +23,7 @@ final class SquadMenu {
     }
 
     static int open(class_3222 p) {
-        if (Journey.kingdomsWorld()) {
+        if (!Mode.story()) {
             Txt.tell(p, "Squad orders are for Unstable Story.", class_124.field_1080);
             return 0;
         }

@@ -239,7 +239,8 @@ final class CharacterMenu {
     }
 
     static int open(class_3222 p, int page) {
-        if (Journey.kingdomsWorld()) {
+        if (Mode.smp()) return Kits.open(p); // on the SMP map you pick a character with their kit
+        if (!Mode.story()) {
             Txt.tell(p, "Characters are for Unstable Story - use /story to go there.", class_124.field_1080);
             return 0;
         }

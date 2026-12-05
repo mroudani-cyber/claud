@@ -23,10 +23,15 @@ public final class UnstableSmp implements ModInitializer {
     @Override
     public void onInitialize() {
         SmpConfig.load();
+        Mode.early(); // before any world loads: which world, which mode, map reset
         Updater.checkAsync(); // servers and players' games
 
         // Before the worlds load: make sure every VexBot kit the stories use is there.
         ServerLifecycleEvents.SERVER_STARTING.register(server -> safe("kit repair", KitRepair::run));
+        // after Unstable Kingdoms decides about the world (it resets the switch the story listens to)
+        net.minecraft.class_2960 late = net.minecraft.class_2960.method_60655("unstablesmp", "after_kingdoms");
+        ServerLifecycleEvents.SERVER_STARTING.addPhaseOrdering(net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE, late);
+        ServerLifecycleEvents.SERVER_STARTING.register(late, server -> safe("mode", Mode::keepStoryOut));
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             safe("shared data", () -> Shared.open(server));
@@ -36,7 +41,7 @@ public final class UnstableSmp implements ModInitializer {
             safe("prefs", () -> Prefs.start(server));
             safe("homes", () -> Essentials.start(server));
             safe("protection", Protect::register);
-            if (!Journey.kingdomsWorld()) {
+            if (Mode.story()) {
                 safe("army", Army::apply);
                 safe("party saver", () -> PartySaver.start(server));
                 safe("characters", () -> CharacterMenu.start(server));
@@ -115,6 +120,7 @@ public final class UnstableSmp implements ModInitializer {
     private static void tick(MinecraftServer server) {
         ticks++;
         // each part on its own: one failing never stops the others
+        safe("mode", () -> Mode.tick(server, ticks));
         safe("journey", () -> Journey.tick(server));
         safe("disguise", () -> Disguise.tick(server));
         safe("sidebar", () -> Sidebar.tick(server));
@@ -131,7 +137,7 @@ public final class UnstableSmp implements ModInitializer {
         if (ticks % 100 == 0) safe("shared", () -> Shared.reload(false));
         if (ticks % (20L * 60 * 60 * 6) == 0) safe("updater", Updater::checkAsync);
         if (ticks % 20 == 0) safe("allies", () -> Allies.tick(server));
-        if (!Journey.kingdomsWorld()) {
+        if (Mode.story()) {
             if (ticks % 20 == 0) safe("partysaver", () -> PartySaver.tick(server));
             if (ticks % 10 == 0) safe("bossscaling", () -> BossScaling.tick(server));
             safe("characters", () -> CharacterMenu.tick(server));

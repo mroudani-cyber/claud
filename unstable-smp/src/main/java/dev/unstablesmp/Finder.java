@@ -50,7 +50,7 @@ final class Finder {
     }
 
     static int open(class_3222 p) {
-        if (Journey.kingdomsWorld()) {
+        if (!Mode.story()) {
             Txt.tell(p, "Story parties are on the Unstable Story server.", class_124.field_1080);
             return 0;
         }

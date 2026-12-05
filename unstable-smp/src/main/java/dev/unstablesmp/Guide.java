@@ -33,7 +33,7 @@ final class Guide {
     static void tick(MinecraftServer server) {
         if (++ticks % 5 != 0) return;
         Set<UUID> seen = new HashSet<>();
-        if (SmpConfig.get().objectiveBar && !Journey.kingdomsWorld()) {
+        if (SmpConfig.get().objectiveBar && Mode.story()) {
             for (class_3222 p : server.method_3760().method_14571()) {
                 try {
                     if (StoryEvents.canReceive(p) || !Prefs.on(p.method_5667(), Prefs.BAR)) continue; // has the mod: it draws its own panel
