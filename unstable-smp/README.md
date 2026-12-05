@@ -142,6 +142,47 @@ reconnecting by hand.
 
 Both can run on the same machine.
 
+## 2.2.0: worlds, the SMP map, kits, cannons and the beta storyline
+
+**One server, several worlds.** `/smpadmin` → **Worlds** lists the world folders. Each one is set to
+**Story**, **Kingdoms** or **SMP**, and **Play this world** switches the server to it (safe restart). The
+setting is stored in `<world>/unstablesmp-mode.txt`.
+
+**The SMP map** (mode SMP, e.g. your 10 GB map `world`):
+- The story and Kingdoms are kept out of it completely.
+- **Map reset**: the first start saves a copy to `world-original`. Every `mapResetDays` (default 4), the
+  map is put back to that copy. Players get warnings 5 minutes and 1 minute before the restart.
+  Your panel must restart the server when it stops (Bao hosting: auto-restart on).
+- **/kits**: Wemmbu, Spoke, ParrotX2, King Saps, ClownPierce. Each has full netherite gear and their
+  signature weapons, and you look like the character. Spoke's Enchanted Totem pops like a totem, then
+  gives Strength II, Resistance II and Regeneration III.
+- **Cannons** (right-click, up to 200 blocks): Orbital Strike, Wither Cannon, Wolf Cannon, Arrow Cannon,
+  Null Army Horn.
+  - Cooldown: `weaponCooldownSeconds`.
+  - They never fire at the arena or lobby.
+  - With `smpCannonsBreakBlocks` off (the default), they hurt players but don't break the map.
+- Wars, map bots and the MCP link come in the next update.
+
+**BETA storyline (operators only): `/storybeta`.** "The Nether War" follows Parrot's video
+*50,000 Player Minecraft War: Nether VS Overworld* in 8 chapters: the same events, places, people and
+numbers, told in our own words.
+- **The sites.** Run it in your story world. `/storybeta build` builds 8 sites in a row east of you:
+  - High Water City
+  - Clown's castle
+  - the Kingdom of the Caves and its ice boat tunnel
+  - Guardian City and the battleships
+  - the Nether roof and the orbital machine
+  - the Amplified (gold monoliths with the pigpen cipher, the void ravine, the stasis chambers)
+  - Treebo Village with the statue
+  - the floating islands, the Mist and Ten's house
+- **Playing.** Pick a chapter in the menu. Everyone within 64 blocks joins.
+- **The cast.** Characters are mannequins with their skins. Change names and skins in
+  `world/unstablesmp-beta-cast.json` (Skrilly, Torin, Prism Marina, DTown Cat, Pajama Sammy, Ten,
+  Ember Rat and Fere have no username set).
+- **Voices.** Lines come with short "voice" blips, not anyone's real voice.
+- **Deaths.** Dying in a beta chapter doesn't count: you're healed and sent back to the last checkpoint.
+- **Ending.** When a chapter ends, everyone goes back to where they were.
+
 ## Install
 
 **Each server's `mods/` folder:**

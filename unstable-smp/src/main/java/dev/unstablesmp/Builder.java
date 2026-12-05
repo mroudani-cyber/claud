@@ -209,6 +209,55 @@ final class Builder {
         return 1;
     }
 
+    /** A build waiting its turn (the beta story builds its sites one after another). */
+    record Queued(MinecraftServer server, class_3218 w, String name, java.util.function.Supplier<Plan> make, int cx, int base, int cz) {}
+
+    private static final java.util.ArrayDeque<Queued> QUEUE = new java.util.ArrayDeque<>();
+    private static boolean planning;
+
+    static void enqueue(Queued q) {
+        QUEUE.add(q);
+    }
+
+    static int queued() {
+        return QUEUE.size() + (planning ? 1 : 0) + (job != null ? 1 : 0);
+    }
+
+    static String status() {
+        return job == null ? (planning ? "planning" : "idle") : job.name + " " + job.percent() + "%";
+    }
+
+    static Place place(String name) {
+        return places == null ? null : places.get(name);
+    }
+
+    private static void startQueued() {
+        Queued q = QUEUE.poll();
+        if (q == null) return;
+        planning = true;
+        Thread t = new Thread(() -> {
+            Plan plan;
+            try {
+                plan = q.make().get();
+            } catch (Throwable e) {
+                UnstableSmp.LOG.error("Planning {} failed", q.name(), e);
+                q.server().execute(() -> planning = false);
+                return;
+            }
+            q.server().execute(() -> {
+                planning = false;
+                try {
+                    job = new BuildJob(q.server(), q.w(), q.name(), plan, q.cx(), q.base(), q.cz());
+                    broadcastAdmins(q.server(), "Building " + q.name() + " at " + q.cx() + " " + q.base() + " " + q.cz() + " (" + plan.blocks.size() + " blocks). " + QUEUE.size() + " more after it.");
+                } catch (Exception e) {
+                    UnstableSmp.LOG.error("Could not start {}", q.name(), e);
+                }
+            });
+        }, "usmp-plan");
+        t.setDaemon(true);
+        t.start();
+    }
+
     private static int undo(class_3222 p) {
         if (job != null) {
             Txt.tell(p, "A build is running - /smpadmin build cancel first.", class_124.field_1061);
@@ -238,6 +287,7 @@ final class Builder {
 
     static void tick(MinecraftServer server) {
         if (places == null) loadPlaces(server);
+        if (job == null && !planning && !QUEUE.isEmpty()) startQueued();
         if (job == null) return;
         try {
             boolean doneNow = job.step(System.nanoTime() + BUDGET_NS);
@@ -341,7 +391,7 @@ final class Builder {
         }
     }
 
-    private static void run(MinecraftServer server, class_3218 w, double x, double y, double z, String cmd) {
+    static void run(MinecraftServer server, class_3218 w, double x, double y, double z, String cmd) {
         try {
             class_2168 src = server.method_3739().method_9227(w).method_9208(new class_243(x, y, z)).method_9217();
             server.method_3734().method_44252(src, cmd);
@@ -570,9 +620,18 @@ final class Builder {
             if (plan instanceof ArenaPlan a) {
                 savePlace(server, "arena", new Place(dim, cx + a.spawnArena[0] + 0.5, base + a.spawnArena[1], cz + a.spawnArena[2] + 0.5, 0));
                 savePlace(server, "arena_gate", new Place(dim, cx + a.spawnGate[0] + 0.5, base + a.spawnGate[1], cz + a.spawnGate[2] + 0.5, 180));
+            } else if (plan instanceof dev.unstablesmp.build.BetaSites.Site site) {
+                for (var e : site.points.entrySet()) {
+                    int[] q = e.getValue();
+                    savePlace(server, "beta_" + site.id + "_" + e.getKey(), new Place(dim, cx + q[0] + 0.5, base + q[1], cz + q[2] + 0.5, 0));
+                }
             } else if (plan instanceof LobbyPlan l) {
                 savePlace(server, "lobby", new Place(dim, cx + l.spawn[0] + 0.5, base + l.spawn[1], cz + l.spawn[2] + 0.5, 180));
                 if (w == server.method_30002()) run(server, w, 0, 0, 0, "setworldspawn " + (cx + l.spawn[0]) + " " + (base + l.spawn[1]) + " " + (cz + l.spawn[2]));
+            }
+            if (plan instanceof dev.unstablesmp.build.BetaSites.Site) {
+                broadcastAdmins(server, "Beta site " + name + " is built." + (QUEUE.isEmpty() ? " All beta sites are ready - /storybeta" : ""));
+                return;
             }
             broadcastAdmins(server, "The " + name + " is built! " + (name.equals("arena") ? "/arena (floor) or /arena gate" : "/lobby - it is now the world spawn")
                 + ". Undo with /smpadmin build undo.");

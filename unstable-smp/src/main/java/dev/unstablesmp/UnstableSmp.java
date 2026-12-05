@@ -54,6 +54,7 @@ public final class UnstableSmp implements ModInitializer {
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             safe("builder", Builder::shutdown);
             safe("cannons", () -> Weapons.clear(server));
+            safe("beta", () -> Beta.stop("The server is stopping."));
             safe("discord", () -> Extras.discord("\ud83d\udd34 " + (Journey.kingdomsWorld() ? "Unstable Kingdoms" : "Unstable Story") + " server is stopping"));
         });
 
@@ -79,7 +80,7 @@ public final class UnstableSmp implements ModInitializer {
         ServerLivingEntityEvents.ALLOW_DEATH.addPhaseOrdering(first, net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE);
         ServerLivingEntityEvents.ALLOW_DEATH.register(first, (e, src, amt) -> {
             try {
-                return Builder.allowDeath(e, src, amt);
+                return Beta.allowDeath(e, src, amt) && Builder.allowDeath(e, src, amt);
             } catch (Throwable t) {
                 if (LOGGED.add("arena death" + t)) LOG.warn("Unstable SMP arena hook error (logged once)", t);
                 return true;
@@ -97,6 +98,7 @@ public final class UnstableSmp implements ModInitializer {
             Settings.register(d);
             Builder.register(d);
             Kits.register(d);
+            Beta.register(d);
             Journey.register(d);
             CharacterMenu.register(d);
             Menus.register(d);
@@ -135,6 +137,7 @@ public final class UnstableSmp implements ModInitializer {
         safe("guide", () -> Guide.tick(server));
         safe("essentials", () -> Essentials.tick(server));
         safe("cannons", () -> Weapons.tick(server));
+        safe("beta", () -> Beta.tick(server));
         safe("protect", Protect::tick);
         if (ticks % 20 == 0) safe("prefs", Prefs::tick);
         safe("extras", () -> Extras.tick(server));
