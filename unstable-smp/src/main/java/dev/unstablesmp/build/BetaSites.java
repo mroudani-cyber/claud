@@ -61,13 +61,17 @@ public final class BetaSites {
     }
 
     static void ocean(Plan p, int floor, long seed) {
+        p.blend = 10;
+        double shore = p.r - 12;
         for (int x = -p.r; x <= p.r; x++)
             for (int z = -p.r; z <= p.r; z++) {
                 int i = p.idx(x, z);
-                p.ground[i] = floor + (int) Math.round(Plan.fbm(x / 14.0, z / 14.0, seed, 3) * 3);
-                p.top[i] = Plan.hash(x, z, seed) < 0.8 ? "minecraft:sand" : "minecraft:gravel";
+                double d = Math.sqrt(x * x + z * z) + (Plan.fbm(x / 11.0, z / 11.0, seed + 7, 3) - 0.5) * 10;
+                double t = Plan.smooth(shore - 18, shore, d); // 0 = open sea, 1 = beach
+                p.ground[i] = (int) Math.round(floor + (1 - floor) * t + Plan.fbm(x / 14.0, z / 14.0, seed, 3) * 3 * (1 - t));
+                p.top[i] = t >= 1 ? "minecraft:sand" : Plan.hash(x, z, seed) < 0.8 ? "minecraft:sand" : "minecraft:gravel";
                 p.under[i] = "minecraft:sand";
-                p.water[i] = -1;
+                p.water[i] = p.ground[i] < -1 ? -1 : Integer.MIN_VALUE;
             }
     }
 
@@ -138,7 +142,7 @@ public final class BetaSites {
      * columns to the top, and a Nether portal that leads straight to Clown's castle.
      */
     static Site highWater() {
-        Site p = new Site("highwater", 60);
+        Site p = new Site("highwater", 84);
         ocean(p, -12, 11);
         p.clearTo = 50;
         // the island
@@ -358,7 +362,7 @@ public final class BetaSites {
      * the scouts' beacon island and Clown's redstone battleships.
      */
     static Site guardianCity() {
-        Site p = new Site("guardiancity", 84);
+        Site p = new Site("guardiancity", 124);
         ocean(p, -14, 41);
         p.clearTo = 45;
         // platforms
@@ -424,46 +428,73 @@ public final class BetaSites {
         int ig = 5;
         p.fill(62, ig, -66, 64, ig, -64, "minecraft:iron_block");
         p.set(63, ig + 1, -65, "minecraft:beacon");
-        // two of Clown's redstone battleships (60 blocks long) to the east
-        ship(p, 40, 30, 44);
-        ship(p, 40, 30, 60);
+        // three of Clown's redstone battleships (about 60 blocks each), coming in from the south...
+        ship(p, -64, 60, 58);
+        ship(p, -30, 60, 70);
+        ship(p, 4, 60, 58);
+        // ...and Clown's flagship behind them: much bigger and taller (about 400 players on it)
+        ship(p, -40, 84, 84, 7, 3);
         label(p, 0, 26, 0, "Guardian City", "aqua");
         p.point("spawn", 0, 3, 14);
         p.point("mayor", 2, 3, 4);
-        p.point("wall", 46, 10, 0);
+        p.point("wall", 6, 10, 48);          // the south wall, facing the flagship
         p.point("beacon", 63, ig + 1, -62);
-        p.point("ships", 60, 4, 37);
-        p.point("flagship", 64, 12, 52);
-        p.point("escape", -70, 0, 0);
+        p.point("ships", -30, 10, 48);       // on the wall, looking south at the fleet
+        p.point("flagship", 6, 9, 84);       // the very top deck of the flagship
+        p.point("escape", -84, 0, 0);
         return p;
     }
 
     /** A redstone battleship: dark oak hull, red sails, TNT and dispensers along the sides. Bow points +x. */
     static void ship(Plan p, int x0, int len, int z0) {
-        int x1 = x0, x2 = x0 + len - 1;
+        ship(p, x0, len, z0, 3, 1);
+    }
+
+    /**
+     * A redstone battleship along +x: hull half-width w, decks stacked, dispenser cannons
+     * with TNT along both sides, masts with red sails, the stern cabin and an observer clock.
+     */
+    static void ship(Plan p, int x0, int len, int z0, int w, int decks) {
+        int x1 = x0, x2 = x0 + len - 1, top = decks * 4;
         for (int x = x1; x <= x2; x++) {
             double t = (double) (x - x1) / (len - 1);
-            int half = t > 0.85 ? (int) Math.round((1 - t) / 0.15 * 3) : 3;
+            int half = t > 0.82 ? (int) Math.round((1 - t) / 0.18 * w) : w; // the bow
             for (int z = z0 - half; z <= z0 + half; z++) {
-                p.set(x, -1, z, "minecraft:dark_oak_planks");
-                p.set(x, 0, z, Math.abs(z - z0) == half ? "minecraft:dark_oak_planks" : "minecraft:spruce_planks");
-                if (Math.abs(z - z0) == half) p.set(x, 1, z, "minecraft:dark_oak_fence");
+                boolean side = Math.abs(z - z0) == half;
+                p.set(x, -2, z, "minecraft:dark_oak_planks");
+                p.set(x, -1, z, side ? "minecraft:dark_oak_planks" : "minecraft:air");
+                for (int d = 0; d < decks; d++) {
+                    int y = d * 4;
+                    p.set(x, y, z, side ? "minecraft:dark_oak_planks" : "minecraft:spruce_planks");
+                    if (side && d < decks - 1) for (int k = 1; k <= 3; k++) p.set(x, y + k, z, k == 2 && x % 3 == 0 ? "minecraft:air" : "minecraft:dark_oak_planks");
+                    if (!side && d < decks - 1) for (int k = 1; k <= 3; k++) p.set(x, y + k, z, "minecraft:air");
+                }
+                if (side) p.set(x, top - 3, z, "minecraft:dark_oak_fence");
             }
-            if (x % 5 == 0 && t < 0.85) {
-                p.set(x, 1, z0 - 3, "minecraft:dispenser[facing=north]");
-                p.set(x, 1, z0 + 3, "minecraft:dispenser[facing=south]");
-                p.set(x, 0, z0 - 2, "minecraft:redstone_block");
-                p.set(x, 0, z0 + 2, "minecraft:tnt");
-            }
+            if (x % 4 == 0 && t < 0.82)
+                for (int d = 0; d < decks; d++) {
+                    int y = d * 4 + (d == decks - 1 ? 1 : 2);
+                    p.set(x, y, z0 - w, "minecraft:dispenser[facing=north]");
+                    p.set(x, y, z0 + w, "minecraft:dispenser[facing=south]");
+                    p.set(x, y, z0 - w + 1, "minecraft:redstone_block");
+                    p.set(x, y, z0 + w - 1, "minecraft:tnt");
+                }
         }
-        for (int[] m : new int[][] {{x1 + len / 4, 12}, {x1 + len / 2, 16}, {x1 + 3 * len / 4, 12}}) {
-            p.fill(m[0], 1, z0, m[0], m[1], z0, "minecraft:dark_oak_log");
-            for (int y = 4; y < m[1]; y++) for (int dz = -3; dz <= 3; dz++) if (dz != 0) p.set(m[0], y, z0 + dz, "minecraft:red_wool");
+        int deck = top - 4;
+        int masts = Math.max(3, len / 18);
+        for (int m = 1; m <= masts; m++) {
+            int mx = x1 + len * m / (masts + 1), mh = deck + 12 + (m == (masts + 1) / 2 ? 6 : 0) + decks * 2;
+            p.fill(mx, deck + 1, z0, mx, mh, z0, "minecraft:dark_oak_log");
+            for (int y = deck + 4; y < mh - 1; y++)
+                for (int dz = -w; dz <= w; dz++) if (dz != 0) p.set(mx, y, z0 + dz, "minecraft:red_wool");
+            p.set(mx, mh + 1, z0, "minecraft:red_banner");
         }
-        p.fill(x1, 1, z0 - 2, x1 + 5, 4, z0 + 2, "minecraft:dark_oak_planks"); // the stern cabin
-        p.fill(x1 + 1, 1, z0 - 1, x1 + 4, 3, z0 + 1, "minecraft:air");
-        p.set(x1 + 2, 5, z0, "minecraft:observer[facing=up]");
-        keep(p, x1 - 1, z0 - 4, x2 + 1, z0 + 4);
+        // stern cabin (the captain's), with the redstone clock on top
+        p.fill(x1, deck + 1, z0 - w + 1, x1 + 6 + decks, deck + 4, z0 + w - 1, "minecraft:dark_oak_planks");
+        p.fill(x1 + 1, deck + 1, z0 - w + 2, x1 + 5 + decks, deck + 3, z0 + w - 2, "minecraft:air");
+        p.set(x1 + 2, deck + 5, z0, "minecraft:observer[facing=up]");
+        p.set(x1 + 2, deck + 6, z0, "minecraft:observer[facing=down]");
+        keep(p, x1 - 1, z0 - w - 1, x2 + 1, z0 + w + 1);
     }
 
     // ================================================================== 5. The Nether roof
