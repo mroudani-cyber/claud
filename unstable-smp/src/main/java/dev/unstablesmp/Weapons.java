@@ -428,7 +428,7 @@ final class Weapons {
                 class_1297 e = s.entity;
                 if (expired || e.method_31481() || !e.method_5805()) {
                     if (!e.method_31481()) {
-                        if (e.method_37908() instanceof class_3218 l)
+                        if (e.method_73183() instanceof class_3218 l)
                             l.method_65096(class_2398.field_11251, e.method_23317(), e.method_23318() + 1, e.method_23321(), 10, 0.3, 0.5, 0.3, 0.02);
                         e.method_31472();
                     }
@@ -441,7 +441,7 @@ final class Weapons {
                         class_1309 next = nearestEnemy(m, owner, s.owner);
                         m.method_5980(next);
                     }
-                    if (owner.method_51469() != m.method_37908() || m.method_5858(owner) > 32 * 32) {
+                    if (owner.method_51469() != m.method_73183() || m.method_5858(owner) > 32 * 32) {
                         m.method_5814(owner.method_23317() + RNG.nextInt(5) - 2, owner.method_23318(), owner.method_23321() + RNG.nextInt(5) - 2);
                     }
                 }
@@ -455,9 +455,9 @@ final class Weapons {
         // first whoever the owner is fighting
         class_1309 hurt = owner.method_6065();
         if (hurt != null && hurt.method_5805() && hurt != m && ownerOf(hurt) != ownerId) return hurt;
-        for (class_1309 e : m.method_37908().method_8390(class_1309.class, m.method_5829().method_1014(20),
+        for (class_1309 e : m.method_73183().method_8390(class_1309.class, m.method_5829().method_1014(20),
             e -> e.method_5805() && e != owner && ownerOf(e) != ownerId && (e instanceof net.minecraft.class_1569 || e instanceof class_3222))) {
-            if (e instanceof class_3222 sp && (sp.method_7325() || sp.method_68878() || Allies.allied(owner, sp))) continue;
+            if (e instanceof class_3222 sp && (sp.method_7325() || sp.method_68878() || Allies.friends(owner, sp))) continue;
             double d = m.method_5858(e);
             if (d < bd) {
                 bd = d;

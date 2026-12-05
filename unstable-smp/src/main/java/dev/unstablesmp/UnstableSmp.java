@@ -41,6 +41,7 @@ public final class UnstableSmp implements ModInitializer {
             safe("prefs", () -> Prefs.start(server));
             safe("homes", () -> Essentials.start(server));
             safe("protection", Protect::register);
+            safe("cannons", Weapons::register);
             if (Mode.story()) {
                 safe("army", Army::apply);
                 safe("party saver", () -> PartySaver.start(server));
@@ -52,6 +53,7 @@ public final class UnstableSmp implements ModInitializer {
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             safe("builder", Builder::shutdown);
+            safe("cannons", () -> Weapons.clear(server));
             safe("discord", () -> Extras.discord("\ud83d\udd34 " + (Journey.kingdomsWorld() ? "Unstable Kingdoms" : "Unstable Story") + " server is stopping"));
         });
 
@@ -59,7 +61,7 @@ public final class UnstableSmp implements ModInitializer {
 
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((v, src, amt) -> {
             try {
-                boolean ok = Allies.allowDamage(v, src, amt);
+                boolean ok = Allies.allowDamage(v, src, amt) && Weapons.allowDamage(v, src);
                 if (ok && v instanceof net.minecraft.class_3222 vp && src.method_5529() instanceof net.minecraft.class_3222 ap && vp != ap
                     && Allies.real(vp.method_51469().method_8503(), vp) && Allies.real(vp.method_51469().method_8503(), ap)) Essentials.tag(ap, vp);
                 return ok;
@@ -94,6 +96,7 @@ public final class UnstableSmp implements ModInitializer {
             Essentials.register(d);
             Settings.register(d);
             Builder.register(d);
+            Kits.register(d);
             Journey.register(d);
             CharacterMenu.register(d);
             Menus.register(d);
@@ -131,6 +134,7 @@ public final class UnstableSmp implements ModInitializer {
         safe("builder", () -> Builder.tick(server));
         safe("guide", () -> Guide.tick(server));
         safe("essentials", () -> Essentials.tick(server));
+        safe("cannons", () -> Weapons.tick(server));
         safe("protect", Protect::tick);
         if (ticks % 20 == 0) safe("prefs", Prefs::tick);
         safe("extras", () -> Extras.tick(server));

@@ -114,7 +114,6 @@ final class Kits {
             lore[k.lore.length] = "Max netherite gear, totems, gapples";
             lore[k.lore.length + 1] = "Replaces your inventory";
             lore[k.lore.length + 2] = mine ? "You play " + k.title : "Click to play as " + k.title;
-            class_1799 head = Gui.skinHead(k.who.ign);
             class_1799 it = Gui.head(k.who.ign, k.title, k.color, lore);
             g.set(slots[i], mine ? Gui.glow(it) : it, pl -> give(pl, k));
         }

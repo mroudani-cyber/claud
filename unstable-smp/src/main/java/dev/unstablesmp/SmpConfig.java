@@ -104,6 +104,24 @@ public final class SmpConfig {
     public String mapResetWorld = "world";
     /** Put the SMP map back to its original copy (folder "<world>-original") every this many days. 0 = never. */
     public int mapResetDays = 4;
+    /** Minutes between two /kits for the same player (operators: none). */
+    public int kitCooldownMinutes = 3;
+    /** Seconds between two shots of the same cannon. */
+    public int weaponCooldownSeconds = 20;
+    /** Rings of TNT in an orbital strike. */
+    public int orbitalPower = 6;
+    /** Cannons (orbital TNT, wither skulls) break blocks. Off = they still hurt players but leave the map alone. */
+    public boolean smpCannonsBreakBlocks = false;
+    /** Bots on each side of a war (needs VexBot). */
+    public int warArmySize = 10;
+    /** A war ends after this many minutes. */
+    public int warMinutes = 10;
+    /** "Poor player" bots living in the places you set on the SMP map (needs VexBot). */
+    public int citizenBots = 5;
+    /** Strong geared bots travelling the SMP map (needs VexBot). */
+    public int roamerBots = 2;
+    /** Strong roaming bots fight players they meet. */
+    public boolean roamersAttack = true;
 
     private static SmpConfig INSTANCE = new SmpConfig();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -157,6 +175,13 @@ public final class SmpConfig {
         afkMinutes = Math.max(0, Math.min(120, afkMinutes));
         menuClickCooldownMs = Math.max(0, Math.min(2000, menuClickCooldownMs));
         mapResetDays = Math.max(0, Math.min(365, mapResetDays));
+        kitCooldownMinutes = Math.max(0, Math.min(1440, kitCooldownMinutes));
+        weaponCooldownSeconds = Math.max(1, Math.min(600, weaponCooldownSeconds));
+        orbitalPower = Math.max(1, Math.min(12, orbitalPower));
+        warArmySize = Math.max(0, Math.min(40, warArmySize));
+        warMinutes = Math.max(1, Math.min(60, warMinutes));
+        citizenBots = Math.max(0, Math.min(40, citizenBots));
+        roamerBots = Math.max(0, Math.min(20, roamerBots));
         if (mapResetWorld == null || mapResetWorld.isBlank()) mapResetWorld = "world";
         if (updateRepo == null) updateRepo = "";
         if (discordWebhook == null) discordWebhook = "";
