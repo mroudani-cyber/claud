@@ -87,6 +87,13 @@ final class Builder {
         d.register(class_2170.method_9247("lobby").executes(c -> warp(c.getSource().method_9207(), "lobby")));
     }
 
+    /** Built areas (arena, lobby): {dim, x, z, radius}. */
+    static java.util.List<Place> regions() {
+        java.util.List<Place> l = new ArrayList<>();
+        if (places != null) for (var e : places.entrySet()) if (e.getKey().startsWith("region_")) l.add(e.getValue());
+        return l;
+    }
+
     static boolean has(String place) {
         return places != null && places.containsKey(place);
     }
@@ -103,14 +110,11 @@ final class Builder {
             Txt.tell(p, "That place is in a world that isn't loaded.", class_124.field_1061);
             return 0;
         }
-        if (inMission(p)) {
-            Txt.tell(p, "You're in the middle of a story mission - finish it or pause it first (/storymenu).", class_124.field_1061);
-            return 0;
-        }
-        p.method_48105(w, pl.x, pl.y, pl.z, java.util.Set.of(), pl.yaw, 0, true);
-        p.field_6017 = 0;
-        Gui.ding(p);
-        return 1;
+        String what = name.equals("lobby") ? "the lobby" : name.equals("arena") ? "the arena" : "the castle gate";
+        return Essentials.go(p, () -> {
+            Place now = places.get(name);
+            return now == null ? null : new Essentials.Loc(now.dim, now.x, now.y, now.z, now.yaw, 0);
+        }, what) ? 1 : 0;
     }
 
     /** A story mission is running for this player (their own or their party's) and isn't paused. */
@@ -152,7 +156,7 @@ final class Builder {
         var msg = Txt.text("\u2694 ", class_124.field_1061).method_10852(Txt.text(p.method_7334().name(), class_124.field_1068))
             .method_10852(Txt.text(killer != null ? " was beaten by " : " was knocked out", class_124.field_1080));
         if (killer != null) msg = msg.method_10852(Txt.text(killer, class_124.field_1065));
-        for (class_3222 o : p.method_51469().method_18456()) if (o.method_5858(p) < 120 * 120 || o == src.method_5529()) o.method_64398(msg);
+        for (class_3222 o : p.method_51469().method_18456()) if ((o.method_5858(p) < 120 * 120 && Prefs.on(o.method_5667(), Prefs.ARENA)) || o == src.method_5529()) o.method_64398(msg);
         p.method_64398(Txt.text("You keep your items - arena fights don't count as deaths.", class_124.field_1080));
         return false;
     }
@@ -562,6 +566,7 @@ final class Builder {
             }
             String dim = w.method_27983().method_29177().toString();
             removePlacesNear(server, dim, cx, cz, plan.r);
+            savePlace(server, "region_" + name, new Place(dim, cx, base, cz, plan.r)); // for build protection
             if (plan instanceof ArenaPlan a) {
                 savePlace(server, "arena", new Place(dim, cx + a.spawnArena[0] + 0.5, base + a.spawnArena[1], cz + a.spawnArena[2] + 0.5, 0));
                 savePlace(server, "arena_gate", new Place(dim, cx + a.spawnGate[0] + 0.5, base + a.spawnGate[1], cz + a.spawnGate[2] + 0.5, 180));

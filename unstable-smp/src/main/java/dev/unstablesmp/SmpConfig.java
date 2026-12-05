@@ -79,6 +79,26 @@ public final class SmpConfig {
     /** How many data backups (world/unstablesmp-backups) to keep. */
     public int backupsToKeep = 20;
 
+    // ------------------------------------------------------------ essentials
+    /** /spawn, /home, /sethome, /tpa, /tpahere, /back, /afk. Off = none of them. */
+    public boolean essentials = true;
+    /** Homes each player can set (/sethome name). */
+    public int maxHomes = 3;
+    /** Seconds a player has to stand still before /spawn, /home, /back, /tpa, /lobby, /arena teleport them. 0 = instant. */
+    public int teleportDelay = 3;
+    /** Seconds between two teleports of the same player. */
+    public int teleportCooldown = 5;
+    /** After hitting or being hit by a player, no teleporting for this many seconds (no running from fights). 0 = off. */
+    public int combatTagSeconds = 10;
+    /** /tpa requests expire after this many seconds. */
+    public int tpaTimeout = 60;
+    /** Players who don't move for this many minutes are marked AFK (they don't hold up ready checks). 0 = off. */
+    public int afkMinutes = 5;
+    /** Only operators can break or place blocks in the arena and lobby the mod built. */
+    public boolean protectBuilds = true;
+    /** Shortest time between two clicks on a menu button, in milliseconds (stops spam-clicking). */
+    public int menuClickCooldownMs = 250;
+
     private static SmpConfig INSTANCE = new SmpConfig();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
@@ -93,10 +113,47 @@ public final class SmpConfig {
                 SmpConfig c = GSON.fromJson(Files.readString(p), SmpConfig.class);
                 if (c != null) INSTANCE = c;
             }
+            INSTANCE.clamp();
             Files.createDirectories(p.getParent());
             Files.writeString(p, GSON.toJson(INSTANCE)); // adds any new keys
         } catch (Exception e) {
-            UnstableSmp.LOG.warn("Could not read {}: {} - using defaults", p, e.toString());
+            // a typo in the file: keep running on what we had, and don't overwrite their file
+            UnstableSmp.LOG.warn("Could not read {}: {} - fix the file and /smpadmin reload. Using the previous settings.", p, e.toString());
         }
+    }
+
+    /** Write the current settings (used by the in-game settings menu). */
+    public static void save() {
+        Path p = Path.of("config", "unstablesmp.json");
+        try {
+            INSTANCE.clamp();
+            Files.createDirectories(p.getParent());
+            Files.writeString(p, GSON.toJson(INSTANCE));
+        } catch (Exception e) {
+            UnstableSmp.LOG.warn("Could not save {}: {}", p, e.toString());
+        }
+    }
+
+    /** Numbers out of range would lag or break the server: keep them sane. */
+    void clamp() {
+        armyPercent = Math.max(25, Math.min(400, armyPercent));
+        soldiersPerSide = Math.max(5, Math.min(60, soldiersPerSide));
+        activeSoldiers = Math.max(5, Math.min(120, activeSoldiers));
+        armyPerExtraPlayer = Math.max(0, Math.min(100, armyPerExtraPlayer));
+        bossExtraTotemsPerPlayer = Math.max(0, Math.min(5, bossExtraTotemsPerPlayer));
+        bossExtraTotemsMax = Math.max(0, Math.min(20, bossExtraTotemsMax));
+        backupsToKeep = Math.max(1, Math.min(200, backupsToKeep));
+        maxHomes = Math.max(0, Math.min(50, maxHomes));
+        teleportDelay = Math.max(0, Math.min(30, teleportDelay));
+        teleportCooldown = Math.max(0, Math.min(600, teleportCooldown));
+        combatTagSeconds = Math.max(0, Math.min(120, combatTagSeconds));
+        tpaTimeout = Math.max(10, Math.min(600, tpaTimeout));
+        afkMinutes = Math.max(0, Math.min(120, afkMinutes));
+        menuClickCooldownMs = Math.max(0, Math.min(2000, menuClickCooldownMs));
+        if (updateRepo == null) updateRepo = "";
+        if (discordWebhook == null) discordWebhook = "";
+        if (kingdomsHost == null) kingdomsHost = "";
+        if (storyHost == null) storyHost = "";
+        if (sharedDataDir == null) sharedDataDir = "";
     }
 }

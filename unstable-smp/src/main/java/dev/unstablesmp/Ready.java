@@ -39,7 +39,7 @@ final class Ready {
     static void gate(class_3222 leader, String what, java.util.function.Consumer<class_3222> go) {
         List<class_3222> others = new ArrayList<>();
         try {
-            if (Party.inParty(leader)) for (class_3222 m : Party.online(leader)) if (m != leader && Allies.real(leader.method_51469().method_8503(), m)) others.add(m);
+            if (Party.inParty(leader)) for (class_3222 m : Party.online(leader)) if (m != leader && Allies.real(leader.method_51469().method_8503(), m) && !Essentials.afk(m.method_5667())) others.add(m);
         } catch (Throwable ignored) {
         }
         if (!SmpConfig.get().readyCheck || others.isEmpty()) {
@@ -141,7 +141,7 @@ final class Ready {
         for (Check c : new ArrayList<>(CHECKS.values())) {
             // members who went offline don't block
             if (c.until == Long.MAX_VALUE) continue; // someone said "not yet": the leader decides
-            c.waiting.removeIf(u -> server.method_3760().method_14602(u) == null);
+            c.waiting.removeIf(u -> server.method_3760().method_14602(u) == null || Essentials.afk(u)); // offline or AFK: don't wait for them
             if (ticks % 20 == 0) {
                 class_3222 l = server.method_3760().method_14602(c.leader);
                 long left = Math.max(0, (c.until - ticks) / 20);

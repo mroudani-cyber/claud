@@ -89,6 +89,41 @@ Commands (op):
 Players: `/arena` (the arena floor), `/arena gate` (the castle gate), `/lobby`. Building the lobby
 in the overworld also makes it the world spawn. Both show up in `/menu` once built.
 
+## Essentials and settings (2.1.0)
+
+Commands for everyone (both servers):
+
+- `/spawn`: the lobby if one is built, otherwise the world spawn
+- `/sethome [name]`, `/home [name]`, `/delhome <name>`, `/homes`: up to `maxHomes` (3) homes
+- `/tpa <player>`, `/tpahere <player>`, `/tpaccept [player]`, `/tpdeny [player]`, `/tpcancel`
+- `/back`: where you were before your last teleport, or where you died (not inside story missions)
+- `/afk`: AFK players are also marked automatically after `afkMinutes`, and don't hold up ready checks
+- `/settings`: your own toggles (sidebar, objective bar, mission titles, teleport requests, party
+  join requests, arena messages, menu sounds), saved across restarts. Operators also get
+  **Server settings**: every option below as buttons, saved to the config file and applied at once.
+
+Rules that keep the story and fights fair. They apply to every teleport: `/spawn`, `/home`, `/tpa`,
+`/back`, `/lobby` and `/arena`.
+
+- No teleporting during a running story mission, and nobody can `/tpa` to someone who's in one.
+- No teleporting for `combatTagSeconds` (10) after hitting or being hit by a player.
+- A `teleportDelay` (3 s) countdown, cancelled if you move or get hurt. Operators teleport instantly.
+- A `teleportCooldown` (5 s) between teleports.
+
+Protection (`protectBuilds`):
+
+- Only operators can break or place blocks in the arena and lobby. This also covers water, lava,
+  fire, TNT, armor stands, crystals and spawn eggs.
+- Doors, buttons, chests and the clickable signs still work for everyone.
+- Hostile mobs that appear in the lobby are removed, so creepers can't blow it up.
+
+Stability:
+
+- Every part of the mod has its own error guard, so one problem can't stop the others or crash the server.
+- Menu clicks are rate-limited (`menuClickCooldownMs`).
+- Config numbers are kept in safe ranges.
+- A typo in the config file doesn't reset it: the server keeps the previous settings and logs the error.
+
 ## Why two servers
 
 The two mods were built to switch each other off per world:

@@ -33,6 +33,9 @@ public final class UnstableSmp implements ModInitializer {
             safe("updater", Updater::markServer);
             safe("backup", () -> Extras.backup(server, "start"));
             safe("disguise", () -> Disguise.start(server));
+            safe("prefs", () -> Prefs.start(server));
+            safe("homes", () -> Essentials.start(server));
+            safe("protection", Protect::register);
             if (!Journey.kingdomsWorld()) {
                 safe("army", Army::apply);
                 safe("party saver", () -> PartySaver.start(server));
@@ -51,13 +54,19 @@ public final class UnstableSmp implements ModInitializer {
 
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((v, src, amt) -> {
             try {
-                return Allies.allowDamage(v, src, amt);
+                boolean ok = Allies.allowDamage(v, src, amt);
+                if (ok && v instanceof net.minecraft.class_3222 vp && src.method_5529() instanceof net.minecraft.class_3222 ap && vp != ap
+                    && Allies.real(vp.method_51469().method_8503(), vp) && Allies.real(vp.method_51469().method_8503(), ap)) Essentials.tag(ap, vp);
+                return ok;
             } catch (Throwable t) {
                 if (LOGGED.add("damage" + t)) LOG.warn("Unstable SMP damage hook error (logged once)", t);
                 return true;
             }
         });
-        ServerLivingEntityEvents.AFTER_DEATH.register((e, src) -> safe("death", () -> Missions.afterDeath(e, src)));
+        ServerLivingEntityEvents.AFTER_DEATH.register((e, src) -> {
+            safe("death", () -> Missions.afterDeath(e, src));
+            if (e instanceof net.minecraft.class_3222 p) safe("back", () -> Essentials.died(p));
+        });
         // before the story's own death hook, so an arena knock-out never reaches it
         net.minecraft.class_2960 first = net.minecraft.class_2960.method_60655("unstablesmp", "arena_first");
         ServerLivingEntityEvents.ALLOW_DEATH.addPhaseOrdering(first, net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE);
@@ -77,6 +86,8 @@ public final class UnstableSmp implements ModInitializer {
             Ready.register(d);
             Sidebar.register(d);
             Finder.register(d);
+            Essentials.register(d);
+            Settings.register(d);
             Builder.register(d);
             Journey.register(d);
             CharacterMenu.register(d);
@@ -113,6 +124,9 @@ public final class UnstableSmp implements ModInitializer {
         safe("restart", () -> Restart.tick(server));
         safe("builder", () -> Builder.tick(server));
         safe("guide", () -> Guide.tick(server));
+        safe("essentials", () -> Essentials.tick(server));
+        safe("protect", Protect::tick);
+        if (ticks % 20 == 0) safe("prefs", Prefs::tick);
         safe("extras", () -> Extras.tick(server));
         if (ticks % 100 == 0) safe("shared", () -> Shared.reload(false));
         if (ticks % (20L * 60 * 60 * 6) == 0) safe("updater", Updater::checkAsync);

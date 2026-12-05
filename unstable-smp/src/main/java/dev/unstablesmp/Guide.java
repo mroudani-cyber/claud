@@ -36,7 +36,7 @@ final class Guide {
         if (SmpConfig.get().objectiveBar && !Journey.kingdomsWorld()) {
             for (class_3222 p : server.method_3760().method_14571()) {
                 try {
-                    if (StoryEvents.canReceive(p)) continue; // has the mod: it draws its own panel
+                    if (StoryEvents.canReceive(p) || !Prefs.on(p.method_5667(), Prefs.BAR)) continue; // has the mod: it draws its own panel
                     PlayerProgress pr = StoryManager.progress(p);
                     if (pr == null || !pr.started || pr.finished || StoryManager.paused(pr)) continue;
                     String obj = StoryDirector.objective(pr);

@@ -64,6 +64,13 @@ final class Missions {
         }
     }
 
+    /** Mission titles respect each player's /settings. */
+    private static void missionTitle(Collection<class_3222> to, class_2561 title, class_2561 sub, int stay) {
+        java.util.List<class_3222> want = new java.util.ArrayList<>();
+        for (class_3222 p : to) if (Prefs.on(p.method_5667(), Prefs.TITLES)) want.add(p);
+        title(want, title, sub, stay);
+    }
+
     static void title(Collection<class_3222> to, class_2561 title, class_2561 sub, int stay) {
         for (class_3222 p : to) {
             p.field_13987.method_14364(new class_5905(10, stay, 20));
@@ -91,13 +98,13 @@ final class Missions {
                 }
                 if (pr.completed.size() > r.completed && r.chapter != null) results(server, p, r, team);
                 if (pr.finished && !r.finished) {
-                    title(team, Gui.title("THE END", class_124.field_1065), Gui.plain("You finished Unstable Story", class_124.field_1054), 100);
+                    missionTitle(team, Gui.title("THE END", class_124.field_1065), Gui.plain("You finished Unstable Story", class_124.field_1054), 100);
                 }
                 if (pr.started && !pr.finished && pr.chapter != null && pr.chapter != r.chapter) {
                     StoryChapter ch = pr.chapter;
                     StoryCharacter as = ch.playAs != null ? ch.playAs : StoryManager.pov(pr);
                     String head = ch.part == StoryChapter.Part.P ? "SIDE MISSION" : "CHAPTER " + ch.number();
-                    title(team, Gui.title(ch.title, class_124.field_1065),
+                    missionTitle(team, Gui.title(ch.title, class_124.field_1065),
                         Gui.plain(head + "  •  " + StoryChapter.campaignTitle(ch.campaign()) + "  •  as " + as.displayName, class_124.field_1080), 70);
                     r.stats.clear();
                     r.started = ticks;
@@ -126,7 +133,7 @@ final class Missions {
                 mvp = e.getKey();
             }
         }
-        title(team, Gui.title("MISSION COMPLETE", class_124.field_1060),
+        missionTitle(team, Gui.title("MISSION COMPLETE", class_124.field_1060),
             Gui.plain(r.chapter.title + "  •  " + time + "  •  " + kills + " kills", class_124.field_1054), 80);
         String mvpName = mvp == null ? null : Shared.name(mvp);
         List<String> lines = new ArrayList<>();

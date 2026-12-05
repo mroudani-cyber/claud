@@ -49,7 +49,9 @@ final class Sidebar {
     static void register(CommandDispatcher<class_2168> d) {
         d.register(class_2170.method_9247("sidebar").executes(c -> {
             class_3222 p = c.getSource().method_9207();
-            if (OFF.remove(p.method_5667())) {
+            boolean on = Prefs.toggle(p.method_5667(), Prefs.SIDEBAR);
+            if (on) {
+                OFF.remove(p.method_5667());
                 Txt.tell(p, "Sidebar on.", class_124.field_1060);
             } else {
                 OFF.add(p.method_5667());
@@ -60,7 +62,7 @@ final class Sidebar {
         }));
     }
 
-    private static void hide(class_3222 p) {
+    static void hide(class_3222 p) {
         if (SHOWN.remove(p.method_5667()) != null) p.field_13987.method_14364(new class_2751(OBJECTIVE, class_2751.field_33344));
     }
 
@@ -72,7 +74,7 @@ final class Sidebar {
             if (!Allies.real(server, p)) continue;
             UUID id = p.method_5667();
             online.add(id);
-            if (!SmpConfig.get().sidebar || OFF.contains(id)) {
+            if (!SmpConfig.get().sidebar || !Prefs.on(id, Prefs.SIDEBAR)) {
                 hide(p);
                 continue;
             }

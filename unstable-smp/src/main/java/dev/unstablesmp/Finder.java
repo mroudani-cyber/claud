@@ -112,6 +112,10 @@ final class Finder {
             Txt.tell(p, "Leave your party first (/storyparty).", class_124.field_1061);
             return;
         }
+        if (!Prefs.on(leader.method_5667(), Prefs.FINDER)) {
+            Txt.tell(p, leader.method_7334().name() + " isn't taking join requests right now.", class_124.field_1061);
+            return;
+        }
         String k = p.method_5667() + ">" + leader.method_5667();
         long now = System.currentTimeMillis();
         if (now - ASKED.getOrDefault(k, 0L) < 30_000) {

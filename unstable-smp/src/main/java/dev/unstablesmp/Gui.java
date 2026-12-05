@@ -139,7 +139,10 @@ final class Gui {
         sound(p, net.minecraft.class_3417.field_14622, 1.2F);
     }
 
+    private static final Map<java.util.UUID, Long> LAST_CLICK = new java.util.concurrent.ConcurrentHashMap<>();
+
     private static void sound(class_3222 p, net.minecraft.class_6880<net.minecraft.class_3414> snd, float pitch) {
+        if (!Prefs.on(p.method_5667(), Prefs.SOUNDS)) return;
         try {
             p.field_13987.method_14364(new net.minecraft.class_2767(snd, net.minecraft.class_3419.field_15250,
                 p.method_23317(), p.method_23318(), p.method_23321(), 0.5F, pitch, p.method_59922().method_43055()));
@@ -238,6 +241,10 @@ final class Gui {
             this.method_34252(); // undo the client's "picked up the item" prediction
             Consumer<class_3222> a = slot >= 0 && slot < slots ? actions.get(slot) : null;
             if (a == null) return;
+            long now = System.currentTimeMillis();
+            Long last = LAST_CLICK.get(p.method_5667());
+            if (last != null && now - last < SmpConfig.get().menuClickCooldownMs) return; // spam-clicking
+            LAST_CLICK.put(p.method_5667(), now);
             sound(p, net.minecraft.class_3417.field_15015, 1.0F);
             try {
                 a.accept(p);
