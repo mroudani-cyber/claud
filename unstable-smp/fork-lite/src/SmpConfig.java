@@ -87,6 +87,10 @@ public final class SmpConfig {
    public int warMinutes = 10;
    public int citizenBots = 2;
    public int roamerBots = 1;
+   public boolean alwaysOnBot = true;
+   public String alwaysOnBotName = "AlwaysOn";
+   public boolean memoryWatchdog = true;
+   public int memoryWatchdogPercent = 90;
    public boolean roamersAttack = true;
    private static SmpConfig INSTANCE = new SmpConfig();
    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -149,6 +153,11 @@ public final class SmpConfig {
       this.warMinutes = Math.max(1, Math.min(60, this.warMinutes));
       this.citizenBots = Math.max(0, Math.min(5, this.citizenBots));
       this.roamerBots = Math.max(0, Math.min(2, this.roamerBots));
+      if (this.alwaysOnBotName == null || this.alwaysOnBotName.isBlank()) {
+         this.alwaysOnBotName = "AlwaysOn";
+      }
+
+      this.memoryWatchdogPercent = Math.max(60, Math.min(98, this.memoryWatchdogPercent));
       if (this.mapResetWorld == null || this.mapResetWorld.isBlank()) {
          this.mapResetWorld = "world";
       }

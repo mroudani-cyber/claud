@@ -8,7 +8,11 @@ Voice recognition (Vosk), Piper and the local/Director AI are untouched.
   citizen bots 5 max (2), roamers 2 max (1), FFA fighters 10 max (was 40),
   story bots 70 max (was 210+). Existing configs are clamped down on load.
 - Bots.spawn refuses new bots while the heap is over 80% full.
-- Version 2.3.3.1.
+- 24/7 (KeepAlive, its own main entrypoint): an always-on spectator bot at world
+  spawn (alwaysOnBot, alwaysOnBotName) so free hosts never see an empty server, and a
+  memory watchdog (memoryWatchdog, memoryWatchdogPercent=90) that clears roaming map
+  bots before the host kills the server for running out of memory.
+- Version 2.3.3.2 (fabric.mod.json also lists dev.unstablesmp.KeepAlive under main).
 
 Build: compile src/*.java against the fork's own classes + its nested jars,
 then zip the classes into a copy of the fork jar.
