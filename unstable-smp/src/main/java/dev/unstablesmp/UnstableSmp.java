@@ -144,6 +144,7 @@ public final class UnstableSmp implements ModInitializer {
         if (ticks % 100 == 0) safe("shared", () -> Shared.reload(false));
         if (ticks % (20L * 60 * 60 * 6) == 0) safe("updater", Updater::checkAsync);
         if (ticks % 20 == 0) safe("allies", () -> Allies.tick(server));
+        safe("always-on bot", () -> KeepAlive.tick(server));
         if (Mode.story()) {
             if (ticks % 20 == 0) safe("partysaver", () -> PartySaver.tick(server));
             if (ticks % 10 == 0) safe("bossscaling", () -> BossScaling.tick(server));

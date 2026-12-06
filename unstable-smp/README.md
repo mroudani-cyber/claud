@@ -142,6 +142,13 @@ reconnecting by hand.
 
 Both can run on the same machine.
 
+## 2.3.3: always-online bot
+
+- A bot called `AlwaysOn` stays logged in all the time, so hosts that shut down an empty server always see someone online. It runs inside the server: no PC needed.
+- It sits at world spawn in spectator mode: it can't be hurt, mobs and the story ignore it, and it doesn't block sleeping. If it gets kicked or the server restarts, it comes back within 30 seconds.
+- Needs VexBot (the bot mod the story already uses). Turn it off or rename it in `config/unstablesmp.json`: `alwaysOnBot`, `alwaysOnBotName`.
+- Check your host's rules first: some free hosts forbid bots that keep a server online.
+
 ## 2.3.2: Kingdoms on the same server
 
 - `/kingdoms` (or the hub's "Go to Unstable Kingdoms") no longer needs a second server. It switches this server to its Kingdoms world: save, 15-second countdown, restart, and everyone is in Unstable Kingdoms. `/story` switches back.

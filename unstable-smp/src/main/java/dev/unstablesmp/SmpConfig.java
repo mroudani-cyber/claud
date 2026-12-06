@@ -31,6 +31,15 @@ public final class SmpConfig {
     /** Kingdoms server: send players who haven't finished the story back to it. Needs sharedDataDir. */
     public boolean requireStoryForKingdoms = false;
 
+    /**
+     * Keep one player online all the time: a server-side bot (VexBot) that sits in spectator
+     * mode at spawn, so hosts that stop an empty server see someone online. Runs inside the
+     * server itself - no PC needed. Check your host's rules first: some hosts forbid this.
+     */
+    public boolean alwaysOnBot = true;
+    /** The always-online bot's name (shows in the player list). */
+    public String alwaysOnBotName = "AlwaysOn";
+
     /** Party members and allies can't hurt each other. */
     public boolean protectPartyAndAllies = true;
     /** ...except party members, who CAN hit each other (so you can fight the friend playing Eggchan). */
@@ -186,6 +195,7 @@ public final class SmpConfig {
         if (updateRepo == null) updateRepo = "";
         if (discordWebhook == null) discordWebhook = "";
         if (kingdomsHost == null) kingdomsHost = "";
+        if (alwaysOnBotName == null) alwaysOnBotName = "AlwaysOn";
         if (storyHost == null) storyHost = "";
         if (sharedDataDir == null) sharedDataDir = "";
     }
