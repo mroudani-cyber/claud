@@ -169,7 +169,6 @@ final class RealBuilds {
                     mark(j.doneKey());
                     doneUnits += j.units();
                     jobIndex++;
-                    FfaLife.cmd(s, "save-all");
                 } else {
                     break;
                 }
@@ -201,6 +200,21 @@ final class RealBuilds {
         }
     }
 
+    /** Marks every remaining build as done and opens the server. */
+    static boolean skip(MinecraftServer s) {
+        if (!running) return false;
+        for (int i = jobIndex; i < jobs.size(); i++) {
+            try {
+                jobs.get(i).abort(s);
+            } catch (Throwable ignored) {
+            }
+            mark(jobs.get(i).doneKey());
+        }
+        jobIndex = jobs.size();
+        finish(s);
+        return true;
+    }
+
     private static void finish(MinecraftServer s) {
         running = false;
         mark("ALL");
@@ -217,6 +231,15 @@ final class RealBuilds {
     static void register(com.mojang.brigadier.CommandDispatcher<net.minecraft.class_2168> d) {
         com.mojang.brigadier.builder.LiteralArgumentBuilder root = net.minecraft.class_2170.method_9247("realbuilds");
         root.requires(net.minecraft.class_2170.method_71774(net.minecraft.class_2170.field_31839));
+        root.then(net.minecraft.class_2170.method_9247("skip").executes(c -> {
+            net.minecraft.class_2168 src = (net.minecraft.class_2168) c.getSource();
+            MinecraftServer s = src.method_9211();
+            boolean p = Pregen.skip(s);
+            boolean b = skip(s);
+            say(src, p || b ? "Skipped" + (p ? " the land pre-generation" : "") + (p && b ? " and" : "") + (b ? " the remaining builds" : "")
+                + ". Players can join now. (/realbuilds redo pastes the builds later.)" : "Nothing is being built right now.");
+            return 1;
+        }));
         root.then(net.minecraft.class_2170.method_9247("status").executes(c -> {
             net.minecraft.class_2168 src = (net.minecraft.class_2168) c.getSource();
             Path zp = Path.of(SmpConfig.get().realBuildsFile).toAbsolutePath().normalize();
@@ -675,14 +698,14 @@ final class RealBuilds {
                     cellBox = new int[]{x0, z0, x1, z1};
                     // drop the old prefetch ticket first, THEN add this cell's own ticket (they overlap when the prefetch was this cell)
                     if (prefetch != null) {
-                        FfaLife.cmd(s, "execute in " + dim + " run forceload remove " + prefetch[0] * 16 + " " + prefetch[1] * 16 + " " + (prefetch[0] * 16 + 127) + " " + (prefetch[1] * 16 + 127));
+                        Tickets.cmd(s, "execute in " + dim + " run forceload remove " + prefetch[0] * 16 + " " + prefetch[1] * 16 + " " + (prefetch[0] * 16 + 127) + " " + (prefetch[1] * 16 + 127));
                         prefetch = null;
                     }
                     forceload(s, true);
                     // start generating the NEXT area now, so the generator threads work while this one is pasted
                     if (pending != null) {
                         prefetch = new int[]{(cx(pending) >> 3) * 8, (cz(pending) >> 3) * 8};
-                        FfaLife.cmd(s, "execute in " + dim + " run forceload add " + prefetch[0] * 16 + " " + prefetch[1] * 16 + " " + (prefetch[0] * 16 + 127) + " " + (prefetch[1] * 16 + 127));
+                        Tickets.cmd(s, "execute in " + dim + " run forceload add " + prefetch[0] * 16 + " " + prefetch[1] * 16 + " " + (prefetch[0] * 16 + 127) + " " + (prefetch[1] * 16 + 127));
                     }
                     waiting = true;
                     since = ticks;
@@ -700,7 +723,7 @@ final class RealBuilds {
         }
 
         void forceload(MinecraftServer s, boolean add) {
-            FfaLife.cmd(s, "execute in " + dim + " run forceload " + (add ? "add " : "remove ") + cellBox[0] * 16 + " " + cellBox[1] * 16 + " "
+            Tickets.cmd(s, "execute in " + dim + " run forceload " + (add ? "add " : "remove ") + cellBox[0] * 16 + " " + cellBox[1] * 16 + " "
                 + (cellBox[2] * 16 + 15) + " " + (cellBox[3] * 16 + 15));
         }
 
@@ -712,7 +735,7 @@ final class RealBuilds {
 
         void dropPrefetch(MinecraftServer s) {
             if (prefetch == null) return;
-            FfaLife.cmd(s, "execute in " + dim + " run forceload remove " + prefetch[0] * 16 + " " + prefetch[1] * 16 + " " + (prefetch[0] * 16 + 127) + " " + (prefetch[1] * 16 + 127));
+            Tickets.cmd(s, "execute in " + dim + " run forceload remove " + prefetch[0] * 16 + " " + prefetch[1] * 16 + " " + (prefetch[0] * 16 + 127) + " " + (prefetch[1] * 16 + 127));
             prefetch = null;
         }
 
@@ -891,7 +914,7 @@ final class RealBuilds {
         }
 
         void load(MinecraftServer s, boolean add) {
-            FfaLife.cmd(s, "execute in minecraft:overworld run forceload " + (add ? "add " : "remove ") + box[0] * 16 + " " + box[1] * 16 + " "
+            Tickets.cmd(s, "execute in minecraft:overworld run forceload " + (add ? "add " : "remove ") + box[0] * 16 + " " + box[1] * 16 + " "
                 + (box[2] * 16 + 15) + " " + (box[3] * 16 + 15));
         }
 

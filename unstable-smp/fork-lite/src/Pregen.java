@@ -142,7 +142,7 @@ final class Pregen {
             }
             current = cells.get(index);
             currentSince = ticks;
-            FfaLife.cmd(s, "execute in minecraft:overworld run forceload add " + (current[0] * 16) + " " + (current[1] * 16) + " "
+            Tickets.cmd(s, "execute in minecraft:overworld run forceload add " + (current[0] * 16) + " " + (current[1] * 16) + " "
                 + ((current[0] + CELL) * 16 - 1) + " " + ((current[1] + CELL) * 16 - 1));
             return;
         }
@@ -154,13 +154,12 @@ final class Pregen {
         }
         if (!all && ticks - currentSince < 20 * 90) return;
         if (!all) UnstableSmp.LOG.warn("[Pregen] batch at chunk {},{} took too long - moving on", current[0], current[1]);
-        FfaLife.cmd(s, "execute in minecraft:overworld run forceload remove " + (current[0] * 16) + " " + (current[1] * 16) + " "
+        Tickets.cmd(s, "execute in minecraft:overworld run forceload remove " + (current[0] * 16) + " " + (current[1] * 16) + " "
             + ((current[0] + CELL) * 16 - 1) + " " + ((current[1] + CELL) * 16 - 1));
         current = null;
         index++;
         if (index % 25 == 0) {
             write(String.valueOf(index));
-            if (index % 200 == 0) FfaLife.cmd(s, "save-all");
         }
         long now = System.currentTimeMillis();
         if (now - lastLog > 15000) {
@@ -187,6 +186,21 @@ final class Pregen {
     }
 
     /** Kicks a player who tries to join while the world is still being prepared. */
+    /** Stops pre-generating now; the rest of the land generates normally as people explore. */
+    static boolean skip(MinecraftServer s) {
+        if (!running) return false;
+        if (current != null) {
+            Tickets.cmd(s, "execute in minecraft:overworld run forceload remove " + (current[0] * 16) + " " + (current[1] * 16) + " "
+                + ((current[0] + CELL) * 16 - 1) + " " + ((current[1] + CELL) * 16 - 1));
+        }
+        running = false;
+        done = true;
+        current = null;
+        write("done");
+        UnstableSmp.LOG.info("[Pregen] skipped by an admin");
+        return true;
+    }
+
     static boolean turnAway(class_3222 p) {
         if (!locked()) return false;
         // ops always get in (to look around or fix things); joinDuringBuild lets everyone in

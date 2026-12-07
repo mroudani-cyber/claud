@@ -287,3 +287,10 @@ Bots near players are no longer statues following a script:
 
 - Ops can always join while the world is being generated or the builds are being pasted. They're told the progress, and that bots and events start once it's done.
 - `joinDuringBuild: true` in `config/unstablesmp.json` lets everyone in.
+
+## 2.7.2 – no more watchdog crash while preparing the world
+
+- **Crash:** "A single server tick took 60.00 seconds" in `Pregen.tick`. In 1.21.11, `forceload add` loads and generates each chunk synchronously on the main thread, and on a slow host one 8x8 batch of new land took over a minute.
+- **Fix:** Pregen and RealBuilds now use chunk tickets (`Tickets`). They only request the chunks, the generator threads make them in the background while the server keeps ticking, and the code waits for them to be loaded. Tested on a fresh world: 3 builds in 65 s, and no single tick came close to the limit.
+- **No more `save-all` after every build** (it paused the server). Chunks are saved when they unload; one save still runs at the end.
+- **`/realbuilds skip`** (op or console) stops the land pre-generation and any remaining builds right away and opens the server. `/realbuilds redo` can paste the builds later.
