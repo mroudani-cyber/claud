@@ -59,28 +59,28 @@ dot = e("dot")
 POSTS = {
 "rules": (CH["rules"], "1574861571656650764", [embed(
     "RULES", f"{e('rules')} Server rules",
-    "Breaking a rule gets you a warning, a mute or a ban, depending on how bad it is. Staff have the final say.",
+    "Warning, mute or ban depending on how bad it is.\nStaff have the final say.",
     fields=[
-        ("1 · Be respectful", "No harassment, slurs, hate speech or threats. Banter is fine; bullying is not.", False),
-        ("2 · No cheating", f"No hacked clients, macros, auto-clickers, x-ray or anything that gives you an unfair edge. Exploiting bugs counts too: report them in {c(CH['bugs'])}.", False),
-        ("3 · No boosting or alts", "Don't throw matches, win-trade or use alt accounts to change your tier or Elo.", False),
-        ("4 · No spam or advertising", "No message spam, mass pings or invites to other servers.", False),
-        ("5 · Keep it clean", "No NSFW, gore or shocking content anywhere.", False),
-        ("6 · Use the right channels", f"Clips in {c(CH['media'])}, help in {c(CH['community'])}, ideas in {c(CH['ideas'])}.", False),
-        ("7 · Don't evade punishments", "Coming back on another account after a ban or mute means a permanent ban.", False),
-        ("8 · English in public channels", "So everyone, staff included, can follow the chat.", False),
+        ("1 · Be respectful", "No harassment, slurs, hate speech or threats.\nBanter is fine. Bullying is not.", False),
+        ("2 · No cheating", f"No hacked clients, macros, auto-clickers or x-ray.\nUsing bugs counts too. Report them in {c(CH['bugs'])}.", False),
+        ("3 · No boosting or alts", "No throwing matches, win-trading or alt accounts.", False),
+        ("4 · No spam or ads", "No spam, mass pings or invites to other servers.", False),
+        ("5 · Keep it clean", "No NSFW, gore or shocking content.", False),
+        ("6 · Right channel", f"Clips {c(CH['media'])}\nHelp {c(CH['community'])}\nIdeas {c(CH['ideas'])}", False),
+        ("7 · No ban evasion", "A new account after a ban or mute is a permanent ban.", False),
+        ("8 · English in public", "So everyone, staff included, can follow.", False),
     ])]),
 
 "faq": (CH["faq"], "1574861574764626061", [embed(
     "FAQ", f"{e('question')} Frequently asked", color=WHITE,
     fields=[
-        ("What is CMCPVP?", "A competitive Minecraft PvP practice server: ranked and unranked duels, tiers for every kit, FFA, parties, bots and tournaments.", False),
-        ("Do I need a premium account?", "No. Cracked accounts can join.", False),
-        ("What version do I use?", "`1.21.11`", False),
-        ("How do I get a tier?", f"Everything about tiers, Tier Tests and Tier Defense is in {c(CH['ranking'])}.", False),
-        ("I found a bug", f"Post it in {c(CH['bugs'])} with what happened and how to make it happen again.", False),
+        ("What is CMCPVP?", "Competitive Minecraft PvP practice.\nRanked duels, tiers, FFA, parties, bots, tournaments.", False),
+        ("Premium account needed?", "No. Cracked accounts can join.", False),
+        ("Which version?", "`1.21.11`", False),
+        ("How do I get a tier?", f"Run `/tiertest` in game.\nEverything about tiers is in {c(CH['ranking'])}.", False),
+        ("I found a bug", f"Post it in {c(CH['bugs'])}: what happened and how to repeat it.", False),
         ("I need staff", f"Open a ticket in {c(CH['tickets'])}.", False),
-        ("I got banned unfairly", "Open a ticket and explain. Please don't DM staff.", False),
+        ("Banned unfairly?", "Open a ticket and explain.\nDon't DM staff.", False),
     ])]),
 
 "roles": (CH["roles"], "1574865754464059496", [
@@ -119,65 +119,61 @@ POSTS = {
 ]),
 
 "commands": (CH["commands"], "1574865732632715276", [embed(
-    "COMMANDS", f"{e('commands')} In-game commands", "\n".join([
-        "`/duel <player>` challenge someone",
-        "`/tiertest` get your first tier",
-        "`/rankup` your progress to the next Tier Test",
-        "`/challenge` Tier Challenges",
-        "`/party` play with friends",
-        "`/event join` join a tournament",
-        "`/stats` your stats",
-        "`/spectate <player>` watch a match",
-        "`/kiteditor` edit your kits",
-        "`/links` our links"]), color=WHITE)]),
+    "COMMANDS", f"{e('commands')} In-game commands", color=WHITE, fields=[
+        ("Fight", "`/duel <player>` challenge\n`/queue` ranked or unranked\n`/ffa` free-for-all\n`/rematch` play again", True),
+        ("Tiers", "`/tiertest` get tested\n`/rankup` your next test\n`/challenge` Tier Challenges\n`/stats` your ranks", True),
+        ("Friends", "`/party` play together\n`/spectate <player>` watch\n`/event join` tournaments", True),
+        ("Setup", "`/kiteditor` your layouts\n`/settings` preferences\n`/links` our links", True),
+    ])]),
 
 "tournaments": (CH["tournaments"], "1574865719445946409", [embed(
     "TOURNAMENTS", f"{e('trophy')} Tournaments",
-    f"Tournaments are announced here. Pick **Tournaments** in onboarding, or the {r('1574865289634512906')} role, to get pinged.",
+    f"Announced here. Get pinged with {r('1574865289634512906')}.",
     fields=[
-        ("How to join", "When one opens, run `/event join` in game, or click the Tournaments NPC in the lobby.", False),
-        ("Where matches are played", f"{dot} **Road to the Colosseum** — every round in its own arena, revealed when the round starts\n"
-                                     f"{dot} **Champion's Choice** — the higher-ranked player picks the arena\n"
-                                     f"{dot} **Arena Roulette** — a slot machine picks it\n"
-                                     "The **final** is in the Champions Colosseum.", False),
-        ("Winners", f"Winners get {r('1574865199020638319')}. Season champions get {r('1574865195916861470')}.", False),
+        ("Join", "`/event join` in game\nor the Tournaments NPC in the lobby", False),
+        ("Road to the Colosseum", "Each round in its own arena, revealed at the start.", False),
+        ("Champion's Choice", "The higher-ranked player picks the arena.", False),
+        ("Arena Roulette", "A slot machine picks the arena.", False),
+        ("Final", "Always in the Champions Colosseum.", False),
+        ("Rewards", f"Winners {r('1574865199020638319')}\nSeason champions {r('1574865195916861470')}", False),
     ])]),
 
 "duel": (CH["duel"], "1574865729206091807", [embed(
-    "FIND A DUEL", f"{e('sword')} Find a duel",
-    "Looking for someone to fight or practise with? Post your **in-game name**, **kit**, **tier** and **region**.\n\n"
-    "In game, `/duel <player>` sends a duel request. One post per minute.", color=WHITE)]),
+    "FIND A DUEL", f"{e('sword')} Find a duel", color=WHITE, fields=[
+        ("Post", "In-game name\nKit\nTier\nRegion", True),
+        ("Then", "`/duel <player>` in game", True),
+        ("Limit", "One post per minute", True),
+    ])]),
 
 "community": (CH["community"], "1574865741235364002", [embed(
-    "SUPPORT", f"{e('community')} Community support",
-    f"Ask the community anything about the server, kits or PvP. For account problems, bans or reports, open a ticket in {c(CH['tickets'])}.",
-    color=WHITE)]),
+    "SUPPORT", f"{e('community')} Community support", color=WHITE, fields=[
+        ("Ask here", "Server, kits and PvP questions.\nAnyone can answer.", False),
+        ("Open a ticket instead", f"Account problems, bans or reports.\n{c(CH['tickets'])}", False),
+    ])]),
 
 "media": (CH["media"], "1574865736336277697", [embed(
-    "MEDIA", f"{e('media')} Media",
-    "Clips, montages, screenshots and videos from the server. Credit others if it isn't yours.\n\n"
-    f"Make videos or streams? Open a ticket in {c(CH['tickets'])} to apply for {r('1574865201226981488')}.",
-    color=WHITE)]),
+    "MEDIA", f"{e('media')} Media", color=WHITE, fields=[
+        ("Post", "Clips, montages, screenshots, videos.\nCredit others if it isn't yours.", False),
+        ("Creators", f"Make videos or streams?\nOpen a ticket in {c(CH['tickets'])} for {r('1574865201226981488')}.", False),
+    ])]),
 
 "boosts": (CH["boosts"], "1576572094685384817", [embed(
     "BOOSTS", f"{e('heart')} Boost CMCPVP",
-    "Boosting helps the server grow. Every boost unlocks more for everyone:\n\n"
-    f"{dot} More emoji and sticker slots\n{dot} Better voice quality and bigger uploads\n"
-    f"{dot} A custom banner and invite link at higher levels\n\n"
-    "Boosters get the **Server Booster** role automatically. Every new boost is announced here.")]),
+    "Every boost unlocks more for everyone. New boosts are announced here.",
+    fields=[
+        ("Unlocks", f"{dot} Emoji and sticker slots\n{dot} Voice quality and uploads\n{dot} Role icons, banner, invite link", False),
+        ("You get", "The **Server Booster** role", False),
+    ])]),
 
 "testlogs": (CH["testlogs"], "1579589091517800560", [embed(
     "TIER TEST", f"{e('rules')} How to log a Tier Test",
-    "After `/testqueue result <player> <tier|keep>` in game, log it here on **one line**:\n"
-    "```\nplayer | kit | region | old -> new | score | @player\n```",
+    "After `/testqueue result` in game, post one line here:\n```\nplayer | kit | region | old -> new | score | @player\n```",
     fields=[
-        ("Examples", "`Steve | Sword | EU | LT3 -> HT2 | 3-1 | @Steve`\n"
-                     "`Steve | Mace | NA | HT4` — first test\n"
-                     "`Steve | Pot | EU | HT3 -> keep | 2-3` — kept their tier", False),
-        ("Kits", "Sword · Axe · Mace · Crystal · UHC · Pot · NethPot · Sumo", False),
-        ("Regions", "EU · NA · SA · AS · OC · ME · AF", False),
-        ("What happens", f"{e('yes')} posted to {c(CH['results'])}\n{e('no')} not posted — the bot replies with why. Fix it and post again.\n"
-                         "Results go out **every hour**. Add @player so they get pinged and their tier role.", False),
+        ("Examples", "```\nSteve | Sword | EU | LT3 -> HT2 | 3-1 | @Steve\nSteve | Mace | NA | HT4\nSteve | Pot | EU | HT3 -> keep | 2-3\n```", False),
+        ("Kits", "Sword · Axe · Mace · Crystal\nUHC · Pot · NethPot · Sumo", True),
+        ("Regions", "EU · NA · SA · AS\nOC · ME · AF", True),
+        ("Result", f"{e('yes')} posted to {c(CH['results'])}\n{e('no')} not posted, the bot says why", False),
+        ("Tips", "No old tier = first test\n`keep` = stayed the same\n@player = ping + tier role", False),
     ])]),
 
 "tickets": (CH["tickets"], "1579595836508348417", [embed(
