@@ -39,7 +39,7 @@ final class Pregen {
     }
 
     static boolean locked() {
-        return running;
+        return running || RealBuilds.running();
     }
 
     static int percent() {
@@ -48,7 +48,10 @@ final class Pregen {
 
     static void start(MinecraftServer s) {
         SmpConfig cfg = SmpConfig.get();
-        if (!cfg.pregen) return;
+        if (!cfg.pregen) {
+            RealBuilds.start(s);
+            return;
+        }
         class_3218 w = s.method_3847(class_1937.field_25179);
         if (w == null) return;
         file = s.method_27050(class_5218.field_24188).resolve("unstablesmp-pregen.txt");
@@ -58,6 +61,7 @@ final class Pregen {
                 String t = Files.readString(file).trim();
                 if (t.equals("done")) {
                     UnstableSmp.LOG.info("[Pregen] world already prepared");
+                    RealBuilds.start(s);
                     return;
                 }
                 from = Integer.parseInt(t);
@@ -85,6 +89,7 @@ final class Pregen {
         }
         if (sites == 0 && !cfg.pregenAlways) {
             UnstableSmp.LOG.info("[Pregen] not a Kingdoms world - nothing to prepare");
+            RealBuilds.start(s);
             return;
         }
         int r = Math.max(0, cfg.pregenSpawnRadius) >> 4;
@@ -123,7 +128,10 @@ final class Pregen {
     }
 
     static void tick(MinecraftServer s) {
-        if (!running) return;
+        if (!running) {
+            RealBuilds.tick(s);
+            return;
+        }
         ticks++;
         class_3218 w = s.method_3847(class_1937.field_25179);
         if (w == null) return;
@@ -167,7 +175,8 @@ final class Pregen {
         current = null;
         write("done");
         FfaLife.cmd(s, "save-all");
-        UnstableSmp.LOG.info("[Pregen] ===== the world is ready: every build is generated. Players can join now. =====");
+        UnstableSmp.LOG.info("[Pregen] ===== the land is generated. Now pasting the real builds. =====");
+        RealBuilds.start(s);
     }
 
     private static void write(String v) {
@@ -179,9 +188,10 @@ final class Pregen {
 
     /** Kicks a player who tries to join while the world is still being prepared. */
     static boolean turnAway(class_3222 p) {
-        if (!running) return false;
+        if (!locked()) return false;
         try {
-            p.field_13987.method_52396(Txt.text("The world is still being generated (" + percent() + "%).\n"
+            String what = running ? "generated (" + percent() + "%)" : "built - pasting the real Unstable SMP builds (" + RealBuilds.percent() + "%)";
+            p.field_13987.method_52396(Txt.text("The world is still being " + what + ".\n"
                 + "Every castle, city and build is generated once before anyone plays,\nso nobody gets lag later. Try again in a few minutes.", class_124.field_1065));
         } catch (Throwable ignored) {
         }

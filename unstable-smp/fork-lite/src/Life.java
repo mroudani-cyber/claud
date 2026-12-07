@@ -100,12 +100,20 @@ public final class Life implements ModInitializer {
             } catch (Throwable ignored) {
             }
             try {
+                Capture.tick(s);
+            } catch (Throwable t) {
+                UnstableSmp.LOG.warn("[NULL] tick: {}", t.toString());
+            }
+            try {
                 Mind.tick(s);
             } catch (Throwable t) {
                 if (Mind.ticks % 1200 == 0) UnstableSmp.LOG.warn("[Mind] tick: {}", t.toString());
             }
         });
-        CommandRegistrationCallback.EVENT.register((d, reg, env) -> Mind.register(d));
+        CommandRegistrationCallback.EVENT.register((d, reg, env) -> {
+            Mind.register(d);
+            Capture.register(d);
+        });
 
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((e, src, amount) -> {
             try {

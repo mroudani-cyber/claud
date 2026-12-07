@@ -140,3 +140,93 @@ Bots near players are no longer statues following a script:
   - A Kingdoms world generates every chunk of every build, plus the land around spawn, before anyone can join.
   - Players who try to join see the progress. It resumes after a restart.
 - **No instant rows of identical pre-built cannons, no fireworks in battles, no portal summons in wars.** The AI director can't place war machines either.
+
+## 2.5.0: the real builds, NULL captures, armies that march
+
+### The real Unstable SMP builds, merged into the world
+
+- `UnstableSMP-builds.zip` (about 91 MB) holds 30 builds cut out of the "Unstable Recreation" map (credits: Vox, Pink, Airtxet).
+  - Put it in the server's `config/unstablesmp/` folder.
+- Every build was found through the map's own teleport room: the signs and command blocks under spawn give each build's name and exact coordinates.
+- The builds included:
+
+  | Group | Builds |
+  |---|---|
+  | Civilisations and bases | Zam Empire, Wemmbu Civ, Wemmbu & Egg Base, Pirate Civ, Spoke's Castle, Spoke's Base, Jaden's Castle, Mane's Tree, Bandit Cave, Mist Cave, Mist Civ, Parrot & Wifies Base and Cabin, Parrot Trap, Tavern, Wheat Civ, Warden Civ, Flame's Base |
+  | Weapons and portals | Farlands Orbital, Law Orbital, Farlands Portal |
+  | Towers, shops and prisons | Linn Tower, CoinMonkes Nautilus Shop, the LAW Prison and its Nether control tower |
+  | ClownPierce | ClownPierce's Bedrock Civ |
+  | Nether | ClownPierce's Nether kingdom (castle and town), Clown Vault, the Null Prison |
+  | End | The End island |
+
+- Builds go in at their coordinates from the real map, the same coordinate system the Kingdoms sites use, with these exceptions:
+  - ClownPierce's Nether kingdom goes to Nether 32,624, where the Kingdoms ClownPierce code looks for his castle. Before this, the Nether was empty there.
+  - The Null Prison goes to Nether -1500,-1500, because its real position is outside the Nether world border.
+  - Chunks inside a Kingdoms site are skipped.
+- **No cut-outs.** Around every build, and around every Kingdoms site, the ground is blended into the generated land:
+  - The ramp is 24 blocks or more, longer where the height difference is big.
+  - Its width wanders with noise, so the edge never follows the chunk grid.
+  - The surface keeps the right blocks: grass, sand, snow, stone.
+  - Trees cut by the ramp are removed so nothing floats.
+  - The Kingdoms sites used to be pasted as hard rectangles, which caused the square cut-outs.
+- It runs once, after the world pre-generation, while players are kept out. The kick message shows the progress.
+  - Progress is saved in `world/unstablesmp-realbuilds.txt`, so a restart continues where it stopped.
+- **On an existing world**, it runs at the next start and pastes over whatever is at those coordinates.
+  - To leave some builds out, list them in `realBuildsSkip`.
+- Tested on a real 1.21.11 server: the pasted blocks are 99.93% to 99.99% identical to the source map. The rest is gravel falling and water flowing.
+- Config:
+
+  | Setting | Default |
+  |---|---|
+  | `realBuilds` | true |
+  | `realBuildsFile` | — |
+  | `realBuildsSkip` | — |
+  | `realBuildsBlendKingdoms` | true |
+  | `realBuildsBlend` | 24 |
+  | `realBuildsMsPerTick` | 35 |
+
+### NULL captures
+
+1. A Nether portal tears open next to you. NULL soldiers step out, close in and beat you down.
+2. When they've got you, you're dragged through the portal into the Null Prison and the portal closes.
+3. Spoke is waiting in the central tower and **speaks first**: why you're there and what he wants.
+4. You answer in chat or **by voice**. Spoke hears you through speech-to-text and answers out loud in his own voice.
+   - He knows the whole situation: who you are, why NULL took you, and how many times you've refused.
+5. How it ends:
+   - Agree to his deal and you're released where you were taken.
+   - Refuse three times, or say nothing, and you're thrown in a cell with your pearls taken, like on the show. Breaking out is up to you.
+
+- NULL always has a real reason, in this order:
+  - You rule a kingdom.
+  - You've been killing NULL soldiers.
+  - You carry a mace, netherite or totems that Spoke wants on his side.
+  - His scouts have been watching you.
+- If you beat every soldier, or get 64 blocks away from the portal, the capture fails.
+- If you play Spoke yourself, or you're on NULL's side, they don't come for you.
+- Commands: `/null capture <player>`, `/null release <player>`, `/null status`.
+- Config:
+
+  | Setting | Default |
+  |---|---|
+  | `nullCaptures` | true |
+  | `nullCapturesPerHour` | 0.5 |
+  | `nullCaptureCooldownMinutes` | 90 |
+  | `nullCaptureTalkSeconds` | 150 |
+  | `nullCaptureTakesPearls` | true |
+
+### Armies march in from their castles
+
+- War armies no longer appear on the battlefield.
+  - Each side sets out about 140 blocks away, towards its own castle, out of sight.
+  - It marches in as a column three wide.
+  - The general or king walks at the back.
+- The battle waits until both lines have formed, up to 2 minutes.
+- The pre-built cannon rows, fireworks and summon-portals stay off.
+- Config: `warMarch` (default true), `warMarchDistance` (default 140).
+
+### Map tools
+
+`tools/mapscan` holds the scripts used on the recreation map:
+- scanning every region for builds;
+- reading the teleport room;
+- extracting, splitting, rendering and comparing the builds.

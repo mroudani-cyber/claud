@@ -774,10 +774,33 @@ final class FfaLife {
       int var8,
       class_1799[] var9
    ) {
+      // armies don't appear on the battlefield: they set out from their own castle's side, out of sight,
+      // and march in as a column (the general last); Director holds the battle until they've arrived
+      class_243 march = null;
+      double[] col = null;
+      if (SmpConfig.get().warMarch && (var2.type == FfaLife.Type.WAR || var2.type == FfaLife.Type.EPIC)) {
+         String side = var3 == var2.a ? var2.sideA : var2.sideB;
+         march = staging(var0, var1, side, var6, var7);
+         if (march != null) col = new double[]{var6.field_1352 - march.field_1352, var6.field_1350 - march.field_1350};
+         if (col != null) {
+            double l = Math.max(1.0, Math.hypot(col[0], col[1]));
+            col[0] /= l;
+            col[1] /= l;
+         }
+      }
       for (int var10 = 0; var10 < var8; var10++) {
          String var11 = name(var5 + (var4.isEmpty() ? "" : "_" + var4));
          class_243 var12 = null;
 
+         if (march != null) {
+            // a column three wide, file after file, leader at the back
+            int file = var10 == 0 ? var8 : var10;
+            double back = file / 3 * 2.2, side = (file % 3 - 1) * 1.8;
+            for (int var13 = 0; var13 < 4 && var12 == null; var13++) {
+               var12 = ground(var1, march.field_1352 - col[0] * back - col[1] * side + R.nextDouble() - 0.5,
+                  march.field_1350 - col[1] * back + col[0] * side + R.nextDouble() - 0.5);
+            }
+         }
          for (int var13 = 0; var13 < 6 && var12 == null; var13++) {
             var12 = ground(
                var1,
@@ -796,6 +819,37 @@ final class FfaLife {
             var3.add(var11);
          }
       }
+   }
+
+   /** Where an army sets out from: towards its own castle, far enough that nobody sees it appear. */
+   static class_243 staging(MinecraftServer s, class_3218 w, String side, class_243 battle, int offset) {
+      double dx = offset < 0 ? -1 : 1, dz = 0;
+      class_243 home = null;
+      try {
+         home = Plans.siteOf(side);
+      } catch (Throwable ignored) {
+      }
+      double far = SmpConfig.get().warMarchDistance;
+      if (home != null) {
+         double hx = home.field_1352 - battle.field_1352, hz = home.field_1350 - battle.field_1350, l = Math.hypot(hx, hz);
+         if (l > 40) {
+            dx = hx / l;
+            dz = hz / l;
+            far = Math.min(far, Math.max(60, l - 20));
+         }
+      }
+      for (double d = far; d >= 50; d -= 15) {
+         double x = battle.field_1352 + dx * d, z = battle.field_1350 + dz * d;
+         if (!w.method_8393((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4)) continue;
+         boolean seen = false;
+         for (class_3222 p : reals(s)) {
+            if (p.method_51469() == w && p.method_73189().method_1025(new class_243(x, p.method_23318(), z)) < 40 * 40) seen = true;
+         }
+         if (seen && d > 60) continue;
+         class_243 g = ground(w, x, z);
+         if (g != null) return g;
+      }
+      return null;
    }
 
    private static void pro(MinecraftServer var0, class_3218 var1, FfaLife.Enc var2, List<String> var3, StoryCharacter var4, class_243 var5) {

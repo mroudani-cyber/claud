@@ -1476,6 +1476,7 @@ final class Director {
       final String bar = "unstablesmp:war" + ++Director.ids;
       boolean barUp;
       final Map<String, class_243> slots = new HashMap<>();
+      int marchWait;
 
       War(FfaLife.Enc var1) {
          this.e = var1;
@@ -1506,6 +1507,16 @@ final class Director {
                this.artillery(var1);
             }
 
+            if (this.phase == 0 && this.t == 149L && SmpConfig.get().warMarch && this.marchWait < 20 * 120 && !this.arrived(var1)) {
+               // the armies are still marching in from their castles: hold the clock until the lines are formed
+               this.marchWait++;
+               this.t--;
+               if (this.marchWait % 100 == 1) {
+                  this.stageRanks(var1, this.e.a, this.lineA, this.fa);
+                  this.stageRanks(var1, this.e.b, this.lineB, new double[]{-this.fa[0], -this.fa[1]});
+               }
+               return;
+            }
             if (this.phase == 0 && this.t == 150L) {
                this.standoff(var1);
             } else if (this.phase == 0 && this.summon && this.t >= 210L && this.called < this.portals && (this.t - 210L) % 30L == 0L) {
@@ -1534,7 +1545,9 @@ final class Director {
             this.w = var2.method_51469();
             class_243 var3 = Director.mean(var1, this.e.a, this.e.center);
             class_243 var4 = Director.mean(var1, this.e.b, this.e.center);
-            this.mid = new class_243((var3.field_1352 + var4.field_1352) / 2.0, this.e.center.field_1351, (var3.field_1350 + var4.field_1350) / 2.0);
+            this.mid = SmpConfig.get().warMarch
+               ? this.e.center   // armies march in from far away: the battle is where the war was declared
+               : new class_243((var3.field_1352 + var4.field_1352) / 2.0, this.e.center.field_1351, (var3.field_1350 + var4.field_1350) / 2.0);
             this.fa = Director.dir(var3, var4);
             double[] var5 = new double[]{-this.fa[0], -this.fa[1]};
             this.lineA = Director.at(this.w, this.mid, this.fa, -10.0, 0.0);
@@ -2057,9 +2070,29 @@ final class Director {
          }
       }
 
+      /** True when most soldiers of both armies stand near their battle line. */
+      boolean arrived(MinecraftServer var1) {
+         int n = 0, in = 0;
+         for (String b : this.e.a) {
+            class_3222 p = Director.bot(var1, b);
+            if (p == null) continue;
+            n++;
+            if (p.method_73189().method_1025(this.lineA) < 26 * 26) in++;
+         }
+         for (String b : this.e.b) {
+            class_3222 p = Director.bot(var1, b);
+            if (p == null) continue;
+            n++;
+            if (p.method_73189().method_1025(this.lineB) < 26 * 26) in++;
+         }
+         return n == 0 || in >= n * 0.7;
+      }
+
       void stageRanks(MinecraftServer var1, List<String> var2, class_243 var3, double[] var4) {
          for (int var5 = 0; var5 < var2.size(); var5++) {
-            class_243 var6 = Director.rank(this.w, var3, var4, var5, var2.size());
+            // the general / king walks behind his soldiers, not in front of them
+            int slot = SmpConfig.get().warMarch && var2.size() > 2 ? (var5 == 0 ? var2.size() - 1 : var5 - 1) : var5;
+            class_243 var6 = Director.rank(this.w, var3, var4, slot, var2.size());
             this.slots.put((String)var2.get(var5), var6);
             Director.hold((String)var2.get(var5));
             FfaLife.walk(var1, (String)var2.get(var5), var6);

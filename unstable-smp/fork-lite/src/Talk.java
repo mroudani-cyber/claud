@@ -97,6 +97,7 @@ final class Talk {
             if (COOL.getOrDefault(var4, 0L) <= var5) {
                COOL.put(var4, var5 + 1200L);
                Mind.heard(var0, var1, var4, var2);
+               Capture.heard(var0, var1, var4, var2);
                String var7 = act(var0, var1, var4, var2);
                // a king talking to "everyone / my army / soldiers": every one of his people in earshot obeys
                if (var7 != null && Mind.isKing(var0, var1.method_7334().name(), var4)
@@ -475,8 +476,10 @@ final class Talk {
          + relation(var1, var2)
          + (Mind.isKing(var0, var2.method_7334().name(), var1) ? " They are YOUR king: you obey them, speak with respect, and you'd die for them." : "")
          + " " + Mind.brief(var1, var2.method_7334().name())
+         + Capture.context(var1, var2)
          + (h == null || h.isEmpty() ? "" : " The conversation so far: " + String.join(" / ", h) + ".")
-         + " Answer what they actually said, like a real Minecraft player in chat: ONE short line (under 15 words), lowercase, your own personality, no emojis, no asterisks, no quotes, never repeat an earlier line, never say you are an AI.";
+         + " Answer what they actually said, like a real Minecraft player in chat: " + (Capture.longer(var1, var2) ? "one or two sentences (under 35 words)," : "ONE short line (under 15 words),")
+         + " lowercase, your own personality, no emojis, no asterisks, no quotes, never repeat an earlier line, never say you are an AI.";
    }
 
    static String personaOld(MinecraftServer var0, String var1, class_3222 var2) {
