@@ -109,8 +109,8 @@ POSTS = {
     embed("ROLES", f"{e('community')} Pick your own",
         "Choose these in **Channels & Roles** at the top of the channel list.",
         color=WHITE, fields=[
-            ("Kits", " ".join(r(x) for x in ["1574865257195765841", "1574865258101608458", "1574865260500750428", "1574865262124081333", "1574865270709686293", "1574865272060379230", "1574865273809276958", "1574865274954457145"]), False),
-            ("Region", " ".join(r(x) for x in ["1574865276871381092", "1574865278473347094", "1574865280281092127", "1574865281807810620", "1574865282986549395", "1574865284035248249", "1574865285507190934"]), False),
+            ("Kits", "\n".join(f"{e(k)} {r(x)}" for k, x in [("sword", "1574865257195765841"), ("axe", "1574865258101608458"), ("mace", "1574865260500750428"), ("crystal", "1574865262124081333"), ("uhc", "1574865270709686293"), ("pot", "1574865272060379230"), ("nethpot", "1574865273809276958"), ("sumo", "1574865274954457145")]), True),
+            ("Region", "\n".join(f"{e(k)} {r(x)}" for k, x in [("eu", "1574865276871381092"), ("na", "1574865278473347094"), ("sa", "1574865280281092127"), ("as", "1574865281807810620"), ("oc", "1574865282986549395"), ("me", "1574865284035248249"), ("af", "1574865285507190934")]), True),
             ("Pings", " ".join(r(x) for x in ["1574861268408475708", "1574861269285212181", "1574865289634512906", "1574865290477576276", "1574865294642520145", "1574865296626425920"]), False),
         ]),
 ]),
@@ -179,18 +179,11 @@ POSTS = {
 
 "tickets": (CH["tickets"], "1579595836508348417", [embed(
     "SUPPORT", f"{e('ticket')} Support",
-    "Open a **private thread** in this channel. Only you and staff can see it.",
-    fields=[
-        ("How", f"{dot} Click the **Threads** icon at the top of this channel\n"
-                f"{dot} **Create Thread** → set it to **Private**\n"
-                f"{dot} Name it like `report - Nyxfall` and explain in the first message", False),
-        ("What for", f"{dot} **General help** — questions, ranks, kits\n"
-                     f"{dot} **Report a player** — cheating, abuse, bugs used to win\n"
-                     f"{dot} **Appeal** — bans and mutes\n"
-                     f"{dot} **Partnership** — servers and creators\n"
-                     f"{dot} **Creator role** — videos and streams", False),
-        ("Rules", f"One ticket at a time. Don't ping staff — they see every ticket. For quick questions, use {c(CH['community'])}.", False),
-    ])]),
+    "Pick what you need. A private thread opens with staff. One ticket at a time.",
+    fields=[("What for", f"{dot} **General help** — questions, ranks, kits, creator role\n"
+                         f"{dot} **Report a player** — cheating, abuse, bugs used to win\n"
+                         f"{dot} **Appeal** — bans and mutes\n"
+                         f"{dot} **Partnership** — servers and creators", False)])]),
 }
 
 

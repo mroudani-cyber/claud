@@ -36,7 +36,7 @@ def _e(n):
     return f"<:cm_{n}:{_IDS['cm_' + n]}>"
 
 
-KIT_EMOJI = {"sword": _e("sword")}
+KIT_EMOJI = {k: _e(k) for k in ["sword", "axe", "mace", "crystal", "uhc", "pot", "nethpot", "sumo"]}
 E = {"up": _e("up"), "down": _e("down"), "same": _e("keep"), "new": _e("star"), "crown": _e("crown")}
 ICON = "https://cdn.discordapp.com/icons/1574852051366707240/5c6bfc12a42f832548570bd1d18a027d.png?size=128"
 

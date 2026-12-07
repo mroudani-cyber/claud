@@ -1,0 +1,378 @@
+{
+ "guild_id": "1574852051366707240",
+ "prompts": [
+  {
+   "id": "1574865462850752535",
+   "title": "Accept the rules",
+   "options": [
+    {
+     "id": "1574865462850752538",
+     "title": "I've read the rules",
+     "description": "And I'll follow them",
+     "emoji": {
+      "id": null,
+      "name": null,
+      "animated": false
+     },
+     "role_ids": [
+      "1574861266550399090"
+     ],
+     "channel_ids": []
+    }
+   ],
+   "single_select": true,
+   "required": true,
+   "in_onboarding": true,
+   "type": 0
+  },
+  {
+   "id": "1574865462850752539",
+   "title": "Where do you play from?",
+   "options": [
+    {
+     "id": "1574865463173849088",
+     "title": "Europe",
+     "description": "Your region",
+     "emoji": {
+      "id": null,
+      "name": null,
+      "animated": false
+     },
+     "role_ids": [
+      "1574865276871381092"
+     ],
+     "channel_ids": []
+    },
+    {
+     "id": "1574865463173849089",
+     "title": "North America",
+     "description": "Your region",
+     "emoji": {
+      "id": null,
+      "name": null,
+      "animated": false
+     },
+     "role_ids": [
+      "1574865278473347094"
+     ],
+     "channel_ids": []
+    },
+    {
+     "id": "1574865463173849090",
+     "title": "South America",
+     "description": "Your region",
+     "emoji": {
+      "id": null,
+      "name": null,
+      "animated": false
+     },
+     "role_ids": [
+      "1574865280281092127"
+     ],
+     "channel_ids": []
+    },
+    {
+     "id": "1574865463173849091",
+     "title": "Asia",
+     "description": "Your region",
+     "emoji": {
+      "id": null,
+      "name": null,
+      "animated": false
+     },
+     "role_ids": [
+      "1574865281807810620"
+     ],
+     "channel_ids": []
+    },
+    {
+     "id": "1574865463173849092",
+     "title": "Oceania",
+     "description": "Your region",
+     "emoji": {
+      "id": null,
+      "name": null,
+      "animated": false
+     },
+     "role_ids": [
+      "1574865282986549395"
+     ],
+     "channel_ids": []
+    },
+    {
+     "id": "1574865463173849093",
+     "title": "Middle East",
+     "description": "Your region",
+     "emoji": {
+      "id": null,
+      "name": null,
+      "animated": false
+     },
+     "role_ids": [
+      "1574865284035248249"
+     ],
+     "channel_ids": []
+    },
+    {
+     "id": "1574865463173849094",
+     "title": "Africa",
+     "description": "Your region",
+     "emoji": {
+      "id": null,
+      "name": null,
+      "animated": false
+     },
+     "role_ids": [
+      "1574865285507190934"
+     ],
+     "channel_ids": []
+    }
+   ],
+   "single_select": true,
+   "required": false,
+   "in_onboarding": true,
+   "type": 0
+  },
+  {
+   "id": "1574865463173849095",
+   "title": "What are your main kits?",
+   "options": [
+    {
+     "id": "1574865463257596044",
+     "title": "Sword",
+     "description": "Shows next to your name",
+     "emoji": {
+      "id": null,
+      "name": null,
+      "animated": false
+     },
+     "role_ids": [
+      "1574865257195765841"
+     ],
+     "channel_ids": []
+    },
+    {
+     "id": "1574865463257596045",
+     "title": "Axe",
+     "description": "Shows next to your name",
+     "emoji": {
+      "id": null,
+      "name": null,
+      "animated": false
+     },
+     "role_ids": [
+      "1574865258101608458"
+     ],
+     "channel_ids": []
+    },
+    {
+     "id": "1574865463257596046",
+     "title": "Mace",
+     "description": "Shows next to your name",
+     "emoji": {
+      "id": null,
+      "name": null,
+      "animated": false
+     },
+     "role_ids": [
+      "1574865260500750428"
+     ],
+     "channel_ids": []
+    },
+    {
+     "id": "1574865463257596047",
+     "title": "Crystal",
+     "description": "Shows next to your name",
+     "emoji": {
+      "id": null,
+      "name": null,
+      "animated": false
+     },
+     "role_ids": [
+      "1574865262124081333"
+     ],
+     "channel_ids": []
+    },
+    {
+     "id": "1574865463257596048",
+     "title": "UHC",
+     "description": "Shows next to your name",
+     "emoji": {
+      "id": null,
+      "name": null,
+      "animated": false
+     },
+     "role_ids": [
+      "1574865270709686293"
+     ],
+     "channel_ids": []
+    },
+    {
+     "id": "1574865463257596049",
+     "title": "Pot",
+     "description": "Shows next to your name",
+     "emoji": {
+      "id": null,
+      "name": null,
+      "animated": false
+     },
+     "role_ids": [
+      "1574865272060379230"
+     ],
+     "channel_ids": []
+    },
+    {
+     "id": "1574865463257596050",
+     "title": "NethPot",
+     "description": "Shows next to your name",
+     "emoji": {
+      "id": null,
+      "name": null,
+      "animated": false
+     },
+     "role_ids": [
+      "1574865273809276958"
+     ],
+     "channel_ids": []
+    },
+    {
+     "id": "1574865463257596051",
+     "title": "Sumo",
+     "description": "Shows next to your name",
+     "emoji": {
+      "id": null,
+      "name": null,
+      "animated": false
+     },
+     "role_ids": [
+      "1574865274954457145"
+     ],
+     "channel_ids": []
+    }
+   ],
+   "single_select": false,
+   "required": false,
+   "in_onboarding": true,
+   "type": 0
+  },
+  {
+   "id": "1574865463257596052",
+   "title": "Which pings do you want?",
+   "options": [
+    {
+     "id": "1574865463291416839",
+     "title": "New versions",
+     "description": "Get pinged for this",
+     "emoji": {
+      "id": null,
+      "name": null,
+      "animated": false
+     },
+     "role_ids": [
+      "1574861268408475708"
+     ],
+     "channel_ids": []
+    },
+    {
+     "id": "1574865463291416840",
+     "title": "Events",
+     "description": "Get pinged for this",
+     "emoji": {
+      "id": null,
+      "name": null,
+      "animated": false
+     },
+     "role_ids": [
+      "1574861269285212181"
+     ],
+     "channel_ids": []
+    },
+    {
+     "id": "1574865463291416841",
+     "title": "Tournaments",
+     "description": "Get pinged for this",
+     "emoji": {
+      "id": null,
+      "name": null,
+      "animated": false
+     },
+     "role_ids": [
+      "1574865289634512906"
+     ],
+     "channel_ids": []
+    },
+    {
+     "id": "1574865463291416842",
+     "title": "Giveaways",
+     "description": "Get pinged for this",
+     "emoji": {
+      "id": null,
+      "name": null,
+      "animated": false
+     },
+     "role_ids": [
+      "1574865290477576276"
+     ],
+     "channel_ids": []
+    },
+    {
+     "id": "1574865463291416843",
+     "title": "Polls",
+     "description": "Get pinged for this",
+     "emoji": {
+      "id": null,
+      "name": null,
+      "animated": false
+     },
+     "role_ids": [
+      "1574865294642520145"
+     ],
+     "channel_ids": []
+    },
+    {
+     "id": "1574865463291416844",
+     "title": "Tier Test openings",
+     "description": "Get pinged for this",
+     "emoji": {
+      "id": null,
+      "name": null,
+      "animated": false
+     },
+     "role_ids": [
+      "1574865296626425920"
+     ],
+     "channel_ids": []
+    }
+   ],
+   "single_select": false,
+   "required": false,
+   "in_onboarding": true,
+   "type": 0
+  }
+ ],
+ "default_channel_ids": [
+  "1574861403532034048",
+  "1574861385798778882",
+  "1574861405050372226",
+  "1574861397987434596",
+  "1574861378504892518",
+  "1574852051861512294",
+  "1574861387392483528",
+  "1574852051861512295",
+  "1574861388546048142",
+  "1574861380106850364",
+  "1574861476273979472",
+  "1574861395432968274",
+  "1574861477284937748",
+  "1574861399203516536",
+  "1574861400306618428",
+  "1574861376546017501",
+  "1574861389816926271"
+ ],
+ "enabled": true,
+ "mode": 0,
+ "below_requirements": false,
+ "responses": [],
+ "onboarding_prompts_seen": {},
+ "onboarding_responses_seen": {}
+}
