@@ -268,3 +268,10 @@ Bots near players are no longer statues following a script:
 **Wars.** FFA bots were capped at 10, but a war needs 12 and the epic 1000-vs-1000 war needs 20, so they could never start. The cap is now `ffaMaxBots` (default 40).
 
 **Builds.** `/builds` lists every real build with its coordinates. They sit at their real Unstable SMP coordinates, mostly far from spawn. Ops get a [tp] button.
+
+## 2.6.1 – nothing vanishes in front of you
+
+- **Bots never despawn in front of a real player.** `Bots.despawn` now checks first: if anyone is within 80 blocks, the bot gets off its mount and walks away, and only disappears once nobody is near. After 4 minutes it is removed anyway, in case it gets stuck. Duplicates, the keep-alive bot and failed setups still go at once (`despawnNow`).
+- **Mounts stay.** When an envoy or rider scene ends, its horse or happy ghast stays in the world as an ordinary animal. Before, it was killed under the rider.
+- **Riders aren't kicked for "flying".** Vanilla kicks a player, bots included, whose mount floats too long, so riders vanished the moment they went up. The mod now turns on allow-flight at start (`allowFlightForBots`, default on).
+- **Scenes don't time out while you're in them.** An event's time limit only applies when no real player is within 60 blocks, with a hard limit of 3× the normal time.

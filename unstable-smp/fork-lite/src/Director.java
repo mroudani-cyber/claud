@@ -761,7 +761,7 @@ final class Director {
 
       @Override
       void end(MinecraftServer var1) {
-         FfaLife.cmd(var1, "kill @e[tag=" + this.tag + "]");
+         FfaLife.cmd(var1, "tag @e[tag=" + this.tag + "] remove " + this.tag);
          if (this.envoy != null && this.verdict != 2) {
             this.e.b.remove(this.envoy);
             Bots.despawn(var1, this.envoy);
@@ -1364,7 +1364,7 @@ final class Director {
       void end(MinecraftServer var1) {
          if (this.dismount) {
             FfaLife.cmd(var1, "ride " + this.bot + " dismount");
-            FfaLife.cmd(var1, "kill @e[tag=" + this.tag + "]");
+            FfaLife.cmd(var1, "tag @e[tag=" + this.tag + "] remove " + this.tag);
          }
       }
    }

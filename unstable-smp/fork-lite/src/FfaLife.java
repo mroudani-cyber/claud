@@ -518,7 +518,7 @@ final class FfaLife {
                            ENCS.add(hunt);
                            return true;
                         }
-                        for (String b : hunt.a) Bots.despawn(var0, b);
+                        for (String b : hunt.a) Bots.despawnNow(var0, b);
                         return false;
                      case ASSASSIN:
                         FfaLife.Enc var19 = new FfaLife.Enc(var2, "Assassin", null, var9, ticks);
@@ -1150,6 +1150,7 @@ final class FfaLife {
       while (var12.hasNext()) {
          FfaLife.Enc var13 = (FfaLife.Enc)var12.next();
          boolean var4 = false;
+         boolean close = false;
 
          for (String var6 : var13.all()) {
             class_3222 var7 = var0.method_3760().method_14566(var6);
@@ -1157,7 +1158,7 @@ final class FfaLife {
                for (class_3222 var9 : var1) {
                   if (var9.method_51469() == var7.method_51469() && var9.method_5858(var7) < 28900.0) {
                      var4 = true;
-                     break;
+                     if (var9.method_5858(var7) < 3600.0) close = true;
                   }
                }
             }
@@ -1178,7 +1179,8 @@ final class FfaLife {
          if (var14 >= 200L || var13.over) {
             boolean var16 = var13.all().isEmpty() && var13.reserveA <= 0 && var13.reserveB <= 0
                || !var4
-               || var14 > var15
+               || var14 > var15 && !close   // never time out a scene a player is standing in
+               || var14 > var15 * 3
                || var13.over && ticks - var13.overAt > 900L;
             if (var16) {
                UnstableSmp.LOG

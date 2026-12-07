@@ -32,7 +32,7 @@ public final class KeepAlive implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(KeepAlive::tick);
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             try {
-                Bots.despawn(server, name());
+                Bots.despawnNow(server, name());
             } catch (Throwable ignored) {
             }
         });
@@ -80,7 +80,7 @@ public final class KeepAlive implements ModInitializer {
         String name = name();
         if (!cfg.alwaysOnBot || Pregen.locked()) {
             // no bots at all while the world is being generated and the builds pasted
-            if (Bots.player(server, name) != null) Bots.despawn(server, name);
+            if (Bots.player(server, name) != null) Bots.despawnNow(server, name);
             return;
         }
         if (!Bots.available()) {
@@ -89,7 +89,7 @@ public final class KeepAlive implements ModInitializer {
         }
         class_3222 bot = Bots.player(server, name);
         if (bot == null || !bot.method_5805()) {
-            if (bot != null) Bots.despawn(server, name);
+            if (bot != null) Bots.despawnNow(server, name);
             class_3218 world = server.method_30002();
             class_243 at = server.method_3739().method_9222().method_1031(0, 2, 0);
             boolean ok;

@@ -51,6 +51,16 @@ public final class Life implements ModInitializer {
             UnstableSmp.LOG.warn("[Weapons] could not register the cannons: {}", t.toString());
         }
         ServerLifecycleEvents.SERVER_STARTED.register(s -> {
+            // bots riding horses/ghasts that the mod moves count as "floating" and get kicked by vanilla's flying check,
+            // which looks like the bot vanishing the moment it goes up. allow-flight turns that kick off.
+            if (SmpConfig.get().allowFlightForBots && s instanceof net.minecraft.class_3176 ded) {
+                try {
+                    ded.method_73595(true);
+                    UnstableSmp.LOG.info("[Bots] allow-flight on, so riding bots aren't kicked for flying (allowFlightForBots=false to keep it off)");
+                } catch (Throwable t) {
+                    UnstableSmp.LOG.warn("[Bots] could not turn allow-flight on: {} - set allow-flight=true in server.properties", t.toString());
+                }
+            }
             server = s;
             Mind.load(s);
             SmpConfig cfg = SmpConfig.get();
@@ -103,6 +113,11 @@ public final class Life implements ModInitializer {
                 Capture.tick(s);
             } catch (Throwable t) {
                 UnstableSmp.LOG.warn("[NULL] tick: {}", t.toString());
+            }
+            try {
+                Bots.tick(s);
+            } catch (Throwable t) {
+                UnstableSmp.LOG.warn("[Bots] tick: {}", t.toString());
             }
             try {
                 Hunts.tick(s);

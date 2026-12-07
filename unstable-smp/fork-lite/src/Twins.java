@@ -43,7 +43,7 @@ final class Twins {
                 String n = norm(b);
                 if (n.equals(want) || n.startsWith(want) && n.length() - want.length() <= 3) {
                     try {
-                        Bots.despawn(s, b);
+                        Bots.despawnNow(s, b);
                         long now = System.currentTimeMillis();
                         if (now - REMOVED.getOrDefault(b, 0L) > 60_000L) {
                             UnstableSmp.LOG.info("[Twins] removed bot {}: {} is played by {}", b, c.ign, p.method_7334().name());

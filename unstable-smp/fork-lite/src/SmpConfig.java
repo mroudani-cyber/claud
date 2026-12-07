@@ -115,6 +115,8 @@ public final class SmpConfig {
    public int realBuildsMsPerTick = 35;
    /** Most bots the FFA events may have alive at once (wars need 12+, the big 1000-vs-1000 wars 20+ on the field). */
    public int ffaMaxBots = 40;
+   /** Turns on allow-flight: bots riding moved mounts (horses, ghasts) are otherwise kicked as "flying". */
+   public boolean allowFlightForBots = true;
    public boolean botLootDrops = true;
    public boolean twinGuard = true;
    public int botBasesMax = 8;
