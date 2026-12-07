@@ -99,6 +99,8 @@ public final class SmpConfig {
    public int localModelThreads = 2;
    public boolean pregen = true;
    public boolean pregenAlways = false;
+   /** true: anyone may join while the world is still generating/pasting builds (ops always can). */
+   public boolean joinDuringBuild = false;
    public int pregenSpawnRadius = 384;
    public boolean realBuilds = true;
    public boolean nullCaptures = true;

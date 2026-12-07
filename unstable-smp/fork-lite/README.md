@@ -282,3 +282,8 @@ Bots near players are no longer statues following a script:
 - **Researched characters (`characters.json`, `Personas`).** Each Unstable SMP character has a profile: who they are, personality, history, relationships, and how they talk. The profiles come from the Unstable Universe fan wiki and TV Tropes summaries, which are community-written. Soldiers get their faction's profile, and bandits have their own. Every prompt includes the profile. The file is copied to `config/unstablesmp/characters.json`, where you can edit it.
 - **Envoys go home.** After the audience, an envoy rides or flies back to their kingdom's real site, so you can ride along. They leave the story only where no player is within 96 blocks. Before, they were deleted mid-air 46 blocks out.
 - **Arachn1d** has no side any more: he was dethroned from the Kingdom of the Caves.
+
+## 2.7.1 – joining during the build
+
+- Ops can always join while the world is being generated or the builds are being pasted. They're told the progress, and that bots and events start once it's done.
+- `joinDuringBuild: true` in `config/unstablesmp.json` lets everyone in.

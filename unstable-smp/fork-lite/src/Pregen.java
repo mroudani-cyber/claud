@@ -189,6 +189,18 @@ final class Pregen {
     /** Kicks a player who tries to join while the world is still being prepared. */
     static boolean turnAway(class_3222 p) {
         if (!locked()) return false;
+        // ops always get in (to look around or fix things); joinDuringBuild lets everyone in
+        boolean op = false;
+        try {
+            op = p.method_51469().method_8503().method_3760().method_14569(p.method_72498());
+        } catch (Throwable ignored) {
+        }
+        if (op || SmpConfig.get().joinDuringBuild) {
+            String what = running ? "generated (" + percent() + "%)" : "built (" + RealBuilds.percent() + "%)";
+            FfaLife.later(p.method_51469().method_8503(), 40, () -> Txt.tell(p, "The world is still being " + what
+                + ". You can look around, but bots, wars and events start only when it's done.", class_124.field_1065));
+            return false;
+        }
         try {
             String what = running ? "generated (" + percent() + "%)" : "built - pasting the real Unstable SMP builds (" + RealBuilds.percent() + "%)";
             p.field_13987.method_52396(Txt.text("The world is still being " + what + ".\n"
