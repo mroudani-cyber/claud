@@ -525,9 +525,18 @@ final class FfaLife {
                            var19.a.add(var29);
                            cmd(var0, "effect give " + var29 + " minecraft:speed 600 1 true");
                            cmd(var0, "effect give " + var29 + " minecraft:invisibility 40 0 true");
-                           Bots.attack(var29, var19.target);
                            ENCS.add(var19);
                            Txt.tell(var1, "You feel like someone is watching you...", class_124.field_1063);
+                           // an assassin comes for a reason: he says who paid and why, then strikes
+                           String[] why = Roles.contract(var0, var1);
+                           Director.hold(var29);
+                           Director.look(var29, var19.target);
+                           final class_3222 tgt = var1;
+                           later(var0, 50, () -> {
+                              Txt.tell(tgt, "☠ A contract is out on you: " + why[1], class_124.field_1061);
+                              Director.speak(var0, var29, why[0]);
+                           });
+                           later(var0, 110, () -> Bots.attack(var29, tgt.method_7334().name()));
                            return true;
                         }
 

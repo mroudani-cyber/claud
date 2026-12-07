@@ -185,7 +185,10 @@ final class Body {
             case "follow": {
                 String who = null;
                 int ticks;
-                if (arg.startsWith("bot2:")) {
+                if (arg.startsWith("tg:")) {
+                    who = m.target;
+                    ticks = Integer.parseInt(arg.substring(3));
+                } else if (arg.startsWith("bot2:")) {
                     who = c.bot2 == null ? null : c.bot2.method_7334().name();
                     ticks = Integer.parseInt(arg.substring(5));
                 } else {

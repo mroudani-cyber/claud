@@ -28,12 +28,13 @@ final class Mode {
       return current;
    }
 
+   // The scripted story is gone in every world: Kingdoms worlds run as an open FFA too.
    static boolean story() {
-      return current != Mode.Kind.SMP;
+      return false;
    }
 
    static boolean smp() {
-      return current == Mode.Kind.SMP;
+      return true;
    }
 
    static String level() {
@@ -145,7 +146,8 @@ final class Mode {
    static void early() {
       levelName = readLevelName();
       current = modeOf(levelName);
-      System.setProperty("unstablesmp.mode", current.name());
+      // the story mod reads this: anything but SMP switches its chapters, titles and missions back on
+      System.setProperty("unstablesmp.mode", "SMP");
       if (current == Mode.Kind.SMP) {
          Path var0 = Path.of(levelName);
          boolean var1 = !Files.exists(var0.resolve("level.dat"));

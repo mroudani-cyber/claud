@@ -97,6 +97,14 @@ public final class SmpConfig {
    public String localModelBundledUrl = "https://huggingface.co/bartowski/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf";
    public int localModelBundledPort = 25591;
    public int localModelThreads = 2;
+   public boolean pregen = true;
+   public boolean pregenAlways = false;
+   public int pregenSpawnRadius = 384;
+   public boolean botLootDrops = true;
+   public boolean twinGuard = true;
+   public int botBasesMax = 8;
+   public java.util.List<String> removedCommands = new java.util.ArrayList<>(java.util.List.of("story", "flstory", "storymenu", "storyparty", "storytest", "storybeta", "beta", "chapter", "chapters", "campaign", "quest", "farlands", "replay", "retry", "skip", "pov", "laststand", "wave"));
+   public boolean kingdomsMissionsOffV1 = false;
    public boolean minds = true;
    public int mindMaxBots = 30;
    public int mindThinkers = 4;
@@ -178,6 +186,12 @@ public final class SmpConfig {
          this.campaign = false;
       }
 
+      // with Groq set up, voice recognition uses Groq's Whisper too: much faster and far more accurate than Vosk
+      if (this.localModelUrl != null && this.localModelUrl.toLowerCase(java.util.Locale.ROOT).contains("groq") && (this.voiceSttUrl == null || this.voiceSttUrl.isBlank())) {
+         this.voiceSttUrl = "https://api.groq.com/openai/v1/audio/transcriptions";
+         this.voiceSttModel = "whisper-large-v3-turbo";
+         if (this.voiceSttKey == null || this.voiceSttKey.isBlank()) this.voiceSttKey = this.localModelKey;
+      }
       if (this.localModelUrl != null && this.localModelUrl.toLowerCase(java.util.Locale.ROOT).contains("groq") && this.directorBrainSeconds < 120) {
          this.directorBrainSeconds = 120; // free hosted tiers have rate limits
       }

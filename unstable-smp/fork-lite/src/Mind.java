@@ -54,6 +54,7 @@ final class Mind {
     static long ticks;
     static boolean enabledByCommand = true;
     private static Set<String> duty = new HashSet<>();
+    private static Set<String> owned;
 
     private Mind() {
     }
@@ -96,6 +97,16 @@ final class Mind {
         String archetype = "";
         String secret = "";
         boolean awake;
+        String plan = "";
+        String planWho = "";
+        double planX, planY, planZ;
+        long planUntil;
+        String joined = "";
+        boolean hasBase;
+        int baseX, baseY, baseZ;
+        transient long planNext;
+        transient int planStep;
+        transient long extBusy;
         // ---- live only
         transient Acts.Act cur;
         transient int step;
@@ -250,7 +261,7 @@ final class Mind {
         }
     }
 
-    private static void force(M m, String act, int prio) {
+    static void force(M m, String act, int prio) {
         if (m.forced == null || prio >= m.forcedPrio) {
             m.forced = act;
             m.forcedPrio = prio;
@@ -267,6 +278,11 @@ final class Mind {
         boolean actorReal = real(s, ev.actor);
         switch (ev.type) {
             case "hit" -> {
+                if (!me && ev.actor != null && ev.target != null && actorReal && isKing(s, ev.actor, m.name) && !sameSideAs(s, ev.target, m.name)) {
+                    m.target = ev.target;
+                    force(m, "join_king_fight", 8); // the king fights: his people fight with him
+                    return;
+                }
                 if (me && ev.actor != null) {
                     Rel r = m.rel(ev.actor);
                     r.aff -= actorReal ? 6 : 3;
@@ -321,7 +337,10 @@ final class Mind {
                 force(m, "awe_orbital", 8);
             }
             case "break" -> {
-                if (actorReal && ev.text != null && !natural(ev.text)) {
+                if (actorReal && isKing(s, ev.actor, m.name) && natural(ev.text == null ? "" : ev.text) && (m.ctx == null || !m.ctx.duty)) {
+                    m.target = ev.actor;
+                    force(m, "help_king_dig", 4); // the king digs: so do his people
+                } else if (actorReal && ev.text != null && !natural(ev.text)) {
                     m.target = ev.actor;
                     m.rel(ev.actor).aff -= 1;
                     force(m, m.aggro > 0.6 ? "confront_griefer" : "suspicious_watch", 3);
@@ -341,6 +360,19 @@ final class Mind {
             }
         }
         m.mood = clamp(m.mood, -1, 1);
+    }
+
+    static boolean isKing(MinecraftServer s, String player, String bot) {
+        class_3222 k = Plans.king(s, bot);
+        return k != null && k.method_7334().name().equals(player);
+    }
+
+    private static boolean sameSideAs(MinecraftServer s, String who, String bot) {
+        String mine = side(bot);
+        if (mine.isEmpty()) return false;
+        class_3222 p = s.method_3760().method_14566(who);
+        if (p != null && !Bots.isBot(s, who)) return mine.equals(Roles.kingdom(p));
+        return mine.equals(side(who));
     }
 
     static boolean natural(String id) {
@@ -437,15 +469,31 @@ final class Mind {
         force(m, act, 5);
     }
 
+    /** In-game personas of the rulers (their role on this server, not the real people). */
+    static final Map<String, String> CHAR = Map.ofEntries(
+        Map.entry("parrotx2", "You are the first king, ruler of Nutopia. Proud, warm with your own people, a natural leader who gives rousing speeches, holds grudges against the Nether and never forgets a betrayal. You talk like a confident king who's also one of the boys."),
+        Map.entry("clownpierce", "You are the self-crowned King of the Nether. Theatrical, smug, menacing in a playful way; you call people peasants, love an audience, and treat war like a show. You believe the overworld already belongs to you."),
+        Map.entry("saparata", "You are the King of Cindercrest. Stubborn, honourable, fiercely protective of your castle and people; dry humour, short temper with traitors, loyal to allies who stood by you."),
+        Map.entry("spokeishere", "You lead NULL. Calm, cryptic, always bargaining; everything has a price, every favour is a debt. You speak softly and never give a straight answer for free."),
+        Map.entry("lettucek", "You run the LAW. Strict, by-the-book, suspicious of everyone, proud of order; you quote rules and threaten fines and prison, but you're fair."),
+        Map.entry("sargelaw", "You are the Sarge of the LAW. Loud, blunt, drill-sergeant energy, loves barking orders and catching criminals."),
+        Map.entry("yungyx", "You are the King of the Caves. Quiet, a bit strange, at home underground; you speak about the deep, ores and old tunnels like they're alive."),
+        Map.entry("jaden_man", "You are the Pirate Captain. Cocky, greedy, charming, always scheming a heist; you talk about loot, ships and who owes you."));
+
     /** A few lines for prompts: who this bot is and what it thinks of the player. */
     static String brief(String bot, String player) {
         M m = MINDS.get(bot);
         if (m == null) return "";
         Rel r = player == null ? null : m.rel.get(player);
         StringBuilder b = new StringBuilder();
+        String who = CHAR.get(bot.toLowerCase(Locale.ROOT));
+        if (who != null) b.append(who).append(' ');
         b.append("Your personality: ").append(m.archetype).append(", ").append(traits(m)).append(". Mood: ").append(moodWord(m))
             .append(". Needs: ").append(needs(m)).append('.');
         if (!m.goal.isEmpty()) b.append(" Your current goal: ").append(m.goal).append('.');
+        if (m.plan != null && !m.plan.isEmpty()) b.append(" Right now you are on your way to ").append(m.plan.equals("serve") ? "serve " + m.planWho : m.goal).append('.');
+        if (m.hasBase) b.append(" You built yourself a base nearby.");
+        if (!m.joined.isEmpty()) b.append(" You recently joined ").append(m.joined).append('.');
         if (!m.secret.isEmpty()) b.append(" Your secret (never say it outright): ").append(m.secret).append('.');
         if (r != null) b.append(" How you feel about ").append(player).append(": ").append(feel(r.aff)).append(" (hit you ").append(r.hits)
             .append(" times, gave you ").append(r.gifts).append(" gifts).");
@@ -535,7 +583,7 @@ final class Mind {
         c.me = me;
         c.m = m;
         c.w = me.method_51469();
-        c.duty = duty.contains(m.name);
+        c.duty = duty.contains(m.name) || ticks < m.extBusy;
         for (class_3222 p : s.method_3760().method_14571()) {
             if (p == me || p.method_51469() != c.w || p.method_7325() || !p.method_5805()) continue;
             double d = Math.sqrt(p.method_5858(me));
@@ -659,6 +707,12 @@ final class Mind {
         ticks++;
         if (!SmpConfig.get().minds || !enabledByCommand) return;
         if (ticks % 20 == 0) refreshDuty(s);
+        if (ticks % 200 == 0) {
+            try {
+                Plans.offscreen(s);
+            } catch (Throwable ignored) {
+            }
+        }
         if (ticks % 40 == 0) needs();
         if (ticks % 12000 == 0) save();
         List<String> names;
@@ -677,7 +731,17 @@ final class Mind {
             try {
                 if (m.home == null) m.home = new class_243(me.method_23317(), me.method_23318(), me.method_23321());
                 if ((ticks + (n.hashCode() & 15)) % 20 == 0) {
+                    // someone else (a war, the Kingdoms army, a follow order) is walking this bot: hands off
+                    if (Bots.walking(n) && !"walk".equals(m.stepKind) && !"follow".equals(m.stepKind) && m.follow == null) m.extBusy = ticks + 400;
                     m.ctx = perceive(s, me, m);
+                    if (m.ctx.duty) {
+                        if (m.cur != null && m.cur.moves) {
+                            Body.end(m);
+                            m.cur = null;
+                        }
+                    } else {
+                        Plans.tick(s, me, m);
+                    }
                     decide(s, me, m);
                 }
                 if (m.ctx != null) Body.tick(s, me, m);
@@ -736,6 +800,8 @@ final class Mind {
             d.addAll(Talk.FOLLOW.keySet());
         } catch (Throwable ignored) {
         }
+        if (ticks % 100 == 0 || owned == null) owned = Owned.names(s);
+        d.addAll(owned);
         for (String n : MINDS.keySet()) {
             try {
                 if (Weapons.isSummonBot(n)) d.add(n);

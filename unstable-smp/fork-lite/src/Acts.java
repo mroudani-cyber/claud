@@ -432,7 +432,18 @@ final class Acts {
         lost_look|1|300|!player !bot2|0.15 curious*0.2 fear*0.2|scan,walk:high,scan
         guard_door_home|1|400|night loyal>0.6|0.2|walk:home,look:rand,sneak:40,look:rand
         mirror_sprint|1|60|psprint close|0.3 humor*0.3|sprint:on,follow:60,sprint:off
-                # ---------------------------------------------------------------- reactions (events only)
+                # ---------------------------------------------------------------- plans and orders (started by Plans / the king)
+        plan_go|4|0|react|1|walk:home,scan
+        plan_travel|4|0|react|1|sprint:on,walk:home,sprint:off
+        plan_mine|3|0|react|1|mine,mine,look:rand,mine,mine,wait:10
+        plan_guard|3|0|react|1|scan,wait:30,look:rand,wait:30,say:guard
+        plan_serve|4|0|react tg|1|follow:tg:200
+        help_king_dig|4|0|react tg|1|walk:tg:3,look:tg,nod,mine,mine,mine,say:work
+        join_king_fight|8|0|react tg|1|say:fight_back,attack:tg,wait:160,calm
+        bow_order|6|0|react tg|1|look:tg,bowdown,say:greet_king
+        jump_order|6|0|react tg|1|look:tg,jump:3
+        salute_order|6|0|react tg|1|look:tg,swing:1,pitch:-10,wait:20,pitch:0
+        # ---------------------------------------------------------------- reactions (events only)
         warn_hitter|7|0|react tg|1|look:tg,say:warn_hit,swing:1,walk:away:tg:3
         fight_back|8|0|react tg|1|look:tg,say:fight_back,attack:tg,wait:120,calm
         hurt_by_friend|7|0|react tg|1|look:tg,say:hurt,shake

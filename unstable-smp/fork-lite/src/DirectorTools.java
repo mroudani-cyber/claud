@@ -164,7 +164,7 @@ final class DirectorTools {
    }
 
    private static void add(String var0, String var1, String var2, BiFunction<MinecraftServer, JsonObject, String> var3) {
-      if ("build".equals(var0)) {
+      if ("build".equals(var0) || "war_machine".equals(var0)) {
          return; // the AI may not invent builds
       }
 

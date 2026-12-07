@@ -107,6 +107,43 @@ public final class Roles implements ModInitializer {
         return s == null || s.kingdom.isEmpty() ? null : s.kingdom;
     }
 
+    /** Who hired the assassin and why: {what he says, the reason shown to the player}. */
+    static String[] contract(MinecraftServer server, class_3222 p) {
+        St s = STATE.get(p.method_5667());
+        String kingdom = s == null ? "" : s.kingdom;
+        String title = s == null || s.title.isEmpty() ? "nobody" : s.title.toLowerCase(Locale.ROOT);
+        String name = p.method_7334().name().toLowerCase(Locale.ROOT);
+        // somebody who really hates this player pays first
+        String hater = null;
+        double worst = -40;
+        for (Mind.M m : Mind.MINDS.values()) {
+            Mind.Rel r = m.rel.get(p.method_7334().name());
+            if (r != null && r.aff < worst) {
+                worst = r.aff;
+                hater = m.name;
+            }
+        }
+        if (hater != null) {
+            return new String[]{hater.toLowerCase(Locale.ROOT) + " paid me. said you'd know why, " + name + ".",
+                hater + " put gold on your head after what you did to them."};
+        }
+        String[] rivals = RIVALS.getOrDefault(kingdom, new String[0]);
+        if (rivals.length > 0) {
+            String rk = rivals[FfaLife.R.nextInt(rivals.length)];
+            String ruler = rk;
+            for (String[] r : FfaLife.RULERS) if (r[0].equals(rk)) ruler = r[1];
+            String[][] lines = {
+                {"the " + rk.toLowerCase(Locale.ROOT) + " sends its regards, " + title + ".", ruler + " of the " + rk + " wants the " + title + " dead before the next war."},
+                {ruler.toLowerCase(Locale.ROOT) + " pays well for a crown. yours, specifically.", ruler + " offered a fortune for the head of the " + title + "."},
+                {"nothing personal. " + ruler.toLowerCase(Locale.ROOT) + " just wants your kingdom without a king.", "the " + rk + " is trying to take " + kingdom + " by killing its ruler."}};
+            return lines[FfaLife.R.nextInt(lines.length)];
+        }
+        int deaths = s == null ? 0 : s.deaths;
+        return deaths > 2
+            ? new String[]{"you've made too many enemies, " + name + ". one of them finally paid.", "someone you wronged hired a killer."}
+            : new String[]{"there's a bounty on you, " + name + ". nothing personal.", "a bounty was placed on your head - nobody says by whom."};
+    }
+
     static String recent() {
         synchronized (RECENT) {
             return RECENT.isEmpty() ? "nothing big yet" : String.join("; ", RECENT);

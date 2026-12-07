@@ -109,3 +109,34 @@ Bots near players are no longer statues following a script:
   - Works with the bundled local model (`LocalBrain`: llama.cpp + Qwen2.5-0.5B, started automatically), Groq, Ollama or any OpenAI-compatible URL.
 - **Commands:** `/mind` (list), `/mind on|off`, `/mind <bot>`, `/mind <bot> awaken|sleep`.
 - **Config:** `minds`, `mindMaxBots`, `mindThinkers`, `mindThinkSeconds`, `localModelBundled`, `localModelThreads`.
+
+## 2.4.1 — fixes from play-testing
+
+- **Story pop-ups and story commands are gone in every world, including Kingdoms worlds.**
+  - Chapter titles, the "as Wemmbu" pop-ups and story missions are off.
+  - The Kingdoms faction-mission chain is switched off once (`feature.faction_missions=false`).
+  - The story commands are removed: `/story`, `/flstory`, `/storymenu`, `/campaign`, `/quest` and more. The list is `removedCommands` in the config.
+- **Wemmbu's Orbital Strike Cannon works again.** The fork never registered the cannon right-click handler, so the wither, wolf, arrow and Null army cannons work again too.
+- **Your character has no bot twin.** If you play SpokeIsHere, Parrot or anyone else, the bot of that person is removed while you play them.
+- **Bots treat their king as king.**
+  - Talk to them by voice or chat: "follow me", "everyone follow me" (the whole army in earshot obeys), "go mine", "build a base", "guard this", "go home", "go to Cindercrest", "attack X", "bow", "salute".
+  - Strangers and enemies can refuse orders.
+  - When the king mines, his people help. When he fights someone, his people fight with him.
+- **Bots have life plans.** Over minutes they:
+  - go mining;
+  - build a small wooden starter house, one block at a time (8 at most server-wide);
+  - travel to cities;
+  - join a kingdom;
+  - follow and serve their king;
+  - finish trips off-screen when nobody is watching.
+- **The Kingdoms royal army follows you again.** Bot minds no longer touch bots that another system controls: the army, guards, skirmishes, road groups, base crews, assassins and quest NPCs.
+- **Assassins come for a reason.** They name who paid (a rival king, or someone who hates you) before attacking.
+- **Bots killed by players drop everything they carried**, the mace included.
+- **Voice replies are faster.**
+  - Bots answer straight away instead of waiting up to 20 s for the director.
+  - With Groq set up, speech-to-text uses Groq Whisper.
+- **Rulers have real personalities in conversation:** Parrot, Clown, Saparata, Spoke, Lettuce, Sarge, Yungyx and Jaden.
+- **One-time world preparation (`Pregen`).**
+  - A Kingdoms world generates every chunk of every build, plus the land around spawn, before anyone can join.
+  - Players who try to join see the progress. It resumes after a restart.
+- **No instant rows of identical pre-built cannons, no fireworks in battles, no portal summons in wars.** The AI director can't place war machines either.

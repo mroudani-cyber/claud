@@ -95,15 +95,25 @@ final class Talk {
          } else {
             long var5 = System.currentTimeMillis();
             if (COOL.getOrDefault(var4, 0L) <= var5) {
-               COOL.put(var4, var5 + 2500L);
+               COOL.put(var4, var5 + 1200L);
                Mind.heard(var0, var1, var4, var2);
                String var7 = act(var0, var1, var4, var2);
-               Director.look(var4, var1.method_7334().name());
-               if (Brain.live()) {
-                  WAITING.add(new Talk.Ask(var4, var1.method_7334().name(), var2, var7, var5));
-               } else {
-                  answer(var0, var1, var4, var2, var7);
+               // a king talking to "everyone / my army / soldiers": every one of his people in earshot obeys
+               if (var7 != null && Mind.isKing(var0, var1.method_7334().name(), var4)
+                  && var2.toLowerCase(Locale.ROOT).matches("(?s).*\\b(everyone|everybody|all of you|you all|y'?all|guys|army|soldiers|men|troops|boys|team|people|knights)\\b.*")) {
+                  String mySide = Mind.side(var4);
+                  for (class_3222 other : var0.method_3760().method_14571()) {
+                     String on = other.method_7334().name();
+                     if (on.equals(var4) || !Bots.isBot(var0, on) || other.method_51469() != var1.method_51469() || other.method_5858(var1) > 48 * 48) continue;
+                     if (!Mind.isKing(var0, var1.method_7334().name(), on) && !(mySide.length() > 0 && mySide.equals(Mind.side(on)))) continue;
+                     Mind.heard(var0, var1, on, var2);
+                     act(var0, var1, on, var2);
+                     final String who = on;
+                     if (FfaLife.R.nextInt(3) == 0) FfaLife.later(var0, 10 + FfaLife.R.nextInt(30), () -> Director.speak(var0, who, ph(var0, var1, who, "follow_yes")));
+                  }
                }
+               Director.look(var4, var1.method_7334().name());
+               answer(var0, var1, var4, var2, var7); // right away: never wait for the director
             }
          }
       }
@@ -196,6 +206,26 @@ final class Talk {
    static String act(MinecraftServer var0, class_3222 var1, String var2, String var3) {
       String var4 = var3.toLowerCase(Locale.ROOT);
       String var5 = var1.method_7334().name();
+      boolean king = Mind.isKing(var0, var5, var2);
+      double aff = Mind.aff(var2, var5);
+      boolean orders = var4.matches("(?s).*\\b(follow|come|stay|stop|attack|kill|fight|mine|dig|chop|build|guard|go to|go home|serve|bow|kneel|salute|dance|jump|crouch)\\b.*");
+      // strangers and enemies don't take orders; kings always get obeyed
+      if (orders && !king && (aff < -20 || aff < 5 && Mind.goodMood(var2) == false && FfaLife.R.nextInt(3) == 0)) {
+         return "refuse";
+      }
+      if (orders) {
+         try {
+            String plan = Plans.order(var0, var1, var2, var3);
+            if (plan != null) {
+               if (!plan.equals("gesture")) {
+                  FOLLOW.remove(var2);
+                  Director.stop(var2);
+               }
+               return "plan " + plan;
+            }
+         } catch (Throwable ignored) {
+         }
+      }
       if (var4.matches("(?s).*\\b(follow me|come with me|with me|escort me|protect me|guard me)\\b.*")) {
          FOLLOW.put(var2, var5);
          FOLLOW_UNTIL.put(var2, System.currentTimeMillis() + 600000L);
@@ -277,6 +307,7 @@ final class Talk {
                   () -> {
                      if (Director.bot(var0, var2) != null) {
                         String var6xx = var8x != null && !var8x.isBlank() ? var8x : coded(var0, var1, var2, var3, var4);
+                        if (var6xx == null || var6xx.isBlank()) return;
                         hist(var2, var1.method_7334().name(), var1.method_7334().name() + ": " + var3);
                         hist(var2, var1.method_7334().name(), var2 + ": " + var6xx);
                         UnstableSmp.LOG
@@ -292,8 +323,9 @@ final class Talk {
          var7.start();
       } else {
          String var5 = coded(var0, var1, var2, var3, var4);
+         if (var5 == null || var5.isBlank()) return;
          UnstableSmp.LOG.info("[Talk] {} -> {} (built-in): {}", new Object[]{var1.method_7334().name(), var2, var5});
-         FfaLife.later(var0, 15 + FfaLife.R.nextInt(25), () -> Director.speak(var0, var2, var5));
+         FfaLife.later(var0, 6 + FfaLife.R.nextInt(10), () -> Director.speak(var0, var2, var5));
       }
    }
 
@@ -441,6 +473,7 @@ final class Talk {
          + (role == null ? "" : ", the " + role)
          + "."
          + relation(var1, var2)
+         + (Mind.isKing(var0, var2.method_7334().name(), var1) ? " They are YOUR king: you obey them, speak with respect, and you'd die for them." : "")
          + " " + Mind.brief(var1, var2.method_7334().name())
          + (h == null || h.isEmpty() ? "" : " The conversation so far: " + String.join(" / ", h) + ".")
          + " Answer what they actually said, like a real Minecraft player in chat: ONE short line (under 15 words), lowercase, your own personality, no emojis, no asterisks, no quotes, never repeat an earlier line, never say you are an AI.";
@@ -485,6 +518,24 @@ final class Talk {
 
          if (var4.startsWith("attack ")) {
             return Director.line("t_attack", "on it.", "they're dead.", "say less.", "going for " + var4.substring(7).toLowerCase(Locale.ROOT) + ".");
+         }
+
+         if (var4.equals("refuse")) {
+            return ph(var0, var1, var2, "follow_no");
+         }
+
+         if (var4.startsWith("plan ")) {
+            String p = var4.substring(5);
+            return switch (p) {
+               case "mine" -> Director.line("t_mine", "on it, going mining.", "fine, i'll dig.", "pickaxe out. let's go.", "i'll get you some ores.");
+               case "build" -> Director.line("t_build", "alright, building a base.", "i'll put up a house over there.", "give me a few minutes, building.");
+               case "nospot" -> Director.line("t_nospot", "can't build here, it's all uneven.", "no good spot around here.", "where though? it's all hills.");
+               case "guard" -> Director.line("t_guard", "nobody gets past me.", "holding this spot.", "i'll stand guard.", "guarding. go.");
+               case "home" -> Director.line("t_home", "heading home.", "finally, some rest.", "going back.");
+               case "travel" -> Director.line("t_travel", "long walk. see you there.", "on my way.", "alright, heading out.");
+               case "gesture" -> "";
+               default -> ph(var0, var1, var2, "follow_yes");
+            };
          }
 
          if (var4.startsWith("quest ")) {
