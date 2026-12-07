@@ -169,6 +169,10 @@ public final class SmpConfig {
          this.campaign = false;
       }
 
+      if (this.localModelUrl != null && this.localModelUrl.toLowerCase(java.util.Locale.ROOT).contains("groq") && this.directorBrainSeconds < 120) {
+         this.directorBrainSeconds = 120; // free hosted tiers have rate limits
+      }
+
       this.roleEventMinutes = Math.max(3, Math.min(60, this.roleEventMinutes));
       this.memoryWatchdogPercent = Math.max(60, Math.min(98, this.memoryWatchdogPercent));
       if (this.mapResetWorld == null || this.mapResetWorld.isBlank()) {

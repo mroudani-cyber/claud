@@ -43,3 +43,16 @@ then zip the classes into a copy of the fork jar.
   on coarse dirt) is never built again, even if the campaign is switched back on.
 - The AI director's "build" tool is removed, so the AI model can't place invented structures.
 - Nutopia stays unbuilt until a real build (schematic or world download) is available.
+
+## 2.3.6 - The Showrunner
+
+- The AI director's instructions are now the Showrunner prompt (showrunner-director.txt):
+  episodes with hook / rising action / climax / cliffhanger, the five eras, bots with public
+  goal / secret goal / breaking point kept in the chronicle, no railroading, escalation after
+  about 20 quiet minutes, no invented builds, at most ~12 bots on screen.
+- It is read from config/unstablesmp-director.txt (written on first start); edits apply on the
+  next turn without a restart.
+- Each turn ends with the 4-part report (assessment, bot directives, trigger, contingency),
+  logged as [Showrunner] and saved to logs/showrunner-latest.txt. The small-model path keeps
+  a one-line summary instead.
+- With Groq as the model, director turns are at most every 120 s (rate limits).
