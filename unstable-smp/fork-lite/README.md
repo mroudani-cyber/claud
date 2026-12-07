@@ -240,3 +240,13 @@ Bots near players are no longer statues following a script:
 - **No bots while the world is being built.** Bot spawns are blocked, and the AlwaysOn bot is removed until the builds finish.
 - **Test result:** 3 builds in about 86 s on a fresh world with a 2 GB heap, with 99.99% of blocks identical to the original map.
 - **BaoHost:** set the memory flag to about `-Xmx4G` on a 6 GB plan; the JVM needs room above the heap. If the server crashes, progress resumes from where it stopped.
+
+## 2.5.2 – the build stage always runs
+
+- **Fixed:** when 2.5.0 ran out of memory, the error was caught and the build it was working on was saved as "done". After the crash/restart loop, every build was saved as "done", so the build stage was skipped without a word.
+- **The old progress file is ignored.** Progress now goes in `world/unstablesmp-realbuilds-v2.txt`, so every build is pasted again. Pasting skips blocks that are already right.
+- **A build that fails is never marked done.** It is retried up to 3 times, and again on the next restart.
+- **The console always says what it's doing:** zip found with N builds, zip NOT FOUND at the absolute path, empty zip, builds already in this world, or realBuilds off.
+- **New command (op only):**
+  - `/realbuilds status` shows progress and whether the zip was found.
+  - `/realbuilds redo` pastes every build again.

@@ -113,6 +113,7 @@ public final class Life implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((d, reg, env) -> {
             Mind.register(d);
             Capture.register(d);
+            RealBuilds.register(d);
         });
 
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((e, src, amount) -> {

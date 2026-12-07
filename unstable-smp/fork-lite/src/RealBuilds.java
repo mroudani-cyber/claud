@@ -52,6 +52,7 @@ final class RealBuilds {
     private static ZipFile zip;
     private static Path stateFile;
     private static final Set<String> done = new LinkedHashSet<>();
+    private static final Map<String, Integer> failures = new HashMap<>();
     private static final List<Job> jobs = new ArrayList<>();
     private static int jobIndex;
     private static int totalUnits;
@@ -75,8 +76,13 @@ final class RealBuilds {
 
     static void start(MinecraftServer s) {
         SmpConfig cfg = SmpConfig.get();
-        if (!cfg.realBuilds || running) return;
-        stateFile = s.method_27050(class_5218.field_24188).resolve("unstablesmp-realbuilds.txt");
+        if (running) return;
+        if (!cfg.realBuilds) {
+            UnstableSmp.LOG.info("[RealBuilds] off (realBuilds=false in config/unstablesmp) - not pasting the real builds");
+            return;
+        }
+        // v2: the 2.5.0 file could say "done" for builds that had only crashed (out of memory), so it is ignored
+        stateFile = s.method_27050(class_5218.field_24188).resolve("unstablesmp-realbuilds-v2.txt");
         done.clear();
         try {
             if (Files.exists(stateFile)) {
@@ -84,7 +90,8 @@ final class RealBuilds {
             }
         } catch (Exception ignored) {
         }
-        if (done.contains("ALL")) return;
+        done.remove("ALL");
+        failures.clear();
         jobs.clear();
         jobIndex = 0;
         totalUnits = 0;
@@ -93,7 +100,8 @@ final class RealBuilds {
         for (String n : cfg.realBuildsSkip.split(",")) if (!n.isBlank()) skip.add(n.trim());
 
         // 1. the real builds from the recreation map
-        Path zp = Path.of(cfg.realBuildsFile);
+        Path zp = Path.of(cfg.realBuildsFile).toAbsolutePath().normalize();
+        int inZip = 0;
         if (Files.exists(zp)) {
             try {
                 zip = new ZipFile(zp.toFile());
@@ -103,6 +111,9 @@ final class RealBuilds {
                     int i = n.indexOf('/');
                     if (i > 0 && n.endsWith(".nbt.gz")) parts.computeIfAbsent(n.substring(0, i), k -> new ArrayList<>()).add(n);
                 }
+                inZip = parts.size();
+                UnstableSmp.LOG.info("[RealBuilds] found {} with {} builds", zp, inZip);
+                if (inZip == 0) UnstableSmp.LOG.warn("[RealBuilds] {} has no build folders inside - upload the zip exactly as downloaded, do not unzip or re-zip it", zp);
                 for (Map.Entry<String, List<String>> e : parts.entrySet()) {
                     if (skip.contains(e.getKey())) continue;
                     e.getValue().sort(null);
@@ -113,7 +124,7 @@ final class RealBuilds {
                 UnstableSmp.LOG.warn("[RealBuilds] could not open {}: {}", zp, ex.toString());
             }
         } else {
-            UnstableSmp.LOG.info("[RealBuilds] {} not found - only blending the Kingdoms sites. Put UnstableSMP-builds.zip there to add the real builds.", zp);
+            UnstableSmp.LOG.warn("[RealBuilds] {} NOT FOUND - the real builds can't be pasted. Upload UnstableSMP-builds.zip to exactly that path (config/unstablesmp/ next to the mods folder) and restart.", zp);
         }
         // 2. blend the ground around every Kingdoms site (removes the square cut-outs)
         if (cfg.realBuildsBlendKingdoms) {
@@ -135,7 +146,7 @@ final class RealBuilds {
             }
         }
         if (jobs.isEmpty()) {
-            mark("ALL");
+            UnstableSmp.LOG.info("[RealBuilds] every build is already in this world ({} in the zip). Use /realbuilds redo to paste them again.", inZip);
             return;
         }
         for (Job j : jobs) totalUnits += j.units();
@@ -165,12 +176,22 @@ final class RealBuilds {
             }
         } catch (Throwable t) {
             Job j = jobIndex < jobs.size() ? jobs.get(jobIndex) : null;
-            UnstableSmp.LOG.warn("[RealBuilds] {} failed, skipping it: {}", j == null ? "?" : j.doneKey(), t.toString());
-            if (j != null) {
-                j.abort(s);
-                mark(j.doneKey());
+            String k = j == null ? "?" : j.doneKey();
+            int n = failures.merge(k, 1, Integer::sum);
+            if (j != null) j.abort(s);
+            if (t instanceof OutOfMemoryError) {
+                System.gc();
             }
-            jobIndex++;
+            if (j != null && n < 3) {
+                // retry it from the start (pasting is idempotent); NOT marked done
+                UnstableSmp.LOG.warn("[RealBuilds] {} failed ({}), retrying ({}/3)", k, t.toString(), n);
+                jobs.set(jobIndex, j.fresh());
+            } else {
+                // give up for this run, but leave it unmarked so the next restart tries it again
+                UnstableSmp.LOG.warn("[RealBuilds] {} failed 3 times, skipping it for now (will retry next restart): {}", k, t.toString());
+                doneUnits += j == null ? 0 : j.units();
+                jobIndex++;
+            }
         }
         long now = System.currentTimeMillis();
         if (now - lastLog > 15000) {
@@ -191,6 +212,40 @@ final class RealBuilds {
         STATES.clear();
         FfaLife.cmd(s, "save-all");
         UnstableSmp.LOG.info("[RealBuilds] ===== every real build is in the world and blended. Players can join now. =====");
+    }
+
+    static void register(com.mojang.brigadier.CommandDispatcher<net.minecraft.class_2168> d) {
+        com.mojang.brigadier.builder.LiteralArgumentBuilder root = net.minecraft.class_2170.method_9247("realbuilds");
+        root.requires(net.minecraft.class_2170.method_71774(net.minecraft.class_2170.field_31839));
+        root.then(net.minecraft.class_2170.method_9247("status").executes(c -> {
+            net.minecraft.class_2168 src = (net.minecraft.class_2168) c.getSource();
+            Path zp = Path.of(SmpConfig.get().realBuildsFile).toAbsolutePath().normalize();
+            say(src, running ? "Building: " + percent() + "% (job " + (jobIndex + 1) + "/" + jobs.size() + ")"
+                    : "Not running. Builds done in this world: " + done.stream().filter(k -> k.startsWith("paste:")).count()
+                    + ". Zip " + (Files.exists(zp) ? "found" : "NOT FOUND") + " at " + zp);
+            return 1;
+        }));
+        root.then(net.minecraft.class_2170.method_9247("redo").executes(c -> {
+            net.minecraft.class_2168 src = (net.minecraft.class_2168) c.getSource();
+            if (running) {
+                say(src, "Already building (" + percent() + "%).");
+                return 0;
+            }
+            done.clear();
+            try {
+                if (stateFile != null) Files.deleteIfExists(stateFile);
+            } catch (Exception ignored) {
+            }
+            start(src.method_9211());
+            say(src, running ? "Pasting every real build again. Players are kicked until it's done." : "Nothing to build - check the console.");
+            if (running) FfaLife.cmd(src.method_9211(), "kick @a The world is being rebuilt with the real Unstable SMP builds. Rejoin in a few minutes.");
+            return 1;
+        }));
+        d.register(root);
+    }
+
+    private static void say(net.minecraft.class_2168 src, String text) {
+        src.method_9226(() -> Txt.text(text, net.minecraft.class_124.field_1065), false);
     }
 
     private static void mark(String k) {
@@ -381,6 +436,8 @@ final class RealBuilds {
 
         default void abort(MinecraftServer s) {
         }
+
+        Job fresh();
     }
 
     // ------------------------------------------------------------------ paste
@@ -405,6 +462,10 @@ final class RealBuilds {
         Paste(String name, List<String> parts) {
             this.name = name;
             this.parts = parts;
+        }
+
+        public Job fresh() {
+            return new Paste(name, parts);
         }
 
         public int units() {
@@ -655,10 +716,17 @@ final class RealBuilds {
         Map<Long, Integer> groundCache = new HashMap<>();
         int R;
 
+        final Set<Long> givenFoot;
+
         Blend(String name, Set<Long> foot, List<String> parts) {
             this.name = name;
             this.foot = foot;
+            this.givenFoot = foot;
             this.parts = parts;
+        }
+
+        public Job fresh() {
+            return new Blend(name, givenFoot, parts);
         }
 
         public int units() {
