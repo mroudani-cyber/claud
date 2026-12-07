@@ -56,3 +56,14 @@ then zip the classes into a copy of the fork jar.
   logged as [Showrunner] and saved to logs/showrunner-latest.txt. The small-model path keeps
   a one-line summary instead.
 - With Groq as the model, director turns are at most every 120 s (rate limits).
+
+## 2.3.7 - Claude as the Showrunner over MCP
+
+- McpLink rewritten: token accepted in the path (/mcp/TOKEN) so Claude connectors (URL only,
+  no headers) can connect; the Showrunner prompt is the MCP server's instructions and a
+  "showrunner" MCP prompt.
+- directorMcpTunnel (default on): starts a Cloudflare quick tunnel (cloudflared downloaded on
+  first use) so no extra port or HTTPS is needed on the host. The https connector URL is printed
+  as "[MCP] ===== Claude connector URL" and saved to config/unstablesmp-mcp-url.txt. It changes
+  on every restart.
+- While Claude is calling tools (last 5 min), the built-in director waits.

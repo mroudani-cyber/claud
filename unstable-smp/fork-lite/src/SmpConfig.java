@@ -56,6 +56,7 @@ public final class SmpConfig {
    public int blastRegenSeconds = 300;
    public int directorMcpPort = 25590;
    public String directorMcpToken = "";
+   public boolean directorMcpTunnel = true;
    public String directorBrainKey = "";
    public String directorBrainModel = "claude-opus-5-5";
    public int directorBrainSeconds = 30;

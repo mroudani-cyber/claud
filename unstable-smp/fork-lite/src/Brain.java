@@ -109,7 +109,9 @@ final class Brain {
             }
 
             String var9 = key();
-            if (var9 != null && System.currentTimeMillis() >= pausedUntil) {
+            if (McpLink.recent()) {
+               status = "Claude is directing through MCP - built-in director waiting";
+            } else if (var9 != null && System.currentTimeMillis() >= pausedUntil) {
                if (!Free.any()) {
                   status = "idle (nobody in the FFA)";
                } else {
