@@ -55,6 +55,7 @@ CH = dict(media="1574852051861512295", rules="1574861378504892518", faq="1574861
           bugs="1574861477284937748", ideas="1574861476273979472", results="1574861397987434596")
 
 dot = e("dot")
+LOGO_POSTS = {"rules", "roles", "tickets", "faq"}  # only these show the big logo
 
 POSTS = {
 "rules": (CH["rules"], "1574861571656650764", [embed(
@@ -193,11 +194,13 @@ def main(argv):
         chan, msg, embeds = POSTS[n]
         banner = HERE / "designs" / "logo-banner.png"  # the logo as-is, inside the post
         embeds = [dict(x) for x in embeds]
-        embeds[-1]["image"] = {"url": "attachment://cmcpvp.png"}
-        files = {"cmcpvp.png": banner.read_bytes()}
-        body = {"content": "", "embeds": embeds, "allowed_mentions": {"parse": []}}
-        if files:
-            body["attachments"] = [{"id": i, "filename": f} for i, f in enumerate(files)]
+        files = {}
+        if n in LOGO_POSTS:
+            embeds[-1]["image"] = {"url": "attachment://cmcpvp.png"}
+            files = {"cmcpvp.png": banner.read_bytes()}
+        body = {"content": "", "embeds": embeds, "allowed_mentions": {"parse": []},
+                # empty list removes the logo file from posts that used to have it
+                "attachments": [{"id": i, "filename": f} for i, f in enumerate(files)]}
         if dry:
             print(n, json.dumps(body, ensure_ascii=False)[:400])
             continue
