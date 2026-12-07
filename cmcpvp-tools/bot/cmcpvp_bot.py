@@ -128,7 +128,8 @@ class TicketControls(ui.View):
     @ui.button(label="Close", style=discord.ButtonStyle.danger, emoji=emoji("no"), custom_id="ticket:close")
     async def close(self, inter: discord.Interaction, _):
         thread = inter.channel
-        if not (is_staff(inter.user) or thread.owner_id == inter.user.id):
+        opener = thread.name.rsplit("· ", 1)[-1]  # threads are named "<type> · <username>"
+        if not (is_staff(inter.user) or opener == inter.user.name):
             return await inter.response.send_message("You can't close this ticket.", ephemeral=True)
         await inter.response.send_message(f"Closed by {inter.user.mention}.")
         logs = client.get_channel(STAFF_LOGS)
