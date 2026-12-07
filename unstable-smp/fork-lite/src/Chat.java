@@ -114,8 +114,13 @@ final class Chat {
 
     /** A real player said something to bot. Runs the model off the server thread; falls back to the built-in answers. */
     static void handle(MinecraftServer s, class_3222 p, String bot, String text, boolean voice, boolean rally) {
+        handle(s, p, bot, text, voice, rally, null);
+    }
+
+    /** whisper: a face-to-face conversation (Convo) - the answer goes only to that player. */
+    static void handle(MinecraftServer s, class_3222 p, String bot, String text, boolean voice, boolean rally, class_3222 whisper) {
         String player = p.method_7334().name();
-        String system = prompt(s, p, bot, voice);
+        String system = prompt(s, p, bot, voice, whisper != null);
         String user = player + (voice ? " says out loud (voice, transcription may contain mistakes): \"" : " types in chat: \"") + text + "\"";
         Thread t = new Thread(() -> {
             String[] r = null;
@@ -147,11 +152,23 @@ final class Chat {
                 Talk.hist(bot, player, player + ": " + text);
                 Talk.hist(bot, player, bot + ": " + res[0]);
                 UnstableSmp.LOG.info("[Talk] {} -> {}: \"{}\" => {} [{} {}]", player, bot, text, res[0], res[1], res[2]);
-                replying = true;
-                try {
-                    Director.speak(s, bot, res[0]);
-                } finally {
-                    replying = false;
+                if (whisper != null) {
+                    // face to face: only the player he talks to reads it (his voice is still heard nearby)
+                    said(bot, res[0]);
+                    Talk.spoke(bot);
+                    whisper.method_64398(Txt.text("[" + FfaLife.title(bot) + "] <" + bot + "> ", net.minecraft.class_124.field_1065)
+                        .method_10852(Txt.text(res[0], net.minecraft.class_124.field_1068)));
+                    try {
+                        Voice.say(s, bot, res[0]);
+                    } catch (Throwable ignored) {
+                    }
+                } else {
+                    replying = true;
+                    try {
+                        Director.speak(s, bot, res[0]);
+                    } finally {
+                        replying = false;
+                    }
                 }
                 if (rally && king && !act.equals("none")) rally(s, p, bot, res[1], res[2]);
             });
@@ -165,7 +182,7 @@ final class Chat {
         JsonArray m = new JsonArray();
         m.add(Local.msg("system", system));
         m.add(Local.msg("user", user));
-        JsonObject o = Local.chat(m, null, 160, 25, true, temp);
+        JsonObject o = Local.chat(m, null, 220, 25, true, temp);
         String c = o.has("content") && !o.get("content").isJsonNull() ? o.get("content").getAsString() : "";
         c = c.replaceAll("(?s)<think>.*?</think>", "").trim();
         int a = c.indexOf('{'), b = c.lastIndexOf('}');
@@ -181,7 +198,7 @@ final class Chat {
         return new String[]{say, d, t};
     }
 
-    private static String prompt(MinecraftServer s, class_3222 p, String bot, boolean voice) {
+    private static String prompt(MinecraftServer s, class_3222 p, String bot, boolean voice, boolean face) {
         String player = p.method_7334().name();
         String role = Roles.title(p);
         boolean king = Mind.isKing(s, player, bot);
@@ -190,6 +207,8 @@ final class Chat {
         b.append("You are ").append(bot).append(" (").append(FfaLife.title(bot)).append("), a real player on an Unstable SMP-style Minecraft FFA server where kingdoms fight: ")
             .append("ClownPierce's Nether Kingdom, Saparata's Cindercrest, ParrotX2's Nutopia Alliance, SpokeIsHere's NULL, the LAW, the Pirates and more. ")
             .append("You are not an assistant and not an AI: you are a player with your own opinions, mood, goals and loyalties.\n");
+        String who = Personas.describe(bot);
+        if (!who.isEmpty()) b.append(who).append('\n');
         b.append("Lately on the server: ").append(Roles.recent()).append(".\n");
         b.append(Mind.brief(bot, player)).append('\n');
         class_3222 me = Director.bot(s, bot);
@@ -226,7 +245,7 @@ final class Chat {
             - do: one of none, follow, stop, come, attack, mine, build, guard, home, travel, dance, bow, jump, crouch, salute, quest. \
             "none" unless request is true and you agree to do it. If you refuse, do is "none" and say tells them why.
             - target: the exact player name to attack or follow, or the place to travel to; otherwise empty.""".formatted(
-            Capture.longer(bot, p) ? "up to 35 words if you are negotiating" : "usually under 14"));
+            face ? "this is a real face-to-face conversation: answer properly, up to 40 words, ask things back, have opinions" : Capture.longer(bot, p) ? "up to 35 words if you are negotiating" : "usually under 14"));
         return b.toString();
     }
 

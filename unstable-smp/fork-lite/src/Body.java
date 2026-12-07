@@ -546,6 +546,7 @@ final class Body {
     private static void say(MinecraftServer s, class_3222 me, Mind.M m, String arg) {
         Mind.Ctx c = m.ctx;
         if (c.pl == null || c.plDist > 28) return; // nobody to hear it: don't waste the voice
+        if (Convo.talking(m.name)) return;        // he's in a conversation: no random remarks
         long t = Mind.ticks;
         if (t - m.lastSaid < 1200 || t - lastGlobalSay < 240) return;
         String cat = arg;

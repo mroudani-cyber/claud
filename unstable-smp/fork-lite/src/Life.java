@@ -115,6 +115,11 @@ public final class Life implements ModInitializer {
                 UnstableSmp.LOG.warn("[NULL] tick: {}", t.toString());
             }
             try {
+                Convo.tick(s);
+            } catch (Throwable t) {
+                UnstableSmp.LOG.warn("[Convo] tick: {}", t.toString());
+            }
+            try {
                 Bots.tick(s);
             } catch (Throwable t) {
                 UnstableSmp.LOG.warn("[Bots] tick: {}", t.toString());
@@ -130,6 +135,7 @@ public final class Life implements ModInitializer {
                 if (Mind.ticks % 1200 == 0) UnstableSmp.LOG.warn("[Mind] tick: {}", t.toString());
             }
         });
+        Convo.register();
         CommandRegistrationCallback.EVENT.register((d, reg, env) -> {
             Mind.register(d);
             Capture.register(d);

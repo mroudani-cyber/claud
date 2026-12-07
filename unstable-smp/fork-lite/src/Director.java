@@ -495,6 +495,15 @@ final class Director {
       String[] offer;
       String[] ask;
       int verdict;
+      class_243 home;
+
+      /** Is a real player near the envoy, or riding with him? */
+      boolean watched(MinecraftServer var1) {
+         for (class_3222 p : FfaLife.reals(var1)) {
+            if (p.method_51469() == this.w && p.method_73189().method_1022(this.cur) < 96.0) return true;
+         }
+         return false;
+      }
 
       Envoy(MinecraftServer var1, class_3218 var2, FfaLife.Enc var3, String var4, String var5) {
          this.e = var3;
@@ -532,7 +541,24 @@ final class Director {
                   this.audience(var1);
                   break;
                case 2:
-                  this.ride(var1, this.from.method_1031(0.0, this.ghast ? 30.0 : 0.0, 0.0), this.ghast ? 0.45 : 0.55, 3);
+                  // he rides back to his own kingdom - the real place - and only leaves the story where nobody sees him
+                  if (this.home == null) {
+                     try {
+                        this.home = Plans.siteOf(this.guest);
+                     } catch (Throwable ignored) {
+                     }
+                     if (this.home == null) {
+                        double hx = this.from.field_1352 - this.throne.field_1352, hz = this.from.field_1350 - this.throne.field_1350, hl = Math.max(1.0, Math.hypot(hx, hz));
+                        this.home = new class_243(this.throne.field_1352 + hx / hl * 700.0, this.from.field_1351, this.throne.field_1350 + hz / hl * 700.0);
+                     }
+                     class_243 g = FfaLife.ground(this.w, this.home.field_1352, this.home.field_1350);
+                     this.home = g != null ? g.method_1031(0.0, this.ghast ? 3.0 : 0.0, 0.0) : this.home;
+                     FfaLife.tellNear(var1, this.cur, 40.0, Txt.text("The envoy heads home to " + this.guest + " (" + (int) this.home.field_1352 + ", " + (int) this.home.field_1350 + ")", class_124.field_1080));
+                  }
+                  class_243 aim = this.home;
+                  if (this.ghast && this.cur.method_1022(this.home) > 60.0) aim = new class_243(this.home.field_1352, Math.max(this.home.field_1351 + 25.0, this.cur.field_1351), this.home.field_1350);
+                  this.ride(var1, aim, this.ghast ? 0.8 : 0.6, 3);
+                  if (this.t % 20L == 0L && !this.watched(var1)) this.phase = 4;
                   break;
                default:
                   this.done = true;

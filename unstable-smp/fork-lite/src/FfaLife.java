@@ -862,7 +862,7 @@ final class FfaLife {
       if (l.startsWith("saparata") || l.startsWith("flamefrags") || l.startsWith("lomedy")) return "Cindercrest";
       if (l.startsWith("clownpierce")) return "Nether Kingdom";
       if (l.startsWith("spoke")) return "NULL";
-      if (l.startsWith("arachn1d")) return "The Mist";
+      if (l.startsWith("arachn1d")) return ""; // dethroned from the Kingdom of the Caves - his own man now
       return "";
    }
 

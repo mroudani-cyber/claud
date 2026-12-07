@@ -275,3 +275,10 @@ Bots near players are no longer statues following a script:
 - **Mounts stay.** When an envoy or rider scene ends, its horse or happy ghast stays in the world as an ordinary animal. Before, it was killed under the rider.
 - **Riders aren't kicked for "flying".** Vanilla kicks a player, bots included, whose mount floats too long, so riders vanished the moment they went up. The mod now turns on allow-flight at start (`allowFlightForBots`, default on).
 - **Scenes don't time out while you're in them.** An event's time limit only applies when no real player is within 60 blocks, with a hard limit of 3× the normal time.
+
+## 2.7.0 – talk to anyone, researched characters, envoys that go home
+
+- **Shift + right-click any bot to talk (`Convo`).** This works on a king, a soldier or a bandit. While you're talking, anything you type in chat goes only to that bot. He stops, faces you (a bandit lowers his sword) and answers in full sentences as his character. He asks things back, can act on what you ask, and refuses if he wouldn't do it. The conversation ends when you shift + right-click again, say bye, walk more than 16 blocks away, or stay silent for 5 minutes. It needs the AI model (Groq).
+- **Researched characters (`characters.json`, `Personas`).** Each Unstable SMP character has a profile: who they are, personality, history, relationships, and how they talk. The profiles come from the Unstable Universe fan wiki and TV Tropes summaries, which are community-written. Soldiers get their faction's profile, and bandits have their own. Every prompt includes the profile. The file is copied to `config/unstablesmp/characters.json`, where you can edit it.
+- **Envoys go home.** After the audience, an envoy rides or flies back to their kingdom's real site, so you can ride along. They leave the story only where no player is within 96 blocks. Before, they were deleted mid-air 46 blocks out.
+- **Arachn1d** has no side any more: he was dethroned from the Kingdom of the Caves.
