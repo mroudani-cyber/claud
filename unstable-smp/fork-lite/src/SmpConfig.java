@@ -31,7 +31,7 @@ public final class SmpConfig {
    public String voiceTtsModel = "tts-1";
    public boolean voicePiper = true;
    public String voicePiperUrl = "";
-   public String voicePiperVoice = "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/ryan/medium/en_US-ryan-medium.onnx";
+   public String voicePiperVoice = "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/libritts_r/medium/en_US-libritts_r-medium.onnx";
    public String voiceSttUrl = "";
    public String voiceSttKey = "";
    public String voiceSttModel = "whisper-1";
@@ -90,6 +90,8 @@ public final class SmpConfig {
    public boolean alwaysOnBot = true;
    public String alwaysOnBotName = "AlwaysOn";
    public boolean memoryWatchdog = true;
+   public boolean roleEvents = true;
+   public int roleEventMinutes = 8;
    public int memoryWatchdogPercent = 90;
    public boolean roamersAttack = true;
    private static SmpConfig INSTANCE = new SmpConfig();
@@ -157,6 +159,11 @@ public final class SmpConfig {
          this.alwaysOnBotName = "AlwaysOn";
       }
 
+      if (this.voicePiperVoice == null || this.voicePiperVoice.isBlank() || this.voicePiperVoice.endsWith("en_US-ryan-medium.onnx")) {
+         this.voicePiperVoice = "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/libritts_r/medium/en_US-libritts_r-medium.onnx";
+      }
+
+      this.roleEventMinutes = Math.max(3, Math.min(60, this.roleEventMinutes));
       this.memoryWatchdogPercent = Math.max(60, Math.min(98, this.memoryWatchdogPercent));
       if (this.mapResetWorld == null || this.mapResetWorld.isBlank()) {
          this.mapResetWorld = "world";

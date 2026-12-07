@@ -16,3 +16,23 @@ Voice recognition (Vosk), Piper and the local/Director AI are untouched.
 
 Build: compile src/*.java against the fork's own classes + its nested jars,
 then zip the classes into a copy of the fork jar.
+
+## 2.3.4 - FFA is the story
+
+- Story mode removed: Mode never runs a world as STORY any more (story worlds run as the
+  FFA/SMP map), so no chapter pop-ups. The story jar stays only as a library (characters,
+  kits, orbital strikes).
+- Roles (new entrypoint): the character you pick is who you are. ParrotX2 = King of Nutopia,
+  Saparata = King of Cindercrest, ClownPierce = King of the Nether, SpokeIsHere = Leader of
+  NULL, LettuceK = Head of the LAW, Jaden_MAN = Pirate Captain, yungyx = King of the Caves;
+  anyone else is a wandering pro. Every roleEventMinutes (8) something happens to you: raids
+  on your kingdom with your own guard beside you, revenge raids, assassins, envoys, great wars;
+  wandering pros get bounty hunters, bandits, duels and job offers. It scales up while you win
+  and backs off (truce envoy) after you die twice.
+- Bots know who you are: persona includes your title, whether they serve you or are at war
+  with you, recent events and the last lines of your conversation. More varied built-in lines.
+- Orbitals: the story's orbital rods queued strikes that never fired with the story off; the
+  strike tick now runs. Fireworks: every plain rocket gets flight duration 3.
+- Voices: default Piper voice is the multi-speaker libritts_r model; each bot gets its own
+  speaker (and old configs on the single "ryan" voice are moved over).
+- AI: localModelUrl "groq" + localModelKey uses Groq's hosted models (llama-3.3-70b-versatile).
