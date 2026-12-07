@@ -93,6 +93,14 @@ public final class SmpConfig {
    public String alwaysOnBotName = "AlwaysOn";
    public boolean memoryWatchdog = true;
    public boolean roleEvents = true;
+   public boolean localModelBundled = true;
+   public String localModelBundledUrl = "https://huggingface.co/bartowski/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf";
+   public int localModelBundledPort = 25591;
+   public int localModelThreads = 2;
+   public boolean minds = true;
+   public int mindMaxBots = 30;
+   public int mindThinkers = 4;
+   public int mindThinkSeconds = 30;
    public int roleEventMinutes = 8;
    public int memoryWatchdogPercent = 90;
    public boolean roamersAttack = true;
@@ -174,6 +182,14 @@ public final class SmpConfig {
          this.directorBrainSeconds = 120; // free hosted tiers have rate limits
       }
 
+      if (this.localModelBundledUrl == null || this.localModelBundledUrl.isBlank()) {
+         this.localModelBundledUrl = "https://huggingface.co/bartowski/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf";
+      }
+
+      this.localModelBundledPort = Math.max(1024, Math.min(65535, this.localModelBundledPort));
+      this.mindMaxBots = Math.max(0, Math.min(80, this.mindMaxBots));
+      this.mindThinkers = Math.max(0, Math.min(12, this.mindThinkers));
+      this.mindThinkSeconds = Math.max(10, Math.min(600, this.mindThinkSeconds));
       this.roleEventMinutes = Math.max(3, Math.min(60, this.roleEventMinutes));
       this.memoryWatchdogPercent = Math.max(60, Math.min(98, this.memoryWatchdogPercent));
       if (this.mapResetWorld == null || this.mapResetWorld.isBlank()) {

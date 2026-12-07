@@ -96,6 +96,7 @@ final class Talk {
             long var5 = System.currentTimeMillis();
             if (COOL.getOrDefault(var4, 0L) <= var5) {
                COOL.put(var4, var5 + 2500L);
+               Mind.heard(var0, var1, var4, var2);
                String var7 = act(var0, var1, var4, var2);
                Director.look(var4, var1.method_7334().name());
                if (Brain.live()) {
@@ -440,6 +441,7 @@ final class Talk {
          + (role == null ? "" : ", the " + role)
          + "."
          + relation(var1, var2)
+         + " " + Mind.brief(var1, var2.method_7334().name())
          + (h == null || h.isEmpty() ? "" : " The conversation so far: " + String.join(" / ", h) + ".")
          + " Answer what they actually said, like a real Minecraft player in chat: ONE short line (under 15 words), lowercase, your own personality, no emojis, no asterisks, no quotes, never repeat an earlier line, never say you are an AI.";
    }
@@ -456,6 +458,11 @@ final class Talk {
          + var2.method_7334().name()
          + (var3.isEmpty() ? "" : ", who sided with " + var3)
          + ". Answer like a real Minecraft player in chat: ONE short line, lowercase, no emojis, no actions in asterisks, no quotes, never say you are an AI. Stay in character.";
+   }
+
+   static String ph(MinecraftServer s, class_3222 p, String bot, String cat) {
+      String l = Phrases.say(bot, cat, Mind.vars(s, bot, p));
+      return l == null || l.isBlank() ? Phrases.say(bot, "generic", Mind.vars(s, bot, p)) : l;
    }
 
    static String coded(MinecraftServer var0, class_3222 var1, String var2, String var3, String var4) {
@@ -489,10 +496,46 @@ final class Talk {
          }
       }
 
-      if (var5.matches("(?s).*\\b(hi|hello|hey|yo|sup|hiya|howdy|greetings)\\b.*") && var5.length() < 25) {
-         return Director.line(
-            "t_hi", "hey.", "yo " + var6.toLowerCase(Locale.ROOT) + ".", "oh hey.", var8 ? "what do you want." : "hey, good to see a friendly face.", "sup."
-         );
+      double aff = Mind.aff(var2, var6);
+      String kg = Roles.kingdom(var1);
+      String bside = Mind.side(var2);
+      boolean myKing = kg != null && kg.equals(bside);
+      boolean rivalKing = false;
+      if (kg != null && !bside.isEmpty()) {
+         for (String rv : Roles.RIVALS.getOrDefault(bside, new String[0])) {
+            if (rv.equals(kg)) rivalKing = true;
+         }
+      }
+      if (var5.matches("(?s).*\\b(bye|cya|goodbye|see ya|see you|gtg|later)\\b.*") && var5.length() < 30) {
+         return ph(var0, var1, var2, "bye");
+      } else if (var5.matches("(?s).*\\b(sorry|my bad|apologi[sz]e)\\b.*")) {
+         return ph(var0, var1, var2, aff < -40 ? "disagree" : "forgive");
+      } else if (var5.matches("(?s).*\\b(nice|cool|awesome|legend|respect|good job|gg|love you|you'?re (great|good|the best))\\b.*") && var5.length() < 40) {
+         return ph(var0, var1, var2, "complimented");
+      } else if (var5.matches("(?s).*\\b(lol|lmao|haha|hahaha|xd)\\b.*") && var5.length() < 25) {
+         return ph(var0, var1, var2, "laugh");
+      } else if (var5.matches("(?s).*\\b(joke|funny|make me laugh)\\b.*")) {
+         return ph(var0, var1, var2, "joke");
+      } else if (var5.matches("(?s).*\\b(food|hungry|eat|starving)\\b.*")) {
+         return ph(var0, var1, var2, aff > 10 ? "offer_food" : "refuse");
+      } else if (var5.matches("(?s).*\\b(trade|buy|sell|deal)\\b.*")) {
+         return ph(var0, var1, var2, "trade");
+      } else if (var5.matches("(?s).*\\b(secret|tell me something|gossip|rumou?r|tea)\\b.*")) {
+         return ph(var0, var1, var2, aff > 25 ? "secret" : "gossip");
+      } else if (var5.matches("(?s).*\\b(fight|1v1|duel|pvp)\\b.*")) {
+         return ph(var0, var1, var2, "challenge");
+      } else if (var5.matches("(?s).*\\b(help|save me|protect)\\b.*")) {
+         return ph(var0, var1, var2, aff < -20 ? "refuse" : "help_yes");
+      } else if (var5.matches("(?s).*\\b(story|lore|history|what happened before)\\b.*")) {
+         return ph(var0, var1, var2, "lore");
+      } else if (var5.matches("(?s).*\\b(bored|boring)\\b.*")) {
+         return ph(var0, var1, var2, "bored");
+      } else if (var5.matches("(?s).*\\b(scared|afraid|dangerous)\\b.*")) {
+         return ph(var0, var1, var2, "dread");
+      } else if (var5.matches("(?s).*\\b(dance|party)\\b.*")) {
+         return ph(var0, var1, var2, "dance");
+      } else if (var5.matches("(?s).*\\b(hi|hello|hey|yo|sup|hiya|howdy|greetings)\\b.*") && var5.length() < 25) {
+         return ph(var0, var1, var2, myKing ? "greet_king" : rivalKing ? "greet_rival_king" : aff > 25 ? "greet_friend" : aff < -25 ? "greet_enemy" : "greet");
       } else if (var5.matches("(?s).*\\bwho (are|r) (you|u)\\b.*") || var5.matches("(?s).*\\byour name\\b.*")) {
          return "i'm " + var2.toLowerCase(Locale.ROOT) + ". " + FfaLife.title(var2).toLowerCase(Locale.ROOT) + ".";
       } else if (var5.matches("(?s).*\\bwhere\\b.*")) {
@@ -568,17 +611,17 @@ final class Talk {
          } else if (var5.matches("(?s).*\\b(join|recruit|enlist|sign up)\\b.*")) {
             return var8 ? "kneel to clown and you'll eat well." : "parrot takes anyone who can swing a sword. go to nutopia.";
          } else if (var5.matches("(?s).*\\b(thanks|thank you|ty|thx)\\b.*")) {
-            return Director.line("t_ty", "anytime.", "np.", "don't mention it.");
+            return ph(var0, var1, var2, "thanks");
          } else if (var5.matches("(?s).*\\b(noob|trash|bad|ez|idiot|stupid|loser|dumb)\\b.*")) {
-            return Director.line("t_insult", "say that in a 1v1.", "big words for someone in iron.", "keep talking.", "ok.");
+            return ph(var0, var1, var2, "insulted");
          } else if (var5.matches("(?s).*\\b(how are you|how r u|you ok|you good)\\b.*")) {
-            return Director.line("t_how", "alive. that's something these days.", "tired. the war doesn't stop.", "good, all things considered.");
+            return ph(var0, var1, var2, Mind.goodMood(var2) ? "how_good" : "how_bad");
          } else {
             return var5.endsWith("?")
-               ? Director.line("t_q", "no clue.", "ask someone with a crown.", "i'm just a soldier, i don't know that stuff.", "good question. no idea.", "why ask me?", "depends who's winning.", "couldn't tell you.", "ask me after the war.")
-               : (Roles.title(var1) != null && FfaLife.title(var2) != null && Roles.kingdom(var1) != null && FfaLife.title(var2).contains(Roles.kingdom(var1))
+               ? ph(var0, var1, var2, var5.length() < 6 ? "confused" : "unknown")
+               : (myKing
                   ? Director.line("t_king", "as you say, my king.", "we're with you.", "say the word and we march.", "long live the king.", "understood.", "i'll tell the others.")
-                  : Director.line("t_any", "if you say so.", "fair enough.", "we'll see about that.", "keep your sword close out here.", "the kingdoms are restless today.", "nobody's safe on this map.", "you hear the war drums?", "alright.", "can't argue with that.", "heh.", "sounds like trouble.", "stay sharp."));
+                  : ph(var0, var1, var2, aff > 30 ? (FfaLife.R.nextInt(3) == 0 ? "generic" : "agree") : aff < -30 ? "disagree" : FfaLife.R.nextInt(4) == 0 ? "agree" : "generic"));
          }
       } else {
          return "Saparata".equals(var2)

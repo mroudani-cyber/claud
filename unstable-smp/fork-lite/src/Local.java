@@ -25,6 +25,10 @@ final class Local {
    private Local() {
    }
 
+   static void reprobe() {
+      nextProbe = 0L;
+   }
+
    static boolean ready() {
       if (System.currentTimeMillis() >= nextProbe && !probing) {
          probing = true;
@@ -49,6 +53,7 @@ final class Local {
             String[] var1 = !var0.isEmpty() && !var0.equalsIgnoreCase("auto")
                ? new String[]{var0.replaceAll("/chat/completions/?$", "").replaceAll("/+$", "")}
                : new String[]{
+                  LocalBrain.ready() ? LocalBrain.url() : "http://127.0.0.1:11434/v1",
                   "http://127.0.0.1:11434/v1",
                   "http://127.0.0.1:1234/v1",
                   "http://127.0.0.1:8080/v1",

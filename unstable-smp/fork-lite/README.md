@@ -74,3 +74,38 @@ then zip the classes into a copy of the fork jar.
 - /mcp connect: opens the public tunnel if it's closed and posts the URL when it's ready.
 - /mcp newcode: makes a new secret code (the old URL stops working).
 - /mcp disconnect: closes the public tunnel.
+
+## 2.4.0 — bots with a mind
+
+Bots near players are no longer statues following a script:
+
+- **Mind** (`Mind.java`)
+  - Every bot gets a fixed personality, seeded from its name and title. Archetypes include schemer, loyal underdog, joker, grumpy veteran and greedy trader.
+  - It has needs (energy, food, company, fun, safety), a mood, 30 memories, and a relationship score with every player (affection, hits, gifts).
+  - Minds are saved to `world/data/unstablesmp_minds.json`, so bots remember you across restarts.
+  - Every second a bot perceives:
+    - nearby players: who is looking at it, crouching or sprinting, what they hold and their armour;
+    - their title and kingdom (king or rival king);
+    - other bots, mobs and dropped items;
+    - the time, the weather, caves, and its own health.
+  - Events reach every bot within earshot and interrupt what it's doing: hits, deaths (who killed whom, falls), TNT, griefing, joins, chat and voice.
+- **217 behaviours** (`Acts.java`), chosen by how well they fit the moment, the bot's needs and its personality, with noise so bots stay unpredictable:
+  - 179 a bot chooses on its own: idle life, survival and work, social with players, bot-to-bot conversations.
+  - 38 reactions to events: fighting back or fleeing, grieving, revenge, flinching at explosions, gestures while being talked to.
+  - Duty bots (wars, raids, summons, followers) keep their orders and only get the gestures that don't move them.
+- **Body** (`Body.java`) carries the behaviours out:
+  - looking smoothly, nodding, head-shaking, crouch-greeting, jumping, swinging, sprinting;
+  - walking (to a player, around them, away, home, high ground) and following;
+  - eating with sounds, throwing gifts at players, hitting mobs;
+  - mining natural blocks with crack animation, placing torches at night, pillaring up to look out (and removing the pillar).
+  - Protected areas are never touched.
+- **Phrases**
+  - Roughly 90 situation categories with blanks (player, title, kingdom, rival, time, item, the dead friend...).
+  - Never the same line twice in a row per bot, and no line repeated server-wide within the last 80.
+  - Voice and chat replies use them when no AI model is available, so no more "hm / true / sup".
+- **AI thinking** (`MindThink.java`)
+  - The 4 bots nearest players (configurable), plus any bot awakened with `/mind <bot> awaken`, ask the AI model every 30 s what they want to do.
+  - The model sees their personality, feelings, memories, what's around and the server news. It picks a behaviour, writes the line, and sets a goal.
+  - Works with the bundled local model (`LocalBrain`: llama.cpp + Qwen2.5-0.5B, started automatically), Groq, Ollama or any OpenAI-compatible URL.
+- **Commands:** `/mind` (list), `/mind on|off`, `/mind <bot>`, `/mind <bot> awaken|sleep`.
+- **Config:** `minds`, `mindMaxBots`, `mindThinkers`, `mindThinkSeconds`, `localModelBundled`, `localModelThreads`.
