@@ -29,6 +29,10 @@ def r(role_id):
     return f"<@&{role_id}>"
 
 
+def lines(*role_ids):
+    return "\n".join(r(x) for x in role_ids)
+
+
 def c(chan_id):
     return f"<#{chan_id}>"
 
@@ -80,39 +84,38 @@ POSTS = {
     ])]),
 
 "roles": (CH["roles"], "1574865754464059496", [
-    embed("ROLES", f"{e('crown')} Staff", "\n".join([
-        f"{r('1574861249550884904')} · {r('1574865150819827753')} run the server",
-        f"{r('1574865151948103751')} manages the server and staff",
-        f"{r('1574865153453858838')} · {r('1574861250532483145')} run day-to-day",
-        f"{r('1574865159434797137')} builds the plugin and website",
-        f"{r('1574865160982765700')} · {r('1574861257943814256')} · {r('1574865164212244572')} keep things fair",
-        f"{r('1574861261622214776')} · {r('1574865166632230992')} answer questions and tickets",
-        f"{r('1574865168834367502')} · {r('1574861262758744124')} run official Tier Tests",
-        f"{r('1574865171854270465')} hosts tournaments and events",
-        f"{r('1574865173724930129')} handles creators",
-        f"{r('1574865177336090806')} builds lobbies and arenas"]), footer=False),
-    embed("ROLES", f"{e('star')} Special", "\n".join([
-        f"{r('1574865194465628290')} partnered servers and creators",
-        f"{r('1574865195916861470')} season champions · {r('1574865199020638319')} tournament winners",
-        f"{r('1574865201226981488')} · {r('1574865203726782574')} · {r('1574865205341716530')} · {r('1574861264902160537')} creators",
-        f"{r('1574865212308455464')} · {r('1574865213394518056')} · {r('1574865214707335330')} · {r('1574865215994994899')} supporters",
-        f"{r('1574865217207275590')} joined early · {r('1574865218251530342')} tested new features · {r('1574865231157403650')} found important bugs"]),
-        color=WHITE, footer=False),
-    embed("ROLES", f"{e('trophy')} Tiers", "\n".join([
-        " ".join(r(x) for x in ["1574865233015603352", "1574865234609574010", "1574865236719309051"]),
-        " ".join(r(x) for x in ["1574865237830541323", "1574865238577381520", "1574865240150245466"]),
-        " ".join(r(x) for x in ["1574865242306121869", "1574865243992227932", "1574865244659130450"]),
-        " ".join(r(x) for x in ["1574865245959102586", "1574865247473508413", "1574865248681332918"]),
-        " ".join(r(x) for x in ["1574865249834770455", "1574865251403436052", "1574865252519116837", "1574865254079402187"]),
-        "", f"Your highest tier across all kits, given after official Tier Tests. Results post in {c(CH['results'])}."]),
-        footer=False),
-    embed("ROLES", f"{e('community')} Pick your own",
-        "Choose these in **Channels & Roles** at the top of the channel list.",
-        color=WHITE, fields=[
-            ("Kits", "\n".join(f"{e(k)} {r(x)}" for k, x in [("sword", "1574865257195765841"), ("axe", "1574865258101608458"), ("mace", "1574865260500750428"), ("crystal", "1574865262124081333"), ("uhc", "1574865270709686293"), ("pot", "1574865272060379230"), ("nethpot", "1574865273809276958"), ("sumo", "1574865274954457145")]), True),
-            ("Region", "\n".join(f"{e(k)} {r(x)}" for k, x in [("eu", "1574865276871381092"), ("na", "1574865278473347094"), ("sa", "1574865280281092127"), ("as", "1574865281807810620"), ("oc", "1574865282986549395"), ("me", "1574865284035248249"), ("af", "1574865285507190934")]), True),
-            ("Pings", " ".join(r(x) for x in ["1574861268408475708", "1574861269285212181", "1574865289634512906", "1574865290477576276", "1574865294642520145", "1574865296626425920"]), False),
-        ]),
+    embed("ROLES", f"{e('crown')} Staff", color=RED, footer=False, fields=[
+        ("Run the server", lines("1574861249550884904", "1574865150819827753"), True),
+        ("Management", lines("1574865151948103751", "1574865153453858838", "1574861250532483145"), True),
+        ("Plugin & website", lines("1574865159434797137"), True),
+        ("Moderation", lines("1574865160982765700", "1574861257943814256", "1574865164212244572"), True),
+        ("Help & tickets", lines("1574861261622214776", "1574865166632230992"), True),
+        ("Tier Tests", lines("1574865168834367502", "1574861262758744124"), True),
+        ("Events", lines("1574865171854270465"), True),
+        ("Creators", lines("1574865173724930129"), True),
+        ("Builds", lines("1574865177336090806"), True),
+    ]),
+    embed("ROLES", f"{e('star')} Special", color=WHITE, footer=False, fields=[
+        ("Partners", lines("1574865194465628290"), True),
+        ("Champions", lines("1574865195916861470", "1574865199020638319"), True),
+        ("Creators", lines("1574865201226981488", "1574865203726782574", "1574865205341716530", "1574861264902160537"), True),
+        ("Supporters", lines("1574865212308455464", "1574865213394518056", "1574865214707335330", "1574865215994994899"), True),
+        ("Recognition", lines("1574865217207275590", "1574865218251530342", "1574865231157403650"), True),
+    ]),
+    embed("ROLES", f"{e('trophy')} Tiers", color=RED, footer=False,
+        desc=f"Your highest tier across all kits, from official Tier Tests.\nResults post in {c(CH['results'])}.", fields=[
+        ("Tier 1", lines("1574865233015603352", "1574865234609574010", "1574865236719309051"), True),
+        ("Tier 2", lines("1574865237830541323", "1574865238577381520", "1574865240150245466"), True),
+        ("Tier 3", lines("1574865242306121869", "1574865243992227932", "1574865244659130450"), True),
+        ("Tier 4", lines("1574865245959102586", "1574865247473508413", "1574865248681332918"), True),
+        ("Tier 5", lines("1574865249834770455", "1574865251403436052", "1574865252519116837", "1574865254079402187"), True),
+    ]),
+    embed("ROLES", f"{e('community')} Pick your own", color=WHITE,
+        desc="Choose these in **Channels & Roles** at the top of the channel list.", fields=[
+        ("Kits", "\n".join(f"{e(k)} {r(x)}" for k, x in [("sword", "1574865257195765841"), ("axe", "1574865258101608458"), ("mace", "1574865260500750428"), ("crystal", "1574865262124081333"), ("uhc", "1574865270709686293"), ("pot", "1574865272060379230"), ("nethpot", "1574865273809276958"), ("sumo", "1574865274954457145")]), True),
+        ("Region", "\n".join(f"{e(k)} {r(x)}" for k, x in [("eu", "1574865276871381092"), ("na", "1574865278473347094"), ("sa", "1574865280281092127"), ("as", "1574865281807810620"), ("oc", "1574865282986549395"), ("me", "1574865284035248249"), ("af", "1574865285507190934")]), True),
+        ("Pings", "\n".join(f"{e(k)} {r(x)}" for k, x in [("bell", "1574861268408475708"), ("star", "1574861269285212181"), ("trophy", "1574865289634512906"), ("bundle", "1574865290477576276"), ("rules", "1574865294642520145"), ("ticket", "1574865296626425920")]), True),
+    ]),
 ]),
 
 "commands": (CH["commands"], "1574865732632715276", [embed(
