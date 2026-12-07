@@ -36,3 +36,10 @@ then zip the classes into a copy of the fork jar.
 - Voices: default Piper voice is the multi-speaker libritts_r model; each bot gets its own
   speaker (and old configs on the single "ryan" voice are moved over).
 - AI: localModelUrl "groq" + localModelKey uses Groq's hosted models (llama-3.3-70b-versatile).
+
+## 2.3.5 - no made-up builds
+
+- Campaign (the other AI's act-based storyline) is off, and its "Nutopia" (a 19x19 log box
+  on coarse dirt) is never built again, even if the campaign is switched back on.
+- The AI director's "build" tool is removed, so the AI model can't place invented structures.
+- Nutopia stays unbuilt until a real build (schematic or world download) is available.

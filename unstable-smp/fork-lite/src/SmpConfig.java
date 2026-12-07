@@ -19,7 +19,8 @@ public final class SmpConfig {
    public boolean missionTitles = true;
    public boolean readyCheck = true;
    public boolean objectiveBar = true;
-   public boolean campaign = true;
+   public boolean campaign = false;
+   public boolean campaignOffV2 = false;
    public int campaignActPauseSeconds = 240;
    public boolean botsAnswer = true;
    public boolean voice = true;
@@ -161,6 +162,11 @@ public final class SmpConfig {
 
       if (this.voicePiperVoice == null || this.voicePiperVoice.isBlank() || this.voicePiperVoice.endsWith("en_US-ryan-medium.onnx")) {
          this.voicePiperVoice = "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/libritts_r/medium/en_US-libritts_r-medium.onnx";
+      }
+
+      if (!this.campaignOffV2) {
+         this.campaignOffV2 = true;
+         this.campaign = false;
       }
 
       this.roleEventMinutes = Math.max(3, Math.min(60, this.roleEventMinutes));
