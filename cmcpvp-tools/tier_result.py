@@ -108,7 +108,7 @@ def build_embed(a):
         "description": line,
         "color": 0xE3172B if kind in ("up", "new") else 0xF4F4F5,
         "fields": fields,
-        "thumbnail": {"url": f"https://mc-heads.net/avatar/{a.player}/128"},
+        "thumbnail": {"url": f"https://mc-heads.net/body/{a.player}/128"},
         "footer": {"text": f"Official Tier Test · {a.player}", "icon_url": ICON},
     }
     if a.preview:
