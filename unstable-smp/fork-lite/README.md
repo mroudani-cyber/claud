@@ -67,3 +67,10 @@ then zip the classes into a copy of the fork jar.
   as "[MCP] ===== Claude connector URL" and saved to config/unstablesmp-mcp-url.txt. It changes
   on every restart.
 - While Claude is calling tools (last 5 min), the built-in director waits.
+
+## 2.3.8 - /mcp command (ops)
+
+- /mcp: shows the Claude connector URL ([COPY] and [OPEN] buttons) and whether Claude is directing.
+- /mcp connect: opens the public tunnel if it's closed and posts the URL when it's ready.
+- /mcp newcode: makes a new secret code (the old URL stops working).
+- /mcp disconnect: closes the public tunnel.

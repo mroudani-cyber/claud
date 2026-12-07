@@ -45,6 +45,8 @@ final class McpLink {
     private static HttpServer server;
     private static volatile Process tunnel;
     private static volatile boolean stopping;
+    private static volatile boolean tunnelOff;
+    private static volatile Thread tunnelThread;
     static volatile String publicUrl = "";
     static volatile long lastCall;
     private static final Pattern TRY = Pattern.compile("https://[a-z0-9-]+\\.trycloudflare\\.com");
@@ -83,11 +85,24 @@ final class McpLink {
         }
         stopping = false;
         Runtime.getRuntime().addShutdownHook(new Thread(McpLink::stop, "UnstableSMP-MCP-stop"));
-        if (SmpConfig.get().directorMcpTunnel) {
-            Thread t = new Thread(() -> tunnelLoop(port), "UnstableSMP-Tunnel");
-            t.setDaemon(true);
-            t.start();
-        }
+        if (SmpConfig.get().directorMcpTunnel) startTunnel();
+    }
+
+    static synchronized void startTunnel() {
+        tunnelOff = false;
+        if (tunnelThread != null && tunnelThread.isAlive()) return;
+        int port = SmpConfig.get().directorMcpPort;
+        Thread t = new Thread(() -> tunnelLoop(port), "UnstableSMP-Tunnel");
+        t.setDaemon(true);
+        t.start();
+        tunnelThread = t;
+    }
+
+    static synchronized void stopTunnel() {
+        tunnelOff = true;
+        Process p = tunnel;
+        if (p != null) p.destroy();
+        publicUrl = "";
     }
 
     static void stop() {
@@ -104,7 +119,7 @@ final class McpLink {
 
     private static void tunnelLoop(int port) {
         int fails = 0;
-        while (!stopping) {
+        while (!stopping && !tunnelOff) {
             try {
                 Path exe = cloudflared();
                 Process p = new ProcessBuilder(exe.toString(), "tunnel", "--no-autoupdate", "--url", "http://127.0.0.1:" + port)
@@ -126,7 +141,7 @@ final class McpLink {
                 UnstableSmp.LOG.warn("[MCP] tunnel problem: {}", t.toString());
             }
             publicUrl = "";
-            if (stopping) return;
+            if (stopping || tunnelOff) return;
             fails++;
             try {
                 Thread.sleep(Math.min(300_000L, 15_000L * fails));
@@ -174,6 +189,104 @@ final class McpLink {
             exe.toFile().setExecutable(true);
         }
         return exe;
+    }
+
+    // ------------------------------------------------------------------ /mcp command
+
+    static String url() {
+        return publicUrl.isEmpty() ? "" : publicUrl + "/mcp/" + SmpConfig.get().directorMcpToken;
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static void register(com.mojang.brigadier.CommandDispatcher<net.minecraft.class_2168> d) {
+        d.register((com.mojang.brigadier.builder.LiteralArgumentBuilder) ((com.mojang.brigadier.builder.LiteralArgumentBuilder) ((com.mojang.brigadier.builder.LiteralArgumentBuilder) ((com.mojang.brigadier.builder.LiteralArgumentBuilder) ((com.mojang.brigadier.builder.LiteralArgumentBuilder) net.minecraft.class_2170.method_9247("mcp")
+            .requires(net.minecraft.class_2170.method_71774(net.minecraft.class_2170.field_31839)))
+            .executes(c -> status((net.minecraft.class_2168) c.getSource())))
+            .then(net.minecraft.class_2170.method_9247("connect").executes(c -> connect((net.minecraft.class_2168) c.getSource()))))
+            .then(net.minecraft.class_2170.method_9247("newcode").executes(c -> newCode((net.minecraft.class_2168) c.getSource()))))
+            .then(net.minecraft.class_2170.method_9247("disconnect").executes(c -> disconnect((net.minecraft.class_2168) c.getSource()))));
+    }
+
+    private static void say(net.minecraft.class_2168 src, String text, net.minecraft.class_124 color) {
+        src.method_9226(() -> Txt.text(text, color), false);
+    }
+
+    private static void showUrl(net.minecraft.class_2168 src) {
+        String u = url();
+        net.minecraft.class_5250 line = Txt.text("Claude connector URL: ", net.minecraft.class_124.field_1065)
+            .method_10852(net.minecraft.class_2561.method_43470("[COPY]").method_27694(st -> st.method_10977(net.minecraft.class_124.field_1060).method_10982(true)
+                .method_10958(new net.minecraft.class_2558.class_10606(u))))
+            .method_10852(Txt.text(" ", net.minecraft.class_124.field_1068))
+            .method_10852(net.minecraft.class_2561.method_43470("[OPEN]").method_27694(st -> st.method_10977(net.minecraft.class_124.field_1075).method_10982(true)
+                .method_10958(new net.minecraft.class_2558.class_10608(URI.create(u)))));
+        src.method_9226(() -> line, false);
+        say(src, u, net.minecraft.class_124.field_1080);
+        say(src, "Claude: Settings > Connectors > Add custom connector, paste it, then say: run the server as the Showrunner. Keep this URL secret.", net.minecraft.class_124.field_1080);
+    }
+
+    private static int status(net.minecraft.class_2168 src) {
+        if (server == null) {
+            say(src, "The director link is off (directorMcpPort is 0 or the port is taken). Check the console.", net.minecraft.class_124.field_1061);
+            return 0;
+        }
+        if (!url().isEmpty()) {
+            showUrl(src);
+        } else if (tunnelOff || tunnelThread == null || !tunnelThread.isAlive()) {
+            say(src, "No public link right now. Run /mcp connect.", net.minecraft.class_124.field_1054);
+        } else {
+            say(src, "The tunnel is starting - try /mcp again in a few seconds.", net.minecraft.class_124.field_1054);
+        }
+        say(src, lastCall == 0 ? "Claude hasn't connected yet." : (recent() ? "Claude is directing right now (last action "
+            + (System.currentTimeMillis() - lastCall) / 1000L + "s ago)." : "Claude last acted " + (System.currentTimeMillis() - lastCall) / 60000L + " min ago; the built-in director runs meanwhile."), net.minecraft.class_124.field_1080);
+        return 1;
+    }
+
+    private static int connect(net.minecraft.class_2168 src) {
+        if (server == null) {
+            say(src, "The director link is off (directorMcpPort is 0 or the port is taken).", net.minecraft.class_124.field_1061);
+            return 0;
+        }
+        if (!url().isEmpty()) {
+            showUrl(src);
+            return 1;
+        }
+        startTunnel();
+        say(src, "Opening the link for Claude... (first time it downloads a small tool, give it up to a minute)", net.minecraft.class_124.field_1054);
+        Thread w = new Thread(() -> {
+            for (int i = 0; i < 90 && url().isEmpty(); i++) {
+                try {
+                    Thread.sleep(1000L);
+                } catch (InterruptedException e) {
+                    return;
+                }
+            }
+            src.method_9211().execute(() -> {
+                if (url().isEmpty()) say(src, "The link didn't come up. Look for '[MCP] tunnel problem' in the console.", net.minecraft.class_124.field_1061);
+                else showUrl(src);
+            });
+        }, "UnstableSMP-MCP-wait");
+        w.setDaemon(true);
+        w.start();
+        return 1;
+    }
+
+    private static int newCode(net.minecraft.class_2168 src) {
+        byte[] b = new byte[24];
+        new SecureRandom().nextBytes(b);
+        SmpConfig.get().directorMcpToken = HexFormat.of().formatHex(b);
+        SmpConfig.save();
+        say(src, "New secret code made. The old connector URL no longer works.", net.minecraft.class_124.field_1060);
+        if (!publicUrl.isEmpty()) {
+            announce();
+            showUrl(src);
+        }
+        return 1;
+    }
+
+    private static int disconnect(net.minecraft.class_2168 src) {
+        stopTunnel();
+        say(src, "Public link closed. Claude can't reach the server until /mcp connect.", net.minecraft.class_124.field_1054);
+        return 1;
     }
 
     // ------------------------------------------------------------------ MCP over HTTP

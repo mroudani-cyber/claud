@@ -85,6 +85,7 @@ public final class Roles implements ModInitializer {
     @Override
     public void onInitialize() {
         ServerTickEvents.END_SERVER_TICK.register(Roles::tick);
+        net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback.EVENT.register((d, reg, env) -> McpLink.register(d));
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             try { // the story stays out: no chapters, no "chapter 5 as Wemmbu" pop-ups
                 if (UnstableFarLands.off()) FarLandsConfig.get().mode = FarLandsConfig.Mode.SANDBOX;
