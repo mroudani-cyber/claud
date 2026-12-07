@@ -230,3 +230,13 @@ Bots near players are no longer statues following a script:
 - scanning every region for builds;
 - reading the teleport room;
 - extracting, splitting, rendering and comparing the builds.
+
+## 2.5.1 – light, fast real-builds pass (OOM fix)
+
+- **No more out-of-memory crash (exit 137)** on any build. Before, a whole build pack was loaded into memory at once. Now each build streams in chunk by chunk, 8x8 chunks at a time, and only that area is force-loaded.
+- **Writes go straight into chunk sections.** Empty sections and blocks that are already correct are skipped. The next area is pre-generated while the current one is being pasted.
+- **Memory guard:** if heap use goes over 70%, it waits for GC before opening the next part.
+- **Blending** reads only the chunk positions it needs, not the whole build.
+- **No bots while the world is being built.** Bot spawns are blocked, and the AlwaysOn bot is removed until the builds finish.
+- **Test result:** 3 builds in about 86 s on a fresh world with a 2 GB heap, with 99.99% of blocks identical to the original map.
+- **BaoHost:** set the memory flag to about `-Xmx4G` on a 6 GB plan; the JVM needs room above the heap. If the server crashes, progress resumes from where it stopped.

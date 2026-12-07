@@ -78,7 +78,8 @@ public final class KeepAlive implements ModInitializer {
     private static void alwaysOn(MinecraftServer server) {
         SmpConfig cfg = SmpConfig.get();
         String name = name();
-        if (!cfg.alwaysOnBot) {
+        if (!cfg.alwaysOnBot || Pregen.locked()) {
+            // no bots at all while the world is being generated and the builds pasted
             if (Bots.player(server, name) != null) Bots.despawn(server, name);
             return;
         }

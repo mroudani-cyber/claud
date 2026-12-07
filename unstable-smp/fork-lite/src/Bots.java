@@ -30,6 +30,7 @@ final class Bots {
    }
 
    static boolean spawn(MinecraftServer var0, String var1, class_243 var2, float var3, class_3218 var4, class_1799[] var5) {
+      if (Pregen.locked()) return false;   // the world is still being built: nobody spawns
       if (lowMemory()) {
          long now = System.currentTimeMillis();
          if (now - lastGc > 30000L) {
