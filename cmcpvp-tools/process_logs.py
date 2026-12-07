@@ -41,6 +41,10 @@ REGIONS = {
     "middle east": "Middle East", "af": "Africa", "africa": "Africa",
 }
 OK, BAD = "✅", "❌"
+_IDS = json.loads(Path(__file__).with_name("emoji_ids.json").read_text())
+NO_E = f"<:cm_no:{_IDS['cm_no']}>"
+OK_R = f"cm_yes:{_IDS['cm_yes']}"
+BAD_R = f"cm_no:{_IDS['cm_no']}"
 POSTER = Path(__file__).with_name("tier_result.py")
 
 
@@ -131,12 +135,12 @@ def main():
             if out.returncode != 0:
                 raise ValueError("posting failed: " + (out.stderr.strip().splitlines() or ["unknown"])[-1][:300])
             print(out.stdout.strip())
-            react(msg["id"], OK)
+            react(msg["id"], OK_R)
             done += 1
         except Exception as e:  # report on the message, keep going
             print(f"{msg['id']}: {e}", file=sys.stderr)
-            react(msg["id"], BAD)
-            reply(msg["id"], f"{BAD} Not posted: {e}\nFix it and post the line again.")
+            react(msg["id"], BAD_R)
+            reply(msg["id"], f"{NO_E} Not posted: {e}. Fix it and post the line again.")
     print(f"Processed {done} result(s).")
 
 

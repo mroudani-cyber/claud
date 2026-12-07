@@ -15,6 +15,7 @@ import argparse
 import json
 import sys
 import urllib.request
+from pathlib import Path
 
 API = "https://discord.com/api/v10"
 GUILD = "1574852051366707240"
@@ -28,26 +29,16 @@ TIERS = ["HT1", "LT1", "HT2", "LT2", "HT3", "LT3", "HT4", "LT4", "HT5", "LT5", "
 # Kept separate: the MT roles exist in Discord but the plugin ladder is LT5-HT1.
 ALL_TIER_ROLES = TIERS + ["MT1", "MT2", "MT3", "MT4", "MT5"]
 
-KIT_EMOJI = {
-    "sword": "<:cm_swords:1574862431531049030>",
-    "axe": "<:cm_axe:1574862469178851468>",
-    "mace": "<:cm_hammer:1574862474807738409>",
-    "crystal": "<:cm_crystal:1574862553811652648>",
-    "uhc": "<:cm_bow:1574862464275841024>",
-    "pot": "<:cm_gem:1574862461817987092>",
-    "nethpot": "<:cm_fire:1574862456902254738>",
-    "sumo": "<:cm_shield:1574862437151416433>",
-}
-E = {
-    "up": "<:cm_rocket:1574862571880714399>",
-    "down": "<:cm_red:1574862509943427163>",
-    "same": "<:cm_yellow:1574862516629012600>",
-    "new": "<:cm_sparkles:1574862528138182817>",
-    "trophy": "<:cm_trophy:1574862439907070032>",
-    "crown": "<:cm_crown:1574862454461169744>",
-}
-# Colour by tier group: 1 gold, 2 silver, 3 bronze, 4 blue, 5+ grey.
-GROUP_COLOR = {"1": 0xF5C542, "2": 0xC0C7D1, "3": 0xCD7F32, "4": 0x4F8DF5, "5": 0x8A8F98, "6": 0x6B6F76}
+_IDS = json.loads((Path(__file__).with_name("emoji_ids.json")).read_text())
+
+
+def _e(n):
+    return f"<:cm_{n}:{_IDS['cm_' + n]}>"
+
+
+KIT_EMOJI = {"sword": _e("sword")}
+E = {"up": _e("up"), "down": _e("down"), "same": _e("keep"), "new": _e("star"), "crown": _e("crown")}
+ICON = "https://cdn.discordapp.com/icons/1574852051366707240/5c6bfc12a42f832548570bd1d18a027d.png?size=128"
 
 
 def call(method, path, body=None):
@@ -82,37 +73,43 @@ def build_embed(a):
     else:
         kind, verb = "same", "RETAINED"
 
-    kit_e = KIT_EMOJI.get(a.kit.lower(), E["trophy"])
-    crown = f" {E['crown']}" if new == "HT1" else ""
+    kit_e = KIT_EMOJI.get(a.kit.lower(), "")
     who = f"<@{a.discord}>" if a.discord else f"**{a.player}**"
-    move = f"`{old}` → **`{new}`**" if old else f"**`{new}`**"
+    top = new == "HT1" and kind in ("up", "new")
+    icon = E["crown"] if top else E[kind]
 
-    if kind == "up":
-        line = f"{who} has been **promoted to {new}** in {a.kit}!{crown}"
+    if top:
+        title = f"{icon}  HT1 · {a.kit}"
+        line = f"{who} is now **High Tier 1** in {a.kit} — the highest tier on CMCPVP."
+    elif kind == "up":
+        title = f"{icon}  Promoted to {new}"
+        line = f"{who} moved up from **{old}** to **{new}** in {a.kit}."
     elif kind == "down":
-        line = f"{who} has been moved to **{new}** in {a.kit}."
+        title = f"{icon}  Moved to {new}"
+        line = f"{who} moved from **{old}** to **{new}** in {a.kit}."
     elif kind == "same":
-        line = f"{who} kept **{new}** in {a.kit}."
+        title = f"{icon}  Kept {new}"
+        line = f"{who} stays at **{new}** in {a.kit}."
     else:
-        line = f"{who} earned **{new}** in {a.kit} on their first test!{crown}"
+        title = f"{icon}  Placed at {new}"
+        line = f"{who} earned **{new}** in {a.kit} on their first test."
 
     fields = [
-        {"name": "Player", "value": f"`{a.player}`", "inline": True},
-        {"name": "Kit", "value": f"{kit_e} {a.kit}", "inline": True},
+        {"name": "Kit", "value": f"{kit_e} {a.kit}".strip(), "inline": True},
         {"name": "Region", "value": a.region or "—", "inline": True},
-        {"name": "Tier", "value": move, "inline": True},
+        {"name": "Score", "value": a.score.replace("-", " – ") if a.score else "—", "inline": True},
         {"name": "Tester", "value": f"<@{a.tester_id}>" if a.tester_id else a.tester, "inline": True},
+        {"name": "Tier", "value": f"`{old}` → `{new}`" if old else f"`{new}`", "inline": True},
     ]
-    if a.score:
-        fields.append({"name": "Score", "value": a.score, "inline": True})
 
     embed = {
-        "title": f"{E[kind]}  {verb} — {new}",
+        "author": {"name": "TIER TEST", "icon_url": ICON},
+        "title": title,
         "description": line,
-        "color": GROUP_COLOR.get(new[-1], 0x8A8F98),
+        "color": 0xE3172B if kind in ("up", "new") else 0xF4F4F5,
         "fields": fields,
         "thumbnail": {"url": f"https://mc-heads.net/avatar/{a.player}/128"},
-        "footer": {"text": "CMCPVP • Official Tier Test"},
+        "footer": {"text": f"Official Tier Test · {a.player}", "icon_url": ICON},
     }
     if a.preview:
         embed["title"] = "[PREVIEW] " + embed["title"]
