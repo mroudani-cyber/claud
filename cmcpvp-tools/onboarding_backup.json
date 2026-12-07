@@ -10,8 +10,8 @@
      "title": "I've read the rules",
      "description": "And I'll follow them",
      "emoji": {
-      "id": null,
-      "name": null,
+      "id": "1579595556253081700",
+      "name": "cm_yes",
       "animated": false
      },
      "role_ids": [
@@ -34,8 +34,8 @@
      "title": "Europe",
      "description": "Your region",
      "emoji": {
-      "id": null,
-      "name": null,
+      "id": "1579614862990905445",
+      "name": "cm_eu",
       "animated": false
      },
      "role_ids": [
@@ -48,8 +48,8 @@
      "title": "North America",
      "description": "Your region",
      "emoji": {
-      "id": null,
-      "name": null,
+      "id": "1579614864542797998",
+      "name": "cm_na",
       "animated": false
      },
      "role_ids": [
@@ -62,8 +62,8 @@
      "title": "South America",
      "description": "Your region",
      "emoji": {
-      "id": null,
-      "name": null,
+      "id": "1579614866795266208",
+      "name": "cm_sa",
       "animated": false
      },
      "role_ids": [
@@ -76,8 +76,8 @@
      "title": "Asia",
      "description": "Your region",
      "emoji": {
-      "id": null,
-      "name": null,
+      "id": "1579614868687036442",
+      "name": "cm_as",
       "animated": false
      },
      "role_ids": [
@@ -90,8 +90,8 @@
      "title": "Oceania",
      "description": "Your region",
      "emoji": {
-      "id": null,
-      "name": null,
+      "id": "1579614870746431641",
+      "name": "cm_oc",
       "animated": false
      },
      "role_ids": [
@@ -104,8 +104,8 @@
      "title": "Middle East",
      "description": "Your region",
      "emoji": {
-      "id": null,
-      "name": null,
+      "id": "1579614875242733620",
+      "name": "cm_me",
       "animated": false
      },
      "role_ids": [
@@ -118,8 +118,8 @@
      "title": "Africa",
      "description": "Your region",
      "emoji": {
-      "id": null,
-      "name": null,
+      "id": "1579614873107570872",
+      "name": "cm_af",
       "animated": false
      },
      "role_ids": [
@@ -142,8 +142,8 @@
      "title": "Sword",
      "description": "Shows next to your name",
      "emoji": {
-      "id": null,
-      "name": null,
+      "id": "1579614533448638556",
+      "name": "cm_sword",
       "animated": false
      },
      "role_ids": [
@@ -156,8 +156,8 @@
      "title": "Axe",
      "description": "Shows next to your name",
      "emoji": {
-      "id": null,
-      "name": null,
+      "id": "1579614422005977219",
+      "name": "cm_axe",
       "animated": false
      },
      "role_ids": [
@@ -170,8 +170,8 @@
      "title": "Mace",
      "description": "Shows next to your name",
      "emoji": {
-      "id": null,
-      "name": null,
+      "id": "1579614440117117099",
+      "name": "cm_mace",
       "animated": false
      },
      "role_ids": [
@@ -184,8 +184,8 @@
      "title": "Crystal",
      "description": "Shows next to your name",
      "emoji": {
-      "id": null,
-      "name": null,
+      "id": "1579614431141429352",
+      "name": "cm_crystal",
       "animated": false
      },
      "role_ids": [
@@ -198,8 +198,8 @@
      "title": "UHC",
      "description": "Shows next to your name",
      "emoji": {
-      "id": null,
-      "name": null,
+      "id": "1579614539824103454",
+      "name": "cm_uhc",
       "animated": false
      },
      "role_ids": [
@@ -212,8 +212,8 @@
      "title": "Pot",
      "description": "Shows next to your name",
      "emoji": {
-      "id": null,
-      "name": null,
+      "id": "1579614512657604608",
+      "name": "cm_pot",
       "animated": false
      },
      "role_ids": [
@@ -226,8 +226,8 @@
      "title": "NethPot",
      "description": "Shows next to your name",
      "emoji": {
-      "id": null,
-      "name": null,
+      "id": "1579614498178867304",
+      "name": "cm_nethpot",
       "animated": false
      },
      "role_ids": [
@@ -240,8 +240,8 @@
      "title": "Sumo",
      "description": "Shows next to your name",
      "emoji": {
-      "id": null,
-      "name": null,
+      "id": "1579614520643559424",
+      "name": "cm_sumo",
       "animated": false
      },
      "role_ids": [
@@ -264,8 +264,8 @@
      "title": "New versions",
      "description": "Get pinged for this",
      "emoji": {
-      "id": null,
-      "name": null,
+      "id": "1579614424015175720",
+      "name": "cm_bell",
       "animated": false
      },
      "role_ids": [
@@ -278,8 +278,8 @@
      "title": "Events",
      "description": "Get pinged for this",
      "emoji": {
-      "id": null,
-      "name": null,
+      "id": "1579614519083274280",
+      "name": "cm_star",
       "animated": false
      },
      "role_ids": [
@@ -292,8 +292,8 @@
      "title": "Tournaments",
      "description": "Get pinged for this",
      "emoji": {
-      "id": null,
-      "name": null,
+      "id": "1579614538167357480",
+      "name": "cm_trophy",
       "animated": false
      },
      "role_ids": [
@@ -306,8 +306,8 @@
      "title": "Giveaways",
      "description": "Get pinged for this",
      "emoji": {
-      "id": null,
-      "name": null,
+      "id": "1579614877889204448",
+      "name": "cm_bundle",
       "animated": false
      },
      "role_ids": [
@@ -320,8 +320,8 @@
      "title": "Polls",
      "description": "Get pinged for this",
      "emoji": {
-      "id": null,
-      "name": null,
+      "id": "1579614514234531922",
+      "name": "cm_rules",
       "animated": false
      },
      "role_ids": [
@@ -334,8 +334,8 @@
      "title": "Tier Test openings",
      "description": "Get pinged for this",
      "emoji": {
-      "id": null,
-      "name": null,
+      "id": "1579614536087117966",
+      "name": "cm_ticket",
       "animated": false
      },
      "role_ids": [

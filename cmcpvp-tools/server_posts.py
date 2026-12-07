@@ -49,7 +49,7 @@ def embed(label, title, desc=None, color=RED, fields=None, footer=True):
 
 
 CH = dict(media="1574852051861512295", rules="1574861378504892518", faq="1574861387392483528",
-          roles="1574861388546048142", commands="1574861395432968274", tournaments="1574861399203516536",
+          roles="1574861388546048142", commands="1574861395432968274",
           duel="1574861400306618428", community="1574861405050372226", boosts="1576572091069636750",
           tickets="1574861403532034048", testlogs="1579588954855047198", ranking="1574861385798778882",
           bugs="1574861477284937748", ideas="1574861476273979472", results="1574861397987434596")
@@ -75,7 +75,7 @@ POSTS = {
 "faq": (CH["faq"], "1574861574764626061", [embed(
     "FAQ", f"{e('question')} Frequently asked", color=WHITE,
     fields=[
-        ("What is CMCPVP?", "Competitive Minecraft PvP practice.\nRanked duels, tiers, FFA, parties, bots, tournaments.", False),
+        ("What is CMCPVP?", "Competitive Minecraft PvP practice.\nRanked duels, tiers, FFA, parties and bots.", False),
         ("Premium account needed?", "No. Cracked accounts can join.", False),
         ("Which version?", "`1.21.11`", False),
         ("How do I get a tier?", f"Run `/tiertest` in game.\nEverything about tiers is in {c(CH['ranking'])}.", False),
@@ -98,7 +98,6 @@ POSTS = {
     ]),
     embed("ROLES", f"{e('star')} Special", color=WHITE, footer=False, fields=[
         ("Partners", lines("1574865194465628290"), True),
-        ("Champions", lines("1574865195916861470", "1574865199020638319"), True),
         ("Creators", lines("1574865201226981488", "1574865203726782574", "1574865205341716530", "1574861264902160537"), True),
         ("Supporters", lines("1574865212308455464", "1574865213394518056", "1574865214707335330", "1574865215994994899"), True),
         ("Recognition", lines("1574865217207275590", "1574865218251530342", "1574865231157403650"), True),
@@ -115,7 +114,7 @@ POSTS = {
         desc="Choose these in **Channels & Roles** at the top of the channel list.", fields=[
         ("Kits", "\n".join(f"{e(k)} {r(x)}" for k, x in [("sword", "1574865257195765841"), ("axe", "1574865258101608458"), ("mace", "1574865260500750428"), ("crystal", "1574865262124081333"), ("uhc", "1574865270709686293"), ("pot", "1574865272060379230"), ("nethpot", "1574865273809276958"), ("sumo", "1574865274954457145")]), True),
         ("Region", "\n".join(f"{e(k)} {r(x)}" for k, x in [("eu", "1574865276871381092"), ("na", "1574865278473347094"), ("sa", "1574865280281092127"), ("as", "1574865281807810620"), ("oc", "1574865282986549395"), ("me", "1574865284035248249"), ("af", "1574865285507190934")]), True),
-        ("Pings", "\n".join(f"{e(k)} {r(x)}" for k, x in [("bell", "1574861268408475708"), ("star", "1574861269285212181"), ("trophy", "1574865289634512906"), ("bundle", "1574865290477576276"), ("rules", "1574865294642520145"), ("ticket", "1574865296626425920")]), True),
+        ("Pings", "\n".join(f"{e(k)} {r(x)}" for k, x in [("bell", "1574861268408475708"), ("star", "1574861269285212181"), ("bundle", "1574865290477576276"), ("rules", "1574865294642520145"), ("ticket", "1574865296626425920")]), True),
     ]),
 ]),
 
@@ -123,20 +122,8 @@ POSTS = {
     "COMMANDS", f"{e('commands')} In-game commands", color=WHITE, fields=[
         ("Fight", "`/duel <player>` challenge\n`/queue` ranked or unranked\n`/ffa` free-for-all\n`/rematch` play again", True),
         ("Tiers", "`/tiertest` get tested\n`/rankup` your next test\n`/challenge` Tier Challenges\n`/stats` your ranks", True),
-        ("Friends", "`/party` play together\n`/spectate <player>` watch\n`/event join` tournaments", True),
+        ("Friends", "`/party` play together\n`/spectate <player>` watch", True),
         ("Setup", "`/kiteditor` your layouts\n`/settings` preferences\n`/links` our links", True),
-    ])]),
-
-"tournaments": (CH["tournaments"], "1574865719445946409", [embed(
-    "TOURNAMENTS", f"{e('trophy')} Tournaments",
-    f"Announced here. Get pinged with {r('1574865289634512906')}.",
-    fields=[
-        ("Join", "`/event join` in game\nor the Tournaments NPC in the lobby", False),
-        ("Road to the Colosseum", "Each round in its own arena, revealed at the start.", False),
-        ("Champion's Choice", "The higher-ranked player picks the arena.", False),
-        ("Arena Roulette", "A slot machine picks the arena.", False),
-        ("Final", "Always in the Champions Colosseum.", False),
-        ("Rewards", f"Winners {r('1574865199020638319')}\nSeason champions {r('1574865195916861470')}", False),
     ])]),
 
 "duel": (CH["duel"], "1574865729206091807", [embed(

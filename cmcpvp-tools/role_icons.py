@@ -19,7 +19,7 @@ ICONS = {
     "Tier Tester": "spyglass", "Event Manager": "firework_rocket", "Media Manager": "painting",
     "Builder": "diamond_pickaxe",
     # Special
-    "Partner": "lead", "Tournament Champion": "golden_apple", "Tournament Winner": "gold_nugget",
+    "Partner": "lead",
     "Content Creator": "music_disc_pigstep", "YouTuber": "redstone", "Streamer": "amethyst_shard",
     "Media": "item_frame", "Legend": "dragon_breath", "MVP": "heart_of_the_sea", "VIP": "emerald",
     "Donator": "gold_ingot", "Early Supporter": "clock_00", "Beta Tester": "experience_bottle",
