@@ -109,7 +109,7 @@ POSTS = {
         ("Tier 2", lines("1574865237830541323", "1574865238577381520", "1574865240150245466"), True),
         ("Tier 3", lines("1574865242306121869", "1574865243992227932", "1574865244659130450"), True),
         ("Tier 4", lines("1574865245959102586", "1574865247473508413", "1574865248681332918"), True),
-        ("Tier 5", lines("1574865249834770455", "1574865251403436052", "1574865252519116837", "1574865254079402187"), True),
+        ("Tier 5", lines("1574865249834770455", "1574865251403436052", "1574865252519116837"), True),
     ]),
     embed("ROLES", f"{e('community')} Pick your own", color=WHITE,
         desc="Choose these in **Channels & Roles** at the top of the channel list.", fields=[
@@ -169,7 +169,7 @@ POSTS = {
     "RANKING", f"{e('trophy')} How ranking works",
     "Every kit has its own tier.\nYour best tier shows in tab, on your nametag and as your Discord role.",
     fields=[
-        ("The ladder", "**Tier 1**  `HT1` `LT1`\n**Tier 2**  `HT2` `LT2`\n**Tier 3**  `HT3` `LT3`\n**Tier 4**  `HT4` `LT4`\n**Tier 5**  `HT5` `LT5`\nHigh is above Low. HT1 is the top.", False),
+        ("The ladder", "**Tier 1**  `HT1` `MT1` `LT1`\n**Tier 2**  `HT2` `MT2` `LT2`\n**Tier 3**  `HT3` `MT3` `LT3`\n**Tier 4**  `HT4` `MT4` `LT4`\n**Tier 5**  `HT5` `MT5` `LT5`\nHigh, then Mid, then Low. HT1 is the top.", False),
         ("1 · Placement", "Play ranked in a kit.\nFinish your placement matches\nto get your first tier.", False),
         ("2 · Climb", "Win ranked matches to earn rank points.\nReach the next tier and `/rankup` unlocks a\nTier Test Challenge.", False),
         ("3 · Challenge", "You face a player who already has that tier.\nBeat them and the tier is yours.", False),

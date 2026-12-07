@@ -25,9 +25,10 @@ CHANNELS = {
 }
 
 # Best (index 0) to worst. LT6 exists as a role only.
-TIERS = ["HT1", "LT1", "HT2", "LT2", "HT3", "LT3", "HT4", "LT4", "HT5", "LT5", "LT6"]
+TIERS = ["HT1", "MT1", "LT1", "HT2", "MT2", "LT2", "HT3", "MT3", "LT3",
+         "HT4", "MT4", "LT4", "HT5", "MT5", "LT5"]
 # Kept separate: the MT roles exist in Discord but the plugin ladder is LT5-HT1.
-ALL_TIER_ROLES = TIERS + ["MT1", "MT2", "MT3", "MT4", "MT5"]
+ALL_TIER_ROLES = TIERS + ["LT6"]  # LT6 is a leftover Discord role, not a plugin tier
 
 _IDS = json.loads((Path(__file__).with_name("emoji_ids.json")).read_text())
 
