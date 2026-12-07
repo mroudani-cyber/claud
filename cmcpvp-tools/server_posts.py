@@ -52,7 +52,8 @@ CH = dict(media="1574852051861512295", rules="1574861378504892518", faq="1574861
           roles="1574861388546048142", commands="1574861395432968274",
           duel="1574861400306618428", community="1574861405050372226", boosts="1576572091069636750",
           tickets="1574861403532034048", testlogs="1579588954855047198", ranking="1574861385798778882",
-          bugs="1574861477284937748", ideas="1574861476273979472", results="1574861397987434596")
+          bugs="1574861477284937748", ideas="1574861476273979472", results="1574861397987434596",
+          updates="1574861380106850364", management="1579616498815860899")
 
 dot = e("dot")
 LOGO_POSTS = {"rules", "roles", "tickets", "faq"}  # only these show the big logo
@@ -77,7 +78,7 @@ POSTS = {
     fields=[
         ("What is CMCPVP?", "Competitive Minecraft PvP practice.\nRanked duels, tiers, FFA, parties and bots.", False),
         ("Premium account needed?", "No. Cracked accounts can join.", False),
-        ("Which version?", "`1.21.11`", False),
+        ("Which version?", "Any version.\nThe server supports every client.", False),
         ("How do I get a tier?", f"Run `/tiertest` in game.\nEverything about tiers is in {c(CH['ranking'])}.", False),
         ("I found a bug", f"Post it in {c(CH['bugs'])}: what happened and how to repeat it.", False),
         ("I need staff", f"Open a ticket in {c(CH['tickets'])}.", False),
@@ -163,6 +164,43 @@ POSTS = {
         ("Result", f"{e('yes')} posted to {c(CH['results'])}\n{e('no')} not posted, the bot says why", False),
         ("Tips", "No old tier = first test\n`keep` = stayed the same\n@player = ping + tier role", False),
     ])]),
+
+"ranking": (CH["ranking"], "1579623671797121135", [embed(
+    "RANKING", f"{e('trophy')} How ranking works",
+    "Every kit has its own tier.\nYour best tier shows in tab, on your nametag and as your Discord role.",
+    fields=[
+        ("The ladder", "**Tier 1**  `HT1` `LT1`\n**Tier 2**  `HT2` `LT2`\n**Tier 3**  `HT3` `LT3`\n**Tier 4**  `HT4` `LT4`\n**Tier 5**  `HT5` `LT5`\nHigh is above Low. HT1 is the top.", False),
+        ("1 · Placement", "Play ranked in a kit.\nFinish your placement matches\nto get your first tier.", False),
+        ("2 · Climb", "Win ranked matches to earn rank points.\nReach the next tier and `/rankup` unlocks a\nTier Test Challenge.", False),
+        ("3 · Challenge", "You face a player who already has that tier.\nBeat them and the tier is yours.", False),
+        ("Official Tier Tests", f"`/tiertest` puts you in the waitlist.\nA Tier Tester duels you and sets your tier.\nResults post in {c(CH['results'])}.", False),
+        ("Retest cooldown", "After a test you wait before testing\nthe same kit again.", False),
+        ("Tier Defense", "High tiers lose points when you stop\nplaying ranked in that kit.\nYou only drop a tier by losing a Tier Defense.", False),
+    ])]),
+
+"updates": (CH["updates"], "1579623673189507196", [embed(
+    "UPDATES", f"{e('bell')} Server updates", color=WHITE,
+    desc=f"Every new version of the server is posted here.\nGet pinged with {r('1574861268408475708')}.",
+    fields=[
+        ("Each update shows", f"{dot} What's new\n{dot} What changed\n{dot} What got fixed", False),
+        ("Found a bug?", f"Report it in {c(CH['bugs'])}.", False),
+    ])]),
+
+"results": (CH["results"], "1579623675311816915", [embed(
+    "TIER RESULTS", f"{e('crown')} Tier results",
+    "Every official Tier Test is posted here.",
+    fields=[
+        ("Reading a result", f"{e('up')} Promoted\n{e('star')} First tier\n{e('keep')} Kept their tier\n{e('down')} Moved down", True),
+        ("Get tested", "`/tiertest` in game", True),
+    ])]),
+
+"management": (CH["management"], "1579623708316934215", [embed(
+    "MANAGEMENT", f"{e('crown')} Management", color=WHITE,
+    desc="Private. Only the top staff can see this channel.",
+    fields=[
+        ("Who", lines("1574861249550884904", "1574865150819827753", "1574865151948103751", "1574865153453858838", "1574861250532483145"), True),
+        ("For", f"{dot} Staff changes\n{dot} Partnerships\n{dot} Big decisions", True),
+    ], footer=False)]),
 
 "tickets": (CH["tickets"], "1579595836508348417", [embed(
     "SUPPORT", f"{e('ticket')} Support",
