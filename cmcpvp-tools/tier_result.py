@@ -78,21 +78,19 @@ def build_embed(a):
     top = new == "HT1" and kind in ("up", "new")
     icon = E["crown"] if top else E[kind]
 
+    # Short lines only: on phones the skin picture narrows the text column,
+    # so anything longer than ~20 characters wraps onto a second line.
     if top:
         title = f"{icon}  HT1 · {a.kit}"
-        line = f"{who} is now **High Tier 1** in {a.kit} — the highest tier on CMCPVP."
     elif kind == "up":
-        title = f"{icon}  Promoted to {new}"
-        line = f"{who} moved up from **{old}** to **{new}** in {a.kit}."
+        title = f"{icon}  Promoted · {new}"
     elif kind == "down":
-        title = f"{icon}  Moved to {new}"
-        line = f"{who} moved from **{old}** to **{new}** in {a.kit}."
+        title = f"{icon}  Moved · {new}"
     elif kind == "same":
-        title = f"{icon}  Kept {new}"
-        line = f"{who} stays at **{new}** in {a.kit}."
+        title = f"{icon}  Kept · {new}"
     else:
-        title = f"{icon}  Placed at {new}"
-        line = f"{who} earned **{new}** in {a.kit} on their first test."
+        title = f"{icon}  Placed · {new}"
+    line = who
 
     fields = [
         {"name": "Kit", "value": f"{kit_e} {a.kit}".strip(), "inline": True},
@@ -109,10 +107,10 @@ def build_embed(a):
         "color": 0xE3172B if kind in ("up", "new") else 0xF4F4F5,
         "fields": fields,
         "thumbnail": {"url": f"https://mc-heads.net/body/{a.player}/128"},
-        "footer": {"text": f"Official Tier Test · {a.player}", "icon_url": ICON},
+        "footer": {"text": "Official Tier Test", "icon_url": ICON},
     }
     if a.preview:
-        embed["title"] = "[PREVIEW] " + embed["title"]
+        embed["author"]["name"] = "TIER TEST · PREVIEW"
     return embed, kind
 
 
