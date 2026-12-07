@@ -250,3 +250,21 @@ Bots near players are no longer statues following a script:
 - **New command (op only):**
   - `/realbuilds status` shows progress and whether the zip was found.
   - `/realbuilds redo` pastes every build again.
+
+## 2.6.0 – bots that understand, hunts that make sense, real wars
+
+**Why bots sounded robotic.** Groq retired `llama-3.3-70b-versatile`, the model the mod asked for, so every AI reply failed. Bots then fell back to small canned lists ("fair enough", "true that"), and they also made an unprompted remark every 8 seconds.
+- **Model router (`Local`).** It reads the models the server actually offers and picks the best one (qwen3.8-27b, then gpt-oss-120b, then gpt-oss-20b). A configured or default model that no longer exists is replaced automatically, with a warning in the log. When a model hits its rate limit, the next one takes over.
+- **New `Chat`.** One AI call reads what the player said (slang, typos, voice-recognition mistakes), decides whether the bot does something, and writes the reply. Bots can now follow requests in any wording, like "go chop some trees by the river" or "follow me to the portal". Enemies refuse, and kings are always obeyed.
+- **No repeats.** Every line any bot says is remembered. A bot never repeats itself or echoes another bot, and filler is rejected and rewritten. Unprompted lines drop to at most one a minute per bot and one every 12 seconds around you.
+
+**Hunts (`Hunts`).** A hunter no longer pops up next to you.
+- The hunter sets out 70–130 blocks away, out of sight, with their own people. A king brings 6 guards and only hunts a rival ruler; anyone else brings 2 hired blades.
+- Scouts warn you with the distance, the direction and the reason: a bounty, a grudge, or a war between kingdoms. The "found you" title only shows when they actually reach you.
+- Nobody hunts their own side.
+
+**Sides.** Duels and hunts only happen between rivals, so Theobald no longer fights Parrot. Theobald comes with ReinaDrop.
+
+**Wars.** FFA bots were capped at 10, but a war needs 12 and the epic 1000-vs-1000 war needs 20, so they could never start. The cap is now `ffaMaxBots` (default 40).
+
+**Builds.** `/builds` lists every real build with its coordinates. They sit at their real Unstable SMP coordinates, mostly far from spawn. Ops get a [tp] button.

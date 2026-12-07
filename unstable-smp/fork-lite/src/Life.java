@@ -105,6 +105,11 @@ public final class Life implements ModInitializer {
                 UnstableSmp.LOG.warn("[NULL] tick: {}", t.toString());
             }
             try {
+                Hunts.tick(s);
+            } catch (Throwable t) {
+                UnstableSmp.LOG.warn("[FFA] hunts tick: {}", t.toString());
+            }
+            try {
                 Mind.tick(s);
             } catch (Throwable t) {
                 if (Mind.ticks % 1200 == 0) UnstableSmp.LOG.warn("[Mind] tick: {}", t.toString());

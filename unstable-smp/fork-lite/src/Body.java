@@ -547,7 +547,7 @@ final class Body {
         Mind.Ctx c = m.ctx;
         if (c.pl == null || c.plDist > 28) return; // nobody to hear it: don't waste the voice
         long t = Mind.ticks;
-        if (t - m.lastSaid < 160 || t - lastGlobalSay < 30) return;
+        if (t - m.lastSaid < 1200 || t - lastGlobalSay < 240) return;
         String cat = arg;
         Map<String, String> v = new HashMap<>(c.v);
         int at = arg.indexOf('@');

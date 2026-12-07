@@ -21,6 +21,13 @@ final class Local {
    static volatile String status = "not looked for yet";
    private static volatile long nextProbe;
    private static volatile boolean probing;
+   // every chat model the server offers (best first), and models resting after a rate limit
+   static final java.util.List<String> LIVE = new java.util.concurrent.CopyOnWriteArrayList<>();
+   private static final java.util.Map<String, Long> REST = new java.util.concurrent.ConcurrentHashMap<>();
+   private static final String[] PREFER = {
+      "qwen/qwen3.8-27b", "openai/gpt-oss-120b", "qwen/qwen3-32b", "openai/gpt-oss-20b", "llama-3.3-70b-versatile",
+      "moonshotai/kimi-k2-instruct", "meta-llama/llama-4-maverick-17b-128e-instruct", "llama-3.1-8b-instant"
+   };
 
    private Local() {
    }
@@ -94,44 +101,52 @@ final class Local {
          if (var1.statusCode() != 200) {
             return null;
          } else {
-            String var2 = SmpConfig.get().localModelName.trim();
-            if (var2.isEmpty() && var0.contains("api.groq.com")) {
-               var2 = "llama-3.3-70b-versatile";
-            }
-            JsonArray var3 = JsonParser.parseString((String)var1.body()).getAsJsonObject().getAsJsonArray("data");
-            if (!var2.isEmpty()) {
-               return var2;
-            } else if (var3 != null && !var3.isEmpty()) {
-               String var4 = null;
-               int var5 = -1;
-
-               for (JsonElement var7 : var3) {
-                  String var8 = var7.getAsJsonObject().get("id").getAsString();
-                  String var9 = var8.toLowerCase(Locale.ROOT);
-                  if (!var9.contains("embed") && !var9.contains("whisper") && !var9.contains("tts") && !var9.contains("rerank")) {
-                     int var10 = !var9.contains("qwen")
-                           && !var9.contains("llama3")
-                           && !var9.contains("llama-3")
-                           && !var9.contains("gemma")
-                           && !var9.contains("mistral")
-                           && !var9.contains("phi")
-                        ? 1
-                        : 2;
-                     if (var10 > var5) {
-                        var5 = var10;
-                        var4 = var8;
-                     }
-                  }
+            String want = SmpConfig.get().localModelName.trim();
+            JsonArray data = JsonParser.parseString((String)var1.body()).getAsJsonObject().getAsJsonArray("data");
+            java.util.List<String> chat = new java.util.ArrayList<>();
+            if (data != null) {
+               for (JsonElement e : data) {
+                  String id = e.getAsJsonObject().get("id").getAsString();
+                  String l = id.toLowerCase(Locale.ROOT);
+                  if (l.contains("embed") || l.contains("whisper") || l.contains("tts") || l.contains("rerank") || l.contains("orpheus")
+                     || l.contains("guard") || l.contains("allam") || l.contains("distil")) continue;
+                  chat.add(id);
                }
-
-               return var4;
-            } else {
-               return null;
             }
+            chat.sort(java.util.Comparator.comparingInt(Local::rank));
+            LIVE.clear();
+            LIVE.addAll(chat);
+            if (!want.isEmpty()) {
+               if (chat.isEmpty() || chat.contains(want)) {
+                  if (chat.contains(want)) {
+                     LIVE.remove(want);
+                     LIVE.add(0, want);
+                  }
+                  return want;
+               }
+               UnstableSmp.LOG.warn("[Local] model '{}' is not offered by {} any more - using {} instead (set localModelName to \"\" to always pick automatically)", want, var0, chat.get(0));
+            }
+            return chat.isEmpty() ? null : chat.get(0);
          }
       } catch (Exception var11) {
          return null;
       }
+   }
+
+   private static int rank(String id) {
+      for (int i = 0; i < PREFER.length; i++) if (PREFER[i].equalsIgnoreCase(id)) return i;
+      String l = id.toLowerCase(Locale.ROOT);
+      return l.contains("qwen") || l.contains("llama") || l.contains("gemma") || l.contains("mistral") || l.contains("gpt") ? 50 : 80;
+   }
+
+   /** The models to try, in order: the chosen one first, skipping any that is resting after a rate limit. */
+   private static java.util.List<String> order() {
+      java.util.List<String> o = new java.util.ArrayList<>();
+      long now = System.currentTimeMillis();
+      String m = model;
+      if (m != null && REST.getOrDefault(m, 0L) <= now) o.add(m);
+      for (String x : LIVE) if (!o.contains(x) && REST.getOrDefault(x, 0L) <= now) o.add(x);
+      return o;
    }
 
    private static java.net.http.HttpRequest.Builder auth(java.net.http.HttpRequest.Builder var0) {
@@ -140,41 +155,67 @@ final class Local {
    }
 
    static JsonObject chat(JsonArray var0, JsonArray var1, int var2, int var3) throws Exception {
-      String var4 = base;
-      String var5 = model;
-      if (var4 != null && var5 != null) {
-         JsonObject var6 = new JsonObject();
-         var6.addProperty("model", var5);
-         var6.add("messages", var0);
-         var6.addProperty("max_tokens", var2);
-         var6.addProperty("temperature", 0.8);
-         var6.addProperty("stream", false);
-         if (var1 != null && !var1.isEmpty()) {
-            var6.add("tools", var1);
-         }
+      return chat(var0, var1, var2, var3, false, 0.8);
+   }
 
-         HttpResponse var7 = HTTP.send(
-            auth(
-                  HttpRequest.newBuilder(URI.create(var4 + "/chat/completions"))
-                     .timeout(Duration.ofSeconds(var3))
-                     .header("content-type", "application/json")
-                     .POST(BodyPublishers.ofString(var6.toString()))
-               )
+   static JsonObject chat(JsonArray messages, JsonArray tools, int maxTokens, int timeout, boolean json, double temperature) throws Exception {
+      String b = base;
+      if (b == null || model == null) throw new IllegalStateException("no local model");
+      Exception last = null;
+      int tries = 0;
+      for (String m : order()) {
+         if (tries++ >= 3) break;
+         JsonObject q = new JsonObject();
+         q.addProperty("model", m);
+         q.add("messages", messages);
+         q.addProperty("max_tokens", maxTokens + (m.contains("gpt-oss") ? 250 : 0));
+         q.addProperty("temperature", temperature);
+         q.addProperty("stream", false);
+         if (m.contains("gpt-oss")) {
+            q.addProperty("reasoning_effort", "low");
+            if (b.contains("groq")) q.addProperty("include_reasoning", false);
+         }
+         if (json) {
+            JsonObject rf = new JsonObject();
+            rf.addProperty("type", "json_object");
+            q.add("response_format", rf);
+         }
+         if (tools != null && !tools.isEmpty()) q.add("tools", tools);
+         HttpResponse<String> r = HTTP.send(
+            auth(HttpRequest.newBuilder(URI.create(b + "/chat/completions"))
+                  .timeout(Duration.ofSeconds(timeout))
+                  .header("content-type", "application/json")
+                  .header("user-agent", "UnstableSMP")
+                  .POST(BodyPublishers.ofString(q.toString())))
                .build(),
             BodyHandlers.ofString()
          );
-         if (var7.statusCode() == 200) {
-            return JsonParser.parseString((String)var7.body()).getAsJsonObject().getAsJsonArray("choices").get(0).getAsJsonObject().getAsJsonObject("message");
-         } else {
-            if (var7.statusCode() == 404 || var7.statusCode() >= 500) {
-               nextProbe = 0L;
-            }
-
-            throw new IllegalStateException("local model HTTP " + var7.statusCode() + ": " + Brain.trim((String)var7.body(), 200));
+         int c = r.statusCode();
+         if (c == 200) {
+            if (!m.equals(model)) UnstableSmp.LOG.info("[Local] answered by {} ({} is resting)", m, model);
+            return JsonParser.parseString(r.body()).getAsJsonObject().getAsJsonArray("choices").get(0).getAsJsonObject().getAsJsonObject("message");
          }
-      } else {
-         throw new IllegalStateException("no local model");
+         last = new IllegalStateException("model " + m + " HTTP " + c + ": " + Brain.trim(r.body(), 200));
+         if (c == 429) {
+            long wait = 60000L;
+            try {
+               wait = (long) (Double.parseDouble(r.headers().firstValue("retry-after").orElse("60")) * 1000);
+            } catch (Exception ignored) {
+            }
+            REST.put(m, System.currentTimeMillis() + Math.max(5000L, wait));
+            UnstableSmp.LOG.info("[Local] {} hit its rate limit, resting {}s - trying the next model", m, Math.max(5, wait / 1000));
+         } else if (c == 404 || c == 400 && r.body().contains("model")) {
+            REST.put(m, System.currentTimeMillis() + 3600000L);
+            LIVE.remove(m);
+            nextProbe = 0L;
+            UnstableSmp.LOG.warn("[Local] {} is gone ({}), switching model", m, Brain.trim(r.body(), 120));
+         } else if (c >= 500) {
+            REST.put(m, System.currentTimeMillis() + 20000L);
+         } else {
+            throw last; // a bad request: another model won't fix it
+         }
       }
+      throw last != null ? last : new IllegalStateException("every model is resting after rate limits");
    }
 
    static String line(String var0, String var1) throws Exception {

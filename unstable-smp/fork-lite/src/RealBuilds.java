@@ -242,6 +242,91 @@ final class RealBuilds {
             return 1;
         }));
         d.register(root);
+
+        // /builds - where the real builds are (they sit at their real Unstable SMP coordinates, mostly far from spawn)
+        com.mojang.brigadier.builder.LiteralArgumentBuilder b = net.minecraft.class_2170.method_9247("builds");
+        b.executes(c -> {
+            net.minecraft.class_2168 src = (net.minecraft.class_2168) c.getSource();
+            Map<String, String[]> w = where();
+            if (w.isEmpty()) {
+                say(src, "No real builds found (the builds zip is missing).");
+                return 0;
+            }
+            boolean op = net.minecraft.class_2170.method_71774(net.minecraft.class_2170.field_31839).test(src);
+            src.method_9226(() -> Txt.text("The real Unstable SMP builds (" + w.size() + ") - at their real coordinates:", net.minecraft.class_124.field_1065), false);
+            for (Map.Entry<String, String[]> e : w.entrySet()) {
+                String[] v = e.getValue();
+                String dim = v[0].replace("minecraft:", "").replace("the_", "");
+                net.minecraft.class_5250 line = Txt.text(" " + pretty(e.getKey()) + "  ", net.minecraft.class_124.field_1068)
+                    .method_10852(Txt.text(v[1] + ", " + v[2] + (dim.equals("overworld") ? "" : " (" + dim + ")"), net.minecraft.class_124.field_1080));
+                if (op) line = line.method_10852(Txt.button("  [tp]", "/builds tp " + e.getKey(), net.minecraft.class_124.field_1060));
+                final net.minecraft.class_5250 l = line;
+                src.method_9226(() -> l, false);
+            }
+            return 1;
+        });
+        b.then(net.minecraft.class_2170.method_9247("tp").requires(net.minecraft.class_2170.method_71774(net.minecraft.class_2170.field_31839))
+            .then(net.minecraft.class_2170.method_9244("name", com.mojang.brigadier.arguments.StringArgumentType.word()).executes(c -> {
+                net.minecraft.class_2168 src = (net.minecraft.class_2168) c.getSource();
+                String[] v = where().get(com.mojang.brigadier.arguments.StringArgumentType.getString(c, "name"));
+                net.minecraft.class_3222 p = src.method_44023();
+                if (v == null || p == null) {
+                    say(src, "Unknown build. Type /builds for the list.");
+                    return 0;
+                }
+                String who = p.method_7334().name();
+                FfaLife.cmd(src.method_9211(), "execute in " + v[0] + " run spreadplayers " + v[1] + " " + v[2] + " 0 3 "
+                    + (v[0].contains("nether") ? "under 118 " : "") + "false " + who);
+                return 1;
+            })));
+        d.register(b);
+    }
+
+    private static final Map<String, String[]> WHERE = new java.util.TreeMap<>();
+
+    /** build -> {dimension, x, z} of its middle, read once from the builds zip. */
+    static synchronized Map<String, String[]> where() {
+        if (!WHERE.isEmpty()) return WHERE;
+        Path zp = Path.of(SmpConfig.get().realBuildsFile);
+        if (!Files.exists(zp)) return WHERE;
+        boolean own = zip == null;
+        try {
+            if (own) zip = new ZipFile(zp.toFile());
+            TreeMap<String, String> first = new TreeMap<>();
+            for (Enumeration<? extends ZipEntry> e = zip.entries(); e.hasMoreElements(); ) {
+                String n = e.nextElement().getName();
+                int i = n.indexOf('/');
+                if (i > 0 && n.endsWith(".nbt.gz")) first.merge(n.substring(0, i), n, (a1, b1) -> a1.compareTo(b1) <= 0 ? a1 : b1);
+            }
+            for (Map.Entry<String, String> e : first.entrySet()) {
+                String[] dim = {"minecraft:overworld"};
+                List<Long> ps = positions(e.getValue(), dim);
+                if (ps.isEmpty()) continue;
+                long sx = 0, sz = 0;
+                for (long k : ps) {
+                    sx += kx(k);
+                    sz += kz(k);
+                }
+                WHERE.put(e.getKey(), new String[]{dim[0], Long.toString(sx * 16 / ps.size() + 8), Long.toString(sz * 16 / ps.size() + 8)});
+            }
+        } catch (Exception ex) {
+            UnstableSmp.LOG.warn("[RealBuilds] could not list the builds: {}", ex.toString());
+        } finally {
+            if (own && zip != null) {
+                try {
+                    zip.close();
+                } catch (Exception ignored) {
+                }
+                zip = null;
+            }
+        }
+        return WHERE;
+    }
+
+    static String pretty(String n) {
+        StringBuilder b = new StringBuilder();
+        for (String w : n.split("_")) if (!w.isEmpty()) b.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1)).append(' ');
+        return b.toString().trim();
     }
 
     private static void say(net.minecraft.class_2168 src, String text) {

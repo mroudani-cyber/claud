@@ -141,8 +141,8 @@ final class FfaLife {
    }
 
    static int maxBots(MinecraftServer var0) {
-      int var1 = var0.method_3760().method_14574() - botCount();
-      return Math.max(0, Math.min(10, var0.method_3760().method_14592() - var1 - 4));
+      // bots don't take real player slots (Slots), so the only limit is what the machine can run
+      return Math.max(0, SmpConfig.get().ffaMaxBots);
    }
 
    static void register(CommandDispatcher<class_2168> var0) {
@@ -409,6 +409,7 @@ final class FfaLife {
             case WAR, CIVIL -> 12;
             case PATROL -> 5;
             case DUEL -> 2;
+            case HUNT -> 7;
             default -> 1;
             case BANDITS -> 3;
             case EPIC -> 20;
@@ -479,12 +480,26 @@ final class FfaLife {
                         );
                      case DUEL:
                         List var21 = freePros(var0);
+                        var21.removeIf(c -> Hunts.realm(((StoryCharacter) c).ign) != null);
                         if (var21.size() < 2) {
                            return false;
                         }
 
-                        StoryCharacter var31 = (StoryCharacter)var21.get(0);
-                        StoryCharacter var39 = (StoryCharacter)var21.get(1);
+                        StoryCharacter var31 = null;
+                        StoryCharacter var39 = null;
+                        for (int i = 0; i < var21.size() && var39 == null; i++) {
+                           for (int j = i + 1; j < var21.size(); j++) {
+                              StoryCharacter x = (StoryCharacter) var21.get(i), y = (StoryCharacter) var21.get(j);
+                              if (enemies(proSide(x.ign), proSide(y.ign))) {
+                                 var31 = x;
+                                 var39 = y;
+                                 break;
+                              }
+                           }
+                        }
+                        if (var39 == null) {
+                           return false;
+                        }
                         FfaLife.Enc var42 = new FfaLife.Enc(var2, var31.displayName, var39.displayName, var9, ticks);
                         pro(var0, var5, var42, var42.a, var31, var9.method_1031(-4.0, 0.0, 0.0));
                         pro(var0, var5, var42, var42.b, var39, var9.method_1031(4.0, 0.0, 0.0));
@@ -497,26 +512,14 @@ final class FfaLife {
                            class_124.field_1061
                         );
                      case HUNT:
-                        List var20 = freePros(var0);
-                        if (var20.isEmpty()) {
-                           return false;
-                        } else {
-                           StoryCharacter var30 = (StoryCharacter)var20.get(0);
-                           FfaLife.Enc var38 = new FfaLife.Enc(var2, var30.displayName, null, var9, ticks);
-                           var38.target = var1.method_7334().name();
-                           pro(var0, var5, var38, var38.a, var30, var9);
-                           if (var38.a.isEmpty()) {
-                              return false;
-                           }
-
-                           Bots.attack(var38.a.get(0), var38.target);
-                           ENCS.add(var38);
-                           cmd(var0, "title " + var38.target + " times 5 50 15");
-                           cmd(var0, "title " + var38.target + " subtitle {\"text\":\"is hunting you - fight or run\",\"color\":\"gray\"}");
-                           cmd(var0, "title " + var38.target + " title {\"text\":\"" + var30.displayName + "\",\"color\":\"red\",\"bold\":true}");
-                           say(var0, var38.a.get(0), TAUNT[R.nextInt(TAUNT.length)], 120);
+                        // a hunt is a journey with a reason, not a pro dropped next to you (see Hunts)
+                        FfaLife.Enc hunt = new FfaLife.Enc(var2, "Hunt", null, var1.method_73189(), ticks);
+                        if (Hunts.begin(var0, var5, var1, hunt, freePros(var0))) {
+                           ENCS.add(hunt);
                            return true;
                         }
+                        for (String b : hunt.a) Bots.despawn(var0, b);
+                        return false;
                      case ASSASSIN:
                         FfaLife.Enc var19 = new FfaLife.Enc(var2, "Assassin", null, var9, ticks);
                         var19.target = var1.method_7334().name();
@@ -852,7 +855,27 @@ final class FfaLife {
       return null;
    }
 
-   private static void pro(MinecraftServer var0, class_3218 var1, FfaLife.Enc var2, List<String> var3, StoryCharacter var4, class_243 var5) {
+   /** The side a pro fights for (empty = his own man, fights anyone). */
+   static String proSide(String ign) {
+      String l = ign == null ? "" : ign.toLowerCase(java.util.Locale.ROOT);
+      if (l.startsWith("parrot") || l.startsWith("theobald") || l.startsWith("reina")) return "Nutopia Alliance";
+      if (l.startsWith("saparata") || l.startsWith("flamefrags") || l.startsWith("lomedy")) return "Cindercrest";
+      if (l.startsWith("clownpierce")) return "Nether Kingdom";
+      if (l.startsWith("spoke")) return "NULL";
+      if (l.startsWith("arachn1d")) return "The Mist";
+      return "";
+   }
+
+   /** Would these two sides fight? Allies and neutral kingdoms don't; lone players fight anyone. */
+   static boolean enemies(String a, String b) {
+      if (a.isEmpty() || b.isEmpty()) return !a.equals(b) || a.isEmpty();
+      if (a.equals(b)) return false;
+      for (String r : Roles.RIVALS.getOrDefault(a, new String[0])) if (r.equals(b)) return true;
+      for (String r : Roles.RIVALS.getOrDefault(b, new String[0])) if (r.equals(a)) return true;
+      return false;
+   }
+
+   static void pro(MinecraftServer var0, class_3218 var1, FfaLife.Enc var2, List<String> var3, StoryCharacter var4, class_243 var5) {
       String var6 = var4.ign.length() > 16 ? var4.ign.substring(0, 16) : var4.ign;
       class_243 var7 = ground(var1, var5.field_1352, var5.field_1350);
       if (var7 != null && var0.method_3760().method_14566(var6) == null) {
@@ -876,6 +899,12 @@ final class FfaLife {
 
          if (Bots.spawn(var0, var6, var7, R.nextFloat() * 360.0F, var1, var9)) {
             var3.add(var6);
+            if (var4 == StoryCharacter.THEOBALD) {
+               try {
+                  pro(var0, var1, var2, var3, StoryCharacter.REINADROP, var5.method_1031(2.0, 0.0, 1.5));
+               } catch (Throwable ignored) {
+               }
+            }
 
             try {
                VexBotBridge.skill(var6, "HARD");

@@ -77,6 +77,28 @@ final class Talk {
    private Talk() {
    }
 
+   static void follow(String bot, String player) {
+      FOLLOW.put(bot, player);
+      FOLLOW_UNTIL.put(bot, System.currentTimeMillis() + 600000L);
+   }
+
+   /** The built-in answer (no model): spoken a moment later, like a player typing. */
+   static void answerCoded(MinecraftServer s, class_3222 p, String bot, String text, String act) {
+      String l = coded(s, p, bot, text, act);
+      if (l == null || l.isBlank()) return;
+      UnstableSmp.LOG.info("[Talk] {} -> {} (built-in): {}", new Object[]{p.method_7334().name(), bot, l});
+      hist(bot, p.method_7334().name(), p.method_7334().name() + ": " + text);
+      hist(bot, p.method_7334().name(), bot + ": " + l);
+      FfaLife.later(s, 6 + FfaLife.R.nextInt(10), () -> {
+         Chat.replying = true;
+         try {
+            Director.speak(s, bot, l);
+         } finally {
+            Chat.replying = false;
+         }
+      });
+   }
+
    static void spoke(String var0) {
       SPOKE.put(var0, System.currentTimeMillis());
    }
@@ -98,6 +120,13 @@ final class Talk {
                COOL.put(var4, var5 + 1200L);
                Mind.heard(var0, var1, var4, var2);
                Capture.heard(var0, var1, var4, var2);
+               if (Chat.ready()) {
+                  boolean rally = Mind.isKing(var0, var1.method_7334().name(), var4)
+                     && var2.toLowerCase(Locale.ROOT).matches("(?s).*\\b(everyone|everybody|all of you|you all|y'?all|guys|army|soldiers|men|troops|boys|team|people|knights)\\b.*");
+                  Director.look(var4, var1.method_7334().name());
+                  Chat.handle(var0, var1, var4, var2, var3, rally);
+                  return;
+               }
                String var7 = act(var0, var1, var4, var2);
                // a king talking to "everyone / my army / soldiers": every one of his people in earshot obeys
                if (var7 != null && Mind.isKing(var0, var1.method_7334().name(), var4)
@@ -323,10 +352,7 @@ final class Talk {
          var7.setDaemon(true);
          var7.start();
       } else {
-         String var5 = coded(var0, var1, var2, var3, var4);
-         if (var5 == null || var5.isBlank()) return;
-         UnstableSmp.LOG.info("[Talk] {} -> {} (built-in): {}", new Object[]{var1.method_7334().name(), var2, var5});
-         FfaLife.later(var0, 6 + FfaLife.R.nextInt(10), () -> Director.speak(var0, var2, var5));
+         answerCoded(var0, var1, var2, var3, var4);
       }
    }
 

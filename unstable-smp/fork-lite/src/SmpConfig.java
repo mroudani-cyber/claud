@@ -113,6 +113,8 @@ public final class SmpConfig {
    public boolean realBuildsBlendKingdoms = true;
    public int realBuildsBlend = 24;
    public int realBuildsMsPerTick = 35;
+   /** Most bots the FFA events may have alive at once (wars need 12+, the big 1000-vs-1000 wars 20+ on the field). */
+   public int ffaMaxBots = 40;
    public boolean botLootDrops = true;
    public boolean twinGuard = true;
    public int botBasesMax = 8;

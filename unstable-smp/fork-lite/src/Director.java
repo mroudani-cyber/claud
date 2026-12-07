@@ -343,6 +343,10 @@ final class Director {
    }
 
    static void speak(MinecraftServer var0, String var1, String var2) {
+      if (var2 == null || var2.isBlank()) return;
+      // unprompted lines: nobody says the same thing twice, and no bot echoes what another just said
+      if (!Chat.replying && Chat.repeat(var1, var2)) return;
+      Chat.said(var1, var2);
       DirectorTools.event("said <" + FfaLife.title(var1) + "> " + var2);
       Talk.spoke(var1);
       class_3222 var3 = bot(var0, var1);
