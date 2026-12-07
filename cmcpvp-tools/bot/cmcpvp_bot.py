@@ -186,7 +186,7 @@ async def on_ready():
     channel = client.get_channel(TICKETS_CHANNEL)
     try:
         msg = await channel.fetch_message(PANEL_MESSAGE)
-        await msg.edit(content="", embed=panel_embed(), view=Panel())
+        await msg.edit(view=Panel())  # keep the banner and text set by server_posts.py
     except discord.NotFound:
         await channel.send(embed=panel_embed(), view=Panel())
     # catch up on lines posted while the bot was offline

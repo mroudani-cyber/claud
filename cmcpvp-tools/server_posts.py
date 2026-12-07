@@ -12,7 +12,7 @@ import json
 import pathlib
 import sys
 
-from discord_api import call
+from discord_api import call, call_files
 
 HERE = pathlib.Path(__file__).parent
 EMO = json.loads((HERE / "emoji_ids.json").read_text())
@@ -191,15 +191,23 @@ def main(argv):
     names = [a for a in argv if not a.startswith("--")] or list(POSTS)
     for n in names:
         chan, msg, embeds = POSTS[n]
+        banner = HERE / "banners" / f"{n}.png"
+        files = {}
+        if banner.exists():
+            embeds = [{"color": RED, "image": {"url": f"attachment://{n}.png"}}] + embeds
+            files[f"{n}.png"] = banner.read_bytes()
         body = {"content": "", "embeds": embeds, "allowed_mentions": {"parse": []}}
+        if files:
+            body["attachments"] = [{"id": i, "filename": f} for i, f in enumerate(files)]
         if dry:
             print(n, json.dumps(body, ensure_ascii=False)[:400])
             continue
+        send = (lambda m, path: call_files(m, path, body, files)) if files else (lambda m, path: call(m, path, body))
         if msg:
-            call("PATCH", f"/channels/{chan}/messages/{msg}", body)
+            send("PATCH", f"/channels/{chan}/messages/{msg}")
             print(f"{n}: edited")
         else:
-            m = call("POST", f"/channels/{chan}/messages", body)
+            m = send("POST", f"/channels/{chan}/messages")
             print(f"{n}: POSTED new message {m['id']} — put it in POSTS")
 
 
