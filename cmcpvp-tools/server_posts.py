@@ -191,11 +191,10 @@ def main(argv):
     names = [a for a in argv if not a.startswith("--")] or list(POSTS)
     for n in names:
         chan, msg, embeds = POSTS[n]
-        banner = HERE / "banners" / f"{n}.png"
-        files = {}
-        if banner.exists():
-            embeds = [{"color": RED, "image": {"url": f"attachment://{n}.png"}}] + embeds
-            files[f"{n}.png"] = banner.read_bytes()
+        banner = HERE / "designs" / "logo-banner.png"  # the logo as-is, inside the post
+        embeds = [dict(x) for x in embeds]
+        embeds[-1]["image"] = {"url": "attachment://cmcpvp.png"}
+        files = {"cmcpvp.png": banner.read_bytes()}
         body = {"content": "", "embeds": embeds, "allowed_mentions": {"parse": []}}
         if files:
             body["attachments"] = [{"id": i, "filename": f} for i, f in enumerate(files)]

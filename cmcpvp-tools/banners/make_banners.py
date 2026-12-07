@@ -36,20 +36,21 @@ def background():
 
 def banner(title, out):
     bg = background().convert("RGBA")
-    logo = Image.open(HERE.parent / "designs" / "logo.png").convert("RGBA")
-    lh = 210
-    logo = logo.resize((int(logo.width * lh / logo.height), lh), Image.LANCZOS)
+    logo = Image.open(HERE.parent / "designs" / "logo-wide.png").convert("RGBA")
+    lw = 760
+    logo = logo.resize((lw, int(logo.height * lw / logo.width)), Image.LANCZOS)
+    top = 150 - logo.height // 2
     # soft dark shadow behind the logo
     sh = Image.new("RGBA", bg.size, (0, 0, 0, 0))
-    sh.paste((0, 0, 0, 200), ((W - logo.width) // 2 + 6, 38 + 8), logo)
+    sh.paste((0, 0, 0, 200), ((W - logo.width) // 2 + 6, top + 8), logo)
     bg.alpha_composite(sh.filter(ImageFilter.GaussianBlur(10)))
-    bg.alpha_composite(logo, ((W - logo.width) // 2, 38))
+    bg.alpha_composite(logo, ((W - logo.width) // 2, top))
     # channel name, letter-spaced, with red rules either side
     f = ImageFont.truetype(FONT, 40)
     text = " ".join(title.upper())
     d = ImageDraw.Draw(bg)
     tw = d.textlength(text, font=f)
-    y = 296
+    y = 280
     d.text(((W - tw) / 2, y), text, font=f, fill=(245, 245, 245))
     cy = y + 26
     d.rectangle(((W - tw) / 2 - 130, cy - 2, (W - tw) / 2 - 30, cy + 1), fill=RED)
