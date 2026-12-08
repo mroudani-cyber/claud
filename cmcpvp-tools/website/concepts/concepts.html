@@ -293,9 +293,12 @@ C[10] = { name: 'Pixel Forge', run() {
   };
 }};
 
+</script>
+<script src="concepts-more.js"></script>
+<script>
 const n = +(new URLSearchParams(location.search).get('c') || 1);
 document.title = `CMCPVP · concept ${n} · ${C[n].name}`;
-$(`<div class="label">Concept ${n} / 10 · ${C[n].name}</div>`);
+$(`<div class="label">${C[n].topic ? C[n].topic + ' · ' : ''}Concept ${n} · ${C[n].name}</div>`);
 C[n].run();
 </script>
 </body>
