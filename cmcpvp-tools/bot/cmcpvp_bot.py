@@ -63,6 +63,13 @@ async def handle_log(msg: discord.Message):
             player=r["player"], kit=r["kit"], region=r["region"], old=r["old"] or None,
             new=r["new"], score=r["score"], discord=r["discord"], preview=False,
             tester=msg.author.display_name, tester_id=str(msg.author.id))
+        args.avatar_url = None
+        if r["discord"]:
+            try:
+                who = msg.guild.get_member(int(r["discord"])) or await msg.guild.fetch_member(int(r["discord"]))
+                args.avatar_url = who.display_avatar.url
+            except discord.NotFound:
+                pass
         embed, _ = build_embed(args)
         results = client.get_channel(RESULTS_CHANNEL)
         mention = discord.AllowedMentions(users=True) if r["discord"] else discord.AllowedMentions.none()

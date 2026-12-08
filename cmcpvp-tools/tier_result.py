@@ -63,6 +63,20 @@ def rank(t):
     return TIERS.index(t) if t in TIERS else len(TIERS)
 
 
+def avatar_of(user_id):
+    """Profile picture URL (server avatar first, then account avatar, then Discord's default)."""
+    try:
+        m = call("GET", f"/guilds/{GUILD}/members/{user_id}")
+        u = m["user"]
+        if m.get("avatar"):
+            return f"https://cdn.discordapp.com/guilds/{GUILD}/users/{u['id']}/avatars/{m['avatar']}.png?size=256"
+        if u.get("avatar"):
+            return f"https://cdn.discordapp.com/avatars/{u['id']}/{u['avatar']}.png?size=256"
+        return f"https://cdn.discordapp.com/embed/avatars/{(int(u['id']) >> 22) % 6}.png"
+    except Exception:
+        return None
+
+
 def build_embed(a):
     old, new = a.old, a.new
     if not old:
@@ -107,7 +121,8 @@ def build_embed(a):
         "description": line,
         "color": 0xE3172B if kind in ("up", "new") else 0xF4F4F5,
         "fields": fields,
-        "thumbnail": {"url": f"https://mc-heads.net/body/{a.player}/128"},
+        # Discord profile picture when the player was @mentioned, else their Minecraft skin
+        "thumbnail": {"url": getattr(a, "avatar_url", None) or f"https://mc-heads.net/body/{a.player}/128"},
         "footer": {"text": "Official Tier Test", "icon_url": ICON},
     }
     if a.preview:
@@ -151,6 +166,7 @@ def main():
     a = p.parse_args()
     a.new, a.old = norm_tier(a.new), norm_tier(a.old)
 
+    a.avatar_url = avatar_of(a.discord) if a.discord else None
     embed, kind = build_embed(a)
     body = {
         "embeds": [embed],
