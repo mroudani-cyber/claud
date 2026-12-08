@@ -564,7 +564,8 @@ body:has(.adcard.show) .totop{bottom:110px}
 
 /* placement fixes */
 .ipcard .ipv{word-break:normal;overflow-wrap:break-word}
-.ipcard .ipv[data-ip]{word-break:break-all}
+.ipcard .ipv[data-ip]{word-break:normal;overflow-wrap:anywhere;font-size:clamp(26px,7vw,64px);white-space:nowrap}
+@media (min-width:861px){.ipcard .ipv[data-ip]{font-size:clamp(34px,3.4vw,54px)}}
 .ipcard .ipv[data-city]{font-size:clamp(36px,3.8vw,54px)}
 .dk .eq{top:46px;bottom:auto;height:26px}
 .seg .lg{display:inline}
@@ -659,3 +660,24 @@ nav.top{background:#0a0a0a8c;-webkit-backdrop-filter:blur(24px) saturate(1.6);ba
   background:linear-gradient(100deg,#ffffff22,#ff3b4e,#ff8a3d,#ff3b8d,#E3172B,#ffffff22) 0 0/300% 100%;animation:mxg 6s linear infinite;
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 @media (prefers-reduced-motion:reduce){.band .h1 .grad[data-client-name],.launcher::before{animation:none}}
+
+/* official stacked logo in the footer, the wide one stays in the tab bar */
+footer .fbrand{display:flex;flex-direction:column;align-items:flex-start;gap:14px}
+footer .fbrand img{height:96px;width:auto;margin:0}
+footer .fbrand p{margin:0;max-width:300px}
+@media (max-width:860px){footer .fbrand{align-items:center;text-align:center}footer .fbrand p{margin:0 auto}}
+/* Matrex Client logo and the collaboration banner */
+.mxlogo{display:block;width:auto;height:clamp(96px,14vw,150px);margin:0 0 6px;filter:drop-shadow(0 14px 30px #0009)}
+.collab{position:relative;display:block;margin:34px 0 10px;border-radius:20px;overflow:hidden;text-decoration:none;color:#fff;background:#000;
+  box-shadow:inset 0 0 0 1px #ffffff1a,0 30px 60px -28px #000;transition:transform .4s cubic-bezier(.16,1,.3,1)}
+.collab img{display:block;width:100%;height:auto;transition:transform .8s cubic-bezier(.16,1,.3,1)}
+.collab:hover img{transform:scale(1.03)}
+.collab::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:2;
+  background:linear-gradient(100deg,#ffffff22,#ff3b4e,#ff8a3d,#5fb4ff,#f2c14e,#ffffff22) 0 0/300% 100%;animation:mxg 6s linear infinite;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.collab .cl{position:absolute;left:14px;right:14px;bottom:14px;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;
+  background:#0a0a0a8c;-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:inset 0 1px 0 #ffffff1f,inset 0 0 0 1px #ffffff14;font-size:14px;color:#d4d4d8}
+.collab .cl b{color:#fff;font-weight:700}
+.collab .cl svg{margin-left:auto;flex:none;width:20px;height:20px;color:#fff}
+@media (max-width:620px){.collab .cl{position:static;border-radius:0;flex-wrap:wrap;gap:4px 10px}.collab .cl > span{flex:1 1 100%;order:3}}
+@media (prefers-reduced-motion:reduce){.collab::before{animation:none}}

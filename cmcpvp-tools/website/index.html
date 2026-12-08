@@ -3,6 +3,7 @@
 <script>try{localStorage.getItem('cm_calm')==='1'&&document.documentElement.classList.add('calm')}catch(e){}</script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CMCPVP</title>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png"><link rel="apple-touch-icon" href="assets/brand/icon-192.png">
 <meta name="description" content="CMCPVP: cracked Minecraft PvP practice with official tier tests, from any version.">
 <meta name="claude:search" content="The CMCPVP Minecraft PvP server website. A red and white split hero; scrolling makes the mace charge and set off a Minecraft TNT explosion that opens onto the server info and an inventory hotbar, followed by three pinned scroll scenes: a live server dashboard, a ping globe and a pixel sword that forges itself. Tabs for Tiers (every Discord member and their tier), Leaderboard, Matrex Client, Server (IP, live status, location globe) and News, plus Discord login with a player profile. Built with GSAP, Lenis, Swiper, Tippy, Chart.js, d3-geo, Fuse.js, tsParticles and Uiverse elements.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -172,12 +173,13 @@
 <!-- ================= CLIENT ================= -->
 <section class="view" data-view="client"><div class="wrap page">
  <div class="band" style="margin-top:10px">
-  <div><h1 class="h1"><span class="grad" data-client-name></span></h1>
+  <div><img class="mxlogo" src="assets/brand/matrex.png" alt="Matrex Client logo" width="210" height="160"><h1 class="h1"><span class="grad" data-client-name></span></h1>
    <p class="lead">Now live. Made by our co-owner <span data-client-by></span>. More FPS, 40+ PvP mods built in and a clean launcher that needs no setup. Free.</p>
    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:22px"><a class="btn r" data-client-dl href="#" target="_blank" rel="noopener"><i data-lucide="download"></i>Download for Windows</a><a class="btn g" data-client-site href="#" target="_blank" rel="noopener"><i data-lucide="globe"></i>Client website</a><a class="btn g" data-client-discord href="#" target="_blank" rel="noopener"><i data-lucide="message-circle"></i>Client Discord</a></div>
    <p class="note" style="margin-top:14px">Java 1.8.9 to 1.21 · Matrex.exe from the official GitHub release</p></div>
   <div class="launcher" data-tilt data-tilt-max="6" data-tilt-glare data-tilt-max-glare=".15"></div>
  </div>
+ <a class="collab" data-client-site href="#" target="_blank" rel="noopener"><img src="assets/brand/collab.jpg" alt="CMCPVP × Matrex Client" width="1442" height="519" loading="lazy"><span class="cl"><b>Official partner</b><span>Matrex Client is the recommended client for CMCPVP</span><i data-lucide="arrow-up-right"></i></span></a>
  <div class="feats">
   <div class="feat"><span class="ic"><i data-lucide="gauge"></i></span><h3>FPS boost</h3><p>Up to twice the frames, so fights stay smooth when it gets busy.</p></div>
   <div class="feat"><span class="ic"><i data-lucide="swords"></i></span><h3>40+ PvP mods</h3><p>Keystrokes, CPS, Toggle Sprint, Hitbox and more, ready to use.</p></div>
@@ -249,7 +251,7 @@
 </main>
 
 <footer><div class="wrap">
- <div><img src="assets/logo-wide.png" alt="CMCPVP"><p style="margin:0;max-width:360px">Cracked Minecraft PvP practice with official tier tests.</p></div>
+ <div class="fbrand"><img src="assets/brand/logo.png" alt="CMCPVP" width="134" height="96"><p>Cracked Minecraft PvP practice with official tier tests.</p></div>
  <div><h5>Site</h5><a href="#tiers">Tiers</a><a href="#leaderboard">Leaderboard</a><a href="#client">Client</a><a href="#server">Server</a><a href="#news">News</a></div>
  <div><h5>Community</h5><a data-discord href="#">Discord</a><a href="#login">Login</a><a href="#home" data-copy-ip><span data-label>Copy IP</span></a></div>
  <div class="legal"><span>© 2026 CMCPVP · Not affiliated with Mojang AB</span><span>Gameplay clip: Sharpness on YouTube (placeholder) · UI pieces from Uiverse.io (MIT)</span></div>

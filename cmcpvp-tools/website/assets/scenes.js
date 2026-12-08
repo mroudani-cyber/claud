@@ -101,7 +101,7 @@ function dashboard() {
     <div class="in" style="position:absolute;left:0;top:0;padding:14px;transform-origin:0 0;width:${c0.offsetWidth}px;height:${c0.offsetHeight}px;box-sizing:border-box">${c0.innerHTML}</div>
     <div class="ex" style="position:absolute;left:50%;translate:-50% 0;width:min(560px,92vw);display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%">${stats.slice(1).map(c => `<div class="sc-win xs" style="padding:14px 16px;background:#0f0f11"><div class="sc-k">${c.firstChild.textContent}</div><div class="v" style="font:700 40px/1 Teko;margin-top:4px">–</div></div>`).join('')}</div>
-      <div class="sc-k" style="display:flex;align-items:center;gap:8px;color:#d4d4d8"><i class="dot on"></i>Live · hosted in ${LOC.city}, ${LOC.country}</div>
+      <div class="sc-k" style="display:flex;align-items:center;gap:8px;color:#d4d4d8"><i class="dot on"></i>Live · hosted in ${[LOC.city, LOC.country].filter(Boolean).join(', ')}</div>
     </div></div>`, scn);
   const twIn = tw.querySelector('.in'), ex = tw.querySelector('.ex'), dg = tw.querySelector('.sc-dg'), xs = [...ex.querySelectorAll('.xs')];
   const F = () => rel().width / c0.offsetWidth, BIG = () => Math.min(innerWidth * .62 / c0.offsetWidth, innerHeight * .26 / c0.offsetHeight);
@@ -165,7 +165,7 @@ function globe() {
     : el(`<div class="sc-plm" style="position:absolute;left:16px;right:16px;display:grid;grid-template-columns:1fr 1fr;gap:6px;z-index:21"></div>`, scn);
   const rows = regs.map(([n, ms]) => el(`<div class="sc-win" style="display:flex;justify-content:space-between;align-items:center;${wide ? 'padding:12px 16px' : 'padding:6px 10px;font-size:12px;border-radius:10px'}"><span style="font-weight:600">${n}</span><span style="font:700 ${wide ? 26 : 17}px Teko;color:${ms < 60 ? '#fff' : '#a1a1aa'}">~<b>${ms}</b> ms</span></div>`, list));
   if (!wide) { const place = () => { list.style.top = (art._y + 680 * art._s + 10) + 'px'; }; place(); fits.push(place); }
-  const where = `${LOC.city}, ${LOC.country}`;
+  const where = [LOC.city, LOC.country].filter(Boolean).join(', ');
   const cap = caption(scn, [[`Hosted in ${LOC.country}`, `${where}. Close to most players.`], ['Low ping everywhere', 'Fair fights from every region.'], ['Check your ping', 'Estimated ping from each region to the server.']]);
   el(`<div class="sc-note">${LOC.sample ? 'Sample location until the host is set' : where}</div>`, scn);
   if (still) return;

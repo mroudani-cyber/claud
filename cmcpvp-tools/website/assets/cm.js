@@ -1,6 +1,6 @@
 // Shared content for every CMCPVP design. Edit here once, all 10 designs follow.
 window.CM = {
-  ip: "play.cmcpvp.net",            // sample address until the real IP is set
+  ip: "nl-01.freezehost.pro:8618",  // the live server (FreezeHost, Netherlands); players join with this address
   discord: "https://discord.gg/6UTcmJWDhM",
   guild: "1574852051366707240",
   versions: "1.8 – 1.21",
@@ -9,7 +9,9 @@ window.CM = {
   // Developer Portal > your app > OAuth2 > Redirects, or login will be refused.
   oauthClient: "1574850462199316480",
   // Where the server is hosted (sample until you set it).
-  location: { city: "Frankfurt", country: "Germany", lat: 50.11, lon: 8.68, tz: "Europe/Berlin", sample: true },
+  // FreezeHost node nl-01 is in the Netherlands; the city is not published, so only the country is shown
+  // (the map pin sits in the middle of the Netherlands).
+  location: { city: "", country: "Netherlands", lat: 52.2, lon: 5.3, tz: "Europe/Amsterdam", sample: false },
   // Matrex Client collab. Put the real download link here.
   client: {
     name: "Matrex Client", by: "matrex20",

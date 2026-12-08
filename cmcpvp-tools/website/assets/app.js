@@ -39,7 +39,7 @@ const fill = (root = document) => {
   $$('[data-discord]', root).forEach(e => e.href = CM.discord);
   $$('[data-versions]', root).forEach(e => e.textContent = CM.versions);
   $$('[data-goal]', root).forEach(e => e.textContent = CM.goal);
-  $$('[data-city]', root).forEach(e => e.textContent = `${CM.location.city}, ${CM.location.country}`);
+  $$('[data-city]', root).forEach(e => e.textContent = [CM.location.city, CM.location.country].filter(Boolean).join(', '));
   $$('[data-client-name]', root).forEach(e => e.textContent = CM.client.name);
   $$('[data-client-by]', root).forEach(e => e.textContent = CM.client.by);
   $$('[data-client-dl]', root).forEach(e => e.href = CM.client.download);
@@ -47,7 +47,7 @@ const fill = (root = document) => {
   $$('[data-client-discord]', root).forEach(e => e.href = CM.client.discord || CM.discord);
   $$('[data-client-yt]', root).forEach(e => e.href = 'https://www.youtube.com/watch?v=' + CM.client.video);
   $$('[data-locnote]', root).forEach(e => e.textContent = CM.location.sample ? 'Sample location: set the real one in assets/cm.js.' : '');
-  $$('[data-ipnote]', root).forEach(e => e.textContent = 'Sample address until the real IP is set in assets/cm.js.');
+  $$('[data-ipnote]', root).forEach(e => e.textContent = 'Paste it in Multiplayer, Add Server. Cracked and premium accounts both work.');
   $$('[data-clientnote]', root).forEach(e => e.textContent = CM.client.sample ? 'The download button opens the Discord until the real download link is set.' : '');
   if (window.lucide) lucide.createIcons();
   tips(root);
