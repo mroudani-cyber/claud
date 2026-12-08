@@ -89,10 +89,13 @@ const goal = () => {
   if (window.gsap) gsap.to('#xpbar', { width: pct + '%', duration: 1.4, ease: 'power3.out' }); else $('#xpbar').style.width = pct + '%';
   $('#goaltxt').textContent = n >= CM.goal ? 'Goal reached. The server is opening.' : `${CM.goal - n} more to open the server.`;
 };
+const SRV_D = { online: false, count: 0, max: 0, version: '', list: [], checked: false };
 const live = async () => {
   try {
     const d = await (await fetch('https://api.mcsrvstat.us/3/' + encodeURIComponent(CM.ip))).json();
     setM('status', d.online ? 'Online' : 'Offline'); setM('players', d.online ? String(d.players?.online ?? 0) : '0');
+    SRV_D.online = !!d.online; SRV_D.count = d.players?.online ?? 0; SRV_D.max = d.players?.max ?? 0; SRV_D.version = d.version || ''; SRV_D.list = d.players?.list || []; SRV_D.checked = true;
+    if (rendered.tiers) drawSrc();
     $$('[data-dot]').forEach(x => x.className = 'dot ' + (d.online ? 'on' : 'off'));
   } catch { if (!M.status) { setM('status', 'Unknown'); setM('players', '0'); } }
   try {
@@ -118,7 +121,37 @@ hotbar($('#hot'), true); hotbar($('#hot2'));
 
 /* ---------- stat strips and scroll motion hook ---------- */
 const stats = (box, items) => { if (!box) return; box.innerHTML = items.map(([k, v, sub, ic]) => `<div class="stat"><span class="k"><i data-lucide="${ic}"></i>${k}</span><b>${v}</b><span class="s">${sub}</span></div>`).join(''); if (window.lucide) lucide.createIcons(); tips(box); };
-const motion = el => window.MOTION && MOTION.scan(el);
+/* ---------- card designs: every box gets its own decoration layer behind its content ---------- */
+const SKIN = [
+  ['.stat, .wd', 'icon bars grid'], ['.feat, .js', 'num hatch'], ['.step', 'icon hatch'], ['.kitc', 'item pixels'],
+  ['.tx', 'big hatch'], ['.pcard', 'burst'], ['.plc, .col', 'pixels'], ['.ncard', 'hatch tag'], ['.fact', 'corners'],
+  ['.panel, .table, .ipcard, .mapcard', 'corners grid'], ['.faq details, .rules li', 'hatch'], ['.emptybox', 'radar grid'],
+  ['.band, .end', 'streak grid'], ['.sampleflag', 'hatch']
+];
+const deco = (root = document) => {
+  SKIN.forEach(([sel, kinds]) => $$(sel, root).forEach((el, i) => {
+    if (el.querySelector(':scope > .dk')) return;
+    const k = kinds.split(' '), dk = document.createElement('i');
+    dk.className = 'dk ' + k.map(x => 'k-' + x).join(' '); dk.setAttribute('aria-hidden', 'true');
+    let h = '<u class="tex"></u><b class="cn"></b>';
+    if (k.includes('icon')) { const ic = el.querySelector('.k svg, .k .lucide, svg.lucide'); if (ic) h += `<span class="wm">${ic.outerHTML}</span>`; }
+    if (k.includes('num')) h += `<span class="wn">${String([...el.parentElement.children].filter(c => c.matches(sel)).indexOf(el) + 1).padStart(2, '0')}</span>`;
+    if (k.includes('big')) { const t = (el.querySelector('h3') || {}).textContent || ''; h += `<span class="wn big">${esc(t.replace(/\D/g, '') || '')}</span>`; }
+    if (k.includes('item')) { const im = el.querySelector('img'); if (im) h += `<img class="wi px" src="${im.getAttribute('src')}" alt="">`; }
+    if (k.includes('bars')) h += `<span class="eq">${Array.from({ length: 14 }, (_, j) => `<s style="--h:${18 + ((j * 37 + i * 11) % 70)}%;--d:${(j % 5) * .15}s"></s>`).join('')}</span>`;
+    if (k.includes('radar')) h += '<span class="rd"><s></s><s></s><s></s></span>';
+    if (k.includes('burst')) h += '<span class="bs"></span>';
+    if (k.includes('streak')) h += '<span class="st"></span>';
+    if (k.includes('tag')) h += '<span class="tg"></span>';
+    dk.innerHTML = h; el.classList.add('skin'); el.prepend(dk);
+  }));
+};
+// soft light that follows the pointer inside a card
+document.addEventListener('pointermove', e => {
+  const c = e.target.closest && e.target.closest('.skin'); if (!c) return;
+  const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
+}, { passive: true });
+const motion = el => { deco(el); window.MOTION && MOTION.scan(el); };
 
 /* ---------- sample flag ---------- */
 const sampleFlag = (box, on, label, cb) => {
@@ -198,7 +231,47 @@ const spin = () => { Object.entries(globes).forEach(([id, g]) => { const el = $(
 
 /* ---------- pages ---------- */
 const rendered = {};
-const state = { q: '', kit: '', region: '', cols: false };
+const state = { q: '', kit: '', region: '', cols: false, src: 'discord' };
+const norm = n => String(n || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
+const segInd = () => { const b = $('#tierSrc .on'), i = $('#tierSrc .segind'); if (b && i) { i.style.left = b.offsetLeft + 'px'; i.style.width = b.offsetWidth + 'px'; } };
+// Discord members and Minecraft server players are two separate lists
+const drawSrc = (animate) => {
+  const srv = state.src === 'server', page = $('.view[data-view="tiers"]');
+  $('#cntD').textContent = real.length; $('#cntS').textContent = SRV_D.count;
+  $$('#tierSrc [data-src]').forEach(b => { b.classList.toggle('on', b.dataset.src === state.src); b.setAttribute('aria-selected', b.dataset.src === state.src); });
+  segInd();
+  $('#tierLead').textContent = srv ? 'Everyone playing on the Minecraft server right now. Players whose Minecraft name matches a Discord member show their tier.' : 'Everyone in the CMCPVP Discord with their official tier, kits and region. Tiers come from tier tests and update with the Discord.';
+  $$('.tools > :not(.search), #fkit, #tierSample, #tierOut', page).forEach(el => el.hidden = srv);
+  $('#srvOut').hidden = !srv;
+  if (srv) {
+    const byName = new Map(real.map(p => [norm(p.name), p]));
+    const list = SRV_D.list.filter(p => !state.q || norm(p.name).includes(norm(state.q)));
+    const linked = SRV_D.list.filter(p => byName.has(norm(p.name))).length;
+    stats($('#tierStats'), [
+      ['Online now', SRV_D.count, SRV_D.checked ? (SRV_D.online ? 'On the Minecraft server' : 'The server is offline') : 'Checking the server…', 'activity'],
+      ['Slots', SRV_D.max || '–', 'Maximum players', 'users'],
+      ['Version', esc(SRV_D.version || CM.versions), 'Server software', 'box'],
+      ['On Discord too', linked, 'Same name in the Discord', 'link']
+    ]);
+    let h;
+    if (!SRV_D.checked) h = `<div class="emptybox">Checking who is on the server…</div>`;
+    else if (!SRV_D.online) h = `<div class="emptybox"><b>The Minecraft server is offline.</b><br>Players show up here live while they are online. The server opens at ${CM.goal} Discord members.</div>`;
+    else if (!SRV_D.list.length) h = `<div class="emptybox">${SRV_D.count} player${SRV_D.count === 1 ? '' : 's'} online. The server does not share their names.</div>`;
+    else if (!list.length) h = `<div class="emptybox">No online player matches that name.</div>`;
+    else h = `<div class="cards">${list.map(p => { const d = byName.get(norm(p.name)); return `<div class="plc"><span class="ava mc"><img src="https://mc-heads.net/avatar/${encodeURIComponent(p.name)}/96" alt="" loading="lazy" onerror="this.src='https://mc-heads.net/avatar/MHF_Steve/96'"></span><span class="nm">${esc(p.name)}</span>${d ? tierTag(d.tier) : '<span class="chip">Not on Discord</span>'}<span class="sub"><i class="dot on"></i>Online now${d ? `<span>·</span>Discord: ${esc(d.name)}` : ''}</span></div>`; }).join('')}</div>`;
+    $('#srvOut').innerHTML = h;
+  } else {
+    const regions = new Set(real.map(p => p.region).filter(Boolean)), kitsUsed = new Set(real.flatMap(p => p.kits));
+    stats($('#tierStats'), [
+      ['Members', real.length, 'Everyone in the Discord', 'users'],
+      ['Tested', tested.length, tested.length ? 'With an official tier' : 'First tests coming soon', 'badge-check'],
+      ['Kits played', `${kitsUsed.size}<small>/ ${CM.kits.length}</small>`, 'From members\' kit roles', 'swords'],
+      ['Regions', `${regions.size}<small>/ ${CM.regions.length}</small>`, [...regions].slice(0, 3).join(', ') || 'None set yet', 'globe']
+    ]);
+  }
+  if (animate && window.gsap && !still) gsap.fromTo([$('#tierStats'), srv ? $('#srvOut') : $('#tierOut')], { opacity: 0, y: 16, filter: 'blur(10px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: .55, ease: 'power3.out', clearProps: 'all' });
+  motion(page);
+};
 const pages = {
   tiers() {
     if (!rendered.tiers) {
@@ -206,17 +279,13 @@ const pages = {
       $('#freg').innerHTML = `<option value="">All regions</option>` + CM.regions.map(r => `<option>${r}</option>`).join('');
       $('#fkit').addEventListener('click', e => { const b = e.target.closest('[data-kit]'); if (!b) return; state.kit = b.dataset.kit; $$('#fkit .fbtn').forEach(x => x.classList.toggle('on', x === b)); drawTiers(); });
       $('#freg').addEventListener('change', e => { state.region = e.target.value; drawTiers(); });
-      $('#q').addEventListener('input', e => { state.q = e.target.value.trim(); drawTiers(); });
+      $('#q').addEventListener('input', e => { state.q = e.target.value.trim(); if (state.src === 'server') drawSrc(); else drawTiers(); });
       $('#colsw').addEventListener('change', e => { state.cols = e.target.checked; drawTiers(true); });
-      const regions = new Set(real.map(p => p.region).filter(Boolean)), kitsUsed = new Set(real.flatMap(p => p.kits));
-      stats($('#tierStats'), [
-        ['Players', real.length, 'Everyone in the Discord', 'users'],
-        ['Tested', tested.length, tested.length ? 'With an official tier' : 'First tests coming soon', 'badge-check'],
-        ['Kits played', `${kitsUsed.size}<small>/ ${CM.kits.length}</small>`, 'From members\' kit roles', 'swords'],
-        ['Regions', `${regions.size}<small>/ ${CM.regions.length}</small>`, [...regions].slice(0, 3).join(', ') || 'None set yet', 'globe']
-      ]);
+      $('#tierSrc').addEventListener('click', e => { const b = e.target.closest('[data-src]'); if (!b || b.dataset.src === state.src) return; state.src = b.dataset.src; drawSrc(true); });
+      addEventListener('resize', segInd);
       $('#tierX').innerHTML = [1, 2, 3, 4, 5].map(g => `<div class="tx" style="--tc:${GROUP_COL[g - 1]}"><h3>Tier ${g}</h3><div class="rk">${['HT', 'MT', 'LT'].map(r => { const t = r + g; return `<span><b style="background:${tierCol(t)};color:${LIGHT(g) ? '#0a0a0a' : '#fff'}">${t}</b><em>${points(t)} pts</em></span>`; }).join('')}</div><p>${['The best in the server. Few ever get here.', 'Top fighters who win most of their games.', 'Strong players with clean fundamentals.', 'Solid players still sharpening their game.', 'Where everyone starts after their first test.'][g - 1]}</p></div>`).join('');
     }
+    drawSrc();
     drawTiers(true);
   },
   leaderboard() {

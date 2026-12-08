@@ -135,7 +135,8 @@
 
 <!-- ================= TIERS ================= -->
 <section class="view" data-view="tiers"><div class="wrap page">
- <div class="page-head"><span class="eyebrow">Tier list</span><h1 class="h1">Every player</h1><p class="lead">Everyone in the CMCPVP Discord with their official tier, kits and region. Tiers come from tier tests and update with the Discord.</p></div>
+ <div class="page-head"><span class="eyebrow">Tier list</span><h1 class="h1">Every player</h1><p class="lead" id="tierLead">Everyone in the CMCPVP Discord with their official tier, kits and region. Tiers come from tier tests and update with the Discord.</p></div>
+ <div class="seg" id="tierSrc" role="tablist"><i class="segind"></i><button class="on" data-src="discord" role="tab"><i data-lucide="message-circle"></i>Discord members<small id="cntD">0</small></button><button data-src="server" role="tab"><i data-lucide="pickaxe"></i>Server players<small id="cntS">0</small></button></div>
  <div class="stats" id="tierStats"></div>
  <div class="tools">
   <label class="search"><i data-lucide="search"></i><input id="q" type="search" placeholder="Search players" autocomplete="off" aria-label="Search players"></label>
@@ -143,6 +144,7 @@
   <label class="switch" data-tip="Group players by tier"><input type="checkbox" id="colsw"><span class="sw"></span>Tier columns</label>
  </div>
  <div class="filters" id="fkit" style="margin-bottom:22px"></div>
+ <div id="srvOut" hidden></div>
  <div id="tierSample"></div>
  <div id="tierOut"></div>
  <div class="sec" style="padding-top:80px"><div class="sec-head"><div><span class="eyebrow">How tiers work</span><h2 class="h2">Sixteen steps to the top</h2></div><p class="lead" style="max-width:420px">Every tier has a High, Mid and Low rank. Each step up is worth 10 more points on the leaderboard.</p></div>

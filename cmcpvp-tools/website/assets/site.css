@@ -438,3 +438,90 @@ html{background:var(--bg)}body{background:transparent}
 
 @media (max-width:980px){.stats,.steps,.kitgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.tierx{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.steps,.kitgrid,.tierx{grid-template-columns:1fr}.band{grid-template-columns:1fr!important}}
+
+/* ---------- Discord / server switch on the Tiers page ---------- */
+.seg{position:relative;display:inline-flex;gap:4px;padding:4px;margin:0 0 18px;border-radius:14px;background:#121215;box-shadow:inset 0 0 0 1px var(--line2)}
+.seg button{position:relative;z-index:1;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border:0;border-radius:10px;background:none;color:#a1a1aa;font:600 14.5px Inter;cursor:pointer;transition:color .25s}
+.seg button .lucide{width:17px;height:17px}
+.seg button small{min-width:24px;height:22px;padding:0 7px;border-radius:99px;background:#ffffff14;display:grid;place-items:center;font:700 12px Inter;color:#e4e4e7}
+.seg button.on{color:#fff}.seg button.on small{background:#ffffff33}
+.seg .segind{position:absolute;top:4px;bottom:4px;left:4px;border-radius:10px;background:var(--r);box-shadow:0 8px 24px -8px #E3172Baa;transition:left .35s cubic-bezier(.2,.8,.2,1),width .35s cubic-bezier(.2,.8,.2,1)}
+.ava.mc{background:#27272a;border-radius:8px;image-rendering:pixelated}
+#srvOut .plc .sub .dot{width:7px;height:7px}
+@media (max-width:560px){.seg{display:flex}.seg button{flex:1;justify-content:center;padding:0 8px;font-size:13px}}
+
+[hidden]{display:none!important}
+
+/* =========================================================
+   Card designs. Each box gets a decoration layer (.dk) that
+   sits behind its content: HUD corners, a texture, a pointer
+   light and an edge glow, plus a motif for its kind.
+   ========================================================= */
+.skin{position:relative;isolation:isolate}
+.dk{position:absolute;inset:0;z-index:-1;border-radius:inherit;overflow:hidden;pointer-events:none}
+/* pointer light + edge glow */
+.dk::after{content:"";position:absolute;inset:0;border-radius:inherit;opacity:0;transition:opacity .35s;
+  background:radial-gradient(320px circle at var(--mx,50%) var(--my,0%),#E3172B26,transparent 60%)}
+.dk::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;opacity:0;transition:opacity .35s;
+  background:radial-gradient(240px circle at var(--mx,50%) var(--my,0%),#ff3b4e,#ffffff33 40%,transparent 70%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.skin:hover > .dk::after,.skin:hover > .dk::before{opacity:1}
+/* top sheen line */
+.dk .cn{position:absolute;inset:0;border-radius:inherit;
+  background:
+   linear-gradient(90deg,transparent,#ffffff26 30%,#ffffff26 70%,transparent) top/100% 1px no-repeat,
+   linear-gradient(var(--r),var(--r)) left 10px top 10px/12px 2px no-repeat,
+   linear-gradient(var(--r),var(--r)) left 10px top 10px/2px 12px no-repeat,
+   linear-gradient(#ffffff55,#ffffff55) right 10px bottom 10px/12px 2px no-repeat,
+   linear-gradient(#ffffff55,#ffffff55) right 10px bottom 10px/2px 12px no-repeat;
+  opacity:.0;transition:opacity .35s}
+.k-corners .cn,.skin:hover > .dk .cn{opacity:1}
+.dk:not(.k-corners) .cn{background:linear-gradient(90deg,transparent,#ffffff1f 30%,#ffffff1f 70%,transparent) top/100% 1px no-repeat;opacity:1}
+.skin:hover > .dk:not(.k-corners) .cn{background:
+   linear-gradient(90deg,transparent,#ffffff33 30%,#ffffff33 70%,transparent) top/100% 1px no-repeat,
+   linear-gradient(var(--r),var(--r)) left 10px top 10px/12px 2px no-repeat,
+   linear-gradient(var(--r),var(--r)) left 10px top 10px/2px 12px no-repeat,
+   linear-gradient(#ffffff55,#ffffff55) right 10px bottom 10px/12px 2px no-repeat,
+   linear-gradient(#ffffff55,#ffffff55) right 10px bottom 10px/2px 12px no-repeat}
+
+/* textures, each faded into one corner (own layer, so motifs stay visible) */
+.dk .tex{position:absolute;inset:0}
+.k-grid .tex{background:radial-gradient(#ffffff1f 1px,transparent 1.3px) 0 0/14px 14px;-webkit-mask:radial-gradient(110% 90% at 100% 0%,#000,transparent 62%);mask:radial-gradient(110% 90% at 100% 0%,#000,transparent 62%)}
+.k-hatch .tex{background:repeating-linear-gradient(135deg,#ffffff10 0 1px,transparent 1px 9px);-webkit-mask:linear-gradient(225deg,#000,transparent 50%);mask:linear-gradient(225deg,#000,transparent 50%)}
+.k-pixels .tex{background:
+  conic-gradient(from 90deg at 1px 1px,transparent 90deg,#ffffff12 0) 0 0/12px 12px;-webkit-mask:linear-gradient(225deg,#000,transparent 45%);mask:linear-gradient(225deg,#000,transparent 45%)}
+.k-pixels .cn::after{content:"";position:absolute;right:12px;top:12px;width:30px;height:18px;background:
+  linear-gradient(#E3172B66,#E3172B66) 24px 0/6px 6px no-repeat,linear-gradient(#E3172B33,#E3172B33) 12px 0/6px 6px no-repeat,
+  linear-gradient(#ffffff33,#ffffff33) 24px 12px/6px 6px no-repeat,linear-gradient(#E3172B44,#E3172B44) 0 12px/6px 6px no-repeat}
+.k-radar .tex{background:radial-gradient(#ffffff17 1px,transparent 1.3px) 0 0/16px 16px;-webkit-mask:radial-gradient(closest-side,#000,transparent);mask:radial-gradient(closest-side,#000,transparent)}
+.skin:hover{box-shadow:inset 0 0 0 1px #E3172B55,0 18px 40px -24px #E3172B}
+.skin{transition:box-shadow .35s,transform .35s}
+
+/* motifs */
+.dk .wm{position:absolute;right:-18px;bottom:-26px;color:#fff;opacity:.05;rotate:-12deg;transition:opacity .4s,rotate .6s cubic-bezier(.2,.8,.2,1)}
+.dk .wm svg{width:120px!important;height:120px!important;stroke-width:1.4}
+.skin:hover > .dk .wm{opacity:.1;rotate:-4deg}
+.dk .wn{position:absolute;right:14px;top:6px;font:700 64px/1 Teko;color:transparent;-webkit-text-stroke:1px #ffffff1f;transition:-webkit-text-stroke-color .35s,translate .5s}
+.dk .wn.big{font-size:170px;right:-6px;top:auto;bottom:-46px;-webkit-text-stroke:1.5px #ffffff17}
+.skin:hover > .dk .wn{-webkit-text-stroke-color:#E3172B88;translate:0 -4px}
+.dk .wi{position:absolute;right:-18px;bottom:-22px;width:110px;height:110px;opacity:.08;rotate:-18deg;transition:opacity .4s,rotate .6s,scale .6s}
+.skin:hover > .dk .wi,.kitc.on > .dk .wi{opacity:.2;rotate:-6deg;scale:1.08}
+.dk .eq{position:absolute;right:16px;bottom:14px;height:34px;display:flex;align-items:flex-end;gap:3px;opacity:.5}
+.dk .eq s{display:block;width:3px;height:var(--h);background:linear-gradient(#ff3b4e,#E3172B33);border-radius:2px;transform-origin:bottom}
+.skin:hover > .dk .eq s{animation:eq .9s var(--d) ease-in-out infinite alternate}
+@keyframes eq{to{scale:1 .35}}
+.dk .rd{position:absolute;left:50%;top:50%;width:0;height:0}
+.dk .rd s{position:absolute;left:-60px;top:-60px;width:120px;height:120px;border-radius:50%;box-shadow:inset 0 0 0 1px #E3172B66;animation:rd 3.6s linear infinite;opacity:0}
+.dk .rd s:nth-child(2){animation-delay:1.2s}.dk .rd s:nth-child(3){animation-delay:2.4s}
+@keyframes rd{0%{scale:.3;opacity:.8}100%{scale:5;opacity:0}}
+.dk .bs{position:absolute;left:50%;top:38%;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,#ffffff0a 0 6deg,transparent 6deg 18deg);
+  -webkit-mask:radial-gradient(closest-side,#000 20%,transparent);mask:radial-gradient(closest-side,#000 20%,transparent);animation:spin 40s linear infinite}
+.pcard.p1 > .dk .bs{background:repeating-conic-gradient(from 0deg,#E3172B22 0 6deg,transparent 6deg 18deg)}
+@keyframes spin{to{rotate:360deg}}
+.dk .st{position:absolute;top:-50%;left:-30%;width:30%;height:200%;rotate:20deg;background:linear-gradient(90deg,transparent,#ffffff0d,transparent);animation:streak 7s ease-in-out infinite}
+@keyframes streak{0%,60%{translate:0}100%{translate:600%}}
+.dk .tg{position:absolute;right:0;top:0;width:46px;height:46px;background:linear-gradient(225deg,#E3172B 0 18%,transparent 18.5%)}
+.emptybox{position:relative;padding:56px 40px}
+.faq details[open]{box-shadow:inset 3px 0 0 var(--r),inset 0 0 0 1px var(--line2)}
+@media (prefers-reduced-motion:reduce){.dk *{animation:none!important}}
