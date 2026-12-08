@@ -1,0 +1,124 @@
+{
+ "vo": [
+  {
+   "file": "vo_open.wav",
+   "start": 1.15,
+   "dur": 1.75,
+   "text": "This is C M C P V P."
+  },
+  {
+   "file": "vo_ver1.wav",
+   "start": 4.75,
+   "dur": 2.397,
+   "text": "From one point eight, to one point twenty one."
+  },
+  {
+   "file": "vo_ver2.wav",
+   "start": 8.25,
+   "dur": 2.743,
+   "text": "One server. Every version. Cracked, or premium."
+  },
+  {
+   "file": "vo_kits.wav",
+   "start": 11.1,
+   "dur": 0.759,
+   "text": "Eight kits."
+  },
+  {
+   "file": "vo_kit0.wav",
+   "start": 12.25,
+   "dur": 0.583,
+   "text": "Sword."
+  },
+  {
+   "file": "vo_kit1.wav",
+   "start": 13.083,
+   "dur": 0.517,
+   "text": "Axe."
+  },
+  {
+   "file": "vo_kit2.wav",
+   "start": 13.917,
+   "dur": 0.574,
+   "text": "Mace."
+  },
+  {
+   "file": "vo_kit3.wav",
+   "start": 14.75,
+   "dur": 0.654,
+   "text": "Crystal."
+  },
+  {
+   "file": "vo_kit4.wav",
+   "start": 15.583,
+   "dur": 0.817,
+   "text": "U H C."
+  },
+  {
+   "file": "vo_kit5.wav",
+   "start": 16.417,
+   "dur": 0.503,
+   "text": "Pot."
+  },
+  {
+   "file": "vo_kit6.wav",
+   "start": 17.25,
+   "dur": 0.775,
+   "text": "Neth pot."
+  },
+  {
+   "file": "vo_kit7.wav",
+   "start": 18.083,
+   "dur": 0.736,
+   "text": "And sumo."
+  },
+  {
+   "file": "vo_fight.wav",
+   "start": 19.0,
+   "dur": 0.889,
+   "text": "Pick your fight."
+  },
+  {
+   "file": "vo_tier1.wav",
+   "start": 20.3,
+   "dur": 1.464,
+   "text": "Queue ranked. Climb the ladder."
+  },
+  {
+   "file": "vo_tier2.wav",
+   "start": 22.307,
+   "dur": 5.093,
+   "text": "Earn your tier in official tier tests, from L T five, all the way to H T one."
+  },
+  {
+   "file": "vo_modes.wav",
+   "start": 30.4,
+   "dur": 5.371,
+   "text": "F F A, with no queue. Parties with your friends. Practice bots, and a full kit editor."
+  },
+  {
+   "file": "vo_web1.wav",
+   "start": 38.3,
+   "dur": 2.214,
+   "text": "Track every tier, live, on our website."
+  },
+  {
+   "file": "vo_web2.wav",
+   "start": 41.9,
+   "dur": 1.594,
+   "text": "Grab the free Matrex Client."
+  },
+  {
+   "file": "vo_web3.wav",
+   "start": 43.6,
+   "dur": 1.415,
+   "text": "And join us on Discord."
+  },
+  {
+   "file": "vo_end.wav",
+   "start": 46.7,
+   "dur": 2.524,
+   "text": "C M C P V P. Get in the queue."
+  }
+ ]
+}
