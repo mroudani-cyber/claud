@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CMCPVP · Ladder</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800;100,400;100,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: precise, official, like a ranking authority. IDEA: a printed tournament timetable — the tier ladder is the page.
+   PICTURE: a 15-cell tier grid that lights up from LT5 to HT1. COLOUR: white paper, black ink, signal red. TYPE: Archivo wide 800. LAYOUT: strict left edge, huge hanging numerals, thick top rules. */
+:root{--r:#E3172B;--ink:#0a0a0a;--mute:#52525b;--bg:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.top{background:#0a0a0a;color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:20px;padding:14px max(4vw,16px)}.top img{height:26px}.top .sp{flex:1}
+.top a{color:#d4d4d8;text-decoration:none;font-weight:600}.top a:hover{color:#fff}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;border:0;font:700 16px Archivo;cursor:pointer;text-decoration:none}
+.btn.r{background:var(--r);color:#fff}.btn.k{background:var(--ink);color:#fff}.btn.o{border:2px solid var(--ink);color:var(--ink);background:none}
+.btn:focus-visible{outline:3px solid var(--r);outline-offset:3px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;padding:70px 0 80px;border-bottom:8px solid var(--ink)}
+h1{font-stretch:112%;font-weight:800;font-size:clamp(44px,6vw,84px);line-height:.98;margin:0 0 20px;letter-spacing:-.02em;text-wrap:balance}
+.hero p{font-size:19px;color:var(--mute);max-width:500px;margin:0 0 26px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-self:center}
+.cell{aspect-ratio:2.2/1;display:grid;place-items:center;font-stretch:112%;font-weight:800;font-size:clamp(18px,2vw,26px);background:#f4f4f5;color:#a1a1aa}
+.cell.on{background:var(--ink);color:#fff}.cell.top{background:var(--r);color:#fff}
+.sec{display:grid;grid-template-columns:220px minmax(0,1fr);gap:40px;padding:60px 0;border-bottom:2px solid var(--ink)}
+.num{font-stretch:112%;font-weight:800;font-size:110px;line-height:.85;color:var(--r)}
+h2{font-stretch:112%;font-weight:800;font-size:clamp(30px,3.4vw,44px);line-height:1.05;margin:0 0 14px}
+.sec p{color:var(--mute);max-width:640px;margin:0 0 10px;font-size:17px}
+.kits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:2px solid var(--ink);margin-top:22px}
+.kits div{display:flex;align-items:center;gap:12px;padding:16px 12px 16px 0;border-bottom:1px solid #d4d4d8;font-weight:600}
+.kits img{width:36px;image-rendering:pixelated}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:20px}
+.steps b{display:block;font-size:19px;margin-bottom:4px}.steps span{color:var(--mute)}
+table{width:100%;border-collapse:collapse;margin-top:18px;font-size:16px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;border-bottom:2px solid var(--ink);padding:8px 8px 8px 0}
+td{padding:12px 8px 12px 0;border-bottom:1px solid #e4e4e7}td.t{font-weight:800;font-stretch:112%;color:var(--r)}td img{width:24px;vertical-align:middle;image-rendering:pixelated}
+.note{font-size:13px;color:#71717a}
+footer{background:#0a0a0a;color:#a1a1aa;font-size:14px}footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding-block:28px}
+@media(max-width:820px){.hero{grid-template-columns:1fr}.sec{grid-template-columns:1fr;gap:10px}.num{font-size:72px}.kits{grid-template-columns:repeat(2,minmax(0,1fr))}.steps{grid-template-columns:1fr}.top a:not(.btn){display:none}}
+</style></head><body>
+<header class="top"><img src="assets/logo-wide.png" alt="CMCPVP"><span class="sp"></span><a href="#how">How it works</a><a href="#board">Rankings</a><a class="btn r" data-discord href="#">Discord</a></header>
+<div class="wrap">
+<section class="hero">
+  <div>
+    <h1>The official ladder for cracked PvP.</h1>
+    <p>Fifteen tiers across eight kits. Every placement is made by a certified tester and published.</p>
+    <div class="row"><button class="btn k" data-copy-ip><span data-label>Copy IP</span></button><strong data-ip style="font-size:18px"></strong></div>
+    <p class="note" style="margin-top:10px">Sample address shown until the real IP is set.</p>
+  </div>
+  <div class="grid" id="grid" aria-label="Tier ladder from HT1 to LT5"></div>
+</section>
+<section class="sec" id="how"><div class="num">01</div><div><h2>Join from any client.</h2><p>ViaVersion support means old and new versions connect alike. No premium account needed.</p></div></section>
+<section class="sec"><div class="num">02</div><div><h2>Choose your kits.</h2><p>Each kit is ranked on its own ladder.</p><div class="kits" id="kits"></div></div></section>
+<section class="sec"><div class="num">03</div><div><h2>Get tested.</h2><div class="steps"><div><b>Placement</b><span>Open a ticket and fight a tester for your first tier.</span></div><div><b>Climb</b><span>Win ranked duels, then challenge for the next step.</span></div><div><b>Defend</b><span>Higher tiers must hold their spot against challengers.</span></div></div></div></section>
+<section class="sec" id="board"><div class="num">04</div><div><h2>Current leaders</h2>
+  <table><thead><tr><th>Player</th><th>Kit</th><th>Region</th><th>Tier</th></tr></thead><tbody id="tb"></tbody></table>
+  <p class="note">Sample players. The live list fills from official tier results.</p>
+  <div class="row" style="margin-top:22px"><a class="btn r" data-discord href="#">Request a tier test</a></div></div></section>
+</div>
+<footer><div class="wrap"><span>© 2026 CMCPVP</span><span>Not affiliated with Mojang AB</span></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
+<script src="assets/cm.js"></script>
+<script>{
+const g=document.getElementById('grid');
+g.innerHTML=CM.tiers.map(t=>`<div class="cell">${t}</div>`).join('');
+document.getElementById('kits').innerHTML=CM.kits.map(k=>`<div><img src="${CM.item(k.id)}" alt="">${k.name}</div>`).join('');
+document.getElementById('tb').innerHTML=CM.top.map(p=>`<tr><td><b>${p.name}</b></td><td><img src="${CM.item(p.kit)}" alt=""> ${CM.kits.find(k=>k.id==p.kit).name}</td><td>${p.region}</td><td class="t">${p.tier}</td></tr>`).join('');
+const cells=[...g.children].reverse();
+const light=()=>{cells.forEach(c=>c.className='cell');
+  const tl=anime.timeline({easing:'easeOutQuad'});
+  cells.forEach((c,i)=>tl.add({targets:c,scale:[.9,1],duration:120,begin:()=>c.classList.add(i==cells.length-1?'top':'on')},i?'-=60':0));
+  tl.finished.then(()=>setTimeout(light,2500));};
+if(window.anime&&!matchMedia('(prefers-reduced-motion: reduce)').matches){light();
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){anime({targets:e.target.querySelectorAll('.num,h2,p,.kits div,.steps div,tr'),translateY:[24,0],opacity:[0,1],delay:anime.stagger(50),easing:'easeOutExpo',duration:900});io.unobserve(e.target)}}),{threshold:.2});
+  document.querySelectorAll('.sec').forEach(s=>io.observe(s));}
+else{cells.forEach(c=>c.classList.add('on'));cells.at(-1).classList.add('top')}
+}</script>
+</body></html>

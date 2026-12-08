@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CMCPVP · Pixel</title>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: crafted, nostalgic, made of blocks. IDEA: the world is built block by block — so is the logo.
+   PICTURE: thousands of pixels fly in and assemble the CMCPVP logo; move the cursor through it and they scatter. COLOUR: black, logo red and white. TYPE: Silkscreen + Inter. LAYOUT: centred canvas hero, block grid below. */
+:root{--r:#E3172B;--mute:#a1a1aa}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#070707;color:#f4f4f5;font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;background-image:linear-gradient(#ffffff06 1px,transparent 1px),linear-gradient(90deg,#ffffff06 1px,transparent 1px);background-size:32px 32px}
+.px{font-family:Silkscreen,monospace}
+nav{display:flex;align-items:center;gap:16px;padding:16px max(4vw,16px)}nav .sp{flex:1}nav b{font:700 20px Silkscreen}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 20px;border:0;font:700 16px Silkscreen;cursor:pointer;text-decoration:none;color:#fff;background:#27272a;box-shadow:0 4px 0 #000,inset 0 -4px 0 #0005}
+.btn:active{translate:0 3px;box-shadow:0 1px 0 #000}.btn.r{background:var(--r)}.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.hero{display:grid;justify-items:center;gap:20px;padding:10px 16px 70px;text-align:center}
+#cv{width:min(720px,94vw);aspect-ratio:595/420;display:block;touch-action:pan-y}
+.hero p{margin:0;max-width:520px;color:#d4d4d8;font-size:18px}.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.ip{font:400 18px Silkscreen;padding:10px 16px;background:#000;border:2px solid #27272a}
+.sec{max-width:1160px;margin:0 auto;padding:60px max(4vw,16px)}
+h2{font:700 clamp(28px,4vw,46px)/1.1 Silkscreen;margin:0 0 26px}
+.blocks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.blk{background:#111;border:2px solid #222;padding:20px;display:grid;gap:10px;justify-items:start;clip-path:inset(0 0 0 0)}
+.blk img{width:64px;image-rendering:pixelated}.blk b{font:700 20px Silkscreen}.blk span{color:var(--mute);font-size:14px}
+.blk.hide{clip-path:inset(0 0 100% 0)}.blk{transition:clip-path .6s steps(8)}
+.tl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.tl div{padding:18px 8px;text-align:center;font:700 22px Silkscreen;background:#18181b}
+.tl div:nth-child(1){background:var(--r)}.tl div:nth-child(2){background:#9f1020}.tl div:nth-child(3){background:#5a0a14}
+.tl small{display:block;font:400 11px Inter;color:#d4d4d8;margin-top:4px}
+.note{font-size:13px;color:#71717a}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:24px max(4vw,16px);color:var(--mute);font-size:14px}
+@media(max-width:800px){.blocks{grid-template-columns:repeat(2,minmax(0,1fr))}.tl{grid-template-columns:repeat(5,minmax(0,1fr))}.tl div{font-size:16px;padding:12px 2px}}
+</style></head><body>
+<nav><b>CMC<span style="color:var(--r)">PVP</span></b><span class="sp"></span><a class="btn" data-discord href="#">Discord</a></nav>
+<section class="hero">
+  <canvas id="cv" role="img" aria-label="CMCPVP logo built from pixels"></canvas>
+  <p>Cracked Minecraft PvP practice, built block by block. Eight kits, official tier tests, any version.</p>
+  <div class="row"><span class="ip" data-ip></span><button class="btn r" data-copy-ip><span data-label>Copy IP</span></button></div>
+  <span class="note">Sample address shown until the real IP is set.</span>
+</section>
+<section class="sec"><h2>Kits</h2><div class="blocks" id="blocks"></div></section>
+<section class="sec"><h2>The ladder</h2><div class="tl"><div>T1<small>HT · MT · LT</small></div><div>T2<small>HT · MT · LT</small></div><div>T3<small>HT · MT · LT</small></div><div>T4<small>HT · MT · LT</small></div><div>T5<small>HT · MT · LT</small></div></div>
+  <p style="color:var(--mute);max-width:600px">Start with a placement test, climb with ranked wins and challenges, and defend your spot at the top.</p>
+  <div class="row" style="justify-content:flex-start;margin-top:20px"><a class="btn r" data-discord href="#">Request a tier test</a></div></section>
+<footer><span>© 2026 CMCPVP</span><span>Not affiliated with Mojang AB</span></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="assets/cm.js"></script>
+<script>{
+document.getElementById('blocks').innerHTML=CM.kits.map(k=>`<div class="blk hide"><img src="${CM.item(k.id)}" alt=""><b>${k.name}</b><span>${k.tag}</span></div>`).join('');
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.remove('hide');io.unobserve(e.target)}}),{threshold:.2});
+document.querySelectorAll('.blk').forEach((b,i)=>{b.style.transitionDelay=(i*70)+'ms';io.observe(b)});
+const cv=document.getElementById('cv'),x=cv.getContext('2d'),img=new Image();img.src='assets/logo.png';
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let P=[],W,H,S=6,mouse={x:-999,y:-999};
+const build=()=>{const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio,2);W=cv.width=r.width*d;H=cv.height=r.height*d;S=Math.max(4,Math.round(W/110));
+  const o=document.createElement('canvas');o.width=W;o.height=H;const ox=o.getContext('2d');ox.drawImage(img,0,0,W,H);const data=ox.getImageData(0,0,W,H).data;P=[];
+  for(let y=0;y<H;y+=S)for(let xx=0;xx<W;xx+=S){const i=((y+S/2|0)*W+(xx+S/2|0))*4;if(data[i+3]>140)P.push({tx:xx,ty:y,x:still?xx:Math.random()*W,y:still?y:H+Math.random()*H,c:`rgb(${data[i]},${data[i+1]},${data[i+2]})`,v:.04+Math.random()*.06})}};
+const draw=()=>{x.clearRect(0,0,W,H);for(const p of P){let dx=p.x-mouse.x,dy=p.y-mouse.y,dd=dx*dx+dy*dy,R=(S*14)**2;
+  if(dd<R&&!still){const f=(1-dd/R)*S*3;p.x+=dx/Math.sqrt(dd||1)*f;p.y+=dy/Math.sqrt(dd||1)*f}
+  p.x+=(p.tx-p.x)*p.v;p.y+=(p.ty-p.y)*p.v;x.fillStyle=p.c;x.fillRect(p.x,p.y,S-1,S-1)}requestAnimationFrame(draw)};
+img.onload=()=>{build();draw()};addEventListener('resize',()=>img.complete&&build());
+cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),d=W/r.width;mouse.x=(e.clientX-r.left)*d;mouse.y=(e.clientY-r.top)*d});
+cv.addEventListener('pointerleave',()=>{mouse.x=mouse.y=-999});
+if(window.gsap&&!still)gsap.from('.hero p,.hero .row,.tl div',{y:20,opacity:0,stagger:.08,delay:1,duration:.6,ease:'steps(5)'});
+}</script>
+</body></html>

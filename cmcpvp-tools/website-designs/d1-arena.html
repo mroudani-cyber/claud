@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CMCPVP · Arena</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800;100,400;100,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: loud, confident arena. IDEA: a stadium entrance — lights sweep, the logo walks out.
+   PICTURE: the logo under a red light arc. COLOUR: black, white, signal red. TYPE: Archivo wide 800. LAYOUT: full-bleed bands, pinned sideways kit reel. */
+:root{--r:#E3172B;--bg:#060606;--ink:#f4f4f5;--mute:#a1a1aa}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:auto}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;font-stretch:100%;overflow-x:clip}
+a{color:inherit}
+nav{position:fixed;inset:0 0 auto;z-index:20;display:flex;align-items:center;gap:24px;padding:14px max(4vw,16px);background:linear-gradient(#060606e6,#06060600)}
+nav img{height:30px}nav .sp{flex:1}nav a.l{text-decoration:none;color:var(--mute);font-weight:600}nav a.l:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;border-radius:6px;border:0;font:700 16px Archivo;cursor:pointer;text-decoration:none}
+.btn.r{background:var(--r);color:#fff}.btn.w{background:#fff;color:#000}.btn.g{background:#ffffff12;color:#fff;border:1px solid #ffffff26}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.hero{position:relative;height:100vh;min-height:620px;display:grid;place-items:center;overflow:hidden;text-align:center}
+.beam{position:absolute;left:50%;top:-30%;width:140vmax;height:140vmax;translate:-50% 0;background:conic-gradient(from 180deg at 50% 0,transparent 160deg,#E3172B55 175deg,#ff6b7a22 180deg,#E3172B55 185deg,transparent 200deg);filter:blur(30px);pointer-events:none}
+.floor{position:absolute;inset:auto 0 0;height:45%;background:radial-gradient(60% 80% at 50% 100%,#E3172B40,transparent 70%)}
+.hero .in{position:relative;display:grid;gap:26px;justify-items:center;padding:0 16px}
+.hero img.logo{width:min(560px,80vw);filter:drop-shadow(0 20px 60px #E3172B55)}
+.hero p{margin:0;font-size:clamp(17px,2vw,21px);color:#d4d4d8;max-width:560px}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.ip{font-variant-numeric:tabular-nums}
+.band{padding:clamp(56px,8vw,120px) max(5vw,16px)}
+h2{font-stretch:112%;font-weight:800;font-size:clamp(34px,5vw,64px);line-height:1;margin:0 0 18px;text-wrap:balance;letter-spacing:-.01em}
+.lead{color:var(--mute);max-width:620px;font-size:18px;margin:0}
+.reel{height:100vh;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:40px}
+.reel .head{padding:0 max(5vw,16px)}
+.track{display:flex;gap:24px;padding:0 max(5vw,16px);width:max-content}
+.kit{width:min(340px,78vw);aspect-ratio:4/5;border-radius:14px;background:#111;border:1px solid #222;padding:28px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.kit::after{content:"";position:absolute;inset:auto -20% -40% -20%;height:70%;background:radial-gradient(closest-side,#E3172B33,transparent)}
+.kit img{width:120px;image-rendering:pixelated;position:relative;z-index:1}
+.kit b{font-stretch:112%;font-size:34px;display:block}.kit span{color:var(--mute)}
+.ladder{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:40px}
+.step{border-top:4px solid var(--r);padding:16px 0}.step b{font-stretch:112%;font-size:42px;display:block;line-height:1}.step small{color:var(--mute)}
+.step:nth-child(n+2){border-color:#ffffff40}
+.feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;margin-top:48px}
+.feat h3{margin:0 0 8px;font-size:22px}.feat p{margin:0;color:var(--mute)}
+.cta{text-align:center;background:var(--r);color:#fff}.cta h2{margin-inline:auto;max-width:900px}.cta p{color:#fff;opacity:.9;margin:0 auto 28px;max-width:560px}
+footer{padding:32px max(5vw,16px);display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;color:var(--mute);font-size:14px}
+.note{font-size:13px;color:#71717a}
+@media(max-width:700px){nav a.l{display:none}.ladder{grid-template-columns:repeat(2,minmax(0,1fr))}.feat{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.beam{display:none}}
+</style></head><body>
+<nav><img src="assets/logo-wide.png" alt="CMCPVP"><span class="sp"></span><a class="l" href="#kits">Kits</a><a class="l" href="#tiers">Tiers</a><a class="btn r" data-discord href="#">Discord</a></nav>
+<section class="hero">
+  <div class="beam"></div><div class="floor"></div>
+  <div class="in">
+    <img class="logo" src="assets/logo.png" alt="CMCPVP">
+    <p>Cracked Minecraft PvP practice. Ranked duels, official tier tests, every version welcome.</p>
+    <div class="row"><button class="btn w" data-copy-ip><span data-label>Copy IP</span> <span class="ip" data-ip></span></button><a class="btn g" data-discord href="#">Join the Discord</a></div>
+    <span class="note">Sample address shown until the real IP is set.</span>
+  </div>
+</section>
+<section class="reel" id="kits">
+  <div class="head"><h2>Eight kits. One ladder.</h2><p class="lead">Every kit is tested and tiered on its own, so your Mace rank never hides your Sword.</p></div>
+  <div class="track" id="track"></div>
+</section>
+<section class="band" id="tiers">
+  <h2>Climb from LT5 to HT1.</h2>
+  <p class="lead">Five tiers, three steps each: low, mid and high. Official testers place you, and every result is posted publicly.</p>
+  <div class="ladder"><div class="step"><b>T1</b><small>HT1 · MT1 · LT1</small></div><div class="step"><b>T2</b><small>HT2 · MT2 · LT2</small></div><div class="step"><b>T3</b><small>HT3 · MT3 · LT3</small></div><div class="step"><b>T4</b><small>HT4 · MT4 · LT4</small></div><div class="step"><b>T5</b><small>HT5 · MT5 · LT5</small></div></div>
+  <div class="feat">
+    <div><h3>Any version</h3><p>ViaVersion support: join from the client you already play on.</p></div>
+    <div><h3>Seven regions</h3><p>Testers across Europe, the Americas, Asia, Oceania, Africa and the Middle East.</p></div>
+    <div><h3>Always online</h3><p>The server runs 24/7, so a duel is always one command away.</p></div>
+  </div>
+</section>
+<section class="band cta"><h2>Your first ranked duel is waiting.</h2><p>Join the Discord to request a tier test and find opponents.</p><a class="btn w" data-discord href="#">Join the Discord</a></section>
+<footer><span>© 2026 CMCPVP</span><span>Not affiliated with Mojang AB</span></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="assets/cm.js"></script>
+<script>{
+const track=document.getElementById('track');
+track.innerHTML=CM.kits.map(k=>`<div class="kit"><img src="${CM.item(k.id)}" alt=""><div><b>${k.name}</b><span>${k.tag}</span></div></div>`).join('');
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(!still&&window.gsap){
+  gsap.registerPlugin(ScrollTrigger);
+  const lenis=new Lenis();lenis.on('scroll',ScrollTrigger.update);gsap.ticker.add(t=>lenis.raf(t*1000));gsap.ticker.lagSmoothing(0);
+  gsap.from('.hero .logo',{scale:.6,opacity:0,y:40,duration:1.4,ease:'expo.out'});
+  gsap.from('.hero p,.hero .row,.hero .note',{opacity:0,y:20,stagger:.12,delay:.5,duration:.9,ease:'power3.out'});
+  gsap.fromTo('.beam',{rotate:-25},{rotate:25,duration:6,ease:'sine.inOut',yoyo:true,repeat:-1});
+  gsap.to('.hero .in',{yPercent:30,opacity:0,scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom top',scrub:true}});
+  gsap.to(track,{x:()=>-(track.scrollWidth-innerWidth),ease:'none',scrollTrigger:{trigger:'.reel',pin:true,scrub:1,end:()=>'+='+track.scrollWidth,invalidateOnRefresh:true}});
+  gsap.utils.toArray('.kit img').forEach(i=>gsap.to(i,{rotate:360,scrollTrigger:{trigger:'.reel',start:'top top',end:()=>'+='+track.scrollWidth,scrub:2}}));
+  gsap.from('.step',{y:60,opacity:0,stagger:.1,scrollTrigger:{trigger:'.ladder',start:'top 85%'}});
+  gsap.from('.feat>div',{y:40,opacity:0,stagger:.12,scrollTrigger:{trigger:'.feat',start:'top 85%'}});
+}
+}</script>
+</body></html>

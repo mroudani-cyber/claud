@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CMCPVP · Duel</title>
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: head-to-head tension, fight-night intro. IDEA: the versus screen before a match — two sides slam together.
+   PICTURE: the screen split red and white, a giant VS, swords crossing; hover a side and it pushes forward. COLOUR: red half, white half, black type. TYPE: Teko + Inter. LAYOUT: full-height split, then matchup rows. */
+:root{--r:#E3172B}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#000;color:#fff;font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+nav{position:absolute;inset:0 0 auto;z-index:5;display:flex;justify-content:flex-start;padding:18px 6vw}nav img{height:34px;filter:drop-shadow(0 2px 10px #0008)}
+.vs{position:relative;height:100vh;min-height:600px;display:flex;overflow:hidden}
+.side{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 6vw;gap:18px;transition:flex .6s cubic-bezier(.2,.8,.2,1);position:relative}
+.side:hover{flex:1.35}
+.a{background:var(--r);clip-path:polygon(0 0,100% 0,88% 100%,0 100%);margin-right:-6vw;z-index:1}
+.b{background:#f4f4f5;color:#0a0a0a;align-items:flex-end;text-align:right;clip-path:polygon(12% 0,100% 0,100% 100%,0 100%)}
+.side small{font:600 14px Inter;opacity:.8}
+.side h2{font:700 clamp(54px,8vw,120px)/.85 Teko;margin:0;text-transform:uppercase}
+.side p{margin:0;max-width:360px;font-size:17px}
+.side img.it{width:clamp(90px,12vw,170px);image-rendering:pixelated;filter:drop-shadow(0 10px 20px #0005)}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:50px;padding:0 24px;border:0;font:700 16px Inter;cursor:pointer;text-decoration:none;border-radius:4px}
+.a .btn{background:#fff;color:var(--r)}.b .btn{background:#0a0a0a;color:#fff}.btn:focus-visible{outline:3px solid #000;outline-offset:3px}
+.mid{position:absolute;left:50%;top:24%;translate:-50% -50%;z-index:3;font:700 clamp(90px,14vw,220px)/1 Teko;color:#000;-webkit-text-stroke:0;text-shadow:0 0 0 #fff;pointer-events:none}
+.mid span{display:inline-block;background:#000;color:#fff;padding:0 .18em;rotate:-6deg}
+.note{font-size:13px;opacity:.75}
+.mu{padding:80px max(5vw,16px);max-width:1200px;margin:0 auto}
+h3{font:700 clamp(40px,5vw,68px)/.9 Teko;margin:0 0 30px;text-transform:uppercase}
+.m{display:grid;grid-template-columns:minmax(0,1fr) 60px minmax(0,1fr);align-items:center;border-top:1px solid #27272a;padding:16px 0}
+.m:last-child{border-bottom:1px solid #27272a}
+.m .l,.m .r2{display:flex;align-items:center;gap:14px;font:600 18px Inter}.m .r2{justify-content:flex-end;text-align:right}
+.m img{width:42px;image-rendering:pixelated}.m .x{text-align:center;font:700 28px Teko;color:var(--r)}.m em{font-style:normal;color:#a1a1aa;font-size:14px;display:block;font-weight:400}
+.end{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;padding:0 16px 80px}
+.end .btn{background:var(--r);color:#fff}.end .btn.w{background:#fff;color:#000}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:22px max(5vw,16px);color:#a1a1aa;font-size:14px;border-top:1px solid #27272a}
+@media(max-width:760px){.vs{flex-direction:column;height:auto}.side{padding:90px 24px 60px;align-items:flex-start;text-align:left}.a{clip-path:polygon(0 0,100% 0,100% 88%,0 100%);margin:0 0 -8vh}.b{clip-path:polygon(0 8%,100% 0,100% 100%,0 100%)}.side:hover{flex:1}.mid{display:none}}
+</style></head><body>
+<nav><img src="assets/logo-wide.png" alt="CMCPVP"></nav>
+<section class="vs">
+  <div class="side a">
+    <img class="it" src="assets/items/sword.png" alt="">
+    <small>Players</small><h2>Jump in</h2>
+    <p>Join from any version and queue a duel in eight kits. No premium account needed.</p>
+    <div><button class="btn" data-copy-ip><span data-label>Copy IP</span></button></div>
+    <span class="note">IP: <span data-ip></span> (sample)</span>
+  </div>
+  <div class="mid" aria-hidden="true"><span>VS</span></div>
+  <div class="side b">
+    <img class="it" src="assets/items/mace.png" alt="">
+    <small>Competitors</small><h2>Get ranked</h2>
+    <p>Fight an official tester and get your tier, from LT5 to HT1, posted publicly.</p>
+    <div><a class="btn" data-discord href="#">Request a tier test</a></div>
+  </div>
+</section>
+<section class="mu"><h3>Tonight's matchups</h3><div id="mu"></div><p class="note" style="margin-top:14px;color:#a1a1aa">Sample matchups for the design.</p></section>
+<div class="end"><a class="btn" data-discord href="#">Join the Discord</a><button class="btn w" data-copy-ip><span data-label>Copy IP</span></button></div>
+<footer><span>© 2026 CMCPVP</span><span>Not affiliated with Mojang AB</span></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
+<script src="assets/cm.js"></script>
+<script>{
+const T=CM.top,pairs=[[0,1,'mace'],[2,3,'crystal'],[4,5,'uhc'],[1,2,'sword']];
+document.getElementById('mu').innerHTML=pairs.map(([a,b,k])=>`<div class="m"><div class="l"><img src="${CM.item(k)}" alt=""><div>${T[a].name}<em>${T[a].tier} · ${T[a].region}</em></div></div><div class="x">VS</div><div class="r2"><div>${T[b].name}<em>${T[b].tier} · ${T[b].region}</em></div><img src="${CM.item(k)}" alt=""></div></div>`).join('');
+if(window.anime&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const w=innerWidth>760;
+  anime.timeline({easing:'easeOutExpo'})
+   .add({targets:'.a',translateX:w?['-100%',0]:0,translateY:w?0:['-100%',0],duration:900})
+   .add({targets:'.b',translateX:w?['100%',0]:0,translateY:w?0:['100%',0],duration:900},0)
+   .add({targets:'.mid span',scale:[4,1],opacity:[0,1],rotate:[-30,-6],duration:700,easing:'easeOutBack'},650)
+   .add({targets:'.side .it',rotate:(el,i)=>[i?90:-90,i?-20:20],opacity:[0,1],duration:900},800)
+   .add({targets:'.side h2,.side p,.side .btn',translateY:[20,0],opacity:[0,1],delay:anime.stagger(60)},900);
+  anime({targets:'.side .it',translateY:[-6,6],direction:'alternate',loop:true,duration:1800,easing:'easeInOutSine',delay:2000});
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){anime({targets:'.m',translateX:(el,i)=>[i%2?60:-60,0],opacity:[0,1],delay:anime.stagger(90),easing:'easeOutExpo',duration:900});io.disconnect()}}),{threshold:.2});io.observe(document.getElementById('mu'));}
+}</script>
+</body></html>

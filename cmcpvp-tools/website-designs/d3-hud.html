@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CMCPVP · HUD</title>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, game-native. IDEA: the in-game HUD — hotbar, hearts, XP bar and chat are the website.
+   PICTURE: a working hotbar; pick a slot to see the kit. COLOUR: black, red hearts, white. TYPE: Pixelify Sans + Inter. LAYOUT: chat-terminal hero, hotbar centre stage, XP bar tracks scroll. */
+:root{--r:#E3172B;--ink:#f4f4f5;--mute:#a1a1aa}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0a0a0a radial-gradient(80% 60% at 50% 0,#1a0507,#0a0a0a);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.px{font-family:'Pixelify Sans',monospace}
+.xp{position:fixed;inset:0 0 auto;height:6px;background:#111;z-index:30}.xp i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7a0b15,var(--r))}
+nav{display:flex;align-items:center;gap:18px;padding:20px max(4vw,16px)}nav img{height:28px}nav .sp{flex:1}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 20px;border:3px solid #000;box-shadow:inset -3px -3px 0 #0006,inset 3px 3px 0 #fff3;font:700 18px 'Pixelify Sans';cursor:pointer;text-decoration:none;color:#fff;background:#3f3f46}
+.btn.r{background:var(--r)}.btn:hover{filter:brightness(1.15)}.btn:focus-visible{outline:3px solid #fff}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:center;padding:40px max(5vw,16px) 60px}
+h1{font:700 clamp(40px,6vw,76px)/1 'Pixelify Sans';margin:0 0 18px;text-wrap:balance}
+h1 em{font-style:normal;color:var(--r)}
+.hero p{color:#d4d4d8;font-size:18px;max-width:520px;margin:0 0 24px}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.chat{background:#00000099;border:2px solid #27272a;padding:18px;min-height:280px;font:18px/1.6 'Pixelify Sans'}
+.chat .s{color:#fca5a5}.chat .y{color:#fde047}
+.stage{padding:40px max(5vw,16px) 90px;text-align:center}
+h2{font:700 clamp(30px,4vw,48px)/1.1 'Pixelify Sans';margin:0 0 10px}
+.sub{color:var(--mute);margin:0 auto 34px;max-width:520px}
+.hearts{display:flex;gap:4px;justify-content:center;margin-bottom:8px}.hearts img{width:22px;image-rendering:pixelated}
+.bar{display:inline-grid;grid-template-columns:repeat(8,64px);background:#000a;border:4px solid #3f3f46;padding:2px}
+.slot{width:64px;height:64px;display:grid;place-items:center;border:3px solid #52525b;background:#1c1c1f;cursor:pointer;position:relative;padding:0}
+.slot img{width:44px;image-rendering:pixelated;transition:transform .2s}.slot:hover img{transform:scale(1.15)}
+.slot[aria-pressed=true]{border-color:#fff;outline:3px solid #fff;outline-offset:-1px;z-index:1}
+.slot small{position:absolute;left:4px;top:1px;font:12px 'Pixelify Sans';color:#a1a1aa}
+.info{max-width:620px;margin:26px auto 0;background:#00000080;border:2px solid #27272a;padding:22px;text-align:left;display:grid;grid-template-columns:96px minmax(0,1fr);gap:20px;align-items:center}
+.info img{width:96px;image-rendering:pixelated}.info b{font:700 28px 'Pixelify Sans'}.info p{margin:4px 0 0;color:var(--mute)}
+.tiers{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.tiers span{font:14px 'Pixelify Sans';padding:2px 8px;background:#27272a}.tiers span:first-child{background:var(--r)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:0 max(5vw,16px) 90px}
+.three div{border:2px solid #27272a;padding:24px;background:#0f0f10}.three h3{font:700 24px 'Pixelify Sans';margin:0 0 6px}.three p{margin:0;color:var(--mute)}
+.note{font-size:13px;color:#71717a}
+footer{padding:28px max(5vw,16px);display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;color:var(--mute);font-size:14px;border-top:2px solid #27272a}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.bar{grid-template-columns:repeat(4,64px)}.three{grid-template-columns:1fr}.info{grid-template-columns:64px minmax(0,1fr)}.info img{width:64px}}
+</style></head><body>
+<div class="xp" aria-hidden="true"><i id="xp"></i></div>
+<nav><img src="assets/logo-wide.png" alt="CMCPVP"><span class="sp"></span><a class="btn" data-discord href="#">Discord</a></nav>
+<section class="hero">
+  <div>
+    <h1>Respawn. Requeue. <em>Rank up.</em></h1>
+    <p>Cracked Minecraft PvP practice with official tier tests in eight kits. Join from any version.</p>
+    <div class="row"><button class="btn r" data-copy-ip><span data-label>Copy IP</span></button><span class="px" style="align-self:center;font-size:20px" data-ip></span></div>
+    <p class="note" style="margin-top:10px">Sample address shown until the real IP is set.</p>
+  </div>
+  <div class="chat" aria-label="Example chat"><span id="typed"></span></div>
+</section>
+<section class="stage">
+  <h2>Choose a slot</h2><p class="sub">Click a slot or press 1 to 8 to see each kit.</p>
+  <div class="hearts" aria-hidden="true" id="hearts"></div>
+  <div class="bar" role="group" aria-label="Kits" id="bar"></div>
+  <div class="info" id="info" aria-live="polite"></div>
+</section>
+<section class="three">
+  <div><h3>Tier tests</h3><p>Fight an official tester and get placed from LT5 to HT1. Results post in Discord instantly.</p></div>
+  <div><h3>Any version</h3><p>ViaVersion lets you join from older and newer clients alike.</p></div>
+  <div><h3>24/7</h3><p>The server never sleeps. Queue a duel at 4 a.m. if you want.</p></div>
+</section>
+<footer><span>© 2026 CMCPVP</span><span>Not affiliated with Mojang AB</span></footer>
+<script src="https://unpkg.com/typed.js@2.1.0/dist/typed.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
+<script src="assets/cm.js"></script>
+<script>{
+const bar=document.getElementById('bar'),info=document.getElementById('info');
+document.getElementById('hearts').innerHTML=Array(10).fill('<img src="assets/items/heart.png" alt="">').join('');
+bar.innerHTML=CM.kits.map((k,i)=>`<button class="slot" aria-pressed="false" aria-label="${k.name}" data-i="${i}"><small>${i+1}</small><img src="${CM.item(k.id)}" alt=""></button>`).join('');
+const pick=i=>{const k=CM.kits[i];bar.querySelectorAll('.slot').forEach((s,j)=>s.setAttribute('aria-pressed',j==i));
+  info.innerHTML=`<img src="${CM.item(k.id)}" alt=""><div><b>${k.name}</b><p>${k.tag}</p><div class="tiers">${['HT1','HT2','HT3','HT4','HT5'].map(t=>`<span>${t}</span>`).join('')}</div></div>`;
+  if(window.anime)anime({targets:'#info img',scale:[.4,1],rotate:[-25,0],duration:600,easing:'easeOutBack'});};
+bar.addEventListener('click',e=>{const s=e.target.closest('.slot');if(s)pick(+s.dataset.i)});
+addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;const n=+e.key;if(n>=1&&n<=8)pick(n-1)});
+pick(0);
+const xp=document.getElementById('xp');addEventListener('scroll',()=>{xp.style.width=(scrollY/(document.body.scrollHeight-innerHeight)*100)+'%'});
+const lines=[`<span class="y">[Server]</span> Welcome to CMCPVP`,`<span class="s">Vortex</span>: /duel Matrex mace`,`<span class="y">[Duel]</span> Matrex accepted. Fight!`,`<span class="y">[Tier]</span> Kairo_ promoted to HT2 in Crystal`];
+if(window.Typed&&!matchMedia('(prefers-reduced-motion: reduce)').matches)new Typed('#typed',{strings:[lines.join('<br>')],typeSpeed:28,loop:true,backDelay:3000,showCursor:true});
+else document.getElementById('typed').innerHTML=lines.join('<br>');
+if(window.anime)anime({targets:'.slot',translateY:[30,0],opacity:[0,1],delay:anime.stagger(60,{from:'center'}),duration:700,easing:'easeOutExpo'});
+}</script>
+</body></html>

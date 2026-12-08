@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CMCPVP Website Designs</title>
+<meta name="claude:search" content="A picker page for the CMCPVP Minecraft PvP server website. It shows five scroll-animation versions of the red-and-white Duel design, each with a short preview video and a link to try it, plus the ten original homepage designs. Black, red and white, built with GSAP, ScrollTrigger and Lenis.">
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a fight card. IDEA: the match card that lists the bouts — each effect is a contender.
+   PICTURE: looping preview videos of each version. COLOUR: black, white, red. TYPE: Teko + Inter. LAYOUT: one column of numbered contenders, then the earlier designs. */
+:root{--r:#E3172B;--mute:#a1a1aa}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#000;color:#f4f4f5;font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+header{padding:48px 0 26px;display:flex;flex-wrap:wrap;gap:20px;align-items:end;justify-content:space-between}
+header img{height:36px}
+h1{font:700 clamp(44px,6vw,80px)/.9 Teko;margin:18px 0 10px;text-transform:uppercase}
+.lead{color:var(--mute);max-width:620px;margin:0;font-size:17px}
+.fx{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:32px;align-items:center;padding:34px 0;border-top:1px solid #27272a}
+video{width:100%;aspect-ratio:16/9;border-radius:12px;background:#111;display:block;border:1px solid #27272a}
+.n{font:700 18px Teko;color:var(--r)}
+h2{font:700 clamp(36px,4vw,54px)/.9 Teko;margin:2px 0 10px;text-transform:uppercase}
+.fx p{color:#d4d4d8;margin:0 0 8px}.fx .best{color:var(--mute);font-size:14px;margin-bottom:18px}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:4px;background:var(--r);color:#fff;font-weight:700;text-decoration:none}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.old{padding:50px 0 70px;border-top:1px solid #27272a}
+.old h3{font:700 36px Teko;margin:0 0 16px;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.grid a{color:#d4d4d8;text-decoration:none;font-size:14px;font-weight:600}.grid img{width:100%;border-radius:8px;border:1px solid #27272a;display:block;margin-bottom:6px}
+.grid a:hover img{border-color:var(--r)}
+@media(max-width:800px){.fx{grid-template-columns:1fr;gap:18px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body>
+<div class="wrap">
+<header><div><img src="assets/logo-wide.png" alt="CMCPVP"><h1>Duel: pick the scroll effect</h1><p class="lead">The design you chose, with the VS box's black background removed. Each version moves the sword and mace differently as you scroll. Watch the preview, then open it and scroll yourself. Every version works on phones too.</p></div></header>
+<section id="list"></section>
+<section class="old"><h3>The earlier 10 designs</h3><div class="grid" id="old"></div></section>
+</div>
+<script>{
+const fx=[
+ ['fx1-dock','Dock','The sword and mace follow you down the page, shrink, spin and land in their own slots in the Eight Kits row, which flashes red when they arrive.','Seen on Apple product pages. Clean and premium.'],
+ ['fx2-clash','Clash','The hero holds in place while you scroll. The weapons fly together and cross behind the VS, a red flash hits, the screen shakes, then everything clears.','The most "fight night". Great first impression.'],
+ ['fx3-follow','Follow','The weapons shrink to the screen edges and ride along with you through the whole page, a little behind your scroll, tilting with your scroll speed.','Playful. The items stay with you on every section.'],
+ ['fx4-marquee','Infinite','The weapons spin down into an endless strip of all eight kits. The strip speeds up when you scroll and reverses when you scroll up.','The "infinite scroll" effect from big agency sites.'],
+ ['fx5-zoom','Zoom','Scrolling zooms through the VS: the weapons fly past the camera, the red and white halves slide apart and the CMCPVP logo appears behind them.','Cinematic. Strongest reveal of the logo.']];
+document.getElementById('list').innerHTML=fx.map(([f,n,d,b],i)=>`<div class="fx"><video src="previews/${f}.mp4" muted loop playsinline autoplay preload="metadata" aria-label="Preview of ${n}"></video><div><span class="n">Option ${i+1}</span><h2>${n}</h2><p>${d}</p><p class="best">${b}</p><a class="btn" href="duel/${f}.html">Open ${n} and scroll</a></div></div>`).join('');
+const old=[['d1-arena','Arena'],['d2-forge','Forge'],['d3-hud','HUD'],['d4-ladder','Ladder'],['d5-brutal','Brutal'],['d6-board','Tier Board'],['d7-glass','Obsidian'],['d8-duel','Duel (original)'],['d9-pixel','Pixel'],['d10-cinema','Cinematic']];
+document.getElementById('old').innerHTML=old.map(([f,n],i)=>`<a href="${f}.html"><img src="thumbs/${f}.jpg" alt="" loading="lazy">${i+1}. ${n}</a>`).join('');
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)document.querySelectorAll('video').forEach(v=>{v.removeAttribute('autoplay');v.controls=true;v.pause()});
+}</script>
+</body></html>

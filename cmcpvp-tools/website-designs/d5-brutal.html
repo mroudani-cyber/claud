@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CMCPVP · Brutal</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11.1.4/swiper-bundle.min.css">
+<style>
+/* VOICE: raw, street-poster aggressive. IDEA: a fight-night poster pasted on concrete, tape running across it.
+   PICTURE: giant condensed letters with the logo cut through them, a red tape marquee. COLOUR: black, white, one red. TYPE: Anton + Inter. LAYOUT: edge-to-edge type, hard borders, a 3D card carousel. */
+:root{--r:#E3172B}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#000;color:#fff;font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+nav{display:flex;align-items:center;gap:16px;padding:14px max(3vw,14px);border-bottom:2px solid #fff}nav img{height:26px}nav .sp{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 24px;border:2px solid #fff;font:800 15px Inter;text-transform:none;cursor:pointer;text-decoration:none;color:#fff;background:#000;transition:background .15s,color .15s}
+.btn:hover{background:#fff;color:#000}.btn.r{background:var(--r);border-color:var(--r)}.btn.r:hover{background:#fff;color:var(--r)}.btn:focus-visible{outline:3px solid var(--r);outline-offset:3px}
+.big{position:relative;padding:3vw max(3vw,14px) 0;overflow:hidden}
+.big h1{font:400 clamp(90px,19vw,300px)/.82 Anton;margin:0;letter-spacing:-.01em;white-space:nowrap}
+.big h1 span{display:inline-block}
+.big h1 .b{color:transparent;-webkit-text-stroke:2px #fff}
+.big img{position:absolute;right:4vw;top:50%;width:min(360px,34vw);translate:0 -50%;filter:drop-shadow(0 0 40px #000)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-top:2px solid #fff;border-bottom:2px solid #fff;margin-top:3vw}
+.split>div{padding:28px max(3vw,14px)}.split>div+div{border-left:2px solid #fff}
+.split p{font-size:20px;margin:0;max-width:520px}.row{display:flex;flex-wrap:wrap;gap:10px}
+.tape{background:var(--r);color:#fff;overflow:hidden;white-space:nowrap;padding:16px 0;rotate:-2deg;margin:60px 0;border-block:3px solid #000}
+.tape div{display:inline-block;font:400 40px Anton;animation:mq 18s linear infinite}
+@keyframes mq{to{transform:translateX(-50%)}}
+.sec{padding:70px max(3vw,14px)}
+h2{font:400 clamp(48px,8vw,120px)/.9 Anton;margin:0 0 30px}
+.swiper{padding:20px 0 60px}.swiper-slide{width:min(300px,72vw)}
+.k{border:2px solid #fff;background:#0b0b0b;padding:26px;aspect-ratio:3/4;display:flex;flex-direction:column;justify-content:space-between}
+.k img{width:110px;image-rendering:pixelated}.k b{font:400 46px Anton;display:block}.k span{color:#a1a1aa}
+.swiper-pagination-bullet{background:#fff}.swiper-pagination-bullet-active{background:var(--r)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:2px solid #fff}
+.facts div{padding:30px max(3vw,14px);border-right:2px solid #fff}.facts div:last-child{border:0}
+.facts b{font:400 64px/1 Anton;display:block;color:var(--r)}.facts span{font-weight:600}
+.end{background:#fff;color:#000;padding:70px max(3vw,14px)}.end h2{margin-bottom:22px}.end .btn{border-color:#000;color:#000;background:#fff}.end .btn.r{color:#fff;background:var(--r);border-color:var(--r)}
+.note{font-size:13px;color:#a1a1aa}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:22px max(3vw,14px);font-size:14px;color:#a1a1aa}
+@media(max-width:760px){.split,.facts{grid-template-columns:1fr}.split>div+div{border-left:0;border-top:2px solid #fff}.facts div{border-right:0;border-bottom:2px solid #fff}.big img{position:static;translate:none;width:70vw;margin:20px auto 0;display:block}}
+@media(prefers-reduced-motion:reduce){.tape div{animation:none}}
+</style></head><body>
+<nav><img src="assets/logo-wide.png" alt="CMCPVP"><span class="sp"></span><a class="btn" data-discord href="#">Discord</a></nav>
+<section class="big">
+  <h1><span>RAW</span> <span class="b">PVP</span></h1>
+  <img src="assets/logo.png" alt="">
+</section>
+<div class="split">
+  <div><p>Cracked Minecraft PvP practice. Eight kits. Official tier tests. Every version welcome.</p></div>
+  <div><div class="row"><button class="btn r" data-copy-ip><span data-label>Copy IP</span></button><a class="btn" data-discord href="#">Join Discord</a></div><p class="note" style="margin-top:10px">IP: <span data-ip></span> (sample until the real IP is set)</p></div>
+</div>
+<div class="tape" aria-hidden="true"><div>SWORD ✕ AXE ✕ MACE ✕ CRYSTAL ✕ UHC ✕ POT ✕ NETHPOT ✕ SUMO ✕ SWORD ✕ AXE ✕ MACE ✕ CRYSTAL ✕ UHC ✕ POT ✕ NETHPOT ✕ SUMO ✕&nbsp;</div></div>
+<section class="sec"><h2>Pick a fight</h2>
+  <div class="swiper"><div class="swiper-wrapper" id="sw"></div><div class="swiper-pagination"></div></div>
+</section>
+<div class="facts"><div><b>15</b><span>tiers from LT5 to HT1</span></div><div><b>8</b><span>kits, each ranked alone</span></div><div><b>24/7</b><span>server always online</span></div></div>
+<section class="end"><h2>Get tested</h2><div class="row"><a class="btn r" data-discord href="#">Open a ticket</a><button class="btn" data-copy-ip><span data-label>Copy IP</span></button></div></section>
+<footer><span>© 2026 CMCPVP</span><span>Not affiliated with Mojang AB</span></footer>
+<script src="https://cdn.jsdelivr.net/npm/swiper@11.1.4/swiper-bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="assets/cm.js"></script>
+<script>{
+document.getElementById('sw').innerHTML=CM.kits.map(k=>`<div class="swiper-slide"><div class="k"><img src="${CM.item(k.id)}" alt=""><div><b>${k.name}</b><span>${k.tag}</span></div></div></div>`).join('');
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(window.Swiper)new Swiper('.swiper',{effect:'coverflow',grabCursor:true,centeredSlides:true,slidesPerView:'auto',loop:true,keyboard:{enabled:true},coverflowEffect:{rotate:30,depth:160,modifier:1,slideShadows:false},autoplay:still?false:{delay:2200},pagination:{el:'.swiper-pagination',clickable:true}});
+if(window.gsap&&!still){gsap.registerPlugin(ScrollTrigger);
+  gsap.from('.big h1 span',{yPercent:110,duration:1.1,stagger:.15,ease:'power4.out'});
+  gsap.from('.big img',{rotate:-15,scale:.5,opacity:0,duration:1.2,delay:.4,ease:'back.out(1.6)'});
+  gsap.to('.big h1',{xPercent:-12,scrollTrigger:{trigger:'.big',start:'top top',end:'bottom top',scrub:true}});
+  gsap.from('.facts div:not(:last-child) b',{textContent:0,duration:1.4,snap:{textContent:1},scrollTrigger:{trigger:'.facts',start:'top 85%'}});
+  gsap.from('.end h2',{x:-80,opacity:0,scrollTrigger:{trigger:'.end',start:'top 80%'}});}
+}</script>
+</body></html>

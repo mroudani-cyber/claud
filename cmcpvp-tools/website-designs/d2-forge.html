@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CMCPVP · Forge</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: heavy, molten, premium. IDEA: a forge — weapons float in heat over the logo, embers rise.
+   PICTURE: a live 3D scene of the eight kit items orbiting in red light. COLOUR: black, ember red, white. TYPE: Space Grotesk 700 + Inter. LAYOUT: full-screen 3D hero, then calm cards. */
+:root{--r:#E3172B;--ink:#f4f4f5;--mute:#a1a1aa}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#050505;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+#gl{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+main{position:relative;z-index:1}
+nav{display:flex;align-items:center;gap:20px;padding:18px max(4vw,16px)}nav img{height:28px}nav .sp{flex:1}
+nav a{color:var(--mute);text-decoration:none;font-weight:600}nav a:hover{color:#fff}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;border-radius:999px;border:0;font:600 16px Inter;cursor:pointer;text-decoration:none;transition:transform .2s,box-shadow .2s}
+.btn:hover{transform:translateY(-2px)}.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.btn.r{background:var(--r);color:#fff;box-shadow:0 10px 40px #E3172B66}.btn.g{background:#ffffff10;color:#fff;border:1px solid #ffffff2a;backdrop-filter:blur(8px)}
+.hero{min-height:calc(100vh - 70px);display:grid;align-content:end;padding:0 max(5vw,16px) 9vh;gap:22px}
+h1{font:700 clamp(40px,6.5vw,88px)/1 'Space Grotesk';margin:0;max-width:640px;text-wrap:balance;letter-spacing:-.02em}
+.hero p{margin:0;max-width:540px;color:#d4d4d8;font-size:18px}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.panel{background:linear-gradient(#05050500,#050505 18%)}
+.band{padding:clamp(56px,8vw,110px) max(5vw,16px)}
+h2{font:700 clamp(32px,4vw,52px)/1.05 'Space Grotesk';margin:0 0 14px;text-wrap:balance}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:36px}
+.card{background:#0f0f10cc;border:1px solid #ffffff14;border-radius:16px;padding:22px;backdrop-filter:blur(10px);transition:border-color .25s,transform .25s}
+.card:hover{border-color:#E3172B;transform:translateY(-4px)}
+.card img{width:56px;image-rendering:pixelated}.card b{display:block;font:700 20px 'Space Grotesk';margin-top:12px}.card span{color:var(--mute);font-size:14px}
+.lb{margin-top:30px;border-top:1px solid #ffffff1a}
+.lb div{display:grid;grid-template-columns:40px 40px minmax(0,1fr) 80px 60px;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #ffffff12}
+.lb img{width:28px;image-rendering:pixelated}.lb .t{font:700 18px 'Space Grotesk';color:var(--r);text-align:right}.lb .n{font-weight:600}.lb .rg{color:var(--mute);text-align:right}
+.note{font-size:13px;color:#71717a}
+footer{padding:30px max(5vw,16px);display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;color:var(--mute);font-size:14px;background:#050505}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}nav a:not(.btn){display:none}}
+</style></head><body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<main>
+<nav><img src="assets/logo-wide.png" alt="CMCPVP"><span class="sp"></span><a href="#kits">Kits</a><a href="#top">Top players</a><a class="btn g" data-discord href="#">Discord</a></nav>
+<section class="hero">
+  <h1>Forged in duels. Ranked by testers.</h1>
+  <p>CMCPVP is a cracked Minecraft PvP practice server with eight kits, official tier tests and support for every version.</p>
+  <div class="row"><button class="btn r" data-copy-ip><span data-label>Copy IP</span>&nbsp;<span data-ip></span></button><a class="btn g" data-discord href="#">Request a tier test</a></div>
+  <span class="note">Sample address shown until the real IP is set.</span>
+</section>
+<div class="panel">
+<section class="band" id="kits"><h2>Pick your weapon.</h2><p style="color:var(--mute);max-width:560px;margin:0">Each kit has its own ladder from LT5 to HT1.</p><div class="grid" id="kitgrid"></div></section>
+<section class="band" id="top"><h2>At the top right now.</h2><div class="lb" id="lb"></div><p class="note">Sample players. The live list fills from official tier results.</p></section>
+</div>
+</main>
+<footer><span>© 2026 CMCPVP</span><span>Not affiliated with Mojang AB</span></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="assets/cm.js"></script>
+<script>{
+document.getElementById('kitgrid').innerHTML=CM.kits.map(k=>`<div class="card"><img src="${CM.item(k.id)}" alt=""><b>${k.name}</b><span>${k.tag}</span></div>`).join('');
+document.getElementById('lb').innerHTML=CM.top.map((p,i)=>`<div><span style="color:#71717a">${i+1}</span><img src="${CM.item(p.kit)}" alt=""><span class="n">${p.name}</span><span class="t">${p.tier}</span><span class="rg">${p.region}</span></div>`).join('');
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(window.THREE){
+  const c=document.getElementById('gl');
+  const R=new THREE.WebGLRenderer({canvas:c,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+  const S=new THREE.Scene();S.fog=new THREE.Fog(0x050505,8,22);
+  const C=new THREE.PerspectiveCamera(45,1,.1,100);C.position.set(0,0.4,11);
+  const L=new THREE.TextureLoader(),grp=new THREE.Group();S.add(grp);
+  const logoT=L.load('assets/logo.png');const logo=new THREE.Mesh(new THREE.PlaneGeometry(4.2,2.96),new THREE.MeshBasicMaterial({map:logoT,transparent:true}));logo.position.y=1.1;S.add(logo);
+  const items=CM.kits.map((k,i)=>{const t=L.load(CM.item(k.id));t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(1.1,1.1),new THREE.MeshBasicMaterial({map:t,transparent:true,side:THREE.DoubleSide}));
+    m.userData.a=i/CM.kits.length*Math.PI*2;grp.add(m);return m;});
+  const N=600,pos=new Float32Array(N*3),sp=new Float32Array(N);
+  for(let i=0;i<N;i++){pos[i*3]=(Math.random()-.5)*20;pos[i*3+1]=Math.random()*14-7;pos[i*3+2]=(Math.random()-.5)*10;sp[i]=.004+Math.random()*.012}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const emb=new THREE.Points(g,new THREE.PointsMaterial({color:0xff2a3d,size:.06,transparent:true,opacity:.85,blending:THREE.AdditiveBlending}));S.add(emb);
+  const glow=new THREE.Mesh(new THREE.CircleGeometry(6,48),new THREE.MeshBasicMaterial({color:0xE3172B,transparent:true,opacity:.12}));glow.position.set(0,-3.2,-2);glow.rotation.x=-1.2;S.add(glow);
+  let mx=0,my=0,sc=0;addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});addEventListener('scroll',()=>sc=scrollY/innerHeight);
+  const size=()=>{R.setSize(innerWidth,innerHeight,false);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();const wide=innerWidth/innerHeight>1.15,s=wide?.8:Math.min(.75,innerWidth/700);grp.scale.setScalar(s);logo.scale.setScalar(wide?.9:Math.max(.55,s));cx=wide?3.4:0;cy=wide?0:2.3;logo.position.set(cx,cy+.9*s,0);grp.position.set(cx,cy-.6,0)};let cx=0,cy=0;size();addEventListener('resize',size);
+  const tick=t=>{t*=.001;
+    items.forEach((m,i)=>{const a=m.userData.a+(still?0:t*.35);m.position.set(Math.cos(a)*4.6,1+Math.sin(t*1.3+i)*.25-.2+Math.sin(a)*.6,Math.sin(a)*2.2);m.rotation.y=still?0:t*1.2+i;});
+    if(!still)for(let i=0;i<N;i++){pos[i*3+1]+=sp[i];if(pos[i*3+1]>7)pos[i*3+1]=-7}g.attributes.position.needsUpdate=true;
+    C.position.x+=(mx*1.6-C.position.x)*.05;C.position.y+=(-my*1+.4-C.position.y)*.05;C.lookAt(0,.6-sc*1.2,0);
+    grp.rotation.x=-.12+sc*.3;logo.material.opacity=Math.max(0,1-sc*1.4);
+    R.render(S,C);requestAnimationFrame(tick)};requestAnimationFrame(tick);
+}
+if(window.gsap&&!still){gsap.registerPlugin(ScrollTrigger);
+  gsap.from('h1,.hero p,.hero .row',{y:40,opacity:0,stagger:.12,duration:1,ease:'power3.out',delay:.3});
+  gsap.from('.card',{y:50,opacity:0,stagger:.06,scrollTrigger:{trigger:'#kitgrid',start:'top 85%'}});
+  gsap.from('.lb div',{x:-30,opacity:0,stagger:.07,scrollTrigger:{trigger:'#lb',start:'top 85%'}});}
+}</script>
+</body></html>

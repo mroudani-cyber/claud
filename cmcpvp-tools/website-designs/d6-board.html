@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CMCPVP · Tier Board</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: data-first, competitive, like a live scoreboard. IDEA: the stadium board — the rankings are the homepage.
+   PICTURE: a live tier board you filter by kit; rows rearrange with GSAP Flip. COLOUR: near-black, white, red for the top. TYPE: Inter Tight 800 + Inter. LAYOUT: short hero bar, then the board fills the screen. */
+:root{--r:#E3172B;--mute:#a1a1aa;--line:#ffffff14}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#09090b;color:#f4f4f5;font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+nav{display:flex;align-items:center;gap:20px;padding:16px max(4vw,16px);border-bottom:1px solid var(--line)}nav img{height:26px}nav .sp{flex:1}
+nav a{color:var(--mute);text-decoration:none;font-weight:600}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 20px;border-radius:10px;border:0;font:600 15px Inter;cursor:pointer;text-decoration:none}
+.btn.r{background:var(--r);color:#fff}.btn.g{background:#18181b;color:#fff;border:1px solid #27272a}.btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.hero{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:24px;padding:48px max(4vw,16px) 28px;max-width:1300px;margin:0 auto}
+h1{font:800 clamp(36px,5vw,64px)/1 'Inter Tight';margin:0 0 10px;letter-spacing:-.02em}
+.hero p{margin:0;color:var(--mute);font-size:18px;max-width:520px}
+.live{display:inline-flex;align-items:center;gap:8px;color:#fca5a5;font-weight:600;margin-bottom:14px}.live i{width:8px;height:8px;border-radius:50%;background:var(--r);box-shadow:0 0 0 0 #E3172B;animation:p 1.6s infinite}
+@keyframes p{70%{box-shadow:0 0 0 10px #E3172B00}}
+.wrap{max-width:1300px;margin:0 auto;padding:0 max(4vw,16px) 80px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:18px}
+.tab{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #27272a;background:#111113;color:#d4d4d8;font:600 15px Inter;cursor:pointer}
+.tab img{width:22px;image-rendering:pixelated}.tab[aria-selected=true]{background:#fff;color:#000;border-color:#fff}
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.col{background:#111113;border:1px solid #1f1f23;border-radius:14px;padding:14px;min-height:340px}
+.col h3{margin:0 0 12px;font:800 26px 'Inter Tight';display:flex;justify-content:space-between;align-items:baseline}
+.col h3 small{font:600 12px Inter;color:var(--mute)}
+.col:first-child{border-color:#E3172B66;background:linear-gradient(#E3172B1f,#111113 40%)}.col:first-child h3{color:#ff5a68}
+.p{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;background:#18181b;margin-bottom:6px}
+.p .av{width:30px;height:30px;border-radius:6px;background:#27272a;display:grid;place-items:center;font:800 13px 'Inter Tight';flex:none}
+.p b{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.p em{font-style:normal;font-size:12px;color:var(--r);font-weight:800}
+.p span{font-size:12px;color:var(--mute)}
+.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:40px}
+.strip div{background:#111113;border:1px solid #1f1f23;border-radius:14px;padding:22px}.strip b{font:800 22px 'Inter Tight';display:block;margin-bottom:4px}.strip span{color:var(--mute)}
+.note{font-size:13px;color:#71717a;margin-top:12px}
+footer{border-top:1px solid var(--line);padding:24px max(4vw,16px);display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;color:var(--mute);font-size:14px}
+@media(max-width:980px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}.col{min-height:0}}
+@media(max-width:560px){.board,.strip{grid-template-columns:1fr}nav a:not(.btn){display:none}}
+</style></head><body>
+<nav><img src="assets/logo-wide.png" alt="CMCPVP"><span class="sp"></span><a href="#board">Rankings</a><button class="btn g" data-copy-ip><span data-label>Copy IP</span></button><a class="btn r" data-discord href="#">Discord</a></nav>
+<section class="hero">
+  <div><div class="live"><i></i>Tier board</div><h1>Who's on top in every kit.</h1><p>Official CMCPVP tiers, placed by certified testers. Join with <strong data-ip></strong> on any version.</p></div>
+  <a class="btn r" data-discord href="#">Request a tier test</a>
+</section>
+<div class="wrap" id="board">
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="board" id="cols"></div>
+  <p class="note">Sample players and sample IP. The board fills from real tier results once connected to the bot.</p>
+  <div class="strip"><div><b>Placement</b><span>Fight a tester for your first tier in a kit.</span></div><div><b>Climb</b><span>Win ranked duels, then challenge for the next step.</span></div><div><b>Results</b><span>Every test posts publicly in Discord within seconds.</span></div></div>
+</div>
+<footer><span>© 2026 CMCPVP</span><span>Not affiliated with Mojang AB</span></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/Flip.min.js"></script>
+<script src="assets/cm.js"></script>
+<script>{
+const names=['Vortex','Matrex','Kairo_','Snowbite','Lunarix','Rift','Hexa','Duskfall','Nyx','Pyro_','Zenith','Orca','Blitz','Kyto','Ember','Volt','Sable','Moth','Quill','Riven'];
+const seed=(s)=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return()=>(h=(h*1103515245+12345)>>>0)/4294967296};
+const tabs=document.getElementById('tabs'),cols=document.getElementById('cols');
+tabs.innerHTML=[{id:'all',name:'Overall'},...CM.kits].map((k,i)=>`<button class="tab" role="tab" aria-selected="${i==0}" data-k="${k.id}">${k.id=='all'?'':`<img src="${CM.item(k.id)}" alt="">`}${k.name}</button>`).join('');
+const groups=['HT1','MT1','LT1','HT2','MT2','LT2','HT3','MT3','LT3','HT4','MT4','LT4','HT5','MT5','LT5'];
+cols.innerHTML=[1,2,3,4,5].map(n=>`<div class="col" data-t="${n}"><h3>Tier ${n}<small></small></h3></div>`).join('');
+const els={};names.forEach(n=>{const d=document.createElement('div');d.className='p';d.dataset.flipId=n;d.innerHTML=`<span class="av">${n[0]}</span><b>${n}</b><em></em>`;els[n]=d});
+const show=k=>{const st=window.Flip&&Flip.getState('.p');const r=seed(k);
+  cols.querySelectorAll('.col').forEach(c=>c.querySelectorAll('.p').forEach(p=>p.remove()));
+  const list=names.map(n=>({n,t:groups[Math.floor(r()*groups.length)]})).sort((a,b)=>groups.indexOf(a.t)-groups.indexOf(b.t)).slice(0,14);
+  list.forEach(({n,t})=>{const el=els[n];el.querySelector('em').textContent=t;cols.querySelector(`[data-t="${t[2]}"]`).append(el)});
+  cols.querySelectorAll('.col').forEach(c=>c.querySelector('small').textContent=c.querySelectorAll('.p').length+' players');
+  if(st&&!matchMedia('(prefers-reduced-motion: reduce)').matches)Flip.from(st,{duration:.7,ease:'power3.inOut',stagger:.02,absolute:true,onEnter:e=>gsap.fromTo(e,{opacity:0,scale:.8},{opacity:1,scale:1,duration:.5}),onLeave:e=>gsap.to(e,{opacity:0,scale:.8,duration:.3})});};
+if(window.gsap&&window.Flip)gsap.registerPlugin(Flip);
+tabs.addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;tabs.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t==b));show(b.dataset.k)});
+show('all');
+if(window.gsap)gsap.from('.col',{y:40,opacity:0,stagger:.08,duration:.8,ease:'power3.out'});
+}</script>
+</body></html>

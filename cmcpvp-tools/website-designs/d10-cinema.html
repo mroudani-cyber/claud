@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CMCPVP · Cinematic</title>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a movie trailer. IDEA: the match countdown — 3, 2, 1, FIGHT — then the story of a climb told scene by scene.
+   PICTURE: a giant item held on screen that changes with each chapter as you scroll. COLOUR: black, white, red flashes. TYPE: Big Shoulders Display 900 + Inter. LAYOUT: intro curtain, pinned story with a sticky item, closing call. */
+:root{--r:#E3172B;--mute:#a1a1aa}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#000;color:#f4f4f5;font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.intro{position:fixed;inset:0;z-index:50;background:#000;display:grid;place-items:center}
+.intro b{font:900 clamp(120px,30vw,360px)/1 'Big Shoulders Display';color:#fff}
+.skip{position:absolute;right:20px;bottom:20px;min-height:44px;padding:0 16px;background:none;border:1px solid #3f3f46;color:#d4d4d8;font:600 14px Inter;cursor:pointer}
+nav{position:fixed;inset:0 0 auto;z-index:10;display:flex;align-items:center;gap:16px;padding:16px max(4vw,16px);mix-blend-mode:difference}nav img{height:26px}nav .sp{flex:1}nav a{color:#fff;font-weight:600;text-decoration:none}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:50px;padding:0 24px;border:0;font:600 16px Inter;cursor:pointer;text-decoration:none}
+.btn.r{background:var(--r);color:#fff}.btn.w{background:#fff;color:#000}.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.hero{height:100vh;min-height:600px;display:grid;place-items:center;text-align:center;padding:0 16px;position:relative;overflow:hidden}
+.hero h1{font:900 clamp(56px,12vw,190px)/.86 'Big Shoulders Display';margin:0;text-transform:uppercase}
+.hero h1 .red{color:var(--r)}
+.hero .sub{margin:24px auto 0;max-width:520px;color:#d4d4d8;font-size:18px}
+.hero .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:26px}
+.scroll{position:absolute;bottom:22px;left:50%;translate:-50% 0;font-size:13px;color:var(--mute)}
+.story{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.stick{position:sticky;top:0;height:100vh;display:grid;place-items:center}
+.stick .ring{position:absolute;width:min(420px,38vw);aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,#E3172B44,transparent)}
+.stick img{position:relative;width:min(300px,28vw);image-rendering:pixelated;filter:drop-shadow(0 30px 40px #000)}
+.ch{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:0 max(5vw,16px)}
+.ch small{color:var(--r);font-weight:600;font-size:15px}
+.ch h2{font:900 clamp(48px,6vw,96px)/.9 'Big Shoulders Display';margin:8px 0 16px;text-transform:uppercase}
+.ch p{color:#d4d4d8;font-size:18px;max-width:460px;margin:0}
+.end{min-height:90vh;display:grid;place-items:center;text-align:center;padding:60px 16px;background:radial-gradient(60% 60% at 50% 60%,#E3172B33,#000)}
+.end img{width:min(420px,76vw)}.end p{color:#d4d4d8;font-size:18px}
+.note{font-size:13px;color:#71717a}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:22px max(4vw,16px);color:var(--mute);font-size:14px}
+@media(max-width:760px){.story{grid-template-columns:1fr}.stick{height:40vh;top:0;z-index:1;background:#000}.stick img{width:150px}.stick .ring{width:240px}.ch{min-height:80vh}nav a:not(.btn){display:none}}
+</style></head><body>
+<div class="intro" id="intro" aria-hidden="true"><b id="cd">3</b><button class="skip" id="skip">Skip intro</button></div>
+<nav><img src="assets/logo-wide.png" alt="CMCPVP"><span class="sp"></span><a data-discord href="#">Discord</a></nav>
+<section class="hero">
+  <div><h1 id="h1">Every legend<br><span class="red">starts at LT5</span></h1>
+  <p class="sub">CMCPVP: cracked Minecraft PvP practice with official tier tests in eight kits. Any version, always online.</p>
+  <div class="row"><button class="btn r" data-copy-ip><span data-label>Copy IP</span></button><a class="btn w" data-discord href="#">Join the Discord</a></div>
+  <p class="note">IP <span data-ip></span> is a sample until the real one is set.</p></div>
+  <span class="scroll">Scroll to watch the climb</span>
+</section>
+<section class="story">
+  <div class="stick"><div class="ring"></div><img id="hero-item" src="assets/items/sword.png" alt=""></div>
+  <div>
+    <div class="ch" data-item="sword"><small>Chapter 1</small><h2>Join</h2><p>Connect from any client thanks to ViaVersion. No premium account needed.</p></div>
+    <div class="ch" data-item="axe"><small>Chapter 2</small><h2>Train</h2><p>Queue duels in eight kits, from Sword and Axe to Crystal and Sumo.</p></div>
+    <div class="ch" data-item="mace"><small>Chapter 3</small><h2>Get tested</h2><p>Open a ticket and fight a certified tester. Your placement posts in seconds.</p></div>
+    <div class="ch" data-item="crown"><small>Chapter 4</small><h2>Reach HT1</h2><p>Win ranked duels, challenge the tier above, and defend your spot at the top.</p></div>
+  </div>
+</section>
+<section class="end"><div><img src="assets/logo.png" alt="CMCPVP"><p>Your chapter starts now.</p><div class="row" style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center"><button class="btn r" data-copy-ip><span data-label>Copy IP</span></button><a class="btn w" data-discord href="#">Request a tier test</a></div></div></section>
+<footer><span>© 2026 CMCPVP</span><span>Not affiliated with Mojang AB</span></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="https://unpkg.com/split-type@0.3.4/umd/index.min.js"></script>
+<script src="assets/cm.js"></script>
+<script>{
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches,intro=document.getElementById('intro'),cd=document.getElementById('cd'),item=document.getElementById('hero-item');
+const reveal=()=>{if(!window.gsap)return;let chars=['#h1'];if(window.SplitType){const s=new SplitType('#h1',{types:'chars'});chars=s.chars}
+  gsap.from(chars,{yPercent:120,opacity:0,rotate:8,stagger:.025,duration:.9,ease:'power4.out'});gsap.from('.hero .sub,.hero .row,.hero .note',{y:20,opacity:0,stagger:.1,delay:.5,duration:.8})};
+const done=()=>{if(!intro.isConnected)return;window.gsap?gsap.to(intro,{yPercent:-100,duration:.8,ease:'expo.inOut',onComplete:()=>intro.remove()}):intro.remove();reveal()};
+document.getElementById('skip').onclick=done;
+if(still||!window.gsap){intro.remove()}else{
+  const tl=gsap.timeline({onComplete:done});
+  ['3','2','1','FIGHT'].forEach((t,i)=>tl.call(()=>{cd.textContent=t;cd.style.color=t=='FIGHT'?'#E3172B':'#fff'}).fromTo(cd,{scale:1.6,opacity:0},{scale:1,opacity:1,duration:.35,ease:'expo.out'}).to(cd,{opacity:0,duration:.2,delay:.25}));}
+if(window.gsap&&!still){gsap.registerPlugin(ScrollTrigger);
+  if(window.Lenis){const l=new Lenis();l.on('scroll',ScrollTrigger.update);gsap.ticker.add(t=>l.raf(t*1000));gsap.ticker.lagSmoothing(0)}
+  document.querySelectorAll('.ch').forEach(ch=>{
+    ScrollTrigger.create({trigger:ch,start:'top 55%',end:'bottom 55%',onToggle:s=>{if(s.isActive&&!item.src.endsWith(ch.dataset.item+'.png')){gsap.fromTo(item,{scale:.6,rotate:-30,opacity:0},{scale:1,rotate:0,opacity:1,duration:.6,ease:'back.out(1.7)'});item.src=CM.item(ch.dataset.item)}}});
+    gsap.from(ch.children,{y:50,opacity:0,stagger:.1,scrollTrigger:{trigger:ch,start:'top 70%'}});});
+  gsap.to('.stick img',{rotate:360,ease:'none',scrollTrigger:{trigger:'.story',start:'top top',end:'bottom bottom',scrub:1}});
+  gsap.from('.end img',{scale:.7,opacity:0,scrollTrigger:{trigger:'.end',start:'top 70%'}});}
+}</script>
+</body></html>
