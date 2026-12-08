@@ -228,11 +228,12 @@ function forge() {
 let built = false;
 window.SCENES = {
   on() {
-    if (!window.gsap) return;
+    if (!window.gsap || document.documentElement.classList.contains('calm')) return;
     if (!built) { built = true; dashboard(); globe(); forge(); if (!still) { ScrollTrigger.sort(); ScrollTrigger.refresh(); } }
     else { triggers.forEach(t => t.enable()); ScrollTrigger.refresh(); }
   },
-  off() { triggers.forEach(t => t.disable()); }
+  off() { triggers.forEach(t => t.disable()); },
+  kill() { triggers.forEach(t => t.kill(true)); triggers.length = 0; }
 };
 if (window.APP && APP.view && APP.view() === 'home') SCENES.on();
 })();

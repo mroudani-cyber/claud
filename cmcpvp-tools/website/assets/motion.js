@@ -61,7 +61,7 @@
   const prune = () => live.forEach((ts, el) => { if (!el.isConnected) { ts.forEach(t => t && t.kill()); live.delete(el); } });
 
   const scan = root => {
-    if (!root) return;
+    if (!root || document.documentElement.classList.contains('calm')) return;
     prune();
     splitLeads(root);
     const els = [...(root.matches && root.matches(ALL) ? [root] : []), ...root.querySelectorAll(ALL + ', .mline')];
@@ -73,6 +73,8 @@
     ScrollTrigger.refresh();
   };
 
-  window.MOTION = { scan };
+  // normal mode: stop every scroll animation (the .calm CSS shows the elements as they are)
+  const stop = () => { live.forEach(ts => ts.forEach(t => t && t.kill())); live.clear(); };
+  window.MOTION = { scan, stop };
   addEventListener('load', () => { scan(document.querySelector('footer')); ScrollTrigger.refresh(); });
 })();

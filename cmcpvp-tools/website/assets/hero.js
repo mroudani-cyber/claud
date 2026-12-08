@@ -95,10 +95,12 @@ const build = () => {
 
 window.HERO = {
   on() {
-    if (still || !window.gsap) { const i = $('#info'); i.style.opacity = 1; i.style.visibility = 'visible'; $$('#hot .sl img').forEach(x => x.style.opacity = 1); return; }
+    if (still || !window.gsap || document.documentElement.classList.contains('calm')) { const i = $('#info'); i.style.opacity = 1; i.style.visibility = 'visible'; $$('#hot .sl img').forEach(x => x.style.opacity = 1); return; }
     if (!built) build(); else { triggers.forEach(t => t && t.enable()); ScrollTrigger.refresh(); }
   },
-  off() { triggers.forEach(t => t && t.disable()); }
+  off() { triggers.forEach(t => t && t.disable()); },
+  // normal mode: drop every scroll animation and its pin for good
+  kill() { triggers.forEach(t => t && t.kill(true)); triggers = []; gsap.killTweensOf('.it img'); }
 };
 window.APP && APP.start();
 })();
