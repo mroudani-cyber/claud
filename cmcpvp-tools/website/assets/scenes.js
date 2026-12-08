@@ -1,7 +1,7 @@
 // Home scroll scenes, right after the hero: Live Dashboard, Ping Globe, Pixel Forge.
 // Each one loops on its own while you look at it, and is pinned and scrubbed by the scroll.
 // Scenes never cut to each other:
-//   hero -> dashboard   the dashboard window unfolds out of its own "Playing now" card
+//   hero -> dashboard   the dashboard comes up small and grows to its normal size
 //   dashboard -> globe  the "Playing now" card grows until it fills the screen black,
 //                       then the black shrinks into the first ping row on the globe's list
 //   globe -> forge      the globe explodes into dots, and blocks fly in from both sides to forge the sword
@@ -46,10 +46,10 @@ function caption(scn, steps, extra = '') {
 
 // art is drawn at a fixed design size and scaled to fit; on phones it sits above the caption
 const fits = [];
-function fit(art, w, h, cx = .6, cy = .5) {
+function fit(art, w, h, cx = .6, cy = .5, mw = w, mh = h, mcy = .36, mfrac = .5) {
   const f = () => { const W = innerWidth, H = Math.max(innerHeight, 560), wide = W > 860;
-    const s = wide ? Math.min(W * .66 / w, H * .78 / h, 1.15) : Math.min((W - 24) / w, H * .5 / h);
-    const x = wide ? W * cx - w * s / 2 : (W - w * s) / 2, y = wide ? H * cy - h * s / 2 : H * .36 - h * s / 2;
+    const s = wide ? Math.min(W * .66 / w, H * .78 / h, 1.15) : Math.min((W - 24) / mw, H * mfrac / mh);
+    const x = wide ? W * cx - w * s / 2 : (W - mw * s) / 2, y = wide ? H * cy - h * s / 2 : Math.max(72, H * mcy - mh * s / 2);
     art.style.width = w + 'px'; art.style.height = h + 'px'; art.style.transform = `translate(${x}px,${y}px) scale(${s})`; art._s = s; art._x = x; art._y = y; };
   f(); fits.push(f);
 }
@@ -85,11 +85,10 @@ function dashboard() {
   el(`<div class="sc-note">Live data · refreshes every minute</div>`, scn);
   if (still) return;
 
-  // entry: the window unfolds out of its own "Playing now" card as the scene scrolls into view
-  const c0 = stats[0], cardIn = () => `inset(${c0.offsetTop}px ${900 - c0.offsetLeft - c0.offsetWidth}px ${540 - c0.offsetTop - c0.offsetHeight}px ${c0.offsetLeft}px round 14px)`;
+  // entry: the dashboard comes up small and grows to its normal size as the scene scrolls into view
+  const c0 = stats[0];
   const inn = gsap.timeline({ scrollTrigger: { trigger: scn, start: 'top bottom', end: 'top top', scrub: .6, invalidateOnRefresh: true } })
-    .fromTo(w, { clipPath: cardIn }, { clipPath: 'inset(0px 0px 0px 0px round 18px)', ease: 'expo.inOut', duration: 1 }, 0)
-    .fromTo(w, { rotationX: 38, scale: .78, y: 120 }, { rotationX: 22, scale: .86, y: 60, duration: 1, ease: 'none' }, 0);
+    .fromTo(w, { scale: .18, y: 260, rotationX: 0, borderRadius: 40 }, { scale: .86, y: 60, rotationX: 22, borderRadius: 18, ease: 'power3.out', duration: 1 }, 0);
   triggers.push(inn.scrollTrigger);
 
   // exit: a twin of the "Playing now" card, laid exactly over it, grows until it fills the screen black
@@ -111,9 +110,10 @@ function dashboard() {
 /* ───────── 2. PING GLOBE ───────── */
 function globe() {
   const scn = el(`<section class="scn" id="scGlobe" aria-label="Where the server is hosted"></section>`, root);
-  const art = el(`<div class="scn-art"></div>`, scn); fit(art, 1040, 680, .58);
-  const D = 680, dpr = Math.min(2, devicePixelRatio || 1);
-  const cv = el(`<canvas style="position:absolute;left:0;top:0;width:${D}px;height:${D}px"></canvas>`, art); cv.width = cv.height = D * dpr;
+  const wide = innerWidth > 860;
+  const art = el(`<div class="scn-art"></div>`, scn); fit(art, 1040, 680, .58, .5, 680, 680, .3, .4);
+  const D = 1040, P = (D - 680) / 2, dpr = Math.min(2, devicePixelRatio || 1);
+  const cv = el(`<canvas style="position:absolute;left:${-P}px;top:${-P}px;width:${D}px;height:${D}px"></canvas>`, art); cv.width = cv.height = D * dpr;
   const g = cv.getContext('2d'); g.scale(dpr, dpr);
   const pts = []; for (let i = 0; i < 1400; i++) { const y = 1 - (i / 1399) * 2, r = Math.sqrt(1 - y * y), t = i * 2.39996; pts.push([Math.cos(t) * r, y, Math.sin(t) * r, rnd(1, 3.2)]); }
   const REG = (window.APP && APP.REG) || {}, rad = d => d * Math.PI / 180;
@@ -126,7 +126,9 @@ function globe() {
   const proj = (p, a, k = 1) => { const c = Math.cos(a), s = Math.sin(a); const x = p[0] * c - p[2] * s, z = p[0] * s + p[2] * c; const tilt = .35, y = p[1] * Math.cos(tilt) - z * Math.sin(tilt), z2 = p[1] * Math.sin(tilt) + z * Math.cos(tilt); const R = 260 * o.zoom * k; return [D / 2 + x * R, D / 2 - y * R, z2]; };
   const draw = () => { if (!scn.isConnected || !scn.closest('.view.on')) return;
     spin += still ? 0 : .0035; const a = face + Math.sin(spin) * .9 + o.rot; g.clearRect(0, 0, D, D); const B = o.boom;
-    for (const p of pts) { const [x, y, z] = proj(p, a, 1 + B * p[3] * 1.4); if (z < -.1 && B < .05) continue; g.fillStyle = B > .05 ? `rgba(227,23,43,${(1 - B) * .9})` : `rgba(255,255,255,${.22 + z * .6})`; const s = 2.6 + B * 6; g.fillRect(x, y, s, s); }
+    for (const p of pts) { const [x, y, z] = proj(p, a, 1 + B * p[3] * .55); if (z < -.1 && B < .05) continue;
+      const edge = Math.max(0, 1 - Math.hypot(x - D / 2, y - D / 2) / (D * .48));
+      g.fillStyle = B > .05 ? `rgba(227,23,43,${(1 - B) * .9 * edge})` : `rgba(255,255,255,${.22 + z * .6})`; const s = 2.6 + B * 5; g.fillRect(x, y, s, s); }
     if (B > .3) return;
     const sp = proj(ll(srv), a);
     cities.forEach((c, i) => { const p = ll(c), q = ll(srv); const t0 = (performance.now() / 1400 + i * .37) % 1; g.beginPath(); let vis = false;
@@ -138,23 +140,25 @@ function globe() {
   // real estimated ping per region, nearest first
   const pingTo = window.APP && APP.pingTo;
   const regs = Object.entries(REG).map(([n, c]) => [n, pingTo ? pingTo(c) : 0]).sort((a, b) => a[1] - b[1]);
-  const list = el(`<div style="position:absolute;left:740px;top:50%;translate:0 -50%;width:300px;display:flex;flex-direction:column;gap:10px"></div>`, art);
-  const rows = regs.map(([n, ms]) => el(`<div class="sc-win" style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px"><span style="font-weight:600">${n}</span><span style="font:700 26px Teko;color:${ms < 60 ? '#fff' : '#a1a1aa'}">~<b>${ms}</b> ms</span></div>`, list));
+  const list = wide ? el(`<div style="position:absolute;left:740px;top:50%;translate:0 -50%;width:300px;display:flex;flex-direction:column;gap:10px"></div>`, art)
+    : el(`<div class="sc-plm" style="position:absolute;left:16px;right:16px;display:grid;grid-template-columns:1fr 1fr;gap:6px;z-index:21"></div>`, scn);
+  const rows = regs.map(([n, ms]) => el(`<div class="sc-win" style="display:flex;justify-content:space-between;align-items:center;${wide ? 'padding:12px 16px' : 'padding:6px 10px;font-size:12px;border-radius:10px'}"><span style="font-weight:600">${n}</span><span style="font:700 ${wide ? 26 : 17}px Teko;color:${ms < 60 ? '#fff' : '#a1a1aa'}">~<b>${ms}</b> ms</span></div>`, list));
+  if (!wide) { const place = () => { list.style.top = (art._y + 680 * art._s + 10) + 'px'; }; place(); fits.push(place); }
   const where = `${LOC.city}, ${LOC.country}`;
   const cap = caption(scn, [[`Hosted in ${LOC.country}`, `${where}. Close to most players.`], ['Low ping everywhere', 'Fair fights from every region.'], ['Check your ping', 'Estimated ping from each region to the server.']]);
   el(`<div class="sc-note">${LOC.sample ? 'Sample location until the host is set' : where}</div>`, scn);
   if (still) return;
-  gsap.set(rows, { x: 40, opacity: 0 });
+  gsap.set(rows.slice(1), { x: 40, opacity: 0 }); gsap.set(rows[0], { opacity: 0 });
   // entry: the black from the dashboard shrinks into the first ping row, then that row is real
   const r0 = rows[0];
   const tw = el(`<div class="sc-twin" style="left:0;top:0;width:100%;height:100%;background:#000;border-color:#00000000"><div class="in" style="position:absolute;left:0;top:0;transform-origin:0 0;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;box-sizing:border-box;width:${r0.offsetWidth}px;height:${r0.offsetHeight}px">${r0.innerHTML}</div></div>`, scn);
   const twIn = tw.firstChild, BIG = () => Math.min(innerWidth * .6 / r0.offsetWidth, innerHeight * .4 / r0.offsetHeight);
   gsap.set(twIn, { x: () => innerWidth / 2 - r0.offsetWidth * BIG() / 2, y: () => scn.offsetHeight / 2 - r0.offsetHeight * BIG() / 2, scale: BIG });
-  const at = () => { const s = art._s; return { left: art._x + (740 + r0.offsetLeft) * s, top: art._y + (680 / 2 - list.offsetHeight / 2 + r0.offsetTop) * s, width: r0.offsetWidth * s, height: r0.offsetHeight * s }; };
+  const at = () => { const r = r0.getBoundingClientRect(), b = scn.getBoundingClientRect(); return { left: r.left - b.left, top: r.top - b.top, width: r.width, height: r.height }; };
   // exit: the globe explodes into red dots
   const tl = gsap.timeline()
     .to(tw, { left: () => at().left, top: () => at().top, width: () => at().width, height: () => at().height, borderRadius: 14, backgroundColor: '#0f0f11', borderColor: '#ffffff24', duration: .7, ease: 'expo.inOut' }, 0)
-    .to(twIn, { x: 0, y: 0, scale: () => art._s, duration: .7, ease: 'expo.inOut' }, 0)
+    .to(twIn, { x: 0, y: 0, scale: () => at().width / r0.offsetWidth, duration: .7, ease: 'expo.inOut' }, 0)
     .set(r0, { opacity: 1, x: 0 }, .7).set(tw, { opacity: 0 }, .7)
     .fromTo(cv, { scale: 1.3 }, { scale: 1, duration: .8, ease: 'expo.out' }, .1)
     .to(o, { rot: 1.6, zoom: 1.15, arcs: 1, duration: 1.4, ease: 'none' }, .5)

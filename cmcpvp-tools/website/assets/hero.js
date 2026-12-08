@@ -72,7 +72,8 @@ const build = () => {
     .set('#hot .sl[data-i="2"] img', { opacity: 1 }, 4.2).set(mc, { opacity: 0 }, 4.2)
     .fromTo('#hot .sl[data-i="2"] .slf', { opacity: .9 }, { opacity: 0, duration: .3, immediateRender: false }, 4.2)
     .fromTo('#hot .sl[data-i="2"] img', { scale: 1.5 }, { scale: 1, duration: .3, ease: 'back.out(3)', immediateRender: false }, 4.2)
-    .to({}, { duration: .7 });
+    .to({}, { duration: .5 });
+  tl.to({}, { duration: .3 });
   triggers.push(tl.scrollTrigger);
 
   // below the hero
