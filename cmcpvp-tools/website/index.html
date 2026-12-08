@@ -2,127 +2,266 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CMCPVP</title>
-<meta name="claude:search" content="The CMCPVP Minecraft PvP server website. A red and white versus screen opens onto real combo gameplay that plays as you scroll, then settles into a display beside the server info, kits, matchups and Discord link.">
-<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<meta name="claude:search" content="The CMCPVP Minecraft PvP server website. A red and white versus screen with live player and Discord counts; scrolling makes the mace charge and smash it open onto real combo gameplay, which ends beside the server info while the sword and mace drop into an inventory hotbar of kits.">
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE: real PvP, no gimmicks. IDEA: the versus screen opens onto real gameplay you scrub with your scroll, like a replay.
-   PICTURE: full-bleed combo footage driven by scroll, then the same footage settles into a display beside the server info. COLOUR: red, white, black. TYPE: Teko + Inter. LAYOUT: pinned stage, matchups, closing call. */
-:root{--r:#E3172B;--mute:#a1a1aa}
+/* VOICE: fight night, sharp and confident. IDEA: the versus card is broken open by a mace smash and becomes the match itself.
+   PICTURE: real combo footage in a framed player, the mace's ground smash, the weapons landing in an inventory hotbar. COLOUR: red #E3172B, white, black. TYPE: Teko display + Inter. LAYOUT: pinned stage (versus, smash, replay, inventory), then matchups and the closing call. */
+:root{--r:#E3172B;--r2:#ff3b4e;--ink:#0a0a0a;--mute:#a1a1aa;--line:#ffffff1a}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:#000;color:#fff;font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-.btn{display:inline-flex;align-items:center;gap:8px;min-height:50px;padding:0 24px;border:0;font:700 16px Inter;cursor:pointer;text-decoration:none;border-radius:4px;transition:background .2s,color .2s,transform .1s}
-.btn:active{transform:translateY(1px)}.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.btn.r{background:var(--r);color:#fff}.btn.r:hover{background:#c8101f}.btn.w{background:#fff;color:#0a0a0a}.btn.w:hover{background:#e4e4e7}.btn.k{background:#0a0a0a;color:#fff}.btn.k:hover{background:#27272a}
-nav{position:fixed;inset:0 0 auto;z-index:40;display:flex;align-items:center;padding:16px 5vw;pointer-events:none}nav img{height:30px}nav .sp{flex:1}nav a{pointer-events:auto}
+body{margin:0;background:#050505;color:#fff;font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+/* buttons */
+.btn{--bg:#fff;--fg:var(--ink);position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 22px 0 24px;border:0;border-radius:10px;background:var(--bg);color:var(--fg);font:700 15px/1 Inter;letter-spacing:.01em;cursor:pointer;text-decoration:none;box-shadow:0 1px 0 #ffffff40 inset,0 10px 24px -12px #000;transition:transform .18s cubic-bezier(.3,1.4,.5,1),box-shadow .2s,background .2s}
+.btn::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,transparent 35%,#ffffff55 50%,transparent 65%);translate:-110% 0;transition:translate .6s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 1px 0 #ffffff40 inset,0 16px 30px -12px #000}.btn:hover::before{translate:110% 0}
+.btn:active{transform:translateY(0) scale(.97)}.btn:focus-visible{outline:3px solid var(--r2);outline-offset:3px}
+.btn svg{width:18px;height:18px;flex:none;transition:transform .2s}.btn:hover svg.go{transform:translateX(3px)}
+.btn.r{--bg:var(--r);--fg:#fff;box-shadow:0 1px 0 #ffffff40 inset,0 12px 28px -10px #E3172Bb0}.btn.r:hover{--bg:#f02236}
+.btn.k{--bg:#0a0a0a;--fg:#fff;box-shadow:0 1px 0 #ffffff26 inset,0 10px 24px -12px #000}.btn.k:hover{--bg:#1c1c1f}
+.btn.g{--bg:#ffffff12;--fg:#fff;box-shadow:inset 0 0 0 1px #ffffff2a;backdrop-filter:blur(8px)}.btn.g:hover{--bg:#ffffff20}
+.btn .ip{font-weight:600;opacity:.75;font-variant-numeric:tabular-nums}
+/* nav */
+nav{position:fixed;left:50%;top:14px;translate:-50% 0;z-index:40;width:min(1180px,calc(100% - 24px));display:flex;align-items:center;gap:12px;padding:10px 10px 10px 18px;border-radius:14px;background:#0a0a0ab8;backdrop-filter:blur(14px) saturate(1.4);box-shadow:inset 0 0 0 1px #ffffff14,0 10px 30px #0006}
+nav img{height:32px;display:block}nav .sp{flex:1}
+nav .live{display:flex;align-items:center;gap:8px;font:600 13px Inter;color:#d4d4d8;padding:0 10px}
+nav .btn{min-height:42px;padding:0 16px;font-size:14px}
+.dot{width:8px;height:8px;border-radius:50%;background:#71717a;flex:none}.dot.on{background:#22c55e;box-shadow:0 0 0 0 #22c55e;animation:ping 1.8s infinite}.dot.off{background:#ef4444}
+@keyframes ping{70%{box-shadow:0 0 0 8px #22c55e00}}
 .bar{position:fixed;left:0;top:0;height:3px;width:0;z-index:41;background:var(--r)}
-#stage{position:relative;height:100vh;overflow:hidden}
-#rig{position:absolute;inset:0;perspective:1600px}
-#screen{position:absolute;left:0;top:0;width:100vw;height:100vh;overflow:hidden;background:#0a0a0a;border:0 solid #1c1c1f;transform-origin:50% 50%}
+/* stage */
+#stage{position:relative;height:100vh;overflow:hidden;background:#050505;--pw:min(1000px,74vw,calc((100vh - 230px)*16/9))}
+.half{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:18px;padding:0 6vw;z-index:3}
+.a{background:radial-gradient(80% 90% at 20% 40%,#f2283b,#c90f20 70%,#a50c1a);clip-path:polygon(0 0,55% 0,45% 100%,0 100%)}
+.b{background:radial-gradient(80% 90% at 80% 40%,#ffffff,#ececee 70%,#dcdce0);color:var(--ink);align-items:flex-end;text-align:right;clip-path:polygon(55% 0,100% 0,100% 100%,45% 100%)}
+.half .lbl{display:inline-flex;align-items:center;gap:8px;font:700 13px Inter;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.half h2{font:700 clamp(60px,6.6vw,108px)/.82 Teko;margin:0;text-transform:uppercase;letter-spacing:.005em}
+.half p{margin:0;max-width:330px;font-size:18px;line-height:1.5;opacity:.92}
+.half .cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.vs{position:absolute;left:50%;top:40%;translate:-50% -50%;z-index:5;pointer-events:none;display:grid;place-items:center}
+.vs b{display:block;font:700 clamp(110px,13vw,210px)/.8 Teko;letter-spacing:-.02em;rotate:-8deg;background:linear-gradient(98deg,#fff 0 49.6%,#0a0a0a 49.6%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 18px 30px #0005)}
+.vs i{position:absolute;left:50%;top:50%;width:3px;height:150%;translate:-50% -50%;rotate:6deg;background:linear-gradient(transparent,#0a0a0a 20% 80%,transparent);opacity:.25}
+.it{position:absolute;left:0;top:0;width:clamp(120px,12.5vw,210px);z-index:8;pointer-events:none;will-change:transform}
+.it img{width:100%;display:block;image-rendering:pixelated;filter:drop-shadow(0 22px 22px #0007)}
+.aura{position:absolute;left:50%;top:50%;width:140%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,#E3172B88,#E3172B00 65%);opacity:0;z-index:-1}
+.metrics{position:absolute;left:50%;bottom:4.5vh;translate:-50% 0;z-index:6;display:flex;gap:4px;padding:6px;border-radius:14px;background:#0a0a0ad0;backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1px #ffffff14,0 20px 40px #0007}
+.mt{display:grid;gap:2px;padding:8px 18px;min-width:128px}.mt+.mt{border-left:1px solid #ffffff14}
+.mt span{font:600 11px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);display:flex;align-items:center;gap:6px}
+.mt b{font:700 30px/1 Teko;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+/* smash fx */
+#flash{position:absolute;inset:0;z-index:20;opacity:0;pointer-events:none;background:radial-gradient(circle at 50% 62%,#fff,#ff9aa4 10%,#E3172B55 28%,transparent 55%)}
+.wave{position:absolute;left:50%;top:62%;width:24vmin;aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:6px solid #fff;opacity:0;z-index:9;pointer-events:none}
+.wave.w2{border-color:var(--r)}
+#cracks{position:absolute;left:50%;top:62%;width:120vmin;height:120vmin;translate:-50% -50%;z-index:7;pointer-events:none;overflow:visible}
+#cracks path{fill:none;stroke:#0a0a0a;stroke-width:3;stroke-linecap:square}
+.chip{position:absolute;left:50%;top:62%;width:12px;height:12px;z-index:9;opacity:0;pointer-events:none}
+/* replay */
+#player{position:absolute;left:50%;top:50%;z-index:1;width:var(--pw);aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 0 0 1px #ffffff1f,0 40px 90px -20px #000,0 0 120px -30px #E3172B66;opacity:0}
 #vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.shade{position:absolute;inset:0;background:linear-gradient(transparent 50%,#000c);opacity:0}
-.half{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:12vh 6vw 0;z-index:3}
-.a{background:var(--r);clip-path:polygon(0 0,56% 0,44% 100%,0 100%)}
-.b{background:#f4f4f5;color:#0a0a0a;align-items:flex-end;text-align:right;clip-path:polygon(56% 0,100% 0,100% 100%,44% 100%)}
-.half small{font:600 14px Inter;opacity:.8}.half h2{font:700 clamp(54px,8vw,120px)/.85 Teko;margin:0;text-transform:uppercase}.half p{margin:0;max-width:340px;font-size:17px}
-.half .it{width:clamp(80px,9vw,130px);image-rendering:pixelated}
-.mid{position:absolute;left:50%;top:26%;translate:-50% -50%;z-index:4;pointer-events:none}
-.mid span{display:inline-block;font:700 clamp(100px,15vw,230px)/1 Teko;color:#0a0a0a;rotate:-6deg;-webkit-text-stroke:4px #fff;paint-order:stroke fill}
-.hint{position:absolute;left:50%;bottom:22px;translate:-50% 0;z-index:5;font-size:13px;color:#fff;mix-blend-mode:difference}
-.cap{position:absolute;left:6vw;right:6vw;bottom:15vh;z-index:2;opacity:0}
-.cap h3{margin:0;font:700 clamp(48px,7vw,104px)/.88 Teko;text-transform:uppercase}
-.cap p{margin:10px 0 0;font-size:18px;color:#e4e4e7;max-width:420px}
-.tc{position:absolute;left:6vw;right:6vw;bottom:7vh;z-index:2;display:flex;align-items:center;gap:14px;opacity:0;font:600 13px Inter;font-variant-numeric:tabular-nums;color:#e4e4e7}
-.tc .track{flex:1;height:3px;background:#ffffff33}.tc .track i{display:block;height:100%;width:0;background:var(--r)}
-#info{position:absolute;left:62vw;right:5vw;top:50%;translate:0 -50%;opacity:0;z-index:5}
-#info small{color:var(--r);font-weight:800}
-#info h2{font:700 clamp(40px,4.4vw,64px)/.9 Teko;margin:6px 0 12px;text-transform:uppercase}
-#info p{margin:0 0 18px;color:#d4d4d8}
-.kg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:18px}
-.kc{border:1px solid #27272a;border-radius:8px;background:#0f0f11;display:grid;place-items:center;gap:2px;padding:12px 4px 8px;transition:border-color .2s}
-.kc:hover{border-color:#52525b}.kc img{width:34px;image-rendering:pixelated}.kc span{font:700 16px Teko;text-transform:uppercase;color:#d4d4d8}
-.row{display:flex;flex-wrap:wrap;gap:10px}
-.mu{padding:110px max(5vw,16px) 70px;max-width:1200px;margin:0 auto}
-h4{font:700 clamp(40px,5vw,68px)/.9 Teko;margin:0 0 30px;text-transform:uppercase}
-.m{display:grid;grid-template-columns:minmax(0,1fr) 60px minmax(0,1fr);align-items:center;border-top:1px solid #27272a;padding:16px 0}
-.m:last-child{border-bottom:1px solid #27272a}
+#player .shade{position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,#000b)}
+#player .tag{position:absolute;left:14px;top:12px;font:700 11px Inter;letter-spacing:.1em;text-transform:uppercase;padding:6px 9px;border-radius:6px;background:#000a;color:#fff;display:flex;gap:6px;align-items:center}
+.cap{position:absolute;left:26px;right:26px;bottom:22px;opacity:0}
+.cap h3{margin:0;font:700 clamp(34px,4.4vw,64px)/.9 Teko;text-transform:uppercase}
+.cap p{margin:6px 0 0;font-size:16px;color:#e4e4e7}
+.tc{position:absolute;left:50%;top:calc(50% + var(--pw)*.2588 + 16px);width:var(--pw);translate:-50% 0;z-index:2;display:flex;align-items:center;gap:14px;opacity:0;font:600 13px Inter;font-variant-numeric:tabular-nums;color:#d4d4d8}
+.tc .track{flex:1;height:4px;border-radius:2px;background:#ffffff1f;overflow:hidden}.tc .track i{display:block;height:100%;width:0;background:var(--r)}
+/* info + inventory */
+#info{position:absolute;left:58vw;right:5vw;top:50%;translate:0 -50%;z-index:5;opacity:0;visibility:hidden}
+#info .lbl{color:var(--r2);font:800 13px Inter;letter-spacing:.08em;text-transform:uppercase}
+#info h2{font:700 clamp(44px,4.6vw,72px)/.88 Teko;margin:8px 0 12px;text-transform:uppercase}
+#info p{margin:0 0 20px;color:#d4d4d8;font-size:17px;max-width:470px}
+.minis{display:flex;gap:20px;margin-bottom:20px}.minis div{display:grid}.minis b{font:700 30px/1 Teko}.minis span{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.inv{display:inline-block;padding:8px;background:#c6c6c6;border:3px solid;border-color:#fff #555 #555 #fff;margin-bottom:22px}
+.inv small{display:block;font:600 13px Inter;color:#3f3f3f;margin:0 0 6px 2px}
+.hot{display:grid;grid-template-columns:repeat(9,clamp(34px,3.6vw,52px));}
+.sl{position:relative;aspect-ratio:1;background:#8b8b8b;border:3px solid;border-color:#373737 #fff #fff #373737;display:grid;place-items:center;cursor:default}
+.sl img{width:78%;image-rendering:pixelated;transition:transform .15s}.sl:hover{background:#a8a8a8}.sl:hover img{transform:scale(1.12)}
+.sl.sel{outline:3px solid #fff;outline-offset:0;z-index:1}
+.sl .tip{position:absolute;left:50%;bottom:calc(100% + 8px);translate:-50% 4px;white-space:nowrap;padding:5px 8px;font:600 13px Inter;color:#fff;background:#100010f2;border:2px solid #2d0a63;box-shadow:inset 0 0 0 1px #5000ff40;opacity:0;pointer-events:none;transition:opacity .12s,translate .12s}
+.sl .tip em{display:block;font-style:normal;font-weight:500;color:#a1a1aa;font-size:12px}
+.sl:hover .tip{opacity:1;translate:-50% 0}
+.slf{position:absolute;inset:-3px;background:#fff;opacity:0;pointer-events:none}
+/* after */
+.sec{max-width:1180px;margin:0 auto;padding:120px max(5vw,16px) 70px}
+h4{font:700 clamp(46px,5.5vw,76px)/.88 Teko;margin:0 0 30px;text-transform:uppercase}
+.m{display:grid;grid-template-columns:minmax(0,1fr) 70px minmax(0,1fr);align-items:center;border-top:1px solid var(--line);padding:18px 8px;border-radius:8px;transition:background .2s}
+.m:hover{background:#ffffff08}.m:last-child{border-bottom:1px solid var(--line)}
 .m .l,.m .r2{display:flex;align-items:center;gap:14px;font:600 18px Inter}.m .r2{justify-content:flex-end;text-align:right}
-.m img{width:42px;image-rendering:pixelated}.m .x{text-align:center;font:700 28px Teko;color:var(--r)}.m em{font-style:normal;color:var(--mute);font-size:14px;display:block;font-weight:400}
-.end{display:grid;place-items:center;gap:22px;text-align:center;padding:100px 16px 120px}
-.end h4{margin:0;font-size:clamp(60px,10vw,140px)}
+.m img{width:42px;image-rendering:pixelated;transition:transform .25s}.m:hover img{transform:rotate(-15deg) scale(1.12)}
+.m .x{text-align:center;font:700 30px Teko;color:var(--r)}.m em{font-style:normal;color:var(--mute);font-size:14px;display:block;font-weight:500}
+.end{display:grid;place-items:center;gap:26px;text-align:center;padding:110px 16px 130px;background:radial-gradient(50% 70% at 50% 100%,#E3172B30,transparent)}
+.end h4{margin:0;font-size:clamp(70px,11vw,160px)}.end p{margin:-10px 0 0;color:var(--mute);font-size:18px}
 .note{font-size:13px;color:var(--mute)}
-footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:22px max(5vw,16px);color:var(--mute);font-size:14px;border-top:1px solid #27272a}
-@media(max-width:760px){
- .half{padding:0 22px}.a{clip-path:polygon(0 0,100% 0,100% 46%,0 54%);justify-content:flex-start;padding-top:14vh}.b{clip-path:polygon(0 54%,100% 46%,100% 100%,0 100%);justify-content:flex-end;padding-bottom:10vh;align-items:flex-start;text-align:left}
- .half h2{font-size:64px}.mid{top:50%}.half .it{display:none}
- .cap{bottom:18vh;right:6vw}.cap p{font-size:15px}
- #info{left:16px;right:16px;top:auto;bottom:4vh;translate:none}#info p{display:none}#info h2{font-size:36px}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:24px max(5vw,16px);color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+@media(max-width:860px){
+ nav .live{display:none}nav img{height:28px}
+ .half{padding:0 22px}.half p{font-size:16px}.half h2{font-size:68px}
+ .a{clip-path:polygon(0 0,100% 0,100% 46%,0 54%);justify-content:flex-start;padding-top:96px}
+ .b{clip-path:polygon(0 54%,100% 46%,100% 100%,0 100%);justify-content:flex-end;padding-bottom:28px;align-items:flex-start;text-align:left}
+ .b .cta{margin-bottom:0}.vs{top:50%}.vs b{font-size:120px}.metrics{display:none}
+ .it{width:96px}
+ #player{width:calc(100vw - 24px);top:40%}.tc{width:calc(100vw - 24px);top:calc(40% + (100vw - 24px)*9/32 + 12px)}
+ .cap{left:14px;right:14px;bottom:12px}.cap p{display:none}
+ #info{left:16px;right:16px;top:auto;bottom:22px;translate:none}#info p{display:none}#info h2{font-size:40px}.minis{gap:16px;margin-bottom:14px}
+ .hot{grid-template-columns:repeat(9,minmax(0,1fr))}.inv{display:block}
 }
 </style></head><body>
 <div class="bar" id="bar"></div>
-<nav><img src="assets/logo-wide.png" alt="CMCPVP"><span class="sp"></span><a class="btn r" data-discord href="#">Discord</a></nav>
+<nav aria-label="Main">
+ <img src="assets/logo-wide.png" alt="CMCPVP">
+ <span class="sp"></span>
+ <span class="live"><i class="dot" data-dot></i><span><b data-m="players">–</b> playing</span></span>
+ <button class="btn g" data-copy-ip><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span data-label>Copy IP</span></button>
+ <a class="btn r" data-discord href="#">Discord</a>
+</nav>
 <section id="stage">
- <div id="rig">
-  <div id="screen">
-   <video id="vid" src="media/combo.mp4" poster="media/combo-poster.jpg" muted playsinline preload="auto"></video>
-   <div class="shade" id="shade"></div>
-   <div class="cap" id="c1"><h3>Read the gap</h3><p>Spacing wins the fight before the first hit lands.</p></div>
-   <div class="cap" id="c2"><h3>Take the first hit</h3><p>Then keep the pressure and never give it back.</p></div>
-   <div class="cap" id="c3"><h3>Finish the combo</h3><p>Get tested, earn your tier, and let the results speak.</p></div>
-   <div class="tc" id="tc"><span id="tcode">0:00</span><div class="track"><i id="tcbar"></i></div><span>0:09</span></div>
-   <div class="half a"><img class="it" src="assets/items/sword.png" alt=""><small>Players</small><h2>Jump in</h2><p>Join from any version and queue a duel in eight kits. No premium account needed.</p><div><button class="btn w" data-copy-ip><span data-label>Copy IP</span></button></div><span class="note" style="color:#fff">IP: <span data-ip></span> (sample)</span></div>
-   <div class="half b"><img class="it" src="assets/items/mace.png" alt=""><small>Competitors</small><h2>Get ranked</h2><p>Fight an official tester and get your tier, from LT5 to HT1, posted publicly.</p><div><a class="btn k" data-discord href="#">Request a tier test</a></div></div>
-   <div class="mid" aria-hidden="true"><span>VS</span></div>
-   <div class="hint" aria-hidden="true">Scroll</div>
-  </div>
+ <div id="player"><video id="vid" src="media/combo.mp4" poster="media/combo-poster.jpg" muted playsinline preload="auto"></video><div class="shade"></div>
+  <span class="tag"><i class="dot on"></i>Replay</span>
+  <div class="cap" id="c1"><h3>Read the gap</h3><p>Spacing wins the fight before the first hit lands.</p></div>
+  <div class="cap" id="c2"><h3>Take the first hit</h3><p>Then keep the pressure and never give it back.</p></div>
+  <div class="cap" id="c3"><h3>Finish the combo</h3><p>Get tested, earn your tier, let the results speak.</p></div>
  </div>
+ <div class="tc" id="tc"><span id="tcode">0:00</span><div class="track"><i id="tcbar"></i></div><span>0:09</span></div>
+
+ <div class="half a">
+  <span class="lbl">Players</span><h2>Jump in</h2>
+  <p>Join from any version and queue a duel in eight kits. No premium account needed.</p>
+  <div class="cta"><button class="btn" data-copy-ip><span data-label>Copy IP</span><span class="ip" data-ip></span></button></div>
+ </div>
+ <div class="half b">
+  <span class="lbl">Competitors</span><h2>Get ranked</h2>
+  <p>Fight an official tester and earn your tier, from LT5 to HT1, posted for everyone.</p>
+  <div class="cta"><a class="btn k" data-discord href="#">Request a tier test<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+ </div>
+ <div class="vs" id="vs" aria-hidden="true"><i></i><b>VS</b></div>
+ <svg id="cracks" viewBox="-100 -100 200 200" aria-hidden="true"></svg>
+ <div class="wave" id="w1"></div><div class="wave w2" id="w2"></div>
+ <div id="chips"></div>
+ <div class="metrics" aria-label="Live server stats">
+  <div class="mt"><span><i class="dot" data-dot></i>Server</span><b data-m="status">–</b></div>
+  <div class="mt"><span>Playing now</span><b data-m="players">–</b></div>
+  <div class="mt"><span>Discord members</span><b data-m="members">–</b></div>
+  <div class="mt"><span>Discord online</span><b data-m="online">–</b></div>
+ </div>
+ <div class="it" id="sw"><img src="assets/items/sword.png" alt=""></div>
+ <div class="it" id="mc"><div class="aura" id="aura"></div><img src="assets/items/mace.png" alt=""></div>
+ <div id="flash"></div>
+
  <div id="info">
-  <small>CMCPVP</small><h2>One server. Every version.</h2>
-  <p>Cracked Minecraft PvP practice with official tier tests. Join from any client thanks to ViaVersion, and climb from LT5 to HT1 in each kit.</p>
-  <div class="kg" id="kg"></div>
-  <div class="row"><button class="btn r" data-copy-ip><span data-label>Copy IP</span></button><a class="btn w" data-discord href="#">Join the Discord</a></div>
+  <span class="lbl">CMCPVP</span><h2>One server.<br>Every version.</h2>
+  <p>Cracked Minecraft PvP practice with official tier tests. Join from any client thanks to ViaVersion and climb from LT5 to HT1 in each kit.</p>
+  <div class="minis"><div><b data-m="players">–</b><span><i class="dot" data-dot></i>playing now</span></div><div><b data-m="members">–</b><span>on Discord</span></div><div><b>15</b><span>tiers</span></div></div>
+  <div class="inv"><small>Kits</small><div class="hot" id="hot"></div></div>
+  <div class="cta" style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn r" data-copy-ip><span data-label>Copy IP</span><span class="ip" data-ip></span></button><a class="btn g" data-discord href="#">Join the Discord<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
  </div>
 </section>
-<section class="mu"><h4>Tonight's matchups</h4><div id="mu"></div><p class="note" style="margin-top:14px">Sample matchups for the design.</p></section>
-<section class="end"><h4>Pick your side</h4><div class="row" style="justify-content:center"><a class="btn r" data-discord href="#">Join the Discord</a><button class="btn w" data-copy-ip><span data-label>Copy IP</span></button></div></section>
+<section class="sec"><h4>Tonight's matchups</h4><div id="mu"></div><p class="note" style="margin-top:14px">Sample matchups for the design.</p></section>
+<section class="end"><h4>Pick your side</h4><p>The arena is open 24/7.</p><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center"><a class="btn r" data-discord href="#">Join the Discord<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><button class="btn" data-copy-ip><span data-label>Copy IP</span><span class="ip" data-ip></span></button></div></section>
 <footer><span>© 2026 CMCPVP · Not affiliated with Mojang AB</span><span>Gameplay clip: Sharpness on YouTube (placeholder)</span></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
 <script src="assets/cm.js"></script>
 <script>{
-const $=s=>document.querySelector(s);
-$('#kg').innerHTML=CM.kits.map(k=>`<div class="kc"><img src="${CM.item(k.id)}" alt=""><span>${k.name}</span></div>`).join('');
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+// hotbar: slot 0 waits for the sword, slot 2 for the mace
+const hot=['sword','axe','mace','crystal','uhc','pot','nethpot','sumo',''];
+$('#hot').innerHTML=hot.map((k,i)=>{const kit=CM.kits.find(x=>x.id==k);return `<div class="sl${i==0?' sel':''}" data-i="${i}">${k?`<img src="${CM.item(k)}" alt="${kit.name}"${i==0||i==2?' style="opacity:0"':''}>`:''}${kit?`<span class="tip">${kit.name}<em>${kit.tag}</em></span>`:''}<i class="slf"></i></div>`}).join('');
 const T=CM.top,pairs=[[0,1,'mace'],[2,3,'crystal'],[4,5,'uhc'],[1,2,'sword']];
 $('#mu').innerHTML=pairs.map(([a,b,k])=>`<div class="m"><div class="l"><img src="${CM.item(k)}" alt=""><div>${T[a].name}<em>${T[a].tier} · ${T[a].region}</em></div></div><div class="x">VS</div><div class="r2"><div>${T[b].name}<em>${T[b].tier} · ${T[b].region}</em></div><img src="${CM.item(k)}" alt=""></div></div>`).join('');
+// cracks from the impact point
+const rnd=(a,b)=>a+Math.random()*(b-a);
+$('#cracks').innerHTML=Array.from({length:11},(_,i)=>{const a=i/11*Math.PI*2+rnd(-.2,.2);let x=0,y=0,d='M0 0';const n=4+Math.floor(rnd(0,3));for(let k=0;k<n;k++){const r=rnd(8,18);x+=Math.cos(a+rnd(-.5,.5))*r;y+=Math.sin(a+rnd(-.5,.5))*r*.55;d+=` L${x.toFixed(1)} ${y.toFixed(1)}`}return `<path d="${d}"/>`}).join('');
+$('#chips').innerHTML=Array.from({length:22},(_,i)=>`<i class="chip" style="background:${i%3?'#0a0a0a':i%2?'#fff':'#E3172B'};width:${6+i%4*4}px;height:${6+i%4*4}px"></i>`).join('');
 addEventListener('scroll',()=>{$('#bar').style.width=(scrollY/(document.documentElement.scrollHeight-innerHeight)*100)+'%'},{passive:true});
+
+// live metrics: Minecraft server status (mcsrvstat.us) and Discord invite counts, every 60 s
+const setM=(k,v)=>$$(`[data-m="${k}"]`).forEach(el=>{const n=parseInt(v,10),old=parseInt(el.textContent,10);
+  if(window.gsap&&!isNaN(n)&&!isNaN(old)&&n!==old){const o={v:old};gsap.to(o,{v:n,duration:1,ease:'power2.out',onUpdate:()=>el.textContent=Math.round(o.v)})}
+  else if(window.gsap&&!isNaN(n)&&isNaN(old)){const o={v:0};gsap.to(o,{v:n,duration:1.2,ease:'power2.out',onUpdate:()=>el.textContent=Math.round(o.v)})}
+  else el.textContent=v});
+const live=async()=>{
+  try{const r=await fetch('https://api.mcsrvstat.us/3/'+encodeURIComponent(CM.ip));const d=await r.json();
+    setM('status',d.online?'Online':'Offline');setM('players',d.online?String(d.players?.online??0):'0');
+    $$('[data-dot]').forEach(x=>x.className='dot '+(d.online?'on':'off'))}catch{ }
+  try{const r=await fetch('https://discord.com/api/v10/invites/6UTcmJWDhM?with_counts=true');const d=await r.json();
+    if(d.approximate_member_count!=null){setM('members',String(d.approximate_member_count));setM('online',String(d.approximate_presence_count))}}catch{ }};
+live();setInterval(live,60000);
+
 const vid=$('#vid'),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-if(!window.gsap||still){vid.controls=true;$('.hint').remove()}
+if(!window.gsap||still){const i=$('#info');i.style.opacity=1;i.style.visibility='visible';vid.controls=true}
 else{
  gsap.registerPlugin(ScrollTrigger);
- const lenis=new Lenis({lerp:.09});lenis.on('scroll',ScrollTrigger.update);gsap.ticker.add(t=>lenis.raf(t*1000));gsap.ticker.lagSmoothing(0);
- gsap.from('.a',{xPercent:-100,duration:.9,ease:'expo.out'});gsap.from('.b',{xPercent:100,duration:.9,ease:'expo.out'});
- gsap.from('.mid span',{scale:2,opacity:0,duration:.6,delay:.45,ease:'power3.out'});
- const wide=()=>innerWidth>760;
- // final display rect: 16:9 box, left on desktop, top on phones
- const box=()=>{if(wide()){const w=innerWidth*.52;return{left:innerWidth*.05,top:(innerHeight-w*9/16)/2,width:w,height:w*9/16}}
-   const w=innerWidth-32;return{left:16,top:innerHeight*.13,width:w,height:w*9/16}};
- const p={t:0},fmt=s=>'0:0'+Math.floor(s);
- const tl=gsap.timeline({defaults:{ease:'power2.inOut'},scrollTrigger:{trigger:'#stage',start:'top top',end:'+=600%',pin:true,scrub:1,invalidateOnRefresh:true}});
- tl.to('.a',{xPercent:-120,duration:1},0).to('.b',{xPercent:120,duration:1},0)
-   .to('.mid span',{opacity:0,scale:1.4,duration:.5},0).to('.hint',{opacity:0,duration:.2},0)
-   .fromTo('#vid',{scale:1.12},{scale:1,duration:1},0)
-   .to('#shade,#tc',{opacity:1,duration:.4},.7)
-   .to(p,{t:1,duration:6,ease:'none',onUpdate:()=>{const d=vid.duration||9.6;const t=p.t*(d-.05);if(Math.abs(vid.currentTime-t)>.01)vid.currentTime=t;$('#tcode').textContent=fmt(t);$('#tcbar').style.width=p.t*100+'%'}},1);
- [['#c1',1.1],['#c2',3.1],['#c3',5.1]].forEach(([c,t])=>tl.fromTo(c,{opacity:0,y:30},{opacity:1,y:0,duration:.4,ease:'power3.out',immediateRender:false},t).to(c,{opacity:0,y:-20,duration:.3,ease:'power2.in'},t+1.5));
- tl.to('#shade,#tc',{opacity:0,duration:.4},7)
-   .to('#screen',{left:()=>box().left,top:()=>box().top,width:()=>box().width,height:()=>box().height,borderWidth:10,borderRadius:14,boxShadow:'0 50px 100px #000,0 0 0 1px #3f3f46',duration:1.2},7)
-   .to('#screen',{rotateY:()=>wide()?14:0,rotateX:()=>wide()?3:6,duration:1},7.6)
-   .fromTo('#info',{opacity:0,y:30},{opacity:1,y:0,duration:.6,immediateRender:false},8)
-   .fromTo('.kc',{opacity:0,y:16},{opacity:1,y:0,stagger:.04,duration:.3,immediateRender:false},8.2)
-   .to({},{duration:.8});
- // a still video shows its first frame on iOS only after a load
+ const lenis=new Lenis({lerp:.085});lenis.on('scroll',ScrollTrigger.update);gsap.ticker.add(t=>lenis.raf(t*1000));gsap.ticker.lagSmoothing(0);
+ const W=()=>innerWidth,H=()=>innerHeight,wide=()=>innerWidth>860,sw=$('#sw'),mc=$('#mc');
+ const iw=el=>el.offsetWidth;
+ // resting spots in the versus screen
+ const home={sw:()=>wide()?{x:W()*.395-iw(sw)/2,y:H()*.72-iw(sw)/2,r:-18}:{x:W()-iw(sw)-24,y:H()*.335,r:-18},
+             mc:()=>wide()?{x:W()*.605-iw(mc)/2,y:H()*.72-iw(mc)/2,r:18}:{x:W()-iw(mc)-24,y:H()*.53,r:18}};
+ // where a hotbar slot sits in the stage
+ const slot=i=>{const s=$(`.sl[data-i="${i}"]`),r=s.getBoundingClientRect(),st=$('#stage').getBoundingClientRect(),iv=$('#info');
+   return{x:r.left-st.left+r.width/2,y:r.top-st.top+r.height/2,w:r.width}};
+ const place=(el,p)=>gsap.set(el,{x:p.x,y:p.y,rotate:p.r});
+ place(sw,home.sw());place(mc,home.mc());
+ gsap.set('#player',{xPercent:-50,yPercent:()=>wide()?-54:-50});
+ // entrance
+ gsap.from('.a',{xPercent:-100,duration:1,ease:'expo.out'});gsap.from('.b',{xPercent:100,duration:1,ease:'expo.out'});
+ gsap.from('.vs b',{scale:2.4,opacity:0,duration:.7,delay:.45,ease:'power4.out'});
+ gsap.from('.half>*',{y:24,opacity:0,stagger:.06,delay:.55,duration:.7,ease:'power3.out'});
+ gsap.from('#sw img',{x:-160,rotate:-200,opacity:0,duration:1.1,delay:.5,ease:'back.out(1.4)'});
+ gsap.from('#mc img',{x:160,rotate:200,opacity:0,duration:1.1,delay:.6,ease:'back.out(1.4)'});
+ gsap.from('.metrics',{y:40,opacity:0,duration:.8,delay:.9,ease:'power3.out'});
+ gsap.to('.it img',{y:-8,duration:2.2,ease:'sine.inOut',yoyo:true,repeat:-1,stagger:.4});
+
+ const p={t:0},vt=()=>vid.duration||9.6;
+ const box2=()=>{if(wide()){const w=W()*.48;return{w,x:W()*.05+w/2-W()/2,y:0}}const w=W()-24;return{w,x:0,y:-H()*.14}};
+ const tl=gsap.timeline({defaults:{ease:'power2.inOut'},scrollTrigger:{trigger:'#stage',start:'top top',end:'+=800%',pin:true,scrub:1,invalidateOnRefresh:true}});
+ // 1. the mace charges its smash: rises, spins up, red aura pulses
+ tl.to('.metrics',{y:60,opacity:0,duration:.4},0)
+   .to(sw,{x:()=>home.sw().x-W()*.06,rotate:-40,duration:.8},0)
+   .to(mc,{x:()=>W()/2-iw(mc)/2,y:()=>H()*.12-iw(mc)/2,rotate:-150,scale:1.25,duration:1,ease:'power2.inOut'},0)
+   .to('#aura',{opacity:1,scale:1.3,duration:.25,repeat:3,yoyo:true,ease:'sine.inOut'},.2)
+   .to('.vs b',{scale:.92,duration:.8},.2)
+ // 2. the smash: the mace drives into the seam
+   .to(mc,{y:()=>H()*.62-iw(mc)*.85,rotate:-30,scale:1.4,duration:.22,ease:'power4.in'},1.05)
+   .addLabel('hit',1.27)
+   .to('#flash',{opacity:1,duration:.03},'hit').to('#flash',{opacity:0,duration:.5},'hit+=.03')
+   .fromTo('#w1',{scale:.2,opacity:1,borderWidth:10},{scale:9,opacity:0,borderWidth:1,duration:.8,ease:'power2.out',immediateRender:false},'hit')
+   .fromTo('#w2',{scale:.2,opacity:1,borderWidth:8},{scale:6,opacity:0,borderWidth:1,duration:.7,ease:'power2.out',immediateRender:false},'hit+=.06')
+   .fromTo('#cracks path',{strokeDasharray:200,strokeDashoffset:200},{strokeDashoffset:0,duration:.25,stagger:.01,ease:'power3.out'},'hit')
+   .fromTo('.chip',{x:0,y:0,opacity:1,rotate:0},{x:()=>rnd(-45,45)*Math.min(W(),H())/100,y:()=>rnd(-40,-5)*Math.min(W(),H())/100,rotate:()=>rnd(-360,360),opacity:0,duration:.9,ease:'power3.out',immediateRender:false},'hit')
+   .fromTo('#stage',{x:0},{x:14,duration:.025,repeat:9,yoyo:true,ease:'none'},'hit')
+   .to('.vs',{scale:1.6,opacity:0,duration:.3},'hit')
+ // 3. the versus card breaks apart onto the replay
+   .to('.a',{xPercent:-115,rotate:-3,duration:.9,ease:'power3.in'},'hit+=.12')
+   .to('.b',{xPercent:115,rotate:3,duration:.9,ease:'power3.in'},'hit+=.12')
+   .to('#cracks',{opacity:0,duration:.3},'hit+=.4')
+   .to(sw,{x:()=>-iw(sw)*1.4,y:()=>H()*.1,rotate:-260,duration:.8,ease:'power2.in'},'hit+=.1')
+   .to(mc,{x:()=>W()+iw(mc)*.4,y:()=>H()*.05,rotate:200,scale:1,duration:.9,ease:'power2.in'},'hit+=.15')
+   .to('#aura',{opacity:0,duration:.2},'hit')
+   .fromTo('#player',{opacity:0,scale:.8},{opacity:1,scale:1,duration:.7,ease:'power3.out'},'hit+=.55')
+   .to('#tc',{opacity:1,duration:.3},'hit+=.9')
+ // 4. scroll drives the replay frame by frame
+   .to(p,{t:1,duration:5.4,ease:'none',onUpdate:()=>{const t=p.t*(vt()-.05);if(Math.abs(vid.currentTime-t)>.01)vid.currentTime=t;$('#tcode').textContent='0:0'+Math.floor(t);$('#tcbar').style.width=p.t*100+'%'}},2.5);
+ [['#c1',2.7],['#c2',4.5],['#c3',6.3]].forEach(([c,t])=>tl.fromTo(c,{opacity:0,y:24},{opacity:1,y:0,duration:.35,ease:'power3.out',immediateRender:false},t).to(c,{opacity:0,y:-14,duration:.3,ease:'power2.in'},t+1.3));
+ // 5. the replay moves aside, the server info and the hotbar come in
+ tl.to('#tc',{opacity:0,duration:.3},8)
+   .to('#player',{x:()=>box2().x,y:()=>box2().y,width:()=>box2().w,scale:1,duration:1,ease:'power3.inOut'},8)
+   .set('#info',{visibility:'visible'},8.3)
+   .fromTo('#info',{opacity:0},{opacity:1,duration:.5,immediateRender:false},8.3)
+   .fromTo('#info>*',{y:24},{y:0,stagger:.05,duration:.5,immediateRender:false},8.3)
+ // 6. the sword and the mace drop into their hotbar slots
+   .fromTo(sw,{x:()=>-iw(sw)*1.4,y:()=>slot(0).y-H()*.35,rotate:-200,scale:1},{x:()=>slot(0).x-iw(sw)/2,y:()=>slot(0).y-iw(sw)/2,rotate:0,scale:()=>slot(0).w*.78/iw(sw),duration:.8,ease:'power3.out',immediateRender:false},9)
+   .set(`.sl[data-i="0"] img`,{opacity:1},9.8).set(sw,{opacity:0},9.8)
+   .fromTo(`.sl[data-i="0"] .slf`,{opacity:.9},{opacity:0,duration:.3,immediateRender:false},9.8)
+   .fromTo(`.sl[data-i="0"] img`,{scale:1.5},{scale:1,duration:.3,ease:'back.out(3)',immediateRender:false},9.8)
+   .fromTo(mc,{x:()=>W()+iw(mc)*.4,y:()=>slot(2).y-H()*.4,rotate:220,scale:1},{x:()=>slot(2).x-iw(mc)/2,y:()=>slot(2).y-iw(mc)/2,rotate:0,scale:()=>slot(2).w*.78/iw(mc),duration:.8,ease:'power3.out',immediateRender:false},9.4)
+   .set(`.sl[data-i="2"] img`,{opacity:1},10.2).set(mc,{opacity:0},10.2)
+   .fromTo(`.sl[data-i="2"] .slf`,{opacity:.9},{opacity:0,duration:.3,immediateRender:false},10.2)
+   .fromTo(`.sl[data-i="2"] img`,{scale:1.5},{scale:1,duration:.3,ease:'back.out(3)',immediateRender:false},10.2)
+   .to({},{duration:.7});
  vid.load();
- gsap.from('.m',{y:20,opacity:0,stagger:.08,scrollTrigger:{trigger:'#mu',start:'top 80%'}});
+ gsap.from('.m',{y:24,opacity:0,stagger:.08,duration:.6,scrollTrigger:{trigger:'#mu',start:'top 82%'}});
+ gsap.from('.end h4,.end p,.end .btn',{y:40,opacity:0,stagger:.08,duration:.7,ease:'power3.out',scrollTrigger:{trigger:'.end',start:'top 75%'}});
 }
 }</script>
 </body></html>
