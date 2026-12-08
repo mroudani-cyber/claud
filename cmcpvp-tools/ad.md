@@ -28,4 +28,4 @@ Queue ranked, climb the tier ladder and prove it in official Tier Tests.
 <:cm_dot:1579595517443440802> Private support tickets
 
 -# Launching at 50 members.
-<:cm_link:1579614435318702100> **https://discord.gg/6UTcmJWDhM**
+<:cm_link:1579614435318702100> **<https://discord.gg/6UTcmJWDhM>**
