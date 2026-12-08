@@ -1,0 +1,42 @@
+# CMCPvP Tier Announcer
+# Posts to Discord when a player gets their first tier in a kit, or ranks up.
+# It reads CMCPvP's own web API on this server, so CMCPvP itself is not changed.
+
+# The Discord webhook for #tier-results.
+# In Discord: #tier-results > Edit Channel > Integrations > Webhooks > New Webhook > Copy Webhook URL.
+# Paste it here on the server only. Never post it in chat: anyone with it can post in the channel.
+webhook-url: ""
+
+# Where CMCPvP's web API is. "auto" reads the web port from plugins/CMCPvP/config.yml.
+# Otherwise give the address yourself, for example http://127.0.0.1:8080
+api-url: auto
+
+# How often to check, in seconds.
+poll-seconds: 45
+
+# What gets posted.
+announce:
+  first-tier: true     # a player is placed in a kit for the first time
+  rank-up: true        # a player moves up a tier
+  rank-down: false     # a player drops a tier
+
+# Who the post comes from.
+webhook-name: "CMCPVP Tiers"
+webhook-avatar: "https://cdn.discordapp.com/icons/1574852051366707240/5c6bfc12a42f832548570bd1d18a027d.png?size=128"
+footer: "Official Tier Test"
+
+# Server emojis used in the posts (from the CMCPVP Discord). Kits not listed get no emoji.
+emojis:
+  first-tier: "<:cm_star:1579614519083274280>"
+  rank-up: "<:cm_up:1579595553799671828>"
+  rank-down: "<:cm_down:1579595519775215646>"
+  top: "<:cm_crown:1579614429144940695>"
+  kits:
+    sword: "<:cm_sword:1579614533448638556>"
+    axe: "<:cm_axe:1579614422005977219>"
+    mace: "<:cm_mace:1579614440117117099>"
+    crystal: "<:cm_crystal:1579614431141429352>"
+    uhc: "<:cm_uhc:1579614539824103454>"
+    pot: "<:cm_pot:1579614512657604608>"
+    nethpot: "<:cm_nethpot:1579614498178867304>"
+    sumo: "<:cm_sumo:1579614520643559424>"

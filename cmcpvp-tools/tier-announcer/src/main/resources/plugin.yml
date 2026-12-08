@@ -1,0 +1,19 @@
+name: CMCPvP-TierAnnouncer
+version: '${project.version}'
+main: net.cmcpvp.announcer.TierAnnouncer
+api-version: '1.21'
+description: Posts first tiers and rank-ups from CMCPvP to the Discord #tier-results channel.
+authors: [CMCPVP]
+softdepend: [CMCPvP]
+
+commands:
+  tierannounce:
+    description: Tier announcer status, test post, reload and resync.
+    usage: /tierannounce <status|test|reload|resync>
+    aliases: [tierann]
+    permission: tierannounce.admin
+
+permissions:
+  tierannounce.admin:
+    description: Use /tierannounce.
+    default: op

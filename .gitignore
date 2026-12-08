@@ -5,3 +5,5 @@ tools/*.log
 package-lock.json
 cmcpvp-tools/cmcpvp-redtheme.zip
 cmcpvp-tools/concept-videos/**/*.mp4
+
+cmcpvp-tools/tier-announcer/target/
