@@ -197,7 +197,8 @@ const newsCard = n => `<article class="ncard"><div class="meta"><span class="chi
 const news = D.news.length ? D.news : [{ date: D.updated || '', type: 'Update', title: 'News coming soon', body: 'Posts from the Discord appear here.' }];
 $('#newsSlides').innerHTML = news.map(n => `<div class="swiper-slide">${newsCard(n)}</div>`).join('');
 if (window.Swiper) new Swiper('#newsSwiper', { slidesPerView: 1.1, spaceBetween: 14, grabCursor: true, navigation: { nextEl: '.snav .nn', prevEl: '.snav .np' }, breakpoints: { 700: { slidesPerView: 2.1 }, 1000: { slidesPerView: 3 } } });
-const launcherHTML = `<div class="tb"><i></i><i></i><i></i><span>${esc(CM.client.name)}</span></div><div class="bd"><div class="sd"><b class="on"><i data-lucide="play"></i>Play</b><b><i data-lucide="puzzle"></i>Mods</b><b><i data-lucide="shirt"></i>Cosmetics</b><b><i data-lucide="settings"></i>Settings</b></div><div class="mn"><span class="note">Server</span><span class="ttl">CMCPVP</span><div class="mods"><span>Keystrokes</span><span>CPS</span><span>Toggle Sprint</span><span>Hitbox</span></div><a class="mcbtn play" href="#home" data-copy-ip><span data-label>Play</span></a></div></div>`;
+// the real launcher: a frame from the client's own showcase video
+const launcherHTML = `<img class="shot" src="assets/brand/matrex-app.jpg" alt="The ${esc(CM.client.name)} launcher, Play screen" width="1160" height="649" loading="lazy">`;
 $$('.launcher').forEach(l => l.innerHTML = launcherHTML);
 if (window.VanillaTilt && !still) VanillaTilt.init($$('.launcher'));
 
