@@ -1,0 +1,213 @@
+// Home scroll scenes, right after the hero: Live Dashboard, Ping Globe, Pixel Forge.
+// Each one loops on its own while you look at it, and is pinned and scrubbed by the scroll.
+// Scenes never cut to each other:
+//   hero -> dashboard   the dashboard opens inside a growing liquid-glass bubble
+//   dashboard -> globe  the "Playing now" card expands until it fills the screen red,
+//                       then the red collapses into the server's pin on the globe
+//   globe -> forge      the globe explodes into dots, and blocks fly in from both sides to forge the sword
+(() => {
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const root = $('#scenes');
+if (!root) return;
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+const el = (h, parent) => { const t = document.createElement('template'); t.innerHTML = h.trim(); const n = t.content.firstChild; parent && parent.appendChild(n); return n; };
+const M = () => (window.APP && APP.M) || {};
+const num = v => { const n = parseInt(v, 10); return isNaN(n) ? '–' : n.toLocaleString('en'); };
+const KITS = CM.kits, NAMES = CM.sample.map(p => p.name);
+const LOC = CM.location;
+const css = `
+#scenes{position:relative}
+.scn{position:relative;height:100vh;min-height:560px;overflow:hidden;background:radial-gradient(70% 60% at 50% 45%,#16080a,#060607 70%)}
+.scn-art{position:absolute;left:0;top:0;transform-origin:0 0}
+.sc-cap{position:absolute;left:6vw;bottom:9vh;z-index:20;max-width:440px}
+.sc-cap h2{font:700 clamp(52px,6vw,96px)/.86 Teko;margin:0;text-transform:uppercase;letter-spacing:.005em}
+.sc-cap p{margin:10px 0 0;color:#d4d4d8;font-size:17px;max-width:36ch}
+.sc-cap .sc-steps{display:flex;gap:6px;margin-bottom:18px}.sc-cap .sc-steps i{width:28px;height:3px;border-radius:3px;background:#ffffff22;overflow:hidden;position:relative}.sc-cap .sc-steps i::after{content:"";position:absolute;inset:0;background:#E3172B;transform:scaleX(var(--p,0));transform-origin:left}
+.sc-cap .acts{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+.sc-note{position:absolute;right:6vw;bottom:9vh;z-index:20;font:600 12px Inter;color:#a1a1aa;letter-spacing:.08em;text-transform:uppercase}
+.sc-win{border-radius:18px;background:#0f0f11;border:1px solid #ffffff24;box-shadow:0 40px 80px -30px #000}
+.sc-k{font:700 12px Inter;color:#a1a1aa;text-transform:uppercase;letter-spacing:.08em}
+.sc-px{image-rendering:pixelated}
+.sc-glass{position:absolute;border-radius:50%;pointer-events:none;z-index:15;border:1px solid #ffffff40;background:radial-gradient(circle at 35% 30%,#ffffff1f,#e3172b14 45%,transparent 70%);box-shadow:inset 0 0 60px #ffffff1a,inset 0 0 0 10px #ffffff08,0 0 0 1px #e3172b33;backdrop-filter:blur(6px) saturate(1.5);-webkit-backdrop-filter:blur(6px) saturate(1.5)}
+.sc-red{position:absolute;inset:0;background:#E3172B;z-index:30;pointer-events:none}
+.sc-sample{font:600 10px Inter;color:#a1a1aa;border:1px solid #ffffff24;border-radius:5px;padding:2px 6px;margin-left:8px;letter-spacing:.06em}
+@media (max-width:860px){.sc-cap{left:18px;right:18px;bottom:6vh}.sc-cap h2{font-size:54px}.sc-cap p{font-size:15px}.sc-note{display:none}}
+`;
+document.head.appendChild(el(`<style>${css}</style>`));
+
+// three-step caption with progress bars
+function caption(scn, steps, extra = '') {
+  const c = el(`<div class="sc-cap"><div class="sc-steps">${steps.map(() => '<i></i>').join('')}</div><h2></h2><p></p>${extra}</div>`, scn);
+  const h = $('h2', c), p = $('p', c), bars = $$('.sc-steps i', c); let cur = -1;
+  const set = i => { if (i === cur) return; cur = i; h.textContent = steps[i][0]; p.textContent = steps[i][1]; if (!still) gsap.fromTo([h, p], { y: 18, opacity: 0, filter: 'blur(6px)' }, { y: 0, opacity: 1, filter: 'blur(0px)', duration: .5, stagger: .06, ease: 'expo.out', overwrite: true }); };
+  set(0);
+  return prog => { const n = steps.length, i = Math.min(n - 1, Math.floor(prog * n * .999)); set(i); bars.forEach((b, j) => b.style.setProperty('--p', Math.max(0, Math.min(1, prog * n - j)))); };
+}
+
+// art is drawn at a fixed design size and scaled to fit; on phones it sits above the caption
+const fits = [];
+function fit(art, w, h, cx = .6, cy = .5) {
+  const f = () => { const W = innerWidth, H = Math.max(innerHeight, 560), wide = W > 860;
+    const s = wide ? Math.min(W * .66 / w, H * .78 / h, 1.15) : Math.min((W - 24) / w, H * .5 / h);
+    const x = wide ? W * cx - w * s / 2 : (W - w * s) / 2, y = wide ? H * cy - h * s / 2 : H * .36 - h * s / 2;
+    art.style.width = w + 'px'; art.style.height = h + 'px'; art.style.transform = `translate(${x}px,${y}px) scale(${s})`; art._s = s; art._x = x; art._y = y; };
+  f(); fits.push(f);
+}
+addEventListener('resize', () => fits.forEach(f => f()));
+
+const triggers = [];
+const pin = (scn, tl, cap, len) => {
+  const st = ScrollTrigger.create({ trigger: scn, pin: true, start: 'top top', end: '+=' + len, scrub: .8, animation: tl, onUpdate: s => cap(Math.min(1, s.progress / .82)) });
+  triggers.push(st);
+};
+
+/* ───────── 1. LIVE DASHBOARD ───────── */
+function dashboard() {
+  const scn = el(`<section class="scn" id="scDash" aria-label="Server dashboard"></section>`, root);
+  const art = el(`<div class="scn-art" style="perspective:1600px"></div>`, scn); fit(art, 900, 540, .62);
+  const w = el(`<div class="sc-win" style="position:absolute;inset:0;display:grid;grid-template-columns:180px 1fr;overflow:hidden;transform-origin:50% 0%">
+    <div style="border-right:1px solid #ffffff14;padding:18px;display:flex;flex-direction:column;gap:10px;color:#a1a1aa;font:600 13px Inter"><img src="assets/logo-wide.png" alt="" style="width:120px;margin-bottom:10px"><span style="color:#fff;background:#E3172B22;padding:8px 10px;border-radius:8px;display:flex;align-items:center;gap:8px"><i class="dot on"></i>Live</span><span style="padding:0 10px">Queues</span><span style="padding:0 10px">Tiers</span><span style="padding:0 10px">Events</span></div>
+    <div style="padding:20px;display:grid;grid-template-rows:auto 1fr;gap:16px;min-height:0"><div class="stats" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;transform-style:preserve-3d"></div>
+    <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:12px;min-height:0"><div class="sc-win" style="padding:14px;overflow:hidden;background:#141417"><div class="sc-k" style="margin-bottom:10px">Matches<span class="sc-sample">Sample</span></div><div class="rows"></div></div>
+    <div class="sc-win" style="padding:14px;background:#141417"><div class="sc-k">Queue by kit<span class="sc-sample">Sample</span></div><div class="bars" style="display:flex;align-items:flex-end;gap:8px;height:250px;margin-top:14px"></div></div></div></div></div>`, art);
+  // real numbers: Minecraft players, Discord online, Discord members
+  const stats = [['Playing now', 'players'], ['Discord online', 'online'], ['Members', 'members']].map(([l, k]) => { const c = el(`<div class="sc-win" style="padding:14px;background:#141417"><div class="sc-k">${l}</div><div style="font:700 48px/1 Teko;margin-top:4px">–</div></div>`, $('.stats', w)); c.k = k; return c; });
+  const tick = () => stats.forEach(c => { const v = num(M()[c.k]); if (c.lastChild.textContent !== v) { c.lastChild.textContent = v; if (!still) gsap.fromTo(c.lastChild, { y: -8, opacity: .3 }, { y: 0, opacity: 1, duration: .4 }); } });
+  tick(); setInterval(tick, 2000);
+  const rows = $('.rows', w), item = CM.item;
+  const addRow = () => { const k = pick(KITS), a = pick(NAMES), b = pick(NAMES.filter(x => x !== a));
+    const r = el(`<div style="display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;background:#0f0f11;margin-bottom:8px;font:600 14px Inter"><img class="sc-px" src="${item(k.id)}" alt="" style="width:22px"><span>${a}</span><span style="color:#E3172B;font:700 16px Teko">VS</span><span>${b}</span><span style="margin-left:auto;color:#a1a1aa;font-size:12px">${pick(['2 - 0', '2 - 1', '1 - 2', '0 - 2'])}</span></div>`);
+    rows.prepend(r); if (!still) gsap.from(r, { height: 0, opacity: 0, paddingTop: 0, paddingBottom: 0, marginBottom: 0, duration: .5, ease: 'expo.out' }); if (rows.children.length > 8) rows.lastChild.remove(); };
+  for (let i = 0; i < 8; i++) addRow();
+  const bs = KITS.map(k => el(`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end"><i style="width:100%;border-radius:6px 6px 2px 2px;background:linear-gradient(#ff3b4e,#9f0f1c);height:${rnd(20, 90)}%"></i><img class="sc-px" src="${item(k.id)}" alt="" style="width:18px"></div>`, $('.bars', w)).firstChild);
+  if (!still) { setInterval(addRow, 1300); setInterval(() => bs.forEach(b => gsap.to(b, { height: rnd(15, 95) + '%', duration: .9, ease: 'expo.out' })), 1700); }
+  const cap = caption(scn, [['Live, all the time', 'Who is playing and who is on the Discord, right now.'], ['Every match', 'Results will stream in the moment a fight ends.'], ['Find your kit', 'Busiest queues first, so you never wait long.']]);
+  el(`<div class="sc-note">Live data · refreshes every minute</div>`, scn);
+  if (still) return;
+
+  // entry: the scene grows inside a liquid-glass bubble as it scrolls up into view
+  const glass = el(`<div class="sc-glass"></div>`, scn);
+  const R = () => Math.hypot(innerWidth, innerHeight) * .62;
+  gsap.set(glass, { width: () => R() * 2, height: () => R() * 2, left: () => innerWidth / 2 - R(), top: () => innerHeight / 2 - R() });
+  const inn = gsap.timeline({ scrollTrigger: { trigger: scn, start: 'top bottom', end: 'top top', scrub: .6, invalidateOnRefresh: true } })
+    .fromTo(scn, { clipPath: 'circle(6% at 50% 50%)' }, { clipPath: 'circle(75% at 50% 50%)', ease: 'power2.in', duration: 1 }, 0)
+    .fromTo(glass, { scale: .1, opacity: 1 }, { scale: 1.25, opacity: 0, ease: 'power2.in', duration: 1 }, 0)
+    .fromTo(w, { rotationX: 38, scale: .78, y: 120 }, { rotationX: 22, scale: .86, y: 60, duration: 1, ease: 'none' }, 0);
+  triggers.push(inn.scrollTrigger);
+
+  // exit: the "Playing now" card expands until it fills the screen red
+  const red = el(`<div class="sc-red" style="clip-path:inset(50% 50% 50% 50% round 14px)"></div>`, scn);
+  const cardBox = () => { const r = stats[0].getBoundingClientRect(), s = scn.getBoundingClientRect(); return `inset(${r.top - s.top}px ${s.right - r.right}px ${s.bottom - r.bottom}px ${r.left - s.left}px round 14px)`; };
+  const tl = gsap.timeline()
+    .to(w, { rotationX: 0, scale: 1, y: 0, duration: 1, ease: 'none' })
+    .to(stats, { z: 120, y: -30, scale: 1.08, boxShadow: '0 40px 60px -20px #000', stagger: .1, duration: .6 }, 1.1)
+    .to(stats.slice(1), { z: 0, y: 0, scale: 1, boxShadow: '0 0 0 0 #0000', duration: .5 }, 2)
+    .to(art, { scale: () => art._s * 1.18, duration: 1 }, 2.2)
+    .set(red, { clipPath: cardBox }, 3.1)
+    .to(red, { clipPath: 'inset(0px 0px 0px 0px round 0px)', duration: .9, ease: 'expo.inOut' }, 3.1)
+    .to(scn.querySelector('.sc-cap'), { opacity: 0, duration: .3 }, 3.3);
+  gsap.set(red, { clipPath: 'inset(50% 50% 50% 50% round 14px)' });
+  pin(scn, tl, cap, innerHeight * 2.6);
+}
+
+/* ───────── 2. PING GLOBE ───────── */
+function globe() {
+  const scn = el(`<section class="scn" id="scGlobe" aria-label="Where the server is hosted"></section>`, root);
+  const art = el(`<div class="scn-art"></div>`, scn); fit(art, 1040, 680, .58);
+  const D = 680, dpr = Math.min(2, devicePixelRatio || 1);
+  const cv = el(`<canvas style="position:absolute;left:0;top:0;width:${D}px;height:${D}px"></canvas>`, art); cv.width = cv.height = D * dpr;
+  const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const pts = []; for (let i = 0; i < 1400; i++) { const y = 1 - (i / 1399) * 2, r = Math.sqrt(1 - y * y), t = i * 2.39996; pts.push([Math.cos(t) * r, y, Math.sin(t) * r, rnd(1, 3.2)]); }
+  const REG = (window.APP && APP.REG) || {}, rad = d => d * Math.PI / 180;
+  const cities = Object.values(REG).map(([lo, la]) => [rad(la), rad(lo)]);
+  const srv = [rad(LOC.lat), rad(LOC.lon)];
+  const ll = ([la, lo]) => [Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo)];
+  const o = { rot: 0, zoom: 1, arcs: 0, boom: 0 }; let spin = 0;
+  // turn the globe so the server faces the viewer at rest
+  const face = Math.PI / 2 - Math.atan2(ll(srv)[2], ll(srv)[0]);
+  const proj = (p, a, k = 1) => { const c = Math.cos(a), s = Math.sin(a); const x = p[0] * c - p[2] * s, z = p[0] * s + p[2] * c; const tilt = .35, y = p[1] * Math.cos(tilt) - z * Math.sin(tilt), z2 = p[1] * Math.sin(tilt) + z * Math.cos(tilt); const R = 260 * o.zoom * k; return [D / 2 + x * R, D / 2 - y * R, z2]; };
+  const draw = () => { if (!scn.isConnected || !scn.closest('.view.on')) return;
+    spin += still ? 0 : .0035; const a = face + Math.sin(spin) * .9 + o.rot; g.clearRect(0, 0, D, D); const B = o.boom;
+    for (const p of pts) { const [x, y, z] = proj(p, a, 1 + B * p[3] * 1.4); if (z < -.1 && B < .05) continue; g.fillStyle = B > .05 ? `rgba(227,23,43,${(1 - B) * .9})` : `rgba(255,255,255,${.22 + z * .6})`; const s = 2.6 + B * 6; g.fillRect(x, y, s, s); }
+    if (B > .3) return;
+    const sp = proj(ll(srv), a);
+    cities.forEach((c, i) => { const p = ll(c), q = ll(srv); const t0 = (performance.now() / 1400 + i * .37) % 1; g.beginPath(); let vis = false;
+      for (let k = 0; k <= 40; k++) { const t = k / 40; let m = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t]; const L = Math.hypot(...m), h = 1 + Math.sin(t * Math.PI) * .25; m = m.map(v => v / L * h); const [x, y, z] = proj(m, a); if (z > -.05) vis = true; k ? g.lineTo(x, y) : g.moveTo(x, y); }
+      if (!vis) return; g.strokeStyle = `rgba(227,23,43,${.3 + o.arcs * .5})`; g.lineWidth = 1.5; g.stroke();
+      const m0 = [p[0] + (q[0] - p[0]) * t0, p[1] + (q[1] - p[1]) * t0, p[2] + (q[2] - p[2]) * t0], L = Math.hypot(...m0), h = 1 + Math.sin(t0 * Math.PI) * .25; const [x, y, z] = proj(m0.map(v => v / L * h), a); if (z > -.05) { g.fillStyle = '#ff3b4e'; g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fill(); } });
+    if (sp[2] > -.1) { g.fillStyle = '#E3172B'; g.beginPath(); g.arc(sp[0], sp[1], 7, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); const pr = (performance.now() / 900) % 1; g.strokeStyle = `rgba(227,23,43,${1 - pr})`; g.beginPath(); g.arc(sp[0], sp[1], 7 + pr * 30, 0, 7); g.stroke(); } };
+  gsap.ticker.add(draw);
+  // real estimated ping per region, nearest first
+  const pingTo = window.APP && APP.pingTo;
+  const regs = Object.entries(REG).map(([n, c]) => [n, pingTo ? pingTo(c) : 0]).sort((a, b) => a[1] - b[1]);
+  const list = el(`<div style="position:absolute;left:740px;top:50%;translate:0 -50%;width:300px;display:flex;flex-direction:column;gap:10px"></div>`, art);
+  const rows = regs.map(([n, ms]) => el(`<div class="sc-win" style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px"><span style="font-weight:600">${n}</span><span style="font:700 26px Teko;color:${ms < 60 ? '#fff' : '#a1a1aa'}">~<b>${ms}</b> ms</span></div>`, list));
+  const where = `${LOC.city}, ${LOC.country}`;
+  const cap = caption(scn, [[`Hosted in ${LOC.country}`, `${where}. Close to most players.`], ['Low ping everywhere', 'Fair fights from every region.'], ['Check your ping', 'Estimated ping from each region to the server.']]);
+  el(`<div class="sc-note">${LOC.sample ? 'Sample location until the host is set' : where}</div>`, scn);
+  if (still) return;
+  gsap.set(rows, { x: 40, opacity: 0 });
+  // entry: the red from the dashboard collapses into the server's pin
+  const red = el(`<div class="sc-red"></div>`, scn);
+  const pinAt = () => { const sp = proj(ll(srv), face), s = art._s; return `circle(0px at ${art._x + sp[0] * s}px ${art._y + sp[1] * s}px)`; };
+  const pinFull = () => { const sp = proj(ll(srv), face), s = art._s; return `circle(${Math.hypot(innerWidth, innerHeight) * 1.1}px at ${art._x + sp[0] * s}px ${art._y + sp[1] * s}px)`; };
+  gsap.set(red, { clipPath: pinFull });
+  // exit: the globe explodes into red dots
+  const tl = gsap.timeline()
+    .fromTo(red, { clipPath: pinFull }, { clipPath: pinAt, duration: .7, ease: 'expo.inOut' }, 0)
+    .fromTo(cv, { scale: 1.3 }, { scale: 1, duration: .8, ease: 'expo.out' }, .1)
+    .to(o, { rot: 1.6, zoom: 1.15, arcs: 1, duration: 1.4, ease: 'none' }, .5)
+    .to(rows, { opacity: 1, x: 0, stagger: .07, duration: .3 }, .9)
+    .to(o, { boom: 1, duration: .9, ease: 'power2.in' }, 2.3)
+    .to(rows, { x: 160, opacity: 0, stagger: .04, duration: .35, ease: 'power2.in' }, 2.3)
+    .to(scn.querySelector('.sc-cap'), { opacity: 0, duration: .3 }, 2.8);
+  pin(scn, tl, cap, innerHeight * 2.4);
+}
+
+/* ───────── 3. PIXEL FORGE ───────── */
+function forge() {
+  const scn = el(`<section class="scn" id="scForge" aria-label="Pick up the sword"></section>`, root);
+  const field = el(`<div style="position:absolute;inset:0"></div>`, scn);
+  const cap = caption(scn, [['Built block by block', 'A server made by PvP players, for PvP players.'], ['Forged in fights', 'Every kit balanced around real duels.'], ['Pick up the sword', 'Copy the IP and start your first queue.']],
+    `<div class="acts"><button class="btn r" data-copy-ip><span data-label>Copy IP</span><span class="ip">${CM.ip}</span></button><a class="btn g" href="#tiers">See the tiers</a></div>`);
+  const img = new Image(); img.src = CM.item('sword');
+  img.onload = () => {
+    const N = 16, cv = document.createElement('canvas'); cv.width = cv.height = N; const c2 = cv.getContext('2d'); c2.imageSmoothingEnabled = false; c2.drawImage(img, 0, 0, N, N);
+    const px = c2.getImageData(0, 0, N, N).data, target = [];
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = (y * N + x) * 4; if (px[i + 3] > 128) target.push([x, y, `rgb(${px[i]},${px[i + 1]},${px[i + 2]})`]); }
+    const W = innerWidth, H = Math.max(innerHeight, 560), wide = W > 860;
+    const cols = wide ? 34 : 14, rows = wide ? 18 : 22, cw = W / cols, ch = H / rows, cells = [];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) cells.push(el(`<i style="position:absolute;left:${c * cw + cw / 2 - 6}px;top:${r * ch + ch / 2 - 6}px;width:12px;height:12px;border-radius:3px;background:#ffffff14"></i>`, field));
+    const size = wide ? Math.min(30, H / 28) : (W - 40) / 20, gap = size * .14;
+    const ox = (wide ? W * .62 : W / 2) - N * (size + gap) / 2, oy = (wide ? H / 2 : H * .36) - N * (size + gap) / 2;
+    const movers = gsap.utils.shuffle(cells.slice()).slice(0, target.length), rest = cells.filter(c => !movers.includes(c));
+    if (still) { movers.forEach((m, i) => { const [x, y, col] = target[i]; Object.assign(m.style, { left: ox + x * (size + gap) + 'px', top: oy + y * (size + gap) + 'px', width: size + 'px', height: size + 'px', background: col }); }); cap(1); return; }
+    gsap.to(rest, { scale: 1.8, background: '#E3172B', duration: .8, ease: 'sine.inOut', stagger: { grid: [rows, cols], from: 'center', each: .06, repeat: -1, yoyo: true } });
+    gsap.to(movers, { opacity: .6, duration: 1.4, yoyo: true, repeat: -1, ease: 'sine.inOut', stagger: { each: .05, from: 'random' } });
+    // entry: the whole grid flies in from both sides, left half from the left and right half from the right
+    const inn = gsap.timeline({ scrollTrigger: { trigger: scn, start: 'top bottom', end: 'top top', scrub: .6 } })
+      .fromTo(cells, { x: (i) => (cells[i].offsetLeft < W / 2 ? -1 : 1) * rnd(W * .4, W * .9), rotation: () => rnd(-90, 90) }, { x: 0, rotation: 0, ease: 'expo.out', duration: 1, stagger: { each: .0015, from: 'edges' } });
+    triggers.push(inn.scrollTrigger);
+    const tl = gsap.timeline();
+    movers.forEach((m, i) => { const [x, y, col] = target[i]; tl.to(m, { left: ox + x * (size + gap), top: oy + y * (size + gap), width: size, height: size, borderRadius: 4, background: col, scale: 1, duration: .8, ease: 'expo.inOut' }, rnd(0, .4)); });
+    tl.to(rest, { opacity: .15, duration: .5 }, 0).to(movers, { opacity: 1, duration: .3 }, 0)
+      .to(movers, { rotation: () => rnd(-8, 8), duration: .2, yoyo: true, repeat: 1 }, 1.3)
+      .to(field, { scale: 1.06, duration: .5 }, 1.4).to({}, { duration: .4 });
+    movers.forEach(m => m.addEventListener('mouseenter', () => gsap.fromTo(m, { scale: 1.4 }, { scale: 1, duration: .5 })));
+    pin(scn, tl, cap, innerHeight * 2);
+    ScrollTrigger.sort(); ScrollTrigger.refresh();
+  };
+}
+
+let built = false;
+window.SCENES = {
+  on() {
+    if (!window.gsap) return;
+    if (!built) { built = true; dashboard(); globe(); forge(); if (!still) { ScrollTrigger.sort(); ScrollTrigger.refresh(); } }
+    else { triggers.forEach(t => t.enable()); ScrollTrigger.refresh(); }
+  },
+  off() { triggers.forEach(t => t.disable()); }
+};
+if (window.APP && APP.view && APP.view() === 'home') SCENES.on();
+})();

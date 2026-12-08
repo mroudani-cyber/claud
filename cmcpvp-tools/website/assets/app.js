@@ -476,12 +476,14 @@ const show = v => {
   const prev = cur; cur = v;
   $('#sheet').classList.remove('open');
   if (prev === 'home' && window.HERO) HERO.off();
+  if (prev === 'home' && window.SCENES) SCENES.off();
   $$('.view').forEach(s => s.classList.toggle('on', s.dataset.view === v));
   $$('[data-tab]').forEach(a => { a.classList.toggle('on', a.dataset.tab === v); a.toggleAttribute('aria-current', a.dataset.tab === v); });
   moveInd();
   if (lenis) lenis.scrollTo(0, { immediate: true }); else scrollTo(0, 0);
   pages[v] && pages[v](); rendered[v] = true;
   if (v === 'home' && window.HERO) HERO.on();
+  if (v === 'home' && window.SCENES) SCENES.on();
   document.title = v === 'home' ? 'CMCPVP' : `${v[0].toUpperCase() + v.slice(1)} · CMCPVP`;
   motion($(`.view[data-view="${v}"]`));
   if (window.ScrollTrigger) ScrollTrigger.refresh();
@@ -532,7 +534,7 @@ window.APP = {
     live(); setInterval(live, 60000);
     $('#burger').addEventListener('click', () => $('#sheet').classList.toggle('open'));
     $('#sheet').addEventListener('click', e => { if (e.target === $('#sheet')) $('#sheet').classList.remove('open'); });
-    addEventListener('hashchange', route); addEventListener('resize', moveInd);
+    addEventListener('hashchange', () => window.XFER ? XFER.run(route) : route()); addEventListener('resize', moveInd);
     if (window.Typed && !still) new Typed('#typed', { strings: CM.kits.map(k => k.name), typeSpeed: 55, backSpeed: 30, backDelay: 1300, loop: true, showCursor: false });
     else $('#typed').textContent = 'eight kits';
     if (window.tsParticles && !still) tsParticles.load({ id: 'embers', options: { fullScreen: { enable: false }, detectRetina: true, fpsLimit: 60, particles: { number: { value: 46 }, color: { value: ['#ff3b4e', '#ffffff', '#E3172B'] }, shape: { type: 'square' }, size: { value: { min: 1, max: 3 } }, opacity: { value: { min: .15, max: .7 } }, move: { enable: true, direction: 'top', speed: { min: .4, max: 1.4 }, outModes: 'out', random: true } } } });
@@ -542,6 +544,6 @@ window.APP = {
     document.fonts && document.fonts.ready.then(moveInd);
     ads();
   },
-  pings, globe
+  pings, globe, M, pingTo, REG, view: () => cur
 };
 })();

@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CMCPVP</title>
 <meta name="description" content="CMCPVP: cracked Minecraft PvP practice with official tier tests, from any version.">
-<meta name="claude:search" content="The CMCPVP Minecraft PvP server website. A red and white split hero; scrolling makes the mace charge and set off a Minecraft TNT explosion that opens onto real combo gameplay and an inventory hotbar. Tabs for Tiers (every Discord member and their tier), Leaderboard, Matrex Client, Server (IP, live status, location globe) and News, plus Discord login with a player profile. Built with GSAP, Lenis, Swiper, Tippy, Chart.js, d3-geo, Fuse.js, tsParticles and Uiverse elements.">
+<meta name="claude:search" content="The CMCPVP Minecraft PvP server website. A red and white split hero; scrolling makes the mace charge and set off a Minecraft TNT explosion that opens onto the server info and an inventory hotbar, followed by three pinned scroll scenes: a live server dashboard, a ping globe and a pixel sword that forges itself. Tabs for Tiers (every Discord member and their tier), Leaderboard, Matrex Client, Server (IP, live status, location globe) and News, plus Discord login with a player profile. Built with GSAP, Lenis, Swiper, Tippy, Chart.js, d3-geo, Fuse.js, tsParticles and Uiverse elements.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11.1.4/swiper-bundle.min.css">
@@ -48,13 +48,6 @@
 <section class="view" data-view="home">
  <div id="stage">
   <div id="embers"></div>
-  <div id="player"><video id="vid" src="media/combo.mp4" poster="media/combo-poster.jpg" muted playsinline preload="auto"></video><div class="shade"></div>
-   <span class="tag"><i class="dot on"></i>Replay</span>
-   <div class="cap" id="c1"><h3>Read the gap</h3><p>Spacing wins the fight before the first hit lands.</p></div>
-   <div class="cap" id="c2"><h3>Take the first hit</h3><p>Then keep the pressure and never give it back.</p></div>
-   <div class="cap" id="c3"><h3>Finish the combo</h3><p>Get tested, earn your tier, let the results speak.</p></div>
-  </div>
-  <div class="tc" id="tc"><span id="tcode">0:00</span><div class="track"><i id="tcbar"></i></div><span>0:09</span></div>
   <div class="half a">
    <h2>Jump in</h2>
    <p>Queue a duel in <b id="typed"></b><br>from any version. No premium needed.</p>
@@ -78,6 +71,8 @@
    <div class="cta" style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn r" data-copy-ip><span data-label>Copy IP</span><span class="ip" data-ip></span></button><a class="btn g" href="#tiers">See the tiers<i data-lucide="arrow-right" class="go"></i></a></div>
   </div>
  </div>
+
+ <div id="scenes"></div>
 
  <div class="wrap">
   <div class="widgets" id="widgets">
@@ -305,6 +300,8 @@
 <script src="assets/motion.js"></script>
 <script src="assets/fx.js"></script>
 <script src="assets/hero.js"></script>
+<script src="assets/scenes.js"></script>
+<script src="assets/xfer.js"></script>
 <script type="module">
  import autoAnimate from 'https://cdn.jsdelivr.net/npm/@formkit/auto-animate@0.8.2/index.mjs';
  ['#lbt','#newsList'].forEach(s=>{const el=document.querySelector(s);if(el)autoAnimate(el)});
