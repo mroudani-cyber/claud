@@ -457,23 +457,10 @@ html{background:var(--bg)}body{background:transparent}
   background:radial-gradient(240px circle at var(--mx,50%) var(--my,0%),#ff3b4e,#ffffff33 40%,transparent 70%);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 .skin:hover > .dk::after,.skin:hover > .dk::before{opacity:1}
-/* top sheen line */
-.dk .cn{position:absolute;inset:0;border-radius:inherit;
-  background:
-   linear-gradient(90deg,transparent,#ffffff26 30%,#ffffff26 70%,transparent) top/100% 1px no-repeat,
-   linear-gradient(var(--r),var(--r)) left 10px top 10px/12px 2px no-repeat,
-   linear-gradient(var(--r),var(--r)) left 10px top 10px/2px 12px no-repeat,
-   linear-gradient(#ffffff55,#ffffff55) right 10px bottom 10px/12px 2px no-repeat,
-   linear-gradient(#ffffff55,#ffffff55) right 10px bottom 10px/2px 12px no-repeat;
-  opacity:.0;transition:opacity .35s}
-.k-corners .cn,.skin:hover > .dk .cn{opacity:1}
-.dk:not(.k-corners) .cn{background:linear-gradient(90deg,transparent,#ffffff1f 30%,#ffffff1f 70%,transparent) top/100% 1px no-repeat;opacity:1}
-.skin:hover > .dk:not(.k-corners) .cn{background:
-   linear-gradient(90deg,transparent,#ffffff33 30%,#ffffff33 70%,transparent) top/100% 1px no-repeat,
-   linear-gradient(var(--r),var(--r)) left 10px top 10px/12px 2px no-repeat,
-   linear-gradient(var(--r),var(--r)) left 10px top 10px/2px 12px no-repeat,
-   linear-gradient(#ffffff55,#ffffff55) right 10px bottom 10px/12px 2px no-repeat,
-   linear-gradient(#ffffff55,#ffffff55) right 10px bottom 10px/2px 12px no-repeat}
+/* top sheen line (no corner marks) */
+.dk .cn{position:absolute;inset:0;border-radius:inherit;opacity:1;transition:background .35s;
+  background:linear-gradient(90deg,transparent,#ffffff1f 30%,#ffffff1f 70%,transparent) top/100% 1px no-repeat}
+.skin:hover > .dk .cn{background:linear-gradient(90deg,transparent,#ffffff33 30%,#ffffff33 70%,transparent) top/100% 1px no-repeat}
 
 /* textures, each faded into one corner (own layer, so motifs stay visible) */
 .dk .tex{position:absolute;inset:0}

@@ -123,7 +123,24 @@ const hotbar = (el, hideHero) => {
 hotbar($('#hot'), true); hotbar($('#hot2'));
 
 /* ---------- stat strips and scroll motion hook ---------- */
-const stats = (box, items) => { if (!box) return; box.innerHTML = items.map(([k, v, sub, ic]) => `<div class="stat"><span class="k"><i data-lucide="${ic}"></i>${k}</span><b>${v}</b><span class="s">${sub}</span></div>`).join(''); if (window.lucide) lucide.createIcons(); tips(box); };
+const stats = (box, items) => { if (!box) return; box.innerHTML = items.map(([k, v, sub, ic]) => `<div class="stat"><span class="k"><i data-lucide="${ic}"></i>${k}</span><b>${v}</b><span class="s">${sub}</span></div>`).join(''); if (window.lucide) lucide.createIcons(); tips(box);
+  // only play a stat whose value changed, so the minute-by-minute refresh does not replay them all
+  const prev = box._prev || {}; box._prev = {};
+  $$('.stat', box).forEach((c, i) => { const k = items[i][0], v = String(items[i][1]); box._prev[k] = v; if (prev[k] !== v) statIn(c, prev[k]); }); };
+/* stats play in when they scroll into view: numbers count up, words decode letter by letter */
+const onSeen = (el, fn) => { if (still || !('IntersectionObserver' in window)) return fn(); const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); fn(); } }, { threshold: .35 }); io.observe(el); };
+const statIn = (card, was) => {
+  const b = card.querySelector('b'); if (!b || still || !window.gsap) return;
+  const txt = b.textContent, n = Number(txt.replace(/,/g, '')), num = txt.trim() !== '' && !isNaN(n), first = was === undefined, from = first || isNaN(Number(was)) ? 0 : Number(was);
+  if (first) gsap.set(card, { opacity: 0, y: 24, scale: .96 }); if (num) b.textContent = String(from);
+  onSeen(card, () => {
+    const i = first ? [...card.parentElement.children].indexOf(card) : 0;
+    if (first) gsap.to(card, { opacity: 1, y: 0, scale: 1, duration: .7, delay: i * .09, ease: 'back.out(1.6)', clearProps: 'transform,opacity' });
+    if (num) { const o = { v: from }; gsap.to(o, { v: n, duration: 1.4, delay: i * .09 + .1, ease: 'power3.out', onUpdate: () => b.textContent = Math.round(o.v).toLocaleString('en-US') }); return; }
+    const G = 'ABCDEFGHJKLMNOPQRSTUVWXYZ0123456789#%&', o = { p: 0 };
+    gsap.to(o, { p: 1, duration: .9, delay: i * .09 + .1, ease: 'none', onUpdate: () => { const k = Math.floor(o.p * txt.length); b.textContent = txt.slice(0, k) + [...txt.slice(k)].map(c => c === ' ' ? ' ' : G[Math.random() * G.length | 0]).join(''); }, onComplete: () => b.textContent = txt });
+  });
+};
 /* ---------- card designs: every box gets its own decoration layer behind its content ---------- */
 const SKIN = [
   ['.stat, .wd', 'icon bars grid'], ['.feat', 'num hatch'], ['.js', 'hatch'], ['.step', 'icon hatch'], ['.kitc', 'item pixels'],
@@ -368,9 +385,11 @@ const drawLB = () => {
   const src = lbSample ? sample : real;
   const spread = [1, 2, 3, 4, 5].map(g => src.filter(p => tierGroup(p.tier) === g).length).concat(src.filter(p => !p.tier).length);
   const kitCount = CM.kits.map(k => real.filter(p => p.kits.includes(k.id)).length);
-  charts.t && charts.t.destroy(); charts.k && charts.k.destroy();
-  charts.t = new Chart($('#chTiers'), { type: 'bar', data: { labels: ['Tier 1', 'Tier 2', 'Tier 3', 'Tier 4', 'Tier 5', 'Untested'], datasets: [{ data: spread, backgroundColor: [...GROUP_COL, '#3f3f46'], borderRadius: 6 }] }, options: { plugins: { legend: { display: false } }, scales: { y: { ticks: { precision: 0 } }, x: { grid: { display: false } } } } });
-  charts.k = new Chart($('#chKits'), { type: 'doughnut', data: { labels: CM.kits.map(k => k.name), datasets: [{ data: kitCount, backgroundColor: ['#E3172B', '#ffffff', '#8f0c18', '#d4d4d8', '#ff3b4e', '#71717a', '#5c0710', '#3f3f46'], borderColor: '#0f0f11', borderWidth: 3 }] }, options: { cutout: '62%', plugins: { legend: { position: 'right', labels: { boxWidth: 10, boxHeight: 10 } } } } });
+  charts.t && charts.t.destroy(); charts.k && charts.k.destroy(); charts.t = charts.k = null;
+  // each chart is built when it scrolls into view, so its grow animation is actually seen
+  const delay = c => c.type === 'data' && c.mode === 'default' ? c.dataIndex * 110 : 0;
+  onSeen($('#chTiers'), () => charts.t = new Chart($('#chTiers'), { type: 'bar', data: { labels: ['Tier 1', 'Tier 2', 'Tier 3', 'Tier 4', 'Tier 5', 'Untested'], datasets: [{ data: spread, backgroundColor: [...GROUP_COL, '#3f3f46'], borderRadius: 6 }] }, options: { animation: { duration: 1100, easing: 'easeOutBack', delay }, plugins: { legend: { display: false } }, scales: { y: { ticks: { precision: 0 } }, x: { grid: { display: false } } } } }));
+  onSeen($('#chKits'), () => charts.k = new Chart($('#chKits'), { type: 'doughnut', data: { labels: CM.kits.map(k => k.name), datasets: [{ data: kitCount, backgroundColor: ['#E3172B', '#ffffff', '#8f0c18', '#d4d4d8', '#ff3b4e', '#71717a', '#5c0710', '#3f3f46'], borderColor: '#0f0f11', borderWidth: 3 }] }, options: { cutout: '62%', animation: { animateRotate: true, animateScale: true, duration: 1400, easing: 'easeOutQuart' }, plugins: { legend: { position: 'right', labels: { boxWidth: 10, boxHeight: 10 } } } } }));
 };
 
 /* ---------- Discord login (OAuth2 implicit grant, runs fully in the browser) ---------- */
