@@ -1,0 +1,4 @@
+# Apache hosts (InfinityFree): never serve the Netlify redirects file, it holds the server address.
+<Files "_redirects">
+  Require all denied
+</Files>

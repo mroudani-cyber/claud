@@ -198,7 +198,7 @@ function forge() {
   const scn = el(`<section class="scn" id="scForge" aria-label="Pick up the sword"></section>`, root);
   const field = el(`<div style="position:absolute;inset:0"></div>`, scn);
   const cap = caption(scn, [['Built block by block', 'A server made by PvP players, for PvP players.'], ['Forged in fights', 'Every kit balanced around real duels.'], ['Pick up the sword', 'Copy the IP and start your first queue.']],
-    `<div class="acts"><button class="btn r" data-copy-ip><span data-label>Copy IP</span><span class="ip">${CM.ip}</span></button><a class="btn g" href="#tiers">See the tiers</a></div>`);
+    `<div class="acts"><button class="btn r" data-copy-ip><span data-label>Copy IP</span>${CM.ip ? `<span class="ip">${CM.ip}</span>` : ''}</button><a class="btn g" href="#tiers">See the tiers</a></div>`);
   const img = new Image(); img.src = CM.item('sword');
   img.onload = () => {
     const N = 16, cv = document.createElement('canvas'); cv.width = cv.height = N; const c2 = cv.getContext('2d'); c2.imageSmoothingEnabled = false; c2.drawImage(img, 0, 0, N, N);

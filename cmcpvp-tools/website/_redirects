@@ -1,0 +1,2 @@
+# Netlify reads this file and never serves it, so the server address stays out of the public files.
+/srv  https://api.mcsrvstat.us/3/nl-01.freezehost.pro:8618  200!

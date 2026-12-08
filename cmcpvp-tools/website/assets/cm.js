@@ -1,7 +1,12 @@
 // Shared content for every CMCPVP design. Edit here once, all 10 designs follow.
 window.CM = {
-  ip: "nl-01.freezehost.pro:8618",  // the live server (FreezeHost, Netherlands); players join with this address
-  // The CMCPvP plugin's web address, for in-game ranks, e.g. "http://nl-01.freezehost.pro:PORT". Leave empty until the port is open.
+  // The server address players join with. Leave it empty ("") to keep it private: every page then says
+  // "Get the IP" and sends people to the Discord instead. Put the address back here to show it again.
+  ip: "",
+  // Where the live status comes from. "/srv" is forwarded by Netlify (see _redirects) so the address never
+  // appears in the site's files. On a host without _redirects, set it to "https://api.mcsrvstat.us/3/" + your address.
+  status: "/srv",
+  // The CMCPvP plugin's web address, for in-game ranks, e.g. "http://your-server-address:PORT". Leave empty until the port is open.
   api: "",
   discord: "https://discord.gg/6UTcmJWDhM",
   guild: "1574852051366707240",
@@ -44,9 +49,16 @@ document.addEventListener("click", async (e) => {
   if (!b) return;
   const label = b.querySelector("[data-label]") || b;
   const old = label.textContent;
+  if (!CM.ip) { window.open(CM.discord, "_blank", "noopener"); return; }   // address kept private: send them to the Discord
   try { await navigator.clipboard.writeText(CM.ip); label.textContent = "Copied"; document.dispatchEvent(new CustomEvent("cm:copied", { detail: b })); }
   catch { label.textContent = CM.ip; }
   setTimeout(() => (label.textContent = old), 1600);
 });
-document.querySelectorAll("[data-ip]").forEach((el) => (el.textContent = CM.ip));
+document.querySelectorAll("[data-ip]").forEach((el) => (el.textContent = CM.ip || "Get it in our Discord"));
+// with the address private, every "Copy IP" button reads "Get the IP"
+if (!CM.ip) {
+  document.documentElement.classList.add("noip");
+  const relabel = () => document.querySelectorAll("[data-copy-ip]").forEach((b) => { const l = b.querySelector("[data-label]") || b; if (/copy ip/i.test(l.textContent)) l.textContent = "Get the IP"; b.setAttribute("data-tip", "The address is shared in our Discord"); });
+  relabel(); new MutationObserver(relabel).observe(document.body, { childList: true, subtree: true });
+}
 document.querySelectorAll("[data-discord]").forEach((el) => (el.href = CM.discord));

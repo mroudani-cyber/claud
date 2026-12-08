@@ -33,7 +33,7 @@ const real = D.players.map(p => ({ ...p, kits: p.kits || [] }));
 
 /* ---------- small helpers ---------- */
 const fill = (root = document) => {
-  $$('[data-ip]', root).forEach(e => e.textContent = CM.ip);
+  $$('[data-ip]', root).forEach(e => e.textContent = CM.ip || 'Get it in our Discord');
   $$('[data-discord]', root).forEach(e => e.href = CM.discord);
   $$('[data-versions]', root).forEach(e => e.textContent = CM.versions);
   $$('[data-goal]', root).forEach(e => e.textContent = CM.goal);
@@ -93,7 +93,9 @@ const goal = () => {
 const SRV_D = { online: false, count: 0, max: 0, version: '', list: [], checked: false };
 const live = async () => {
   try {
-    const d = await (await fetch('https://api.mcsrvstat.us/3/' + encodeURIComponent(CM.ip))).json();
+    const url = CM.status || (CM.ip ? 'https://api.mcsrvstat.us/3/' + encodeURIComponent(CM.ip) : '');
+    if (!url) throw new Error('no status source');
+    const d = await (await fetch(url)).json();
     setM('status', d.online ? 'Online' : 'Offline'); setM('players', d.online ? String(d.players?.online ?? 0) : '0');
     SRV_D.online = !!d.online; SRV_D.count = d.players?.online ?? 0; SRV_D.max = d.players?.max ?? 0; SRV_D.version = d.version || ''; SRV_D.list = d.players?.list || []; SRV_D.checked = true;
     if (rendered.tiers) drawSrc();
