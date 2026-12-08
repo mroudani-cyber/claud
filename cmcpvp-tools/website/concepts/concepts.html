@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CMCPVP · scroll concepts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--r:#E3172B;--r2:#ff3b4e;--bg:#060607;--card:#0f0f11;--card2:#141417;--mute:#a1a1aa;--line:#ffffff14;--line2:#ffffff24}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:#fff;font:16px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+::selection{background:var(--r)}
+.nav{position:fixed;top:16px;left:50%;translate:-50% 0;z-index:50;display:flex;align-items:center;gap:22px;padding:10px 14px 10px 18px;border-radius:14px;background:#0d0d0fcc;backdrop-filter:blur(12px);border:1px solid var(--line);font:600 13px Inter;color:#d4d4d8}
+.nav img{height:22px}.nav b{background:var(--r);color:#fff;padding:7px 12px;border-radius:8px}
+.scene{position:relative;height:100vh;overflow:hidden;background:radial-gradient(70% 60% at 50% 45%,#16080a,var(--bg) 70%)}
+.cap{position:absolute;left:6vw;bottom:9vh;z-index:20;max-width:440px}
+.cap h2{font:700 clamp(56px,6vw,96px)/.86 Teko;margin:0;text-transform:uppercase;letter-spacing:.005em}
+.cap p{margin:10px 0 0;color:#d4d4d8;font-size:17px;max-width:36ch}
+.cap .step{display:flex;gap:6px;margin-bottom:18px}.cap .step i{width:28px;height:3px;border-radius:3px;background:#ffffff22;overflow:hidden;position:relative}.cap .step i::after{content:"";position:absolute;inset:0;background:var(--r);transform:scaleX(var(--p,0));transform-origin:left}
+.label{position:absolute;right:6vw;bottom:9vh;z-index:20;font:600 12px Inter;color:var(--mute);letter-spacing:.08em;text-transform:uppercase}
+.after{height:70vh;display:grid;place-items:center;border-top:1px solid var(--line);background:var(--bg)}
+.after h3{font:700 64px/.9 Teko;margin:0;text-transform:uppercase;color:#3f3f46}
+.pix{image-rendering:pixelated}
+.chip{display:inline-flex;align-items:center;gap:10px;padding:12px 18px;border-radius:12px;background:var(--card2);border:1px solid var(--line2);font:700 18px Inter;white-space:nowrap}
+.chip img{width:28px;height:28px}
+.tier{font:700 13px Inter;padding:3px 8px;border-radius:6px;background:var(--r);color:#fff}
+.tier.w{background:#fff;color:#0a0a0a}.tier.k{background:#27272a;color:#fff}
+.win{border-radius:18px;background:var(--card);border:1px solid var(--line2);box-shadow:0 40px 80px -30px #000}
+</style>
+</head>
+<body>
+<nav class="nav"><img src="../assets/logo-wide.png" alt="CMCPVP"><span>Home</span><span>Tiers</span><span>Leaderboard</span><span>Client</span><b>Copy IP</b></nav>
+<section class="scene" id="scene"></section>
+<div class="after"><h3>Next section</h3></div>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+<script>
+gsap.registerPlugin(ScrollTrigger);
+const KITS = [['sword','Sword','Pure aim and spacing'],['axe','Axe','Shield breaks and timing'],['mace','Mace','Wind charges, smash hits'],['crystal','Crystal','Fast and explosive'],['uhc','UHC','Rods, lava, gapples'],['pot','Pot','Splash heals, long fights'],['nethpot','NethPot','Netherite and potions'],['sumo','Sumo','Knock them off']];
+const TIERS = ['LT5','HT5','LT4','HT4','LT3','HT3','LT2','HT2','LT1','HT1'];
+const NAMES = ['Kairo_','Snowbite','Lunarix','Rift','Emberline','Nox_','Vortex','Hamza','Shadeborn','Draxo','Quartzy','PixelPrince','Aether_','Cobalt_'];
+const item = k => `../assets/items/${k}.png`;
+const $ = (h, parent) => { const t = document.createElement('template'); t.innerHTML = h.trim(); const n = t.content.firstChild; (parent || S).appendChild(n); return n; };
+const S = document.getElementById('scene');
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+// three-step caption shared by every concept
+function caption(steps) {
+  const c = $(`<div class="cap"><div class="step">${steps.map(() => '<i></i>').join('')}</div><h2></h2><p></p></div>`);
+  const h = c.querySelector('h2'), p = c.querySelector('p'), bars = [...c.querySelectorAll('.step i')];
+  let cur = -1;
+  const set = i => { if (i === cur) return; cur = i; gsap.fromTo([h, p], { y: 18, opacity: 0, filter: 'blur(6px)' }, { y: 0, opacity: 1, filter: 'blur(0px)', duration: .5, stagger: .06, ease: 'expo.out' }); h.textContent = steps[i][0]; p.textContent = steps[i][1]; };
+  set(0);
+  return prog => { const n = steps.length, i = Math.min(n - 1, Math.floor(prog * n * .999)); set(i); bars.forEach((b, j) => b.style.setProperty('--p', Math.max(0, Math.min(1, prog * n - j)))); };
+}
+function pin(tl, cap, len = 2600) {
+  ScrollTrigger.create({ trigger: S, pin: true, start: 'top top', end: '+=' + len, scrub: .8, animation: tl, onUpdate: s => cap(s.progress) });
+}
+
+const C = {};
+
+/* 1 ─ KIT ORBIT: kits circle the logo forever; scroll tilts the ring to the floor and deals the kits out as cards */
+C[1] = { name: 'Kit Orbit', run() {
+  const stage = $(`<div style="position:absolute;inset:0;display:grid;place-items:center;perspective:1200px"></div>`);
+  const tilt = $(`<div style="position:relative;width:620px;height:620px;transform-style:preserve-3d"></div>`, stage);
+  for (const [r, d, o] of [[300, 3, .5], [230, 1, .25], [370, 1, .12]]) $(`<svg style="position:absolute;inset:0;margin:auto;overflow:visible" width="${r*2}" height="${r*2}" class="rg"><circle cx="${r}" cy="${r}" r="${r-2}" fill="none" stroke="#E3172B" stroke-opacity="${o}" stroke-width="2" stroke-dasharray="${d} 12"/></svg>`, tilt);
+  const logo = $(`<img src="../assets/logo-wide.png" style="position:absolute;inset:0;margin:auto;width:230px">`, tilt);
+  const ring = $(`<div style="position:absolute;inset:0"></div>`, tilt);
+  const its = KITS.map(([k], i) => { const a = i / 8 * Math.PI * 2; return $(`<div style="position:absolute;left:${310 + Math.cos(a) * 300 - 42}px;top:${310 + Math.sin(a) * 300 - 42}px;width:84px;height:84px;border-radius:20px;background:#141417;border:1px solid #ffffff24;display:grid;place-items:center;box-shadow:0 20px 40px -20px #000"><img class="pix" src="${item(k)}" style="width:52px"></div>`, ring); });
+  gsap.to(ring, { rotation: 360, duration: 28, repeat: -1, ease: 'none' });
+  gsap.to(its, { rotation: -360, duration: 28, repeat: -1, ease: 'none' });
+  gsap.utils.toArray('.rg').forEach((g, i) => gsap.to(g, { rotation: i % 2 ? -360 : 360, duration: 40 + i * 10, repeat: -1, ease: 'none' }));
+  gsap.to(its.map(e => e.firstChild), { y: -6, duration: 1.2, yoyo: true, repeat: -1, ease: 'sine.inOut', stagger: { each: .15, from: 'random' } });
+  const grid = $(`<div style="position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,200px);gap:16px;place-content:center;padding-left:18vw"></div>`);
+  const cards = KITS.map(([k, n, t]) => $(`<div class="win" style="padding:18px;opacity:0"><img class="pix" src="${item(k)}" style="width:44px"><div style="font:700 30px/.9 Teko;text-transform:uppercase;margin-top:10px">${n}</div><div style="color:#a1a1aa;font-size:13px">${t}</div></div>`, grid));
+  const tl = gsap.timeline()
+    .to(tilt, { rotationX: 62, scale: 1.25, y: 60, duration: 1, ease: 'none' })
+    .to(logo, { rotationX: -62, y: -40, duration: 1, ease: 'none' }, 0)
+    .to(stage, { opacity: 0, scale: .85, duration: .6 }, 1.1)
+    .fromTo(cards, { y: 120, opacity: 0, rotationX: -50, scale: .8 }, { y: 0, opacity: 1, rotationX: 0, scale: 1, stagger: .08, duration: .8, ease: 'expo.out' }, 1.3);
+  pin(tl, caption([['8 kits', 'Sword to Sumo, all on one server.'], ['One queue', 'Pick a kit and you are in a fight in seconds.'], ['Pick your fight', 'Every kit has its own ladder and tier.']]));
+}};
+
+/* 2 ─ TIER CLIMB: an endless ladder of tiers scrolls past; the scroll climbs a player from LT5 to HT1 */
+C[2] = { name: 'Tier Climb', run() {
+  const col = $(`<div style="position:absolute;right:8vw;top:0;bottom:0;width:360px;overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 20%,#000 80%,transparent)"></div>`);
+  const list = $(`<div></div>`, col);
+  const row = t => `<div style="display:flex;align-items:center;justify-content:space-between;height:96px;border-bottom:1px solid #ffffff10;font:700 64px/1 Teko;color:#27272a"><span>${t}</span><span style="font:600 13px Inter;color:#3f3f46">${{ LT5: '0', HT1: '1200+' }[t] || ''}</span></div>`;
+  list.innerHTML = [...TIERS, ...TIERS].reverse().map(row).join('');
+  gsap.fromTo(list, { yPercent: -50 }, { yPercent: 0, duration: 20, repeat: -1, ease: 'none' });
+  const card = $(`<div class="win" style="position:absolute;left:50%;top:50%;translate:-50% -50%;width:420px;padding:26px">
+    <div style="display:flex;align-items:center;gap:14px"><div style="width:56px;height:56px;border-radius:12px;background:#E3172B;display:grid;place-items:center"><img class="pix" src="${item('crystal')}" style="width:36px"></div><div><div style="font:700 22px Inter">Kairo_</div><div style="color:#a1a1aa;font-size:13px">Crystal · Europe</div></div></div>
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-top:22px"><div id="t2" style="font:700 128px/.8 Teko">LT5</div><div style="text-align:right"><div style="color:#a1a1aa;font-size:12px;text-transform:uppercase;letter-spacing:.08em">Points</div><div id="p2" style="font:700 40px/1 Teko">0</div></div></div>
+    <div style="height:8px;border-radius:8px;background:#ffffff12;margin-top:16px;overflow:hidden"><i id="b2" style="display:block;height:100%;width:100%;background:linear-gradient(90deg,#9f0f1c,#E3172B,#ff3b4e);transform-origin:left;transform:scaleX(0)"></i></div></div>`);
+  gsap.to(card, { y: -10, duration: 2, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+  const flash = $(`<div style="position:absolute;inset:0;background:#E3172B;opacity:0;pointer-events:none"></div>`);
+  const o = { v: 0 }, t2 = document.getElementById('t2'), p2 = document.getElementById('p2');
+  const tl = gsap.timeline().to(o, { v: 1, duration: 1, ease: 'none', onUpdate() {
+    const i = Math.min(TIERS.length - 1, Math.floor(o.v * TIERS.length)); if (t2.textContent !== TIERS[i]) { t2.textContent = TIERS[i]; gsap.fromTo(t2, { scale: 1.25, color: '#E3172B' }, { scale: 1, color: '#fff', duration: .4, ease: 'expo.out' }); }
+    p2.textContent = Math.round(o.v * 1240); document.getElementById('b2').style.transform = `scaleX(${o.v})`; } })
+    .to(list, { y: 400, duration: 1, ease: 'none' }, 0)
+    .to(flash, { opacity: .35, duration: .05 }, .97).to(flash, { opacity: 0, duration: .2 });
+  pin(tl, caption([['Start at LT5', 'Every new player gets placed after their first test.'], ['Climb the ladder', 'Win ranked duels, earn points, move up.'], ['Reach HT1', 'The top tier in each kit. Posted for everyone.']]));
+}};
+
+/* 3 ─ LIVE DASHBOARD: SaaS-style live panel with ticking stats and a streaming match feed */
+C[3] = { name: 'Live Dashboard', run() {
+  const wrap = $(`<div style="position:absolute;inset:0;display:grid;place-items:center;perspective:1600px;padding-left:16vw"></div>`);
+  const w = $(`<div class="win" style="width:900px;height:540px;display:grid;grid-template-columns:180px 1fr;overflow:hidden;transform-origin:50% 0%">
+    <div style="border-right:1px solid #ffffff14;padding:18px;display:flex;flex-direction:column;gap:10px;color:#a1a1aa;font:600 13px Inter"><img src="../assets/logo-wide.png" style="width:120px;margin-bottom:10px"><span style="color:#fff;background:#E3172B22;padding:8px 10px;border-radius:8px">Live</span><span style="padding:0 10px">Queues</span><span style="padding:0 10px">Tiers</span><span style="padding:0 10px">Events</span></div>
+    <div style="padding:20px;display:grid;grid-template-rows:auto 1fr;gap:16px"><div class="stats" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px"></div>
+    <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:12px;min-height:0"><div class="feed win" style="padding:14px;overflow:hidden;background:#141417"><div style="font:700 12px Inter;color:#a1a1aa;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px">Matches right now</div><div class="rows"></div></div>
+    <div class="win" style="padding:14px;background:#141417"><div style="font:700 12px Inter;color:#a1a1aa;text-transform:uppercase;letter-spacing:.08em">Queue by kit</div><div class="bars" style="display:flex;align-items:flex-end;gap:8px;height:240px;margin-top:14px"></div></div></div></div></div>`, wrap);
+  const st = w.querySelector('.stats'), vals = [];
+  for (const [l, v] of [['Online', 61], ['Fighting', 28], ['In queue', 7]]) { const c = $(`<div class="win" style="padding:14px;background:#141417"><div style="color:#a1a1aa;font-size:12px;text-transform:uppercase;letter-spacing:.08em">${l}</div><div style="font:700 48px/1 Teko;margin-top:4px">${v}</div></div>`, st); vals.push([c.lastChild, v]); }
+  setInterval(() => vals.forEach(([e, b]) => { e.textContent = b + Math.round(rnd(-3, 4)); gsap.fromTo(e, { y: -6, opacity: .4 }, { y: 0, opacity: 1, duration: .35 }); }), 1400);
+  const rows = w.querySelector('.rows');
+  const addRow = () => { const [k] = KITS[Math.floor(rnd(0, 8))], a = NAMES[Math.floor(rnd(0, 14))], b = NAMES.filter(x => x !== a)[Math.floor(rnd(0, 13))];
+    const r = $(`<div style="display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;background:#0f0f11;margin-bottom:8px;font:600 14px Inter"><img class="pix" src="${item(k)}" style="width:22px"><span>${a}</span><span style="color:#E3172B;font:700 16px Teko">VS</span><span>${b}</span><span style="margin-left:auto;color:#a1a1aa;font-size:12px">${Math.floor(rnd(0, 3))} - ${Math.floor(rnd(0, 3))}</span></div>`, rows);
+    rows.prepend(r); gsap.from(r, { height: 0, opacity: 0, paddingTop: 0, paddingBottom: 0, marginBottom: 0, duration: .5, ease: 'expo.out' }); if (rows.children.length > 8) rows.lastChild.remove(); };
+  for (let i = 0; i < 7; i++) addRow(); setInterval(addRow, 1200);
+  const bars = w.querySelector('.bars'); const bs = KITS.map(([k]) => $(`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end"><i style="width:100%;border-radius:6px 6px 2px 2px;background:linear-gradient(#ff3b4e,#9f0f1c);height:40%"></i><img class="pix" src="${item(k)}" style="width:18px"></div>`, bars).firstChild);
+  setInterval(() => bs.forEach(b => gsap.to(b, { height: rnd(15, 95) + '%', duration: .9, ease: 'expo.out' })), 1600);
+  const tl = gsap.timeline().fromTo(w, { rotationX: 38, scale: .78, y: 120, opacity: .6 }, { rotationX: 0, scale: 1, y: 0, opacity: 1, duration: 1, ease: 'none' })
+    .to(st.children, { z: 120, y: -30, scale: 1.08, boxShadow: '0 40px 60px -20px #000', stagger: .1, duration: .6 }, 1.1)
+    .to(st.children, { z: 0, y: 0, scale: 1, boxShadow: '0 0 0 0 #0000', duration: .5 }, 2)
+    .to(w, { scale: 1.35, xPercent: 12, yPercent: 14, duration: 1 }, 2.2);
+  gsap.set(st, { transformStyle: 'preserve-3d' });
+  pin(tl, caption([['Live, all the time', 'See who is online, fighting and queued right now.'], ['Every match', 'Results stream in the moment a fight ends.'], ['Find your kit', 'Busiest queues first, so you never wait long.']]));
+}};
+
+/* 4 ─ MARQUEE WALL: endless rows of kits and players; scroll speed drives the rows and skews them */
+C[4] = { name: 'Marquee Wall', run() {
+  const wall = $(`<div style="position:absolute;inset:-10% -20%;display:flex;flex-direction:column;justify-content:center;gap:18px;rotate:-6deg"></div>`);
+  const tweens = [];
+  for (let r = 0; r < 7; r++) {
+    const row = $(`<div style="display:flex;gap:14px;width:max-content"></div>`, wall);
+    const items = Array.from({ length: 12 }, (_, i) => r % 2 ? (() => { const [k, n] = KITS[(i + r) % 8]; return `<span class="chip"><img class="pix" src="${item(k)}">${n}</span>`; })()
+      : `<span class="chip">${NAMES[(i + r * 3) % 14]}<span class="tier ${i % 3 ? 'k' : ''}">${TIERS[(i * 3 + r) % 10]}</span></span>`).join('');
+    row.innerHTML = items + items;
+    tweens.push(gsap.fromTo(row, { xPercent: r % 2 ? -50 : 0 }, { xPercent: r % 2 ? 0 : -50, duration: 40 + r * 6, repeat: -1, ease: 'none' }));
+  }
+  $(`<div style="position:absolute;inset:0;background:radial-gradient(42% 46% at 50% 50%,#060607 30%,#060607cc 55%,transparent 80%)"></div>`);
+  const head = $(`<div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none"><div><div id="w4" style="font:700 clamp(90px,11vw,180px)/.8 Teko;text-transform:uppercase">8 kits</div><div style="color:#a1a1aa;font-size:18px;margin-top:10px">One server. One queue. Every tier.</div></div></div>`);
+  const words = ['8 kits', '1 queue', 'LT5 → HT1', 'Play now'], w4 = document.getElementById('w4');
+  let last = 0;
+  const tl = gsap.timeline().to(wall, { rotate: 6, scale: 1.15, duration: 1, ease: 'none', onUpdate() { const i = Math.min(3, Math.floor(this.progress() * 4)); if (i !== last) { last = i; w4.textContent = words[i]; gsap.fromTo(w4, { yPercent: 40, opacity: 0, filter: 'blur(8px)' }, { yPercent: 0, opacity: 1, filter: 'blur(0px)', duration: .45, ease: 'expo.out' }); } } })
+    .to(wall.children, { scaleY: .2, opacity: .25, stagger: .04, duration: .4 }, .8);
+  let skew = 0;
+  ScrollTrigger.create({ onUpdate: s => { const v = gsap.utils.clamp(-8, 8, s.getVelocity() / 300); tweens.forEach(t => t.timeScale(1 + Math.abs(v) * 2)); gsap.to(wall.children, { skewX: v, duration: .3, overwrite: 'auto' }); clearTimeout(skew); skew = setTimeout(() => { tweens.forEach(t => gsap.to(t, { timeScale: 1, duration: 1 })); gsap.to(wall.children, { skewX: 0, duration: .6 }); }, 120); } });
+  $(`<div style="position:absolute;left:0;bottom:0;width:60%;height:45%;background:radial-gradient(80% 90% at 0% 100%,#060607 40%,transparent 75%);z-index:15"></div>`);
+  const cap = caption([['Always moving', 'Hundreds of duels a day across every kit.'], ['Your name here', 'Every tier test is posted for the whole server.'], ['Jump in', 'Copy the IP and queue from any version.']]);
+  pin(tl, cap);
+}};
+
+/* 5 ─ DUEL SPLIT: two fighters on red and white; scroll smashes them together into a VS and a result */
+C[5] = { name: 'Duel Smash', run() {
+  const L = $(`<div style="position:absolute;inset:0;background:radial-gradient(80% 90% at 20% 40%,#e3172b,#c20e1e 70%,#9c0b18);clip-path:polygon(0 0,62% 0,38% 100%,0 100%)"></div>`);
+  const R = $(`<div style="position:absolute;inset:0;background:radial-gradient(80% 90% at 80% 40%,#fff,#ececee 70%,#dcdce0);clip-path:polygon(62% 0,100% 0,100% 100%,38% 100%)"></div>`);
+  const pc = (n, t, k, dark) => `<div class="win" style="position:absolute;top:50%;width:300px;padding:22px;${dark ? '' : 'background:#fff;color:#0a0a0a;border-color:#0001'}"><div style="display:flex;align-items:center;gap:12px"><img class="pix" src="${item(k)}" style="width:54px"><div><div style="font:700 22px Inter">${n}</div><span class="tier ${dark ? '' : 'k'}">${t}</span></div></div><div style="height:10px;border-radius:10px;background:${dark ? '#ffffff14' : '#0000000f'};margin-top:18px;overflow:hidden"><i class="hp" style="display:block;height:100%;width:100%;background:${dark ? '#fff' : '#E3172B'}"></i></div></div>`;
+  const A = $(pc('Kairo_', 'HT1', 'mace', true), L), B = $(pc('Snowbite', 'MT1', 'sword', false), R);
+  gsap.set(A, { left: '14%', yPercent: -50 }); gsap.set(B, { right: '14%', yPercent: -50 });
+  gsap.to([A, B], { y: -12, duration: 1.6, yoyo: true, repeat: -1, ease: 'sine.inOut', stagger: .8 });
+  gsap.to([A, B].map(e => e.querySelector('img')), { rotation: 12, duration: .5, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+  const vs = $(`<div style="position:absolute;left:50%;top:50%;translate:-50% -50%;font:700 220px/.8 Teko;color:#fff;-webkit-text-stroke:3px #0a0a0a;scale:0;z-index:5">VS</div>`);
+  const res = $(`<div style="position:absolute;left:50%;top:50%;translate:-50% -50%;text-align:center;opacity:0;z-index:6"><div style="font:700 150px/.8 Teko;text-transform:uppercase">Kairo_ wins</div><div style="font:700 44px Teko;color:#fff;background:#0a0a0a;display:inline-block;padding:2px 16px;border-radius:10px;margin-top:10px">+18 ELO · 2 - 1</div></div>`);
+  const pop = () => { const n = $(`<div style="position:absolute;left:${rnd(35, 62)}%;top:${rnd(30, 62)}%;font:700 46px Teko;color:#fff;text-shadow:0 4px 0 #0a0a0a;z-index:7">-${rnd(1, 9).toFixed(1)}❤</div>`); gsap.fromTo(n, { y: 0, opacity: 1, scale: .6 }, { y: -80, opacity: 0, scale: 1.2, duration: 1.1, ease: 'expo.out', onComplete: () => n.remove() }); };
+  let hits = 0; setInterval(() => { if (hits) pop(); }, 260);
+  const tl = gsap.timeline()
+    .to(L, { clipPath: 'polygon(0 0,54% 0,46% 100%,0 100%)', duration: .5, ease: 'none' })
+    .to(R, { clipPath: 'polygon(54% 0,100% 0,100% 100%,46% 100%)', duration: .5, ease: 'none' }, 0)
+    .to(A, { left: '30%', duration: .6 }, 0).to(B, { right: '30%', duration: .6 }, 0)
+    .to(vs, { scale: 1, duration: .2, ease: 'back.out(2)', onStart: () => hits = 1, onReverseComplete: () => hits = 0 }, .6)
+    .to(S, { x: 10, duration: .04, yoyo: true, repeat: 5 }, .62)
+    .to(B.querySelector('.hp'), { width: '8%', duration: .6 }, .8).to(A.querySelector('.hp'), { width: '46%', duration: .6 }, .8)
+    .to(vs, { scale: 3, opacity: 0, duration: .3, onStart: () => hits = 0, onReverseComplete: () => hits = 1 }, 1.5)
+    .to([A, B, L, R], { opacity: .12, duration: .3 }, 1.5)
+    .to(res, { opacity: 1, scale: 1, duration: .4, ease: 'expo.out' }, 1.6);
+  gsap.set(res, { scale: .8 });
+  pin(tl, caption([['Find a fight', 'Matched with someone at your level.'], ['First to two', 'Every hit counts. Every round is logged.'], ['Take the points', 'Wins move you up the ladder.']]));
+}};
+
+/* 6 ─ ELO GRAPH: a live chart that keeps scrolling; the scroll draws your climb through the tiers */
+C[6] = { name: 'Elo Graph', run() {
+  const W = 1000, H = 460;
+  const box = $(`<div class="win" style="position:absolute;right:6vw;top:50%;translate:0 -50%;width:${W}px;height:${H + 80}px;padding:24px 24px 0;overflow:hidden"><div style="display:flex;justify-content:space-between;color:#a1a1aa;font:600 13px Inter"><span>Crystal · ranked points</span><span id="e6" style="font:700 34px/1 Teko;color:#fff">0</span></div></div>`);
+  const svg = $(`<svg width="${W - 48}" height="${H}" viewBox="0 0 ${W - 48} ${H}" style="display:block;margin-top:10px;overflow:visible"></svg>`, box);
+  const ns = 'http://www.w3.org/2000/svg', mk = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; };
+  const bands = TIERS.length, bh = H / bands;
+  TIERS.forEach((t, i) => { const y = H - (i + 1) * bh; mk('line', { x1: 0, x2: W - 48, y1: y, y2: y, stroke: '#ffffff0d' }); const tx = mk('text', { x: W - 52, y: y + 16, 'text-anchor': 'end', fill: '#3f3f46', 'font-family': 'Teko', 'font-size': 20 }); tx.textContent = t; });
+  const bg = mk('path', { fill: 'none', stroke: '#ffffff12', 'stroke-width': 2 });
+  let ph = 0; const noise = () => { let d = ''; for (let x = 0; x <= W; x += 12) d += `${x ? 'L' : 'M'}${x},${H * .5 + Math.sin(x / 70 + ph) * 40 + Math.sin(x / 23 + ph * 1.7) * 12}`; bg.setAttribute('d', d); ph += .03; };
+  gsap.ticker.add(noise);
+  const pts = []; let v = H - 10; for (let x = 0; x <= W - 48; x += 16) { v -= rnd(-6, 16) * (H / 420); v = Math.max(8, v); pts.push([x, v]); }
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + p.join(',')).join('');
+  const area = mk('path', { d: d + `L${W - 48},${H}L0,${H}Z`, fill: 'url(#g6)', opacity: 0 });
+  svg.insertAdjacentHTML('afterbegin', '<defs><linearGradient id="g6" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E3172B" stop-opacity=".35"/><stop offset="1" stop-color="#E3172B" stop-opacity="0"/></linearGradient></defs>');
+  const line = mk('path', { d, fill: 'none', stroke: '#E3172B', 'stroke-width': 4, 'stroke-linejoin': 'round' });
+  const len = line.getTotalLength(); gsap.set(line, { strokeDasharray: len, strokeDashoffset: len });
+  const dot = mk('circle', { r: 8, fill: '#fff', stroke: '#E3172B', 'stroke-width': 4 });
+  const halo = mk('circle', { r: 8, fill: 'none', stroke: '#E3172B', 'stroke-width': 2 });
+  gsap.to(halo, { attr: { r: 26 }, opacity: 0, duration: 1.2, repeat: -1, ease: 'expo.out' });
+  const e6 = document.getElementById('e6'), o = { p: 0 }; let lastT = -1;
+  const upd = () => { const pt = line.getPointAtLength(len * o.p); dot.setAttribute('cx', pt.x); dot.setAttribute('cy', pt.y); halo.setAttribute('cx', pt.x); halo.setAttribute('cy', pt.y); e6.textContent = Math.round((H - pt.y) / H * 1300);
+    const ti = Math.min(bands - 1, Math.floor((H - pt.y) / bh)); if (ti > lastT && o.p > .02) { const b = $(`<div style="position:absolute;left:${pt.x + 24}px;top:${pt.y + 70}px;font:700 13px Inter" class="tier">${TIERS[ti]}</div>`, box); gsap.fromTo(b, { scale: .4, opacity: 0, y: 10 }, { scale: 1, opacity: 1, y: -16, duration: .5, ease: 'expo.out' }); gsap.to(b, { opacity: 0, delay: 1.2, duration: .4, onComplete: () => b.remove() }); } lastT = ti; };
+  upd();
+  const tl = gsap.timeline().to(o, { p: 1, duration: 1, ease: 'none', onUpdate() { line.style.strokeDashoffset = len * (1 - o.p); upd(); } }).to(area, { opacity: 1, duration: .2 }, .85);
+  pin(tl, caption([['Every match counts', 'Ranked wins add points. Losses take a few away.'], ['Watch it climb', 'Cross a line on the chart and your tier changes.'], ['Your history', 'Every rank-up is saved on your profile.']]));
+}};
+
+/* 7 ─ PING GLOBE: a dotted globe that never stops turning, with live ping arcs to the server */
+C[7] = { name: 'Ping Globe', run() {
+  const cv = $(`<canvas style="position:absolute;left:50%;top:50%;translate:-30% -50%"></canvas>`); const D = 680, dpr = 1.5; cv.width = cv.height = D * dpr; cv.style.width = cv.style.height = D + 'px';
+  const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const pts = []; for (let i = 0; i < 1400; i++) { const y = 1 - (i / 1399) * 2, r = Math.sqrt(1 - y * y), t = i * 2.39996; pts.push([Math.cos(t) * r, y, Math.sin(t) * r]); }
+  const cities = [[48, 2], [40, -74], [-23, -46], [35, 139], [-33, 151], [30, 31], [25, 55], [55, 37]].map(([la, lo]) => [la * Math.PI / 180, lo * Math.PI / 180]);
+  const srv = [50 * Math.PI / 180, 8 * Math.PI / 180];
+  const ll = ([la, lo]) => [Math.cos(la) * Math.cos(lo), Math.sin(la), Math.cos(la) * Math.sin(lo)];
+  const o = { rot: 0, zoom: 1, arcs: 0 }; let spin = 0;
+  const proj = (p, a) => { const c = Math.cos(a), s = Math.sin(a); const x = p[0] * c - p[2] * s, z = p[0] * s + p[2] * c; const tilt = .35, y = p[1] * Math.cos(tilt) - z * Math.sin(tilt), z2 = p[1] * Math.sin(tilt) + z * Math.cos(tilt); const R = 260 * o.zoom; return [D / 2 + x * R, D / 2 - y * R, z2]; };
+  gsap.ticker.add(() => { spin += .0035; const a = spin + o.rot; g.clearRect(0, 0, D, D);
+    for (const p of pts) { const [x, y, z] = proj(p, a); if (z < -.1) continue; g.fillStyle = `rgba(255,255,255,${.22 + z * .6})`; g.fillRect(x, y, 2.6, 2.6); }
+    const s = proj(ll(srv), a);
+    cities.forEach((c, i) => { const p = ll(c), q = ll(srv); const t0 = (performance.now() / 1400 + i * .37) % 1; const steps = 40; g.beginPath(); let vis = false;
+      for (let k = 0; k <= steps; k++) { const t = k / steps; let m = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t]; const L = Math.hypot(...m), h = 1 + Math.sin(t * Math.PI) * .25; m = m.map(v => v / L * h); const [x, y, z] = proj(m, a); if (z > -.05) vis = true; k ? g.lineTo(x, y) : g.moveTo(x, y); }
+      if (!vis) return; g.strokeStyle = `rgba(227,23,43,${.25 + o.arcs * .5})`; g.lineWidth = 1.5; g.stroke();
+      const t = t0, pm0 = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t], L = Math.hypot(...pm0), h = 1 + Math.sin(t * Math.PI) * .25; const [x, y, z] = proj(pm0.map(v => v / L * h), a); if (z > -.05) { g.fillStyle = '#ff3b4e'; g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fill(); } });
+    if (s[2] > -.1) { g.fillStyle = '#E3172B'; g.beginPath(); g.arc(s[0], s[1], 7, 0, 7); g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.stroke(); const pr = (performance.now() / 900) % 1; g.strokeStyle = `rgba(227,23,43,${1 - pr})`; g.beginPath(); g.arc(s[0], s[1], 7 + pr * 30, 0, 7); g.stroke(); } });
+  const list = $(`<div style="position:absolute;right:6vw;top:50%;translate:0 -50%;width:300px;display:flex;flex-direction:column;gap:10px"></div>`);
+  const regs = [['Europe', 18], ['Middle East', 46], ['Africa', 58], ['North America', 92], ['South America', 160], ['Asia', 190], ['Oceania', 280]];
+  const rows = regs.map(([n, ms]) => $(`<div class="win" style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;opacity:0"><span style="font-weight:600">${n}</span><span style="font:700 26px Teko;color:${ms < 60 ? '#fff' : '#a1a1aa'}"><b data-ms="${ms}">0</b> ms</span></div>`, list));
+  setInterval(() => document.querySelectorAll('[data-ms]').forEach(b => { if (b.closest('.win').style.opacity > .5) b.textContent = +b.dataset.ms + Math.round(rnd(-3, 3)); }), 900);
+  const tl = gsap.timeline().to(o, { rot: 2.2, zoom: 1.25, arcs: 1, duration: 1, ease: 'none' })
+    .to(cv, { xPercent: -25, duration: .6 }, .5)
+    .to(rows, { opacity: 1, x: 0, stagger: .07, duration: .3, onStart: () => document.querySelectorAll('[data-ms]').forEach(b => b.textContent = b.dataset.ms) }, .6);
+  gsap.set(rows, { x: 40 });
+  pin(tl, caption([['Hosted in Germany', 'Central Europe, close to most players.'], ['Low ping everywhere', 'Fair fights from every region.'], ['Check your ping', 'Find your region and see your estimate.']]));
+}};
+
+/* 8 ─ KINETIC TYPE: giant words revealed by scroll, with an endless outlined ticker and a kit slot machine */
+C[8] = { name: 'Kinetic Type', run() {
+  const tick = $(`<div style="position:absolute;left:0;top:50%;translate:0 -50%;white-space:nowrap;font:700 300px/.8 Teko;color:transparent;-webkit-text-stroke:1.5px #ffffff10;text-transform:uppercase"></div>`);
+  tick.textContent = 'Queue · Fight · Rank up · '.repeat(4); gsap.fromTo(tick, { xPercent: 0 }, { xPercent: -50, duration: 30, repeat: -1, ease: 'none' });
+  const stack = $(`<div style="position:absolute;left:6vw;top:16vh;font:700 clamp(110px,13vw,210px)/.8 Teko;text-transform:uppercase"></div>`);
+  const lines = ['Queue.', 'Fight.', 'Rank up.'].map((w, i) => { const l = $(`<div style="overflow:hidden;padding-bottom:.04em"><div style="${i === 2 ? 'color:#E3172B' : ''}">${w}</div></div>`, stack); return l.firstChild; });
+  const slot = $(`<div style="position:absolute;right:7vw;top:50%;translate:0 -50%;text-align:right"><div style="color:#a1a1aa;font:600 14px Inter;text-transform:uppercase;letter-spacing:.1em">In</div><div style="height:120px;overflow:hidden;clip-path:inset(0)"><div class="reel" style="font:700 120px/120px Teko;text-transform:uppercase"></div></div></div>`);
+  const reel = slot.querySelector('.reel'); reel.innerHTML = [...KITS, KITS[0]].map(([k, n]) => `<div style="display:flex;align-items:center;justify-content:flex-end;gap:18px;height:120px"><img class="pix" src="${item(k)}" style="width:80px">${n}</div>`).join('');
+  const st = gsap.timeline({ repeat: -1 }); KITS.forEach((_, i) => st.to(reel, { y: -(i + 1) * 120, duration: .6, ease: 'expo.inOut' }, '+=1')); st.set(reel, { y: 0 });
+  gsap.set(lines, { yPercent: 125 });
+  const tl = gsap.timeline().to(lines[0], { yPercent: 0, duration: .3 }).to(lines[1], { yPercent: 0, duration: .3 }).to(lines[2], { yPercent: 0, duration: .3 })
+    .to(stack, { scale: .55, transformOrigin: '0 0', duration: .4 }, '+=.1').to(tick, { color: '#ffffff06', duration: .4 }, '<');
+  pin(tl, caption([['Queue.', 'Any kit, any version, no premium needed.'], ['Fight.', 'First to two. Fair ping. Real players.'], ['Rank up.', 'LT5 to HT1, posted for everyone.']]));
+}};
+
+/* 9 ─ CARD DECK: a deck of modes that shuffles forever; scroll deals it into a spread */
+C[9] = { name: 'Mode Deck', run() {
+  const modes = [['Ranked', 'Win to climb from LT5 to HT1.', 'crystal'], ['Unranked', 'Warm up with no points on the line.', 'sword'], ['FFA', 'Drop in, fight everyone, keep your streak.', 'axe'], ['Parties', 'Queue with friends, split teams.', 'pot'], ['Tournaments', 'Weekly cups with a champion role.', 'mace']];
+  const deck = $(`<div style="position:absolute;left:50%;top:50%;width:300px;height:400px;translate:-50% -50%;perspective:1400px"></div>`);
+  const cards = modes.map(([n, t, k], i) => $(`<div class="win" style="position:absolute;inset:0;padding:26px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;background:${i === 0 ? 'linear-gradient(160deg,#e3172b,#7d0a14)' : 'linear-gradient(160deg,#18181b,#0d0d0f)'};backface-visibility:hidden"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font:700 12px Inter;text-transform:uppercase;letter-spacing:.1em;color:#ffffffaa">0${i + 1}</span><img class="pix" src="${item(k)}" style="width:44px"></div><div><div style="font:700 ${n.length > 8 ? 52 : 68}px/.85 Teko;text-transform:uppercase">${n}</div><div style="color:#ffffffcc;margin-top:8px">${t}</div></div></div>`, deck));
+  const order = [...cards]; const lay = (anim) => order.forEach((c, i) => gsap.to(c, { x: i * 10, y: -i * 10, rotation: i * 2.5, scale: 1 - i * .04, zIndex: 10 - i, opacity: i > 3 ? 0 : 1, duration: anim ? .7 : 0, ease: 'expo.out' }));
+  lay(false); let spread = false;
+  setInterval(() => { if (spread) return; const top = order.shift(); gsap.to(top, { y: -260, rotation: -12, duration: .35, ease: 'power2.in', onComplete: () => { order.push(top); lay(true); } }); }, 2200);
+  gsap.to(deck, { rotationY: 8, rotationX: -6, duration: 2.4, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+  const tl = gsap.timeline({ onUpdate() { spread = this.progress() > .02; } }).to(cards, { x: i => (i - 2) * 232, y: 0, rotation: i => (i - 2) * 3, scale: .76, opacity: 1, zIndex: 1, duration: 1, stagger: .05, ease: 'expo.out' })
+    .to(deck, { left: '58%', top: '44%', duration: 1 }, 0)
+    .to(cards, { rotationY: 360, duration: .8, stagger: .08, ease: 'expo.inOut' }, 1);
+  pin(tl, caption([['Five ways to play', 'Ranked, unranked, FFA, parties and tournaments.'], ['Pick one', 'Every mode has its own queue and stats.'], ['Or play them all', 'Your profile tracks everything.']]));
+}};
+
+/* 10 ─ PIXEL FORGE: a breathing grid of blocks; scroll assembles them into a giant pixel sword */
+C[10] = { name: 'Pixel Forge', run() {
+  const N = 16, size = 30, gap = 4, img = new Image(); img.src = item('sword');
+  img.onload = () => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, N, N);
+    const px = g.getImageData(0, 0, N, N).data, target = [];
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = (y * N + x) * 4; if (px[i + 3] > 128) target.push([x, y, `rgb(${px[i]},${px[i + 1]},${px[i + 2]})`]); }
+    const field = $(`<div style="position:absolute;inset:0"></div>`);
+    const cols = 34, rows = 18, cw = innerWidth / cols, ch = innerHeight / rows, cells = [];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) cells.push($(`<i style="position:absolute;left:${c * cw + cw / 2 - 6}px;top:${r * ch + ch / 2 - 6}px;width:12px;height:12px;border-radius:3px;background:#ffffff14"></i>`, field));
+    const ox = innerWidth * .62 - N * (size + gap) / 2, oy = innerHeight / 2 - N * (size + gap) / 2;
+    const movers = gsap.utils.shuffle(cells.slice()).slice(0, target.length);
+    const rest = cells.filter(c => !movers.includes(c));
+    gsap.to(rest, { scale: 1.8, background: '#E3172B', duration: .8, ease: 'sine.inOut', stagger: { grid: [rows, cols], from: 'center', each: .06, repeat: -1, yoyo: true } });
+    gsap.to(movers, { opacity: .6, duration: 1.4, yoyo: true, repeat: -1, ease: 'sine.inOut', stagger: { each: .05, from: 'random' } });
+    const tl = gsap.timeline();
+    movers.forEach((m, i) => { const [x, y, col] = target[i]; tl.to(m, { left: ox + x * (size + gap), top: oy + y * (size + gap), width: size, height: size, borderRadius: 4, background: col, scale: 1, duration: .8, ease: 'expo.inOut' }, rnd(0, .4)); });
+    tl.to(rest, { opacity: .15, duration: .5 }, 0).to(movers, { opacity: 1, duration: .3 }, 0)
+      .to(movers, { rotation: (i) => rnd(-8, 8), duration: .2, yoyo: true, repeat: 1 }, 1.3)
+      .to(field, { scale: 1.08, duration: .5 }, 1.4);
+    movers.forEach(m => m.addEventListener('mouseenter', () => gsap.fromTo(m, { scale: 1.4 }, { scale: 1, duration: .5 })));
+    pin(tl, caption([['Built block by block', 'A server made by PvP players, for PvP players.'], ['Forged in fights', 'Every kit balanced around real duels.'], ['Pick up the sword', 'Copy the IP and start your first queue.']]));
+  };
+}};
+
+const n = +(new URLSearchParams(location.search).get('c') || 1);
+document.title = `CMCPVP · concept ${n} · ${C[n].name}`;
+$(`<div class="label">Concept ${n} / 10 · ${C[n].name}</div>`);
+C[n].run();
+</script>
+</body>
+</html>
