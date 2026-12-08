@@ -28,6 +28,7 @@ RESULTS_CHANNEL = 1574861397987434596
 TICKETS_CHANNEL = 1574861403532034048
 STAFF_LOGS = 1574861412969218098
 PANEL_MESSAGE = 1579595836508348417
+MEMBER_ROLE = 1574861266550399090  # given to everyone on join
 STAFF_ROLES = {int(x) for x in ALLOWED_ROLES} | {
     1574861257943814256, 1574865160982765700, 1574865164212244572,  # mods
     1574861261622214776, 1574865166632230992,                       # helper, support
@@ -197,6 +198,13 @@ async def on_ready():
         await msg.edit(view=Panel())  # keep the banner and text set by server_posts.py
     except discord.NotFound:
         await channel.send(embed=panel_embed(), view=Panel())
+    # anyone who joined while the bot was offline still gets Member
+    guild = client.get_guild(GUILD_ID)
+    role = guild.get_role(MEMBER_ROLE) if guild else None
+    if role:
+        for m in guild.members:
+            if not m.bot and role not in m.roles:
+                await m.add_roles(role, reason="Default role")
     # catch up on lines posted while the bot was offline
     logs = client.get_channel(LOG_CHANNEL)
     async for m in logs.history(limit=50, oldest_first=True):
@@ -208,6 +216,9 @@ async def on_ready():
 async def on_member_join(member: discord.Member):
     if member.bot:
         return
+    role = member.guild.get_role(MEMBER_ROLE)
+    if role and role not in member.roles:
+        await member.add_roles(role, reason="Default role on join")
     channel = client.get_channel(welcome.WELCOME_CHANNEL)
     if not channel:
         return
