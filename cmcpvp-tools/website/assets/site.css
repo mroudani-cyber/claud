@@ -525,3 +525,98 @@ html{background:var(--bg)}body{background:transparent}
 .emptybox{position:relative;padding:56px 40px}
 .faq details[open]{box-shadow:inset 3px 0 0 var(--r),inset 0 0 0 1px var(--line2)}
 @media (prefers-reduced-motion:reduce){.dk *{animation:none!important}}
+
+/* =========================================================
+   Polish pass: text effects, gradients, buttons, fixes
+   ========================================================= */
+/* headlines: white-to-rose gradient with a red sheen that sweeps across */
+.page-head .h1,.sec-head .h2,.band .h2,.end .h1,.auth .h2,.step h3,.feat h3,.tx h3,.kitc b{
+  background:linear-gradient(100deg,transparent 35%,#ff3b4e 48%,#fff 50%,#ff3b4e 52%,transparent 65%) -150% 0/250% 100% no-repeat,linear-gradient(180deg,#fff 42%,#ffc9cf);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.page-head .h1,.sec-head .h2,.band .h2,.end .h1,.auth .h2{animation:sheen 7s cubic-bezier(.6,0,.2,1) infinite}
+.step:hover h3,.feat:hover h3,.tx:hover h3,.kitc:hover b,.kitc.on b{animation:sheen 1.1s cubic-bezier(.6,0,.2,1)}
+@keyframes sheen{0%,55%{background-position:-150% 0,0 0}100%{background-position:250% 0,0 0}}
+.band .h1 .grad,.h1 .grad{background:linear-gradient(90deg,#fff 10%,#ff3b4e 90%);-webkit-background-clip:text;background-clip:text}
+.band .h1{color:#fff}
+/* big numbers in widgets */
+.stat b,.wd .v,.minis b,.ipcard .ipv,.pcard .nm{background:linear-gradient(180deg,#fff 45%,#ffb8c0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat b small,.wd .v small{-webkit-text-fill-color:var(--mute)}
+/* labels: gradient rule that grows in */
+.eyebrow::before{width:22px;background:linear-gradient(90deg,var(--r2),#ffffff00);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.eyebrow:hover::before,.page-head:hover .eyebrow::before,.sec-head:hover .eyebrow::before{width:40px}
+/* glow behind each page title */
+.page-head{position:relative}
+.page-head::before{content:"";position:absolute;left:-8%;top:-30%;width:70%;height:150%;z-index:-1;pointer-events:none;background:radial-gradient(50% 50% at 30% 50%,#E3172B2e,transparent 70%);filter:blur(10px)}
+.page-head::after{content:"";display:block;height:1px;margin-top:22px;background:linear-gradient(90deg,var(--r),#ffffff30 30%,transparent 80%);transform-origin:left;animation:rule 1.2s .2s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rule{from{scale:0 1}to{scale:1 1}}
+
+/* nav tabs: gradient pill with a shine that runs across */
+.tabs .ind{background:linear-gradient(135deg,#ff3b4e,#E3172B 45%,#9f0f1c);overflow:hidden}
+.tabs .ind::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffff55 50%,transparent 70%) -120% 0/60% 100% no-repeat;animation:tabshine 4.5s ease-in-out infinite}
+@keyframes tabshine{0%,70%{background-position:-120% 0}100%{background-position:220% 0}}
+.tabs a:not(.on):hover{background:#ffffff0d}
+.tabs a .lucide{transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.tabs a:hover .lucide{transform:translateY(-2px) rotate(-8deg)}
+.logo img{transition:transform .4s cubic-bezier(.3,1.6,.5,1),filter .4s}
+.logo:hover img{transform:scale(1.04) rotate(-1.5deg);filter:drop-shadow(0 4px 14px #E3172B88)}
+
+/* buttons: sheen, glow, press, ripple */
+.btn.r,.btn.discord{background-image:linear-gradient(110deg,transparent 35%,#ffffff59 50%,transparent 65%);background-size:250% 100%;background-position:150% 0;background-repeat:no-repeat;transition:background-position .7s,box-shadow .3s,transform .25s,color .3s,translate .25s}
+.btn.r:hover,.btn.discord:hover{background-position:-60% 0}
+.btn.r:hover{box-shadow:0 1px 0 #ffffff40 inset,0 16px 36px -10px #E3172B}
+.btn.discord:hover{box-shadow:0 16px 36px -12px #E3172Bcc}
+.btn,.mcbtn,.fbtn,.seg button{transition:transform .25s,translate .25s cubic-bezier(.2,.8,.2,1),color .3s,background .3s,box-shadow .3s}
+.fbtn:hover{transform:translateY(-2px);background:#1a1a1e}
+.fbtn:active,.seg button:active,.kitc:active{transform:scale(.96)}
+.fbtn.on{background:linear-gradient(180deg,#fff,#e4e4e7);color:var(--ink);box-shadow:0 8px 20px -10px #ffffffaa}
+.fbtn img{transition:transform .35s cubic-bezier(.3,1.6,.5,1)}.fbtn:hover img{transform:scale(1.25) rotate(-10deg)}
+.rip{position:absolute;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#ffffff66,#ffffff00 60%);scale:0;animation:rip .65s ease-out forwards;z-index:3}
+@keyframes rip{to{scale:1;opacity:0}}
+.chip{transition:background .25s,box-shadow .25s,transform .25s}.chip:hover{transform:translateY(-1px);box-shadow:inset 0 0 0 1px #E3172B88}
+footer a{background:linear-gradient(var(--r),var(--r)) 0 100%/0 1px no-repeat;transition:background-size .35s,color .25s}
+footer a:hover{background-size:100% 1px;color:#fff}
+
+/* back to top */
+.totop{position:fixed;right:20px;bottom:20px;z-index:55;width:48px;height:48px;border:0;border-radius:50%;display:grid;place-items:center;background:#0f0f11e6;color:#fff;cursor:pointer;box-shadow:0 10px 30px -10px #000,inset 0 0 0 1px var(--line2);backdrop-filter:blur(8px);opacity:0;scale:.6;pointer-events:none;transition:opacity .35s,scale .35s cubic-bezier(.3,1.6,.5,1),translate .25s}
+.totop.show{opacity:1;scale:1;pointer-events:auto}
+.totop > svg:not(.lucide){position:absolute;inset:2px;width:44px;height:44px;rotate:-90deg}
+.totop circle{fill:none;stroke:#ffffff14;stroke-width:2.5}.totop #toring{stroke:var(--r);stroke-linecap:round}
+.totop .lucide{width:18px;height:18px;transition:transform .3s}.totop:hover .lucide{transform:translateY(-3px)}
+body:has(.adcard.show) .totop{bottom:110px}
+
+/* login: owner setup hint and spacing */
+.auth .note{margin-top:-4px!important}
+.auth #loginBtn{margin-top:6px}
+.setup{display:grid;gap:6px;width:100%;padding:14px;border-radius:12px;text-align:left;font-size:13px;color:#d4d4d8;background:#E3172B14;box-shadow:inset 0 0 0 1px #E3172B55}
+.setup code{display:block;padding:8px 10px;border-radius:8px;background:#000;font:600 13px ui-monospace,monospace;color:#fff;word-break:break-all;user-select:all}
+
+/* placement fixes */
+.ipcard .ipv{word-break:normal;overflow-wrap:break-word}
+.ipcard .ipv[data-ip]{word-break:break-all}
+.ipcard .ipv[data-city]{font-size:clamp(36px,3.8vw,54px)}
+.dk .eq{top:46px;bottom:auto;height:26px}
+.seg .lg{display:inline}
+@media (max-width:560px){
+  .trow{grid-template-columns:30px minmax(0,1fr) 58px 50px;padding:10px 12px;gap:8px}
+  .trow > :nth-child(3){display:none}
+  .dk .eq{display:none}
+  .seg .lg{display:none}
+  .filters,.ktabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1 * var(--pad));padding:2px var(--pad) 6px;-webkit-mask:linear-gradient(90deg,transparent,#000 var(--pad),#000 calc(100% - var(--pad)),transparent);mask:linear-gradient(90deg,transparent,#000 var(--pad),#000 calc(100% - var(--pad)),transparent)}
+  .filters::-webkit-scrollbar,.ktabs::-webkit-scrollbar{display:none}
+  .fbtn{flex:none}
+  .totop{right:14px;bottom:14px}
+}
+@media (prefers-reduced-motion:reduce){.page-head .h1,.sec-head .h2,.band .h2,.end .h1,.auth .h2,.tabs .ind::after,.page-head::after{animation:none}}
+
+/* client showcase video */
+.vidcard{position:relative;border-radius:20px;padding:10px;background:linear-gradient(135deg,#E3172B55,#ffffff14 40%,#ffffff08 60%,#E3172B33);box-shadow:0 40px 80px -40px #E3172B88}
+.vid{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000 center/cover no-repeat;cursor:pointer;display:grid;place-items:center}
+.vid::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 60% at 50% 50%,transparent,#000a),linear-gradient(0deg,#000c,transparent 40%);transition:opacity .4s}
+.vid:hover::before{opacity:.6}
+.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vid.on::before{display:none}
+.vplay{position:relative;width:92px;height:92px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--r);color:#fff;cursor:pointer;box-shadow:0 0 0 0 #E3172B88,0 20px 50px -10px #E3172B;animation:pulse 2.2s infinite;transition:scale .35s cubic-bezier(.3,1.6,.5,1)}
+.vplay .lucide{width:36px;height:36px;margin-left:5px;fill:#fff}
+.vid:hover .vplay{scale:1.1}
+@keyframes pulse{70%{box-shadow:0 0 0 26px #E3172B00,0 20px 50px -10px #E3172B}100%{box-shadow:0 0 0 0 #E3172B00,0 20px 50px -10px #E3172B}}
+@media (max-width:560px){.vplay{width:66px;height:66px}.vplay .lucide{width:26px;height:26px}}

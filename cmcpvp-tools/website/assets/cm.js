@@ -11,7 +11,14 @@ window.CM = {
   // Where the server is hosted (sample until you set it).
   location: { city: "Frankfurt", country: "Germany", lat: 50.11, lon: 8.68, tz: "Europe/Berlin", sample: true },
   // Matrex Client collab. Put the real download link here.
-  client: { name: "Matrex Client", by: "matrex20", download: "https://discord.gg/6UTcmJWDhM", sample: true },
+  client: {
+    name: "Matrex Client", by: "matrex20",
+    download: "https://website-creation-sigma-smoky.vercel.app/download",
+    site: "https://website-creation-sigma-smoky.vercel.app",
+    discord: "https://discord.gg/v2uEHUZBUw",
+    video: "jib9OKQV1I8",            // YouTube showcase
+    sample: false
+  },
   kits: [
     { id: "sword", name: "Sword", tag: "Pure aim and spacing" },
     { id: "axe", name: "Axe", tag: "Shield breaks and timing" },

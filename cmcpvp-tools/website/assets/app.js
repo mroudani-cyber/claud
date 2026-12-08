@@ -43,6 +43,9 @@ const fill = (root = document) => {
   $$('[data-client-name]', root).forEach(e => e.textContent = CM.client.name);
   $$('[data-client-by]', root).forEach(e => e.textContent = CM.client.by);
   $$('[data-client-dl]', root).forEach(e => e.href = CM.client.download);
+  $$('[data-client-site]', root).forEach(e => e.href = CM.client.site || CM.client.download);
+  $$('[data-client-discord]', root).forEach(e => e.href = CM.client.discord || CM.discord);
+  $$('[data-client-yt]', root).forEach(e => e.href = 'https://www.youtube.com/watch?v=' + CM.client.video);
   $$('[data-locnote]', root).forEach(e => e.textContent = CM.location.sample ? 'Sample location: set the real one in assets/cm.js.' : '');
   $$('[data-ipnote]', root).forEach(e => e.textContent = 'Sample address until the real IP is set in assets/cm.js.');
   $$('[data-clientnote]', root).forEach(e => e.textContent = CM.client.sample ? 'The download button opens the Discord until the real download link is set.' : '');
@@ -67,7 +70,7 @@ document.addEventListener('cm:copied', e => { toast(`Copied <b>${esc(CM.ip)}</b>
 let lenis = null;
 if (window.Lenis && window.gsap && !still) {
   gsap.registerPlugin(ScrollTrigger, Flip);
-  lenis = new Lenis({ lerp: .085 });
+  lenis = new Lenis({ lerp: .085 }); window.lenis = lenis;
   lenis.on('scroll', ScrollTrigger.update);
   gsap.ticker.add(t => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0);
 } else if (window.gsap) gsap.registerPlugin(ScrollTrigger, Flip);
@@ -123,7 +126,7 @@ hotbar($('#hot'), true); hotbar($('#hot2'));
 const stats = (box, items) => { if (!box) return; box.innerHTML = items.map(([k, v, sub, ic]) => `<div class="stat"><span class="k"><i data-lucide="${ic}"></i>${k}</span><b>${v}</b><span class="s">${sub}</span></div>`).join(''); if (window.lucide) lucide.createIcons(); tips(box); };
 /* ---------- card designs: every box gets its own decoration layer behind its content ---------- */
 const SKIN = [
-  ['.stat, .wd', 'icon bars grid'], ['.feat, .js', 'num hatch'], ['.step', 'icon hatch'], ['.kitc', 'item pixels'],
+  ['.stat, .wd', 'icon bars grid'], ['.feat', 'num hatch'], ['.js', 'hatch'], ['.step', 'icon hatch'], ['.kitc', 'item pixels'],
   ['.tx', 'big hatch'], ['.pcard', 'burst'], ['.plc, .col', 'pixels'], ['.ncard', 'hatch tag'], ['.fact', 'corners'],
   ['.panel, .table, .ipcard, .mapcard', 'corners grid'], ['.faq details, .rules li', 'hatch'], ['.emptybox', 'radar grid'],
   ['.band, .end', 'streak grid'], ['.sampleflag', 'hatch']
@@ -177,7 +180,7 @@ const newsCard = n => `<article class="ncard"><div class="meta"><span class="chi
 const news = D.news.length ? D.news : [{ date: D.updated || '', type: 'Update', title: 'News coming soon', body: 'Posts from the Discord appear here.' }];
 $('#newsSlides').innerHTML = news.map(n => `<div class="swiper-slide">${newsCard(n)}</div>`).join('');
 if (window.Swiper) new Swiper('#newsSwiper', { slidesPerView: 1.1, spaceBetween: 14, grabCursor: true, navigation: { nextEl: '.snav .nn', prevEl: '.snav .np' }, breakpoints: { 700: { slidesPerView: 2.1 }, 1000: { slidesPerView: 3 } } });
-const launcherHTML = `<div class="tb"><i></i><i></i><i></i><span>${esc(CM.client.name)}</span></div><div class="bd"><div class="sd"><b class="on"><i data-lucide="play"></i>Play</b><b><i data-lucide="puzzle"></i>Mods</b><b><i data-lucide="shirt"></i>Cosmetics</b><b><i data-lucide="settings"></i>Settings</b></div><div class="mn"><span class="note">Server</span><span class="ttl">CMCPVP</span><div class="mods"><span>Keystrokes</span><span>CPS</span><span>Armor HUD</span><span>FPS</span></div><a class="mcbtn play" href="#home" data-copy-ip><span data-label>Play</span></a></div></div>`;
+const launcherHTML = `<div class="tb"><i></i><i></i><i></i><span>${esc(CM.client.name)}</span></div><div class="bd"><div class="sd"><b class="on"><i data-lucide="play"></i>Play</b><b><i data-lucide="puzzle"></i>Mods</b><b><i data-lucide="shirt"></i>Cosmetics</b><b><i data-lucide="settings"></i>Settings</b></div><div class="mn"><span class="note">Server</span><span class="ttl">CMCPVP</span><div class="mods"><span>Keystrokes</span><span>CPS</span><span>Toggle Sprint</span><span>Hitbox</span></div><a class="mcbtn play" href="#home" data-copy-ip><span data-label>Play</span></a></div></div>`;
 $$('.launcher').forEach(l => l.innerHTML = launcherHTML);
 if (window.VanillaTilt && !still) VanillaTilt.init($$('.launcher'));
 
@@ -317,7 +320,12 @@ const pages = {
       pick(0);
     }
   },
-  client() { },
+  client() {
+    const v = $('#clientVid'); if (!v || v._set) return; v._set = true;
+    v.style.backgroundImage = `url(https://i.ytimg.com/vi/${CM.client.video}/maxresdefault.jpg)`;
+    // the YouTube player only loads when someone presses play
+    v.addEventListener('click', () => { v.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${CM.client.video}?autoplay=1&rel=0" title="Matrex Client showcase" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`; v.classList.add('on'); }, { once: true });
+  },
   login() { drawLogin(); },
   home() { pings(); globe('globe1'); }
 };
@@ -367,7 +375,8 @@ const drawLB = () => {
 
 /* ---------- Discord login (OAuth2 implicit grant, runs fully in the browser) ---------- */
 const AUTH = 'cm_auth', PROF = 'cm_profile';
-const redirectUri = () => location.origin + location.pathname;
+// Always the site root (https://your-site.netlify.app/), so it matches the one redirect added in Discord
+const redirectUri = () => location.origin + location.pathname.replace(/index\.html$/, '');
 const auth = () => { try { const a = JSON.parse(localStorage.getItem(AUTH)); return a && a.exp > Date.now() ? a : null; } catch { return null; } };
 const loginUrl = () => {
   const st = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
@@ -376,7 +385,10 @@ const loginUrl = () => {
 };
 const takeToken = () => {
   const h = new URLSearchParams(location.hash.slice(1));
-  if (h.get('error')) { history.replaceState(null, '', location.pathname + '#login'); setTimeout(() => toast('Discord login was cancelled.', 'error'), 300); return; }
+  if (h.get('error')) {
+    const why = h.get('error') === 'access_denied' ? 'Discord login was cancelled.' : 'Discord refused the login: ' + (h.get('error_description') || h.get('error')).replace(/\+/g, ' ');
+    history.replaceState(null, '', location.pathname + '#login'); setTimeout(() => toast(esc(why), 'error'), 300); return;
+  }
   if (!h.get('access_token')) return;
   const ok = h.get('state') && h.get('state') === sessionStorage.getItem('cm_state');
   sessionStorage.removeItem('cm_state');
@@ -412,6 +424,7 @@ const navMe = p => {
   if (window.lucide) lucide.createIcons();
 };
 const DISCORD_SVG = '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.2a18 18 0 0 0-5.6 0L8.6 3a19.6 19.6 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18.1a19.8 19.8 0 0 0 6 3l1.3-2a12.8 12.8 0 0 1-2-1l.5-.4a14 14 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2a19.7 19.7 0 0 0 6-3c.5-5.2-.9-9.7-3.6-13.7ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>';
+let setupMode = false;
 const drawLogin = async () => {
   const box = $('#loginBox');
   if (!auth()) {
@@ -419,9 +432,10 @@ const drawLogin = async () => {
     box.innerHTML = `<div class="auth"><span class="logo">${DISCORD_SVG}</span><h1 class="h2" style="margin:6px 0 0">Log in with Discord</h1><p class="muted" style="margin:0">Use your CMCPVP Discord account. We never see your password.</p>
       <ul><li><i data-lucide="check"></i>See your tier, kits and region</li><li><i data-lucide="check"></i>Your name and avatar in the menu</li><li><i data-lucide="check"></i>Request a tier test in one click</li></ul>
       <a class="btn discord" style="width:100%" id="loginBtn" href="#login" ${framed ? 'target="_blank" rel="noopener"' : ''}>${DISCORD_SVG.replace('<svg', '<svg style="width:20px;height:20px"')}Continue with Discord</a>
-      <p class="note" style="margin:0">${framed ? 'Login opens in a new tab here. It works fully once the site is on its own address.' : 'Reads only your Discord name, avatar and your roles in the CMCPVP server.'}</p></div>`;
+      <p class="note" style="margin:0">${framed ? 'Login opens in a new tab here. It works fully once the site is on its own address.' : 'Reads only your Discord name, avatar and your roles in the CMCPVP server.'}</p>
+      ${setupMode ? `<div class="setup"><b>Site owner setup</b><span>In the Discord Developer Portal, open your app, then OAuth2, then Redirects, and add exactly:</span><code>${esc(redirectUri())}</code></div>` : ''}</div>`;
     $('#loginBtn').addEventListener('click', e => { if (!framed) { e.preventDefault(); location.href = loginUrl(); } else e.currentTarget.href = loginUrl(); });
-    fill(box); if (window.gsap && !still) gsap.from('.auth > *', { y: 20, opacity: 0, stagger: .06, duration: .5, ease: 'power3.out' });
+    fill(box); motion(box);
     return;
   }
   box.innerHTML = `<div class="auth"><div class="loader"></div><p class="muted" style="margin:0">Loading your profile…</p></div>`;
@@ -446,8 +460,7 @@ const drawLogin = async () => {
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn r" data-discord href="#">${p.tier ? 'Request a retest' : 'Request a tier test'}<i data-lucide="arrow-right" class="go"></i></a><button class="btn g" data-copy-ip><span data-label>Copy IP</span></button><button class="btn g" id="lo"><i data-lucide="log-out"></i>Log out</button></div>
   </div>`;
-  $('#lo').onclick = logout; fill(box);
-  if (window.gsap && !still) gsap.from('.profile > *', { y: 24, opacity: 0, stagger: .07, duration: .55, ease: 'power3.out' });
+  $('#lo').onclick = logout; fill(box); motion(box);
 };
 
 /* ---------- router ---------- */
@@ -470,19 +483,13 @@ const show = v => {
   pages[v] && pages[v](); rendered[v] = true;
   if (v === 'home' && window.HERO) HERO.on();
   document.title = v === 'home' ? 'CMCPVP' : `${v[0].toUpperCase() + v.slice(1)} · CMCPVP`;
-  // headline reveal
-  const h = $(`.view[data-view="${v}"] .page-head .h1, .view[data-view="${v}"] .band .h1`);
-  if (h && h.querySelector('.grad') && window.gsap && !still) gsap.fromTo(h, { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: .7, ease: 'power4.out' });
-  else if (h && window.SplitType && window.gsap && !still) {
-    if (!h._split) h._split = new SplitType(h, { types: 'chars' });
-    gsap.fromTo(h._split.chars, { yPercent: 110, opacity: 0 }, { yPercent: 0, opacity: 1, stagger: .018, duration: .6, ease: 'power4.out' });
-  }
   motion($(`.view[data-view="${v}"]`));
   if (window.ScrollTrigger) ScrollTrigger.refresh();
 };
 const route = () => {
   if (/access_token=|error=/.test(location.hash)) takeToken();
-  const v = location.hash.slice(1);
+  let v = location.hash.slice(1);
+  if (v === 'setup') { setupMode = true; v = 'login'; }
   show(VIEWS.includes(v) ? v : 'home');
 };
 

@@ -14,6 +14,7 @@
 </head><body>
 <div class="bgfx" aria-hidden="true"><i class="grid"></i><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i><span class="word" id="bgword">CMCPVP CMCPVP</span><div id="floaters"></div></div>
 <div class="bar" id="bar"></div>
+<button class="totop" id="totop" aria-label="Back to top"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/><circle id="toring" cx="22" cy="22" r="20"/></svg><i data-lucide="arrow-up"></i></button>
 <nav class="top" aria-label="Main">
  <a class="logo" href="#home" aria-label="CMCPVP home"><img src="assets/logo-wide.png" alt="CMCPVP"></a>
  <div class="tabs" id="tabs">
@@ -136,7 +137,7 @@
 <!-- ================= TIERS ================= -->
 <section class="view" data-view="tiers"><div class="wrap page">
  <div class="page-head"><span class="eyebrow">Tier list</span><h1 class="h1">Every player</h1><p class="lead" id="tierLead">Everyone in the CMCPVP Discord with their official tier, kits and region. Tiers come from tier tests and update with the Discord.</p></div>
- <div class="seg" id="tierSrc" role="tablist"><i class="segind"></i><button class="on" data-src="discord" role="tab"><i data-lucide="message-circle"></i>Discord members<small id="cntD">0</small></button><button data-src="server" role="tab"><i data-lucide="pickaxe"></i>Server players<small id="cntS">0</small></button></div>
+ <div class="seg" id="tierSrc" role="tablist"><i class="segind"></i><button class="on" data-src="discord" role="tab"><i data-lucide="message-circle"></i>Discord<span class="lg"> members</span><small id="cntD">0</small></button><button data-src="server" role="tab"><i data-lucide="pickaxe"></i>Server<span class="lg"> players</span><small id="cntS">0</small></button></div>
  <div class="stats" id="tierStats"></div>
  <div class="tools">
   <label class="search"><i data-lucide="search"></i><input id="q" type="search" placeholder="Search players" autocomplete="off" aria-label="Search players"></label>
@@ -174,33 +175,36 @@
 <!-- ================= CLIENT ================= -->
 <section class="view" data-view="client"><div class="wrap page">
  <div class="band" style="margin-top:10px">
-  <div><span class="eyebrow">Official partner client</span><h1 class="h1"><span class="grad" data-client-name></span></h1>
-   <p class="lead">Made with our co-owner <span data-client-by></span> for CMCPVP. One launcher, every version, built for PvP.</p>
-   <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:22px"><a class="btn r" data-client-dl href="#" target="_blank" rel="noopener"><i data-lucide="download"></i>Download</a><a class="btn g" data-discord href="#">Get help in Discord</a></div>
-   <p class="note" data-clientnote style="margin-top:14px"></p></div>
+  <div><span class="eyebrow">Official partner client · now live</span><h1 class="h1"><span class="grad" data-client-name></span></h1>
+   <p class="lead">Made by our co-owner <span data-client-by></span>. More FPS, 40+ PvP mods built in and a clean launcher that needs no setup. Free.</p>
+   <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:22px"><a class="btn r" data-client-dl href="#" target="_blank" rel="noopener"><i data-lucide="download"></i>Download for Windows</a><a class="btn g" data-client-site href="#" target="_blank" rel="noopener"><i data-lucide="globe"></i>Client website</a><a class="btn g" data-client-discord href="#" target="_blank" rel="noopener"><i data-lucide="message-circle"></i>Client Discord</a></div>
+   <p class="note" style="margin-top:14px">Java 1.8.9 to 1.21 · Matrex.exe from the official GitHub release</p></div>
   <div class="launcher" data-tilt data-tilt-max="6" data-tilt-glare data-tilt-max-glare=".15"></div>
  </div>
  <div class="feats">
-  <div class="feat"><span class="ic"><i data-lucide="gauge"></i></span><h3>Smooth frames</h3><p>Tuned for steady FPS in busy fights.</p></div>
-  <div class="feat"><span class="ic"><i data-lucide="crosshair"></i></span><h3>PvP HUD</h3><p>The info you need in a fight, laid out cleanly.</p></div>
-  <div class="feat"><span class="ic"><i data-lucide="plug"></i></span><h3>One click to CMCPVP</h3><p>The server is ready in the list. Press play and join.</p></div>
-  <div class="feat"><span class="ic"><i data-lucide="keyboard"></i></span><h3>Keystrokes and CPS</h3><p>See your clicks and movement keys on screen while you fight.</p></div>
-  <div class="feat"><span class="ic"><i data-lucide="shield"></i></span><h3>Armor and potion HUD</h3><p>Durability, effects and timers where your eyes already are.</p></div>
-  <div class="feat"><span class="ic"><i data-lucide="sparkles"></i></span><h3>Cosmetics</h3><p>Capes and looks for your profile, visible to other client users.</p></div>
+  <div class="feat"><span class="ic"><i data-lucide="gauge"></i></span><h3>FPS boost</h3><p>Up to twice the frames, so fights stay smooth when it gets busy.</p></div>
+  <div class="feat"><span class="ic"><i data-lucide="swords"></i></span><h3>40+ PvP mods</h3><p>Keystrokes, CPS, Toggle Sprint, Hitbox and more, ready to use.</p></div>
+  <div class="feat"><span class="ic"><i data-lucide="layout-dashboard"></i></span><h3>Custom HUD</h3><p>Move and size every element so the screen shows what you need.</p></div>
+  <div class="feat"><span class="ic"><i data-lucide="sparkles"></i></span><h3>Cosmetics</h3><p>Capes, wings and emotes for your character.</p></div>
+  <div class="feat"><span class="ic"><i data-lucide="shield-check"></i></span><h3>Safe and legit</h3><p>No cheats. Built to be used on PvP servers like CMCPVP.</p></div>
+  <div class="feat"><span class="ic"><i data-lucide="refresh-cw"></i></span><h3>Regular updates</h3><p>New versions and fixes, with a growing community behind it.</p></div>
  </div>
+ <div class="sec" style="padding-top:80px"><div class="sec-head"><div><span class="eyebrow">Showcase</span><h2 class="h2">See it in action</h2></div><a class="btn g" data-client-yt href="#" target="_blank" rel="noopener"><i data-lucide="youtube"></i>Watch on YouTube</a></div>
+  <div class="vidcard"><div class="vid" id="clientVid"><button class="vplay" aria-label="Play the Matrex Client video"><i data-lucide="play"></i></button></div></div></div>
  <div class="sec" style="padding-top:80px"><div class="sec-head"><div><span class="eyebrow">Install</span><h2 class="h2">Ready in a minute</h2></div></div>
   <div class="steps">
-   <div class="step"><span class="n">1</span><i data-lucide="download"></i><h3>Download</h3><p>Get the launcher from the download button above.</p></div>
-   <div class="step"><span class="n">2</span><i data-lucide="folder-open"></i><h3>Open it</h3><p>Run the launcher and pick your Minecraft version.</p></div>
-   <div class="step"><span class="n">3</span><i data-lucide="user-round"></i><h3>Pick a name</h3><p>CMCPVP is cracked, so any username works.</p></div>
-   <div class="step"><span class="n">4</span><i data-lucide="play"></i><h3>Press play</h3><p>CMCPVP is already in your server list. Join and queue.</p></div>
+   <div class="step"><span class="n">1</span><i data-lucide="download"></i><h3>Download</h3><p>Get Matrex.exe from the download button above.</p></div>
+   <div class="step"><span class="n">2</span><i data-lucide="folder-open"></i><h3>Open it</h3><p>Run the launcher. No configuration needed.</p></div>
+   <div class="step"><span class="n">3</span><i data-lucide="user-round"></i><h3>Sign in</h3><p>Use your Minecraft account or an offline name, then pick a version.</p></div>
+   <div class="step"><span class="n">4</span><i data-lucide="play"></i><h3>Join CMCPVP</h3><p>Add <span data-ip></span> to your server list and queue.</p></div>
   </div></div>
  <div class="sec" style="padding-top:60px"><div class="sec-head"><div><span class="eyebrow">Questions</span><h2 class="h2">Client FAQ</h2></div></div>
   <div class="faq">
-   <details><summary>Do I need the client to play on CMCPVP?</summary><p>No. Any client or vanilla Minecraft works. The client just puts the PvP tools in one place.</p></details>
-   <details><summary>Which versions does it support?</summary><p>The same as the server: <span data-versions></span>.</p></details>
-   <details><summary>Is it allowed in tier tests?</summary><p>Yes. It has no unfair mods. Testers judge your fighting, not your client.</p></details>
-   <details><summary>Something broke. Where do I get help?</summary><p>Open a ticket in the Discord and pick "Support". Staff and the client team answer there.</p></details>
+   <details><summary>Is it free?</summary><p>Yes. Download it from the button above or the client website.</p></details>
+   <details><summary>Do I need the client to play on CMCPVP?</summary><p>No. Any client or vanilla Minecraft works. Matrex just puts the PvP tools in one place.</p></details>
+   <details><summary>Which versions does it support?</summary><p>Java Edition 1.8.9 to 1.21.</p></details>
+   <details><summary>Is it allowed in tier tests?</summary><p>Yes. It has no cheats. Testers judge your fighting, not your client.</p></details>
+   <details><summary>Something broke. Where do I get help?</summary><p>Ask in the Matrex Client Discord, linked above. The client team answers there.</p></details>
   </div></div>
 </div></section>
 
@@ -300,6 +304,7 @@
 <script src="assets/world.js"></script>
 <script src="assets/app.js"></script>
 <script src="assets/motion.js"></script>
+<script src="assets/fx.js"></script>
 <script src="assets/hero.js"></script>
 <script type="module">
  import autoAnimate from 'https://cdn.jsdelivr.net/npm/@formkit/auto-animate@0.8.2/index.mjs';
