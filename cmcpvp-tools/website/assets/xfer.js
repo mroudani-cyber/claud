@@ -31,6 +31,8 @@ const W = () => innerWidth, H = () => innerHeight;
 const visible = e => { if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < H(); };
 const tabFor = v => [...document.querySelectorAll(`[data-tab="${v}"]`)].find(visible) || document.querySelector('#burger');
 
+// the label only: no press ripples, badges or anything else that sits inside the tab
+const clean = el => { const c = el.cloneNode(true); c.querySelectorAll('.rip, small, .ind, [aria-hidden="true"]:not(svg)').forEach(x => x.remove()); return c.innerHTML; };
 // a copy of the element, sitting exactly on top of it
 const twin = src => {
   const r = src.getBoundingClientRect(), cs = getComputedStyle(src);
@@ -38,7 +40,7 @@ const twin = src => {
   const g = layer.appendChild(document.createElement('div')); g.className = 'gr';
   Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: cs.borderRadius === '0px' ? '10px' : cs.borderRadius, background: bg, color: cs.color });
   const lb = g.appendChild(document.createElement('div')); lb.className = 'lb';
-  lb.innerHTML = src.innerHTML; lb.style.font = cs.font; lb.style.color = '#fff';
+  lb.innerHTML = clean(src); lb.style.font = cs.font; lb.style.color = '#fff';
   return { g, lb, r };
 };
 
@@ -63,7 +65,7 @@ window.XFER = {
       route();
       requestAnimationFrame(() => {
         const dst = tabFor(to), d = dst ? dst.getBoundingClientRect() : r, dcs = dst ? getComputedStyle(dst) : null;
-        if (dst) { gsap.set(dst, { opacity: 0 }); lb.innerHTML = dst.innerHTML; lb.style.font = dcs.font; }
+        if (dst) { gsap.set(dst, { opacity: 0 }); lb.innerHTML = clean(dst); lb.style.font = dcs.font; }
         gsap.timeline({ onComplete() { if (dst) gsap.set(dst, { opacity: 1 }); layer.innerHTML = ''; edge.style.opacity = 0; busy = false; } })
           .to(g, { left: d.left, top: d.top, width: d.width, height: d.height, borderRadius: dcs ? dcs.borderRadius : 10, backgroundColor: dcs && dcs.backgroundColor !== 'rgba(0, 0, 0, 0)' ? dcs.backgroundColor : '#E3172B', boxShadow: '0 0 0 1px #E3172B', duration: .8, ease: 'expo.inOut' }, .1)
           .to(lb, { scale: 1, duration: .8, ease: 'expo.inOut' }, .1)
