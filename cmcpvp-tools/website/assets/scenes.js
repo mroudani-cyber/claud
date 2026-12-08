@@ -1,9 +1,9 @@
 // Home scroll scenes, right after the hero: Live Dashboard, Ping Globe, Pixel Forge.
 // Each one loops on its own while you look at it, and is pinned and scrubbed by the scroll.
 // Scenes never cut to each other:
-//   hero -> dashboard   the dashboard opens inside a growing liquid-glass bubble
-//   dashboard -> globe  the "Playing now" card expands until it fills the screen red,
-//                       then the red collapses into the server's pin on the globe
+//   hero -> dashboard   the dashboard window unfolds out of its own "Playing now" card
+//   dashboard -> globe  the "Playing now" card grows until it fills the screen black,
+//                       then the black shrinks into the first ping row on the globe's list
 //   globe -> forge      the globe explodes into dots, and blocks fly in from both sides to forge the sword
 (() => {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -18,7 +18,7 @@ const KITS = CM.kits, NAMES = CM.sample.map(p => p.name);
 const LOC = CM.location;
 const css = `
 #scenes{position:relative}
-.scn{position:relative;height:100vh;min-height:560px;overflow:hidden;background:radial-gradient(70% 60% at 50% 45%,#16080a,#060607 70%)}
+.scn{position:relative;height:100vh;min-height:560px;overflow:hidden;background:#000}
 .scn-art{position:absolute;left:0;top:0;transform-origin:0 0}
 .sc-cap{position:absolute;left:6vw;bottom:9vh;z-index:20;max-width:440px}
 .sc-cap h2{font:700 clamp(52px,6vw,96px)/.86 Teko;margin:0;text-transform:uppercase;letter-spacing:.005em}
@@ -29,8 +29,7 @@ const css = `
 .sc-win{border-radius:18px;background:#0f0f11;border:1px solid #ffffff24;box-shadow:0 40px 80px -30px #000}
 .sc-k{font:700 12px Inter;color:#a1a1aa;text-transform:uppercase;letter-spacing:.08em}
 .sc-px{image-rendering:pixelated}
-.sc-glass{position:absolute;border-radius:50%;pointer-events:none;z-index:15;border:1px solid #ffffff40;background:radial-gradient(circle at 35% 30%,#ffffff1f,#e3172b14 45%,transparent 70%);box-shadow:inset 0 0 60px #ffffff1a,inset 0 0 0 10px #ffffff08,0 0 0 1px #e3172b33;backdrop-filter:blur(6px) saturate(1.5);-webkit-backdrop-filter:blur(6px) saturate(1.5)}
-.sc-red{position:absolute;inset:0;background:#E3172B;z-index:30;pointer-events:none}
+.sc-twin{position:absolute;z-index:30;pointer-events:none;overflow:hidden;border:1px solid #ffffff24}
 .sc-sample{font:600 10px Inter;color:#a1a1aa;border:1px solid #ffffff24;border-radius:5px;padding:2px 6px;margin-left:8px;letter-spacing:.06em}
 @media (max-width:860px){.sc-cap{left:18px;right:18px;bottom:6vh}.sc-cap h2{font-size:54px}.sc-cap p{font-size:15px}.sc-note{display:none}}
 `;
@@ -58,7 +57,7 @@ addEventListener('resize', () => fits.forEach(f => f()));
 
 const triggers = [];
 const pin = (scn, tl, cap, len) => {
-  const st = ScrollTrigger.create({ trigger: scn, pin: true, start: 'top top', end: '+=' + len, scrub: .8, animation: tl, onUpdate: s => cap(Math.min(1, s.progress / .82)) });
+  const st = ScrollTrigger.create({ trigger: scn, pin: true, invalidateOnRefresh: true, start: 'top top', end: '+=' + len, scrub: .8, animation: tl, onUpdate: s => cap(Math.min(1, s.progress / .82)) });
   triggers.push(st);
 };
 
@@ -86,28 +85,26 @@ function dashboard() {
   el(`<div class="sc-note">Live data · refreshes every minute</div>`, scn);
   if (still) return;
 
-  // entry: the scene grows inside a liquid-glass bubble as it scrolls up into view
-  const glass = el(`<div class="sc-glass"></div>`, scn);
-  const R = () => Math.hypot(innerWidth, innerHeight) * .62;
-  gsap.set(glass, { width: () => R() * 2, height: () => R() * 2, left: () => innerWidth / 2 - R(), top: () => innerHeight / 2 - R() });
+  // entry: the window unfolds out of its own "Playing now" card as the scene scrolls into view
+  const c0 = stats[0], cardIn = () => `inset(${c0.offsetTop}px ${900 - c0.offsetLeft - c0.offsetWidth}px ${540 - c0.offsetTop - c0.offsetHeight}px ${c0.offsetLeft}px round 14px)`;
   const inn = gsap.timeline({ scrollTrigger: { trigger: scn, start: 'top bottom', end: 'top top', scrub: .6, invalidateOnRefresh: true } })
-    .fromTo(scn, { clipPath: 'circle(6% at 50% 50%)' }, { clipPath: 'circle(75% at 50% 50%)', ease: 'power2.in', duration: 1 }, 0)
-    .fromTo(glass, { scale: .1, opacity: 1 }, { scale: 1.25, opacity: 0, ease: 'power2.in', duration: 1 }, 0)
+    .fromTo(w, { clipPath: cardIn }, { clipPath: 'inset(0px 0px 0px 0px round 18px)', ease: 'expo.inOut', duration: 1 }, 0)
     .fromTo(w, { rotationX: 38, scale: .78, y: 120 }, { rotationX: 22, scale: .86, y: 60, duration: 1, ease: 'none' }, 0);
   triggers.push(inn.scrollTrigger);
 
-  // exit: the "Playing now" card expands until it fills the screen red
-  const red = el(`<div class="sc-red" style="clip-path:inset(50% 50% 50% 50% round 14px)"></div>`, scn);
-  const cardBox = () => { const r = stats[0].getBoundingClientRect(), s = scn.getBoundingClientRect(); return `inset(${r.top - s.top}px ${s.right - r.right}px ${s.bottom - r.bottom}px ${r.left - s.left}px round 14px)`; };
+  // exit: a twin of the "Playing now" card, laid exactly over it, grows until it fills the screen black
+  const tw = el(`<div class="sc-twin" style="opacity:0;background:#141417;border-radius:14px"><div class="in" style="position:absolute;left:0;top:0;padding:14px;transform-origin:0 0;width:${c0.offsetWidth}px;height:${c0.offsetHeight}px;box-sizing:border-box">${c0.innerHTML}</div></div>`, scn);
+  const twIn = tw.firstChild, F = () => rel().width / c0.offsetWidth, BIG = () => Math.min(innerWidth * .6 / c0.offsetWidth, innerHeight * .5 / c0.offsetHeight);
+  const rel = () => { const r = c0.getBoundingClientRect(), b = scn.getBoundingClientRect(); return { left: r.left - b.left, top: r.top - b.top, width: r.width, height: r.height }; };
   const tl = gsap.timeline()
     .to(w, { rotationX: 0, scale: 1, y: 0, duration: 1, ease: 'none' })
     .to(stats, { z: 120, y: -30, scale: 1.08, boxShadow: '0 40px 60px -20px #000', stagger: .1, duration: .6 }, 1.1)
     .to(stats.slice(1), { z: 0, y: 0, scale: 1, boxShadow: '0 0 0 0 #0000', duration: .5 }, 2)
     .to(art, { scale: () => art._s * 1.18, duration: 1 }, 2.2)
-    .set(red, { clipPath: cardBox }, 3.1)
-    .to(red, { clipPath: 'inset(0px 0px 0px 0px round 0px)', duration: .9, ease: 'expo.inOut' }, 3.1)
+    .set(tw, { left: () => rel().left, top: () => rel().top, width: () => rel().width, height: () => rel().height, opacity: 1 }, 3.1)
+    .to(tw, { left: 0, top: 0, width: () => innerWidth, height: () => scn.offsetHeight, borderRadius: 0, backgroundColor: '#000', borderColor: '#00000000', duration: .9, ease: 'expo.inOut' }, 3.1)
+    .fromTo(twIn, { x: 0, y: 0, scale: F }, { x: () => innerWidth / 2 - c0.offsetWidth * BIG() / 2, y: () => scn.offsetHeight / 2 - c0.offsetHeight * BIG() / 2, scale: BIG, duration: .9, ease: 'expo.inOut', immediateRender: false }, 3.1)
     .to(scn.querySelector('.sc-cap'), { opacity: 0, duration: .3 }, 3.3);
-  gsap.set(red, { clipPath: 'inset(50% 50% 50% 50% round 14px)' });
   pin(scn, tl, cap, innerHeight * 2.6);
 }
 
@@ -148,17 +145,20 @@ function globe() {
   el(`<div class="sc-note">${LOC.sample ? 'Sample location until the host is set' : where}</div>`, scn);
   if (still) return;
   gsap.set(rows, { x: 40, opacity: 0 });
-  // entry: the red from the dashboard collapses into the server's pin
-  const red = el(`<div class="sc-red"></div>`, scn);
-  const pinAt = () => { const sp = proj(ll(srv), face), s = art._s; return `circle(0px at ${art._x + sp[0] * s}px ${art._y + sp[1] * s}px)`; };
-  const pinFull = () => { const sp = proj(ll(srv), face), s = art._s; return `circle(${Math.hypot(innerWidth, innerHeight) * 1.1}px at ${art._x + sp[0] * s}px ${art._y + sp[1] * s}px)`; };
-  gsap.set(red, { clipPath: pinFull });
+  // entry: the black from the dashboard shrinks into the first ping row, then that row is real
+  const r0 = rows[0];
+  const tw = el(`<div class="sc-twin" style="left:0;top:0;width:100%;height:100%;background:#000;border-color:#00000000"><div class="in" style="position:absolute;left:0;top:0;transform-origin:0 0;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;box-sizing:border-box;width:${r0.offsetWidth}px;height:${r0.offsetHeight}px">${r0.innerHTML}</div></div>`, scn);
+  const twIn = tw.firstChild, BIG = () => Math.min(innerWidth * .6 / r0.offsetWidth, innerHeight * .4 / r0.offsetHeight);
+  gsap.set(twIn, { x: () => innerWidth / 2 - r0.offsetWidth * BIG() / 2, y: () => scn.offsetHeight / 2 - r0.offsetHeight * BIG() / 2, scale: BIG });
+  const at = () => { const s = art._s; return { left: art._x + (740 + r0.offsetLeft) * s, top: art._y + (680 / 2 - list.offsetHeight / 2 + r0.offsetTop) * s, width: r0.offsetWidth * s, height: r0.offsetHeight * s }; };
   // exit: the globe explodes into red dots
   const tl = gsap.timeline()
-    .fromTo(red, { clipPath: pinFull }, { clipPath: pinAt, duration: .7, ease: 'expo.inOut' }, 0)
+    .to(tw, { left: () => at().left, top: () => at().top, width: () => at().width, height: () => at().height, borderRadius: 14, backgroundColor: '#0f0f11', borderColor: '#ffffff24', duration: .7, ease: 'expo.inOut' }, 0)
+    .to(twIn, { x: 0, y: 0, scale: () => art._s, duration: .7, ease: 'expo.inOut' }, 0)
+    .set(r0, { opacity: 1, x: 0 }, .7).set(tw, { opacity: 0 }, .7)
     .fromTo(cv, { scale: 1.3 }, { scale: 1, duration: .8, ease: 'expo.out' }, .1)
     .to(o, { rot: 1.6, zoom: 1.15, arcs: 1, duration: 1.4, ease: 'none' }, .5)
-    .to(rows, { opacity: 1, x: 0, stagger: .07, duration: .3 }, .9)
+    .to(rows.slice(1), { opacity: 1, x: 0, stagger: .07, duration: .3 }, .8)
     .to(o, { boom: 1, duration: .9, ease: 'power2.in' }, 2.3)
     .to(rows, { x: 160, opacity: 0, stagger: .04, duration: .35, ease: 'power2.in' }, 2.3)
     .to(scn.querySelector('.sc-cap'), { opacity: 0, duration: .3 }, 2.8);

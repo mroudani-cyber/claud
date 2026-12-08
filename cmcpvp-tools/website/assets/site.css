@@ -1,7 +1,7 @@
 /* CMCPVP site. VOICE: fight night, sharp and confident. COLOUR: red #E3172B, white, near-black. TYPE: Teko display, Inter text.
    UI pieces adapted from Uiverse.io (MIT): the wave-fill button (cssbuttons-io), the stone button (pamtbi),
    the gradient-border notification (Gianluks90) and the switch (Galahhad). */
-:root{--r:#E3172B;--r2:#ff3b4e;--ink:#0a0a0a;--bg:#060607;--card:#0f0f11;--card2:#141417;--mute:#a1a1aa;--line:#ffffff14;--line2:#ffffff24;--ok:#ffffff;--rad:14px;--max:1180px;--pad:max(5vw,18px)}
+:root{--r:#E3172B;--r2:#ff3b4e;--ink:#0a0a0a;--bg:#000;--card:#0f0f11;--card2:#141417;--mute:#a1a1aa;--line:#ffffff14;--line2:#ffffff24;--ok:#ffffff;--rad:14px;--max:1180px;--pad:max(5vw,18px)}
 *{box-sizing:border-box;min-width:0}
 html{scrollbar-color:#333 #000}
 body{margin:0;background:var(--bg);color:#fff;font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -77,7 +77,7 @@ nav.top .logo{display:block;flex:none}nav.top .logo img{height:30px;display:bloc
 .page-head{display:grid;gap:4px;margin-bottom:34px}
 
 /* ---------- hero stage ---------- */
-#stage{position:relative;height:100vh;min-height:560px;overflow:hidden;background:#050505;--pw:min(1000px,74vw,calc((100vh - 230px)*16/9))}
+#stage{position:relative;height:100vh;min-height:560px;overflow:hidden;background:#000;--pw:min(1000px,74vw,calc((100vh - 230px)*16/9))}
 #embers{position:absolute;inset:0;z-index:0}
 .half{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-start;gap:16px;padding:calc(50vh - 150px) 6vw 0;z-index:3}
 .half>*{max-width:min(36vw,440px)}
@@ -369,7 +369,7 @@ footer .legal{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space
 html{background:var(--bg)}body{background:transparent}
 .bgfx{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
 .bgfx .grid{position:absolute;inset:-64px;background-image:linear-gradient(#ffffff09 1px,transparent 1px),linear-gradient(90deg,#ffffff09 1px,transparent 1px);background-size:64px 64px;-webkit-mask:radial-gradient(70% 60% at 50% 40%,#000,transparent 80%);mask:radial-gradient(70% 60% at 50% 40%,#000,transparent 80%)}
-.bgfx .orb{position:absolute;width:46vw;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#E3172B 0,transparent 65%);opacity:.16;filter:blur(30px)}
+.bgfx .orb{position:absolute;width:46vw;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#E3172B 0,transparent 65%);opacity:0;filter:blur(30px)}
 .bgfx .o1{left:-12vw;top:8vh}.bgfx .o2{right:-14vw;top:48vh;opacity:.11}
 .bgfx .o3{left:30vw;top:90vh;width:30vw;background:radial-gradient(circle,#ffffff 0,transparent 65%);opacity:.035}
 .bgfx .word{position:absolute;left:0;top:50%;translate:0 -50%;white-space:nowrap;font:700 32vw/.8 Teko;letter-spacing:-.01em;color:transparent;-webkit-text-stroke:1px #ffffff0b}
