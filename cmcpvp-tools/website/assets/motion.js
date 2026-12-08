@@ -35,7 +35,7 @@
     if (!window.SplitText) return;
     root.querySelectorAll('.page-head .lead, .sec-head .lead, .band .lead, .end p').forEach(p => {
       if (p._split || p.closest('#stage')) return;
-      p._split = SplitText.create(p, { type: 'lines', linesClass: 'mline' });
+      p._split = SplitText.create(p, { type: 'lines', linesClass: 'mline', aria: 'none' });
     });
   };
 
@@ -54,7 +54,7 @@
     tin.fromTo(el, { '--oi': from['--oi'], '--bi': from['--bi'] }, { '--oi': 1, '--bi': '0px', ease: 'power2.out', duration: 1 }, 0)
        .fromTo(el, { '--yi': from['--yi'], '--xi': from['--xi'], '--si': from['--si'], '--rx': from['--rx'] }, { '--yi': '0px', '--xi': '0px', '--si': 1, '--rx': '0deg', ease: k.ease || 'power3.out', duration: 1 }, 0);
     // exit: soft blur and lift as it leaves the top of the screen
-    const tout = gsap.fromTo(el, { '--oo': 1, '--bo': '0px', '--yo': '0px', '--so': 1 }, { '--oo': .15, '--bo': '10px', '--yo': '-40px', '--so': .97, ease: 'power1.in', scrollTrigger: { trigger: el, start: 'bottom 22%', end: 'bottom -4%', scrub: .7 } });
+    const tout = gsap.fromTo(el, { '--oo': 1, '--bo': '0px', '--yo': '0px', '--so': 1 }, { '--oo': .55, '--bo': '4px', '--yo': '-24px', '--so': .985, ease: 'power1.in', scrollTrigger: { trigger: el, start: 'bottom 22%', end: 'bottom -4%', scrub: .7 } });
     live.set(el, [tin.scrollTrigger || tin, tout.scrollTrigger]);
   };
 

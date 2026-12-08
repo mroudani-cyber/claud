@@ -510,7 +510,7 @@ const bg = () => {
   for (let i = 0; i < 18; i++) {
     const x = (i * 53) % 100, y = (i * 37 + 11) % 100, w = 18 + (i * 13) % 34;
     h += i % 3 === 0
-      ? `<img class="fl" src="${CM.item(items[i % items.length])}" alt="" style="left:${x}%;top:${y}%;--w:${w + 10}px;--o:${.05 + (i % 4) * .015}" data-d="${(i % 5) + 1}">`
+      ? `<img class="fl" src="${CM.item(items[i % items.length])}" alt="" style="left:${x}%;top:${y}%;--w:${w + 10}px;--o:${.2 + (i % 4) * .04}" data-d="${(i % 5) + 1}">`
       : `<i class="px${i % 2 ? ' w' : ''}" style="left:${x}%;top:${y}%;--w:${w}px" data-d="${(i % 5) + 1}"></i>`;
   }
   box.innerHTML = h;
@@ -533,7 +533,7 @@ window.APP = {
     $('#burger').addEventListener('click', () => $('#sheet').classList.toggle('open'));
     $('#sheet').addEventListener('click', e => { if (e.target === $('#sheet')) $('#sheet').classList.remove('open'); });
     addEventListener('hashchange', route); addEventListener('resize', moveInd);
-    if (window.Typed && !still) new Typed('#typed', { strings: CM.kits.map(k => k.name), typeSpeed: 55, backSpeed: 30, backDelay: 1300, loop: true });
+    if (window.Typed && !still) new Typed('#typed', { strings: CM.kits.map(k => k.name), typeSpeed: 55, backSpeed: 30, backDelay: 1300, loop: true, showCursor: false });
     else $('#typed').textContent = 'eight kits';
     if (window.tsParticles && !still) tsParticles.load({ id: 'embers', options: { fullScreen: { enable: false }, detectRetina: true, fpsLimit: 60, particles: { number: { value: 46 }, color: { value: ['#ff3b4e', '#ffffff', '#E3172B'] }, shape: { type: 'square' }, size: { value: { min: 1, max: 3 } }, opacity: { value: { min: .15, max: .7 } }, move: { enable: true, direction: 'top', speed: { min: .4, max: 1.4 }, outModes: 'out', random: true } } } });
     route();
