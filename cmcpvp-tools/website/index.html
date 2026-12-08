@@ -42,18 +42,26 @@ nav .btn{min-height:42px;padding:0 16px;font-size:14px}
 .vs i{position:absolute;left:50%;top:50%;width:3px;height:150%;translate:-50% -50%;rotate:6deg;background:linear-gradient(transparent,#0a0a0a 20% 80%,transparent);opacity:.25}
 .it{position:absolute;left:0;top:0;width:clamp(120px,12.5vw,210px);z-index:8;pointer-events:none;will-change:transform}
 .it img{width:100%;display:block;image-rendering:pixelated;filter:drop-shadow(0 22px 22px #0007)}
-.aura{position:absolute;left:50%;top:50%;width:140%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,#E3172B88,#E3172B00 65%);opacity:0;z-index:-1}
 .metrics{position:absolute;left:50%;bottom:4.5vh;translate:-50% 0;z-index:6;display:flex;gap:4px;padding:6px;border-radius:14px;background:#0a0a0ad0;backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1px #ffffff14,0 20px 40px #0007}
 .mt{display:grid;gap:2px;padding:8px 18px;min-width:128px}.mt+.mt{border-left:1px solid #ffffff14}
 .mt span{font:600 11px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);display:flex;align-items:center;gap:6px}
 .mt b{font:700 30px/1 Teko;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 /* smash fx */
-#flash{position:absolute;inset:0;z-index:20;opacity:0;pointer-events:none;background:radial-gradient(circle at 50% 62%,#fff,#ff9aa4 10%,#E3172B55 28%,transparent 55%)}
-.wave{position:absolute;left:50%;top:62%;width:24vmin;aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:6px solid #fff;opacity:0;z-index:9;pointer-events:none}
-.wave.w2{border-color:var(--r)}
-#cracks{position:absolute;left:50%;top:62%;width:120vmin;height:120vmin;translate:-50% -50%;z-index:7;pointer-events:none;overflow:visible}
-#cracks path{fill:none;stroke:#0a0a0a;stroke-width:3;stroke-linecap:square}
-.chip{position:absolute;left:50%;top:62%;width:12px;height:12px;z-index:9;opacity:0;pointer-events:none}
+#flash{position:absolute;inset:0;z-index:20;opacity:0;pointer-events:none;background:#ff0000}
+#crk{position:absolute;left:50%;top:62%;z-index:7;pointer-events:none;display:grid;grid-template-columns:repeat(7,var(--t));translate:-50% -50%;--t:clamp(64px,10vmin,112px)}
+#crk i{width:var(--t);height:var(--t);background:url(assets/fx/crack.png) 0 0/1000% 100%;image-rendering:pixelated;opacity:0;filter:brightness(0);box-shadow:inset 0 0 0 1px #00000014}
+.fx{position:absolute;left:50%;top:62%;pointer-events:none;image-rendering:pixelated;opacity:0}
+.boom{width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);background:url(assets/fx/explosion.png) 0 0/1600% 100%;z-index:11}
+#tnt{position:absolute;left:50%;top:62%;--b:clamp(70px,10vmin,120px);width:var(--b);height:var(--b);margin:calc(var(--b)/-2) 0 0 calc(var(--b)/-2);z-index:8;opacity:0;perspective:900px}
+#tnt .cube{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(-26deg) rotateY(45deg)}
+#tnt .f{position:absolute;inset:0;background:url(assets/fx/tnt.png) 0 0/100% 100%;image-rendering:pixelated}
+#tnt .fr{transform:translateZ(calc(var(--b)/2))}#tnt .bk{transform:rotateY(180deg) translateZ(calc(var(--b)/2))}
+#tnt .rt{transform:rotateY(90deg) translateZ(calc(var(--b)/2));filter:brightness(.72)}#tnt .lt{transform:rotateY(-90deg) translateZ(calc(var(--b)/2));filter:brightness(.72)}
+#tnt .tp{background-image:url(assets/fx/tnt_top.png);transform:rotateX(90deg) translateZ(calc(var(--b)/2))}
+#tnt .wf{position:absolute;inset:-4%;background:#fff;opacity:0;transform:translateZ(calc(var(--b)/2 + 2px))}
+.deb{width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);background-size:400% 400%;z-index:9}
+.mg{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;background:url(assets/fx/magic.png) 0 0/100% 100%;image-rendering:pixelated;opacity:0;z-index:2}
+.mg:nth-child(even){background-image:url(assets/fx/crit.png)}
 /* replay */
 #player{position:absolute;left:50%;top:50%;z-index:1;width:var(--pw);aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 0 0 1px #ffffff1f,0 40px 90px -20px #000,0 0 120px -30px #E3172B66;opacity:0}
 #vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -133,9 +141,9 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;paddin
   <div class="cta"><a class="btn k" data-discord href="#">Request a tier test<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
  </div>
  <div class="vs" id="vs" aria-hidden="true"><i></i><b>VS</b></div>
- <svg id="cracks" viewBox="-100 -100 200 200" aria-hidden="true"></svg>
- <div class="wave" id="w1"></div><div class="wave w2" id="w2"></div>
- <div id="chips"></div>
+ <div id="crk" aria-hidden="true"></div>
+ <div id="tnt" aria-hidden="true"><div class="cube"><i class="f bk"></i><i class="f lt"></i><i class="f rt"></i><i class="f fr"></i><i class="f tp"></i></div></div>
+ <div id="smash" aria-hidden="true"></div>
  <div class="metrics" aria-label="Live server stats">
   <div class="mt"><span><i class="dot" data-dot></i>Server</span><b data-m="status">–</b></div>
   <div class="mt"><span>Playing now</span><b data-m="players">–</b></div>
@@ -143,7 +151,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;paddin
   <div class="mt"><span>Discord online</span><b data-m="online">–</b></div>
  </div>
  <div class="it" id="sw"><img src="assets/items/sword.png" alt=""></div>
- <div class="it" id="mc"><div class="aura" id="aura"></div><img src="assets/items/mace.png" alt=""></div>
+ <div class="it" id="mc"><div id="mgs"></div><img src="assets/items/mace.png" alt=""></div>
  <div id="flash"></div>
 
  <div id="info">
@@ -168,10 +176,15 @@ const hot=['sword','axe','mace','crystal','uhc','pot','nethpot','sumo',''];
 $('#hot').innerHTML=hot.map((k,i)=>{const kit=CM.kits.find(x=>x.id==k);return `<div class="sl${i==0?' sel':''}" data-i="${i}">${k?`<img src="${CM.item(k)}" alt="${kit.name}"${i==0||i==2?' style="opacity:0"':''}>`:''}${kit?`<span class="tip">${kit.name}<em>${kit.tag}</em></span>`:''}<i class="slf"></i></div>`}).join('');
 const T=CM.top,pairs=[[0,1,'mace'],[2,3,'crystal'],[4,5,'uhc'],[1,2,'sword']];
 $('#mu').innerHTML=pairs.map(([a,b,k])=>`<div class="m"><div class="l"><img src="${CM.item(k)}" alt=""><div>${T[a].name}<em>${T[a].tier} · ${T[a].region}</em></div></div><div class="x">VS</div><div class="r2"><div>${T[b].name}<em>${T[b].tier} · ${T[b].region}</em></div><img src="${CM.item(k)}" alt=""></div></div>`).join('');
-// cracks from the impact point
+// Minecraft smash effects, built from the game's own textures
 const rnd=(a,b)=>a+Math.random()*(b-a);
-$('#cracks').innerHTML=Array.from({length:11},(_,i)=>{const a=i/11*Math.PI*2+rnd(-.2,.2);let x=0,y=0,d='M0 0';const n=4+Math.floor(rnd(0,3));for(let k=0;k<n;k++){const r=rnd(8,18);x+=Math.cos(a+rnd(-.5,.5))*r;y+=Math.sin(a+rnd(-.5,.5))*r*.55;d+=` L${x.toFixed(1)} ${y.toFixed(1)}`}return `<path d="${d}"/>`}).join('');
-$('#chips').innerHTML=Array.from({length:22},(_,i)=>`<i class="chip" style="background:${i%3?'#0a0a0a':i%2?'#fff':'#E3172B'};width:${6+i%4*4}px;height:${6+i%4*4}px"></i>`).join('');
+$('#crk').innerHTML=Array.from({length:35},(_,i)=>{const dx=i%7-3,dy=Math.floor(i/7)-2,d=Math.abs(dx)+Math.abs(dy)*1.3;return `<i data-d="${d<=3.4?d:-1}"></i>`}).join('');
+const blocks=['dirt','grass','stone','tnt','dirt','grass'];
+const booms=[['46vmin',0,0],['28vmin',-14,-8],['26vmin',15,-10],['22vmin',10,8],['24vmin',-10,9],['20vmin',-22,1],['21vmin',23,2],['18vmin',2,-18],['20vmin',-3,15]];
+$('#smash').innerHTML=
+  booms.map(([sz,x,y])=>`<i class="fx boom" style="--s:${sz};left:calc(50% + ${x}vmin);top:calc(62% + ${y}vmin)"></i>`).join('')+
+  Array.from({length:34},(_,i)=>`<i class="fx deb" style="--d:${12+(i%4)*5}px;background-image:url(assets/fx/${blocks[i%6]}.png);background-position:${(i*37%4)*33.33}% ${(i*53%4)*33.33}%"></i>`).join('');
+$('#mgs').innerHTML=Array.from({length:12},()=>'<i class="mg"></i>').join('');
 addEventListener('scroll',()=>{$('#bar').style.width=(scrollY/(document.documentElement.scrollHeight-innerHeight)*100)+'%'},{passive:true});
 
 // live metrics: Minecraft server status (mcsrvstat.us) and Discord invite counts, every 60 s
@@ -215,30 +228,41 @@ else{
  const p={t:0},vt=()=>vid.duration||9.6;
  const box2=()=>{if(wide()){const w=W()*.48;return{w,x:W()*.05+w/2-W()/2,y:0}}const w=W()-24;return{w,x:0,y:-H()*.14}};
  const tl=gsap.timeline({defaults:{ease:'power2.inOut'},scrollTrigger:{trigger:'#stage',start:'top top',end:'+=800%',pin:true,scrub:1,invalidateOnRefresh:true}});
- // 1. the mace charges its smash: rises, spins up, red aura pulses
+ // 1. the mace charges its smash: rises, spins up, enchant and crit particles gather
  tl.to('.metrics',{y:60,opacity:0,duration:.4},0)
    .to(sw,{x:()=>home.sw().x-W()*.06,rotate:-40,duration:.8},0)
    .to(mc,{x:()=>W()/2-iw(mc)/2,y:()=>H()*.12-iw(mc)/2,rotate:-150,scale:1.25,duration:1,ease:'power2.inOut'},0)
-   .to('#aura',{opacity:1,scale:1.3,duration:.25,repeat:3,yoyo:true,ease:'sine.inOut'},.2)
+   .fromTo('.mg',{x:()=>rnd(-110,110),y:()=>rnd(-110,110),opacity:0},{x:0,y:0,opacity:1,duration:.28,stagger:{each:.025,repeat:2},ease:'power1.in',immediateRender:false},.2)
    .to('.vs b',{scale:.92,duration:.8},.2)
+   .set('#tnt',{opacity:1},.35)
+   .fromTo('#tnt',{y:()=>-H()*.75},{y:0,duration:.55,ease:'bounce.out',immediateRender:false},.35)
  // 2. the smash: the mace drives into the seam
    .to(mc,{y:()=>H()*.62-iw(mc)*.85,rotate:-30,scale:1.4,duration:.22,ease:'power4.in'},1.05)
-   .addLabel('hit',1.27)
-   .to('#flash',{opacity:1,duration:.03},'hit').to('#flash',{opacity:0,duration:.5},'hit+=.03')
-   .fromTo('#w1',{scale:.2,opacity:1,borderWidth:10},{scale:9,opacity:0,borderWidth:1,duration:.8,ease:'power2.out',immediateRender:false},'hit')
-   .fromTo('#w2',{scale:.2,opacity:1,borderWidth:8},{scale:6,opacity:0,borderWidth:1,duration:.7,ease:'power2.out',immediateRender:false},'hit+=.06')
-   .fromTo('#cracks path',{strokeDasharray:200,strokeDashoffset:200},{strokeDashoffset:0,duration:.25,stagger:.01,ease:'power3.out'},'hit')
-   .fromTo('.chip',{x:0,y:0,opacity:1,rotate:0},{x:()=>rnd(-45,45)*Math.min(W(),H())/100,y:()=>rnd(-40,-5)*Math.min(W(),H())/100,rotate:()=>rnd(-360,360),opacity:0,duration:.9,ease:'power3.out',immediateRender:false},'hit')
-   .fromTo('#stage',{x:0},{x:14,duration:.025,repeat:9,yoyo:true,ease:'none'},'hit')
+   .fromTo('#stage',{y:0},{y:8,duration:.03,repeat:3,yoyo:true,ease:'steps(1)'},1.27)
+   .to('#tnt .wf',{opacity:.85,duration:.035,repeat:5,yoyo:true,ease:'steps(1)'},1.28)
+   .to('#tnt',{scale:1.18,duration:.2,ease:'power1.in'},1.3)
+   .addLabel('hit',1.5)
+   .to('#tnt',{opacity:0,duration:.01},'hit')
+   .to('#flash',{opacity:.16,duration:.02},'hit').to('#flash',{opacity:0,duration:.2,ease:'steps(3)'},'hit+=.05')
+   .to('.mg',{opacity:0,duration:.05},'hit')
+   .fromTo('.boom',{opacity:1,backgroundPosition:'0% 0%'},{backgroundPosition:'100% 0%',duration:.5,ease:'steps(15)',stagger:.035,immediateRender:false},'hit')
+   .to('.boom',{opacity:0,duration:.01,stagger:.035},'hit+=.51')
+   .fromTo('#crk i:not([data-d="-1"])',{opacity:.7,backgroundPosition:'0% 0%'},{backgroundPosition:'100% 0%',duration:.18,ease:'steps(9)',stagger:{each:.012,from:'center',grid:[5,7]},immediateRender:false},'hit')
+   .fromTo('#stage',{x:0},{x:12,duration:.03,repeat:9,yoyo:true,ease:'steps(1)'},'hit')
    .to('.vs',{scale:1.6,opacity:0,duration:.3},'hit')
  // 3. the versus card breaks apart onto the replay
    .to('.a',{xPercent:-115,rotate:-3,duration:.9,ease:'power3.in'},'hit+=.12')
    .to('.b',{xPercent:115,rotate:3,duration:.9,ease:'power3.in'},'hit+=.12')
-   .to('#cracks',{opacity:0,duration:.3},'hit+=.4')
+   .to('#crk',{opacity:0,duration:.2,ease:'steps(2)'},'hit+=.45')
    .to(sw,{x:()=>-iw(sw)*1.4,y:()=>H()*.1,rotate:-260,duration:.8,ease:'power2.in'},'hit+=.1')
    .to(mc,{x:()=>W()+iw(mc)*.4,y:()=>H()*.05,rotate:200,scale:1,duration:.9,ease:'power2.in'},'hit+=.15')
-   .to('#aura',{opacity:0,duration:.2},'hit')
-   .fromTo('#player',{opacity:0,scale:.8},{opacity:1,scale:1,duration:.7,ease:'power3.out'},'hit+=.55')
+   ;
+ $$('.deb').forEach((d,i)=>{const vx=()=>rnd(-40,40)*Math.min(W(),H())/100,up=()=>rnd(10,32)*Math.min(W(),H())/100;
+   tl.fromTo(d,{x:0,opacity:1},{x:vx,duration:.95,ease:'none',immediateRender:false},'hit')
+     .fromTo(d,{y:0},{y:()=>-up(),duration:.35,ease:'power2.out',immediateRender:false},'hit')
+     .to(d,{y:()=>H()*.5,duration:.6,ease:'power2.in'},'hit+=.35')
+     .to(d,{opacity:0,duration:.01},'hit+=.95')});
+ tl.fromTo('#player',{opacity:0,scale:.8},{opacity:1,scale:1,duration:.7,ease:'power3.out'},'hit+=.55')
    .to('#tc',{opacity:1,duration:.3},'hit+=.9')
  // 4. scroll drives the replay frame by frame
    .to(p,{t:1,duration:5.4,ease:'none',onUpdate:()=>{const t=p.t*(vt()-.05);if(Math.abs(vid.currentTime-t)>.01)vid.currentTime=t;$('#tcode').textContent='0:0'+Math.floor(t);$('#tcbar').style.width=p.t*100+'%'}},2.5);
