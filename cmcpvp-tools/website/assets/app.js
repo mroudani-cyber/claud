@@ -521,7 +521,8 @@ const openPlayer = (name, card) => {
 
   // 1. remember where every piece is right now
   const marks = [];
-  const mark = (el, id) => { if (el) { marks.push([el, el.getAttribute('data-flip-id')]); el.setAttribute('data-flip-id', id); } };
+  const srcIds = [];
+  const mark = (el, id) => { if (el) { marks.push([el, el.getAttribute('data-flip-id')]); srcIds.push([el, id]); el.setAttribute('data-flip-id', id); } };
   if (card) { mark(card.querySelector('.ava'), 'ps-a'); mark(card.querySelector('.nm, .who > span:last-child'), 'ps-n'); mark(tierSrc, 'ps-t'); }
   CM.kits.forEach(k => mark(visKitIcon(k.id, card), 'ps-k-' + k.id));
   const state = window.Flip && !still && marks.length ? Flip.getState(marks.map(m => m[0])) : null;
@@ -555,7 +556,8 @@ const openPlayer = (name, card) => {
   const prevFocus = document.activeElement;
   window.lenis && lenis.stop();
   document.documentElement.classList.add('psopen');
-  psOpen = { el, card, prevFocus };
+  psOpen = { el, card, prevFocus, from, sources: srcIds.map(([src, id]) => [src, $(`[data-flip-id="${id}"]`, el)]).filter(x => x[1]) };
+  if (!still) psOpen.sources.forEach(([src]) => src.style.visibility = 'hidden');
 
   // 3. fly everything into place
   if (!still && window.gsap) {
@@ -611,13 +613,31 @@ const openPlayer = (name, card) => {
 };
 const closePlayer = () => {
   if (!psOpen) return;
-  const { el, prevFocus } = psOpen; psOpen = null;
+  const { el, prevFocus, sources, card } = psOpen; psOpen = null;
   document.documentElement.classList.remove('psopen');
   window.lenis && lenis.start();
-  const done = () => { el.remove(); prevFocus && prevFocus.focus && prevFocus.focus({ preventScroll: true }); };
+  const show = () => sources.forEach(([src]) => src.style.visibility = '');
+  const done = () => { show(); el.remove(); prevFocus && prevFocus.focus && prevFocus.focus({ preventScroll: true }); };
   if (still || !window.gsap) return done();
-  gsap.to($('.ps', el), { scale: .94, opacity: 0, filter: 'blur(6px)', duration: .26, ease: 'power2.in' });
-  gsap.to($('.psbg', el), { opacity: 0, duration: .3, delay: .05, onComplete: done });
+  el.style.pointerEvents = 'none'; el.classList.add('closing');
+  const ps = $('.ps', el), bgc = $('.pscard', el), D = .6, E = 'expo.inOut';
+  // everything flies back to where it came from: pieces to the card and the kit bar
+  const live = sources.filter(([src]) => src.isConnected && onScreen(src));
+  if (live.length && window.Flip) {
+    ps.classList.add('flying'); ps.scrollTop = 0;
+    live.forEach(([src, piece]) => Flip.fit(piece, src, { scale: true, duration: D, ease: E }));
+  }
+  const back = new Set(live.map(x => x[1]));
+  const rest = $$('[data-flip-id^="ps-"]', el).filter(x => !back.has(x));
+  gsap.to([...$$('.fade, .psx', el), ...rest], { opacity: 0, y: 6, duration: .2, ease: 'power2.in', stagger: .01 });
+  // the panel shrinks back into the card it came out of
+  const to = card && card.isConnected ? card.getBoundingClientRect() : null;
+  if (to && onScreen(card)) {
+    const t = bgc.getBoundingClientRect();
+    bgc.animate([{ clipPath: 'inset(0px 0px 0px 0px round 26px)', opacity: 1 }, { clipPath: `inset(${to.top - t.top}px ${t.right - to.right}px ${t.bottom - to.bottom}px ${to.left - t.left}px round 14px)`, opacity: 0 }], { duration: D * 1000, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
+  } else gsap.to(bgc, { scale: .92, opacity: 0, duration: .3, ease: 'power2.in' });
+  gsap.to($('.psbg', el), { opacity: 0, duration: D * .8, delay: D * .2, ease: 'power2.inOut' });
+  gsap.delayedCall(D + .02, done);
 };
 document.addEventListener('click', e => {
   const c = e.target.closest('[data-name]');

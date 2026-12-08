@@ -52,15 +52,27 @@ const a = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(a); gl.verte
 const U = n => gl.getUniformLocation(pr, n), uR = U('R'), uT = U('T'), uM = U('M'), uMA = U('MA'), uRP = U('RP'), uD = U('D');
 
 let dpr = 1, W = 0, H = 0;
-const size = () => { dpr = Math.min(1.5, devicePixelRatio || 1); W = Math.round(innerWidth * dpr); H = Math.round(innerHeight * dpr); cv.width = W; cv.height = H; gl.viewport(0, 0, W, H); };
+// On phones the address bar shows and hides while you swipe, which changes the window height.
+// Resizing the glow every time makes it jump, so phones keep the tallest height and only redo it
+// when the width changes (turning the phone).
+const touch = matchMedia('(pointer: coarse)').matches;
+let lastW = 0, cssH = 0;
+const size = () => {
+  const sameW = innerWidth === lastW;
+  if (touch && sameW && innerHeight <= cssH) return;
+  cssH = touch && sameW ? Math.max(innerHeight, cssH) : innerHeight; lastW = innerWidth;
+  dpr = Math.min(touch ? 1 : 1.5, devicePixelRatio || 1); W = Math.round(innerWidth * dpr); H = Math.round(cssH * dpr);
+  cv.width = W; cv.height = H; cv.style.height = cssH + 'px'; cv.style.bottom = 'auto'; gl.viewport(0, 0, W, H);
+};
 size(); addEventListener('resize', size);
 
 // pointer, smoothed; its pull fades out a couple of seconds after it stops
 const m = { x: innerWidth / 2, y: innerHeight * .8, tx: innerWidth / 2, ty: innerHeight * .8, a: 0, ta: 0, last: -9 };
 const rp = { x: -9999, y: -9999, t: -99 };
 const t0 = performance.now(), now = () => (performance.now() - t0) / 1000;
-addEventListener('pointermove', e => { m.tx = e.clientX; m.ty = e.clientY; m.last = now(); }, { passive: true });
-addEventListener('pointerdown', e => { m.tx = m.x = e.clientX; m.ty = m.y = e.clientY; m.last = now(); rp.x = e.clientX; rp.y = e.clientY; rp.t = now(); }, { passive: true });
+// a finger swiping to scroll is not pointing at anything: only a mouse or pen moves the glow
+addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; m.tx = e.clientX; m.ty = e.clientY; m.last = now(); }, { passive: true });
+addEventListener('pointerdown', e => { if (e.pointerType === 'touch') return; m.tx = m.x = e.clientX; m.ty = m.y = e.clientY; m.last = now(); rp.x = e.clientX; rp.y = e.clientY; rp.t = now(); }, { passive: true });
 
 const draw = t => {
   m.x += (m.tx - m.x) * .08; m.y += (m.ty - m.y) * .08;

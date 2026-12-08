@@ -740,3 +740,5 @@ html.psopen{overflow:hidden}
   #psheet .psh .ava{width:60px;height:60px}
   #psheet .pstag{grid-column:1/3;justify-items:start;grid-auto-flow:column;align-items:center;justify-content:start;gap:10px}
 }
+#psheet .pk{transition:background-color .2s,box-shadow .2s}
+#psheet.closing .pk{background-color:transparent;box-shadow:none}

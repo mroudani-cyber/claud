@@ -1,81 +1,74 @@
-// Page transitions, iPhone style. Pressing a tab opens the page out of that tab like an app
-// opening from its icon: the page grows from the tab's exact spot and shape into the full
-// screen, its corners rounding off as it lands, while the edges of the screen stay blurred
-// and clear only as it settles. The old page sinks back and blurs away first.
+// Page transitions. The element you pressed (a tab, a button, a link) grows out of its own
+// exact position and shape until it fills the screen in black, carrying its label, which
+// becomes the page title. Under it the page changes, then it shrinks back into the tab of
+// the page you are now on. Nothing appears out of nowhere.
 (() => {
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const NAMES = { home: 1, tiers: 1, leaderboard: 1, client: 1, server: 1, news: 1, login: 1 };
-const IOS = 'cubic-bezier(.32,.72,0,1)';   // the curve iOS uses for app launches
-
-document.head.insertAdjacentHTML('beforeend', `<style>
-#xedge{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:0}
-#xedge i{position:absolute;inset:0;display:block}
-#xedge i:nth-child(1){backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);mask:radial-gradient(120% 110% at 50% 50%,transparent 52%,#000 74%);-webkit-mask:radial-gradient(120% 110% at 50% 50%,transparent 52%,#000 74%)}
-#xedge i:nth-child(2){backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);mask:radial-gradient(120% 110% at 50% 50%,transparent 64%,#000 86%);-webkit-mask:radial-gradient(120% 110% at 50% 50%,transparent 64%,#000 86%)}
-#xedge i:nth-child(3){backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);mask:radial-gradient(120% 110% at 50% 50%,transparent 76%,#000 96%);-webkit-mask:radial-gradient(120% 110% at 50% 50%,transparent 76%,#000 96%)}
-main.xf{will-change:transform,clip-path,filter,opacity}
-</style>`);
+const NAMES = { home: 'Home', tiers: 'Tiers', leaderboard: 'Leaderboard', client: 'Client', server: 'Server', news: 'News', login: 'Login' };
+const layer = document.createElement('div');
+layer.id = 'xfer'; layer.setAttribute('aria-hidden', 'true');
+layer.style.cssText = 'position:fixed;inset:0;z-index:9999;pointer-events:none;overflow:hidden';
+document.body.appendChild(layer);
+// soft blur around the edges of the screen while a page opens, like iOS
 const edge = document.createElement('div');
 edge.id = 'xedge'; edge.setAttribute('aria-hidden', 'true'); edge.innerHTML = '<i></i><i></i><i></i>';
+edge.style.cssText = 'position:fixed;inset:0;z-index:10000;pointer-events:none;opacity:0';
 document.body.appendChild(edge);
+document.head.insertAdjacentHTML('beforeend', `<style>
+#xfer .gr{position:absolute;overflow:hidden;display:grid;place-items:center;box-shadow:0 0 0 1px #E3172B}
+#xfer .gr .lb{display:flex;align-items:center;gap:.35em;white-space:nowrap;transform-origin:50% 50%}
+#xfer .gr .lb svg{width:1em;height:1em}
+#xedge i{position:absolute;inset:0;display:block}
+#xedge i:nth-child(1){backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);mask:radial-gradient(125% 115% at 50% 50%,transparent 50%,#000 72%);-webkit-mask:radial-gradient(125% 115% at 50% 50%,transparent 50%,#000 72%)}
+#xedge i:nth-child(2){backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);mask:radial-gradient(125% 115% at 50% 50%,transparent 62%,#000 84%);-webkit-mask:radial-gradient(125% 115% at 50% 50%,transparent 62%,#000 84%)}
+#xedge i:nth-child(3){backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);mask:radial-gradient(125% 115% at 50% 50%,transparent 74%,#000 96%);-webkit-mask:radial-gradient(125% 115% at 50% 50%,transparent 74%,#000 96%)}
+#xfer .gr{filter:drop-shadow(0 0 28px #000)}
+</style>`);
 
-// remember where the press happened, before a menu sheet closes and moves things
-let from = null;
-addEventListener('pointerdown', e => {
-  const a = e.target.closest('a[href^="#"]');
-  from = a ? { r: a.getBoundingClientRect(), rad: parseFloat(getComputedStyle(a).borderTopLeftRadius) || 12 } : null;
-}, true);
-const visible = e => { if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight; };
-const tabRect = v => {
-  const t = [...document.querySelectorAll(`[data-tab="${v}"]`)].find(visible);
-  if (t) return { r: t.getBoundingClientRect(), rad: parseFloat(getComputedStyle(t).borderTopLeftRadius) || 12 };
-  const w = Math.min(innerWidth * .3, 160), h = w * .6;   // no tab on screen: open from the middle
-  return { r: new DOMRect((innerWidth - w) / 2, (innerHeight - h) / 2, w, h), rad: 22 };
+let origin = null;
+addEventListener('pointerdown', e => { const a = e.target.closest('a[href^="#"]'); origin = a || null; }, true);
+const W = () => innerWidth, H = () => innerHeight;
+const visible = e => { if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < H(); };
+const tabFor = v => [...document.querySelectorAll(`[data-tab="${v}"]`)].find(visible) || document.querySelector('#burger');
+
+// a copy of the element, sitting exactly on top of it
+const twin = src => {
+  const r = src.getBoundingClientRect(), cs = getComputedStyle(src);
+  const bg = cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' ? cs.backgroundColor : '#E3172B';
+  const g = layer.appendChild(document.createElement('div')); g.className = 'gr';
+  Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: cs.borderRadius === '0px' ? '10px' : cs.borderRadius, background: bg, color: cs.color });
+  const lb = g.appendChild(document.createElement('div')); lb.className = 'lb';
+  lb.innerHTML = src.innerHTML; lb.style.font = cs.font; lb.style.color = '#fff';
+  return { g, lb, r };
 };
 
-let anims = [], busy = false;
-const stop = () => { anims.forEach(a => a.cancel()); anims = []; };
-
+let busy = false;
 window.XFER = {
   run(route) {
     const to = location.hash.slice(1), cur = window.APP && APP.view && APP.view();
-    const main = document.querySelector('main');
-    if (still || !main || !main.animate || !NAMES[to] || to === cur) { route(); return; }
-    if (busy) { stop(); route(); settle(); return; }
+    if (still || !window.gsap || busy || !NAMES[to] || to === cur) { route(); return; }
     busy = true;
-    const src = from || tabRect(to); from = null;
-    main.classList.add('xf');
-
-    // 1. the page you are leaving sinks back and blurs out
-    const oy = scrollY + innerHeight / 2;
-    const out = main.animate([
-      { transform: 'scale(1)', filter: 'blur(0px)', opacity: 1, transformOrigin: `50% ${oy}px` },
-      { transform: 'scale(.93)', filter: 'blur(8px)', opacity: 0, transformOrigin: `50% ${oy}px` }
-    ], { duration: 200, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
-    const ein = edge.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: 'forwards' });
-    anims = [out, ein];
-
-    out.onfinish = () => {
-      stop();
+    const src = origin && visible(origin) ? origin : tabFor(to); origin = null;
+    if (!src) { route(); busy = false; return; }
+    const { g, lb, r } = twin(src);
+    const big = Math.min(W() * .7 / Math.max(lb.offsetWidth, 1), H() * .3 / Math.max(lb.offsetHeight, 1), 9);
+    gsap.timeline({ onComplete: swap })
+      .to(src, { opacity: 0, duration: .01 }, 0)
+      .to(g, { left: 0, top: 0, width: W(), height: H(), borderRadius: 0, backgroundColor: '#000', boxShadow: '0 0 0 0px #E3172B', duration: .75, ease: 'expo.inOut' }, 0)
+      .to(lb, { scale: big, duration: .75, ease: 'expo.inOut' }, 0)
+      .to(lb, { color: '#fff', duration: .3 }, .4)
+      .to(edge, { opacity: 1, duration: .45, ease: 'power2.out' }, 0);
+    function swap() {
+      gsap.set(src, { opacity: 1 });
       route();
-      // 2. the new page opens out of the tab
-      const m = main.getBoundingClientRect(), r = src.r;
-      const T = r.top - m.top, L = r.left - m.left, R = m.width - (r.right - m.left), B = m.height - (r.bottom - m.top);
-      const vb = Math.max(0, m.height - (innerHeight - m.top));   // clip to the screen at the end, not the whole page
-      const cx = r.left + r.width / 2 - m.left, cy = r.top + r.height / 2 - m.top;
-      const k = Math.max(.35, Math.min(.85, r.width / innerWidth + .45));
-      const open = main.animate([
-        { clipPath: `inset(${T}px ${R}px ${B}px ${L}px round ${src.rad}px)`, transform: `scale(${k})`, filter: 'blur(10px)', opacity: .35, transformOrigin: `${cx}px ${cy}px` },
-        { clipPath: `inset(0px 0px ${vb}px 0px round 34px)`, transform: 'scale(1)', filter: 'blur(0px)', opacity: 1, transformOrigin: `${cx}px ${cy}px`, offset: .82 },
-        { clipPath: `inset(0px 0px ${vb}px 0px round 0px)`, transform: 'scale(1)', filter: 'blur(0px)', opacity: 1, transformOrigin: `${cx}px ${cy}px` }
-      ], { duration: 640, easing: IOS });
-      const eout = edge.animate([{ opacity: 1 }, { opacity: 1, offset: .35 }, { opacity: 0 }], { duration: 640, easing: 'ease-out', fill: 'forwards' });
-      anims = [open, eout];
-      open.onfinish = () => { stop(); settle(); };
-    };
-    function settle() {
-      main.classList.remove('xf'); edge.style.opacity = 0; busy = false;
-      if (window.ScrollTrigger) ScrollTrigger.refresh();
+      requestAnimationFrame(() => {
+        const dst = tabFor(to), d = dst ? dst.getBoundingClientRect() : r, dcs = dst ? getComputedStyle(dst) : null;
+        if (dst) { gsap.set(dst, { opacity: 0 }); lb.innerHTML = dst.innerHTML; lb.style.font = dcs.font; }
+        gsap.timeline({ onComplete() { if (dst) gsap.set(dst, { opacity: 1 }); layer.innerHTML = ''; edge.style.opacity = 0; busy = false; } })
+          .to(g, { left: d.left, top: d.top, width: d.width, height: d.height, borderRadius: dcs ? dcs.borderRadius : 10, backgroundColor: dcs && dcs.backgroundColor !== 'rgba(0, 0, 0, 0)' ? dcs.backgroundColor : '#E3172B', boxShadow: '0 0 0 1px #E3172B', duration: .8, ease: 'expo.inOut' }, .1)
+          .to(lb, { scale: 1, duration: .8, ease: 'expo.inOut' }, .1)
+          .to(edge, { opacity: 0, duration: .6, ease: 'power2.inOut' }, .35);
+      });
     }
   }
 };
