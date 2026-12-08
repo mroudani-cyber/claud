@@ -92,8 +92,23 @@ function dashboard() {
   triggers.push(inn.scrollTrigger);
 
   // exit: a twin of the "Playing now" card, laid exactly over it, grows until it fills the screen black
-  const tw = el(`<div class="sc-twin" style="opacity:0;background:#141417;border-radius:14px"><div class="in" style="position:absolute;left:0;top:0;padding:14px;transform-origin:0 0;width:${c0.offsetWidth}px;height:${c0.offsetHeight}px;box-sizing:border-box">${c0.innerHTML}</div></div>`, scn);
-  const twIn = tw.firstChild, F = () => rel().width / c0.offsetWidth, BIG = () => Math.min(innerWidth * .6 / c0.offsetWidth, innerHeight * .5 / c0.offsetHeight);
+  //       once it is full screen it becomes a live board: the number big and centred, the other two
+  //       live stats and the host city rise under it, and a dotted globe fades in behind (the next scene)
+  const tw = el(`<div class="sc-twin" style="opacity:0;background:#141417;border-radius:14px">
+    <div class="sc-dg" style="position:absolute;left:50%;top:46%;width:min(120vw,900px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;opacity:0;
+      background:radial-gradient(circle,#ffffff2e 1.2px,transparent 1.6px) 0 0/18px 18px;
+      -webkit-mask:radial-gradient(circle,#000 30%,transparent 68%);mask:radial-gradient(circle,#000 30%,transparent 68%)"></div>
+    <div class="in" style="position:absolute;left:0;top:0;padding:14px;transform-origin:0 0;width:${c0.offsetWidth}px;height:${c0.offsetHeight}px;box-sizing:border-box">${c0.innerHTML}</div>
+    <div class="ex" style="position:absolute;left:50%;translate:-50% 0;width:min(560px,92vw);display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%">${stats.slice(1).map(c => `<div class="sc-win xs" style="padding:14px 16px;background:#0f0f11"><div class="sc-k">${c.firstChild.textContent}</div><div class="v" style="font:700 40px/1 Teko;margin-top:4px">–</div></div>`).join('')}</div>
+      <div class="sc-k" style="display:flex;align-items:center;gap:8px;color:#d4d4d8"><i class="dot on"></i>Live · hosted in ${LOC.city}, ${LOC.country}</div>
+    </div></div>`, scn);
+  const twIn = tw.querySelector('.in'), ex = tw.querySelector('.ex'), dg = tw.querySelector('.sc-dg'), xs = [...ex.querySelectorAll('.xs')];
+  const F = () => rel().width / c0.offsetWidth, BIG = () => Math.min(innerWidth * .62 / c0.offsetWidth, innerHeight * .26 / c0.offsetHeight);
+  const CY = () => scn.offsetHeight * .36;
+  // the twin always shows the current live numbers
+  const sync = () => { twIn.lastElementChild.textContent = c0.lastChild.textContent; xs.forEach((x, i) => x.lastElementChild.textContent = stats[i + 1].lastChild.textContent); };
+  sync(); setInterval(sync, 2000);
   const rel = () => { const r = c0.getBoundingClientRect(), b = scn.getBoundingClientRect(); return { left: r.left - b.left, top: r.top - b.top, width: r.width, height: r.height }; };
   const tl = gsap.timeline()
     .to(w, { rotationX: 0, scale: 1, y: 0, duration: 1, ease: 'none' })
@@ -102,9 +117,15 @@ function dashboard() {
     .to(art, { scale: () => art._s * 1.18, duration: 1 }, 2.2)
     .set(tw, { left: () => rel().left, top: () => rel().top, width: () => rel().width, height: () => rel().height, opacity: 1 }, 3.1)
     .to(tw, { left: 0, top: 0, width: () => innerWidth, height: () => scn.offsetHeight, borderRadius: 0, backgroundColor: '#000', borderColor: '#00000000', duration: .9, ease: 'expo.inOut' }, 3.1)
-    .fromTo(twIn, { x: 0, y: 0, scale: F }, { x: () => innerWidth / 2 - c0.offsetWidth * BIG() / 2, y: () => scn.offsetHeight / 2 - c0.offsetHeight * BIG() / 2, scale: BIG, duration: .9, ease: 'expo.inOut', immediateRender: false }, 3.1)
-    .to(scn.querySelector('.sc-cap'), { opacity: 0, duration: .3 }, 3.3);
-  pin(scn, tl, cap, innerHeight * 2.6);
+    .fromTo(twIn, { x: 0, y: 0, scale: F }, { x: () => innerWidth / 2 - c0.offsetWidth * BIG() / 2, y: () => CY() - c0.offsetHeight * BIG() / 2, scale: BIG, duration: .9, ease: 'expo.inOut', immediateRender: false }, 3.1)
+    .set(twIn, { textAlign: 'center' }, 3.45).set(twIn, { textAlign: 'left' }, 3.1)
+    .to(scn.querySelector('.sc-cap'), { opacity: 0, duration: .3 }, 3.3)
+    .fromTo(dg, { opacity: 0, scale: .55, rotation: -20 }, { opacity: 1, scale: 1, rotation: 0, duration: 1.1, ease: 'expo.out', immediateRender: false }, 3.7)
+    .set(ex, { top: () => CY() + c0.offsetHeight * BIG() / 2 + 18 }, 3.7)
+    .fromTo(ex.children, { y: 40, opacity: 0 }, { y: 0, opacity: 1, stagger: .12, duration: .6, ease: 'back.out(1.5)', immediateRender: false }, 3.8)
+    .to({}, { duration: .3 });
+  gsap.set(ex.children, { opacity: 0 });
+  pin(scn, tl, cap, innerHeight * 3);
 }
 
 /* ───────── 2. PING GLOBE ───────── */
