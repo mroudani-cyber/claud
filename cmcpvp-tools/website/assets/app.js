@@ -30,8 +30,6 @@ const ava = p => {
   return `<span class="ava" style="--c:${bg}">${img || ''}<span style="position:absolute;z-index:-1">${esc(initial(p.name))}</span></span>`;
 };
 const real = D.players.map(p => ({ ...p, kits: p.kits || [] }));
-const tested = real.filter(p => p.tier);
-const sample = CM.sample.map((p, i) => ({ ...p, id: 's' + i, badges: [] }));
 
 /* ---------- small helpers ---------- */
 const fill = (root = document) => {
@@ -90,7 +88,7 @@ const setM = (k, v) => {
 const goal = () => {
   const n = +M.members || 0, pct = Math.min(100, n / CM.goal * 100);
   if (window.gsap) gsap.to('#xpbar', { width: pct + '%', duration: 1.4, ease: 'power3.out' }); else $('#xpbar').style.width = pct + '%';
-  $('#goaltxt').textContent = n >= CM.goal ? 'Goal reached. The server is opening.' : `${CM.goal - n} more to open the server.`;
+  $('#goaltxt').textContent = n >= CM.goal ? 'Goal reached. Thanks for inviting your friends.' : `${CM.goal - n} more to reach the goal.`;
 };
 const SRV_D = { online: false, count: 0, max: 0, version: '', list: [], checked: false };
 const live = async () => {
@@ -173,22 +171,56 @@ document.addEventListener('pointermove', e => {
 }, { passive: true });
 const motion = el => { deco(el); window.MOTION && MOTION.scan(el); };
 
-/* ---------- sample flag ---------- */
-const sampleFlag = (box, on, label, cb) => {
-  if (tested.length) { box.innerHTML = ''; return; }
-  box.innerHTML = `<div class="sampleflag"><i data-lucide="info"></i><span>No official tier tests are posted yet. ${on ? 'Showing sample players so you can see how it looks.' : 'Showing real members.'}</span><span class="sp"></span><label class="switch"><input type="checkbox" ${on ? 'checked' : ''}><span class="sw"></span>${label}</label></div>`;
-  $('input', box).addEventListener('change', e => cb(e.target.checked));
-  if (window.lucide) lucide.createIcons();
+/* ---------- in-game data: tiers and elo come from the CMCPvP server only ----------
+   The plugin's web API (CM.api) gives every kit's leaderboard. Discord is only for members
+   and roles. Nothing here is ever made up: with no API linked, the pages say so. */
+const GAME = { ok: false, tried: false, err: false, kits: [], players: new Map() };
+const cmKit = (id, name) => CM.kits.find(k => norm(k.id) === norm(id) || norm(k.name) === norm(name)) || null;
+const kitIcon = (id, w) => { const k = CM.kits.find(x => x.id === id); return `<img class="px" src="${CM.item(id)}" alt="${esc(k ? k.name : id)}" data-tip="${esc(k ? k.name : id)}"${w ? ` style="width:${w}px"` : ''} onerror="this.style.visibility='hidden'">`; };
+const tierLabel = t => { if (!t || t.index < 0 || !t.label) return null; const l = String(t.label).toUpperCase().replace(/\s+/g, ''); return CM.tiers.includes(l) ? l : null; };
+const getJSON = async path => { const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 8000); try { const r = await fetch(CM.api + path, { signal: ac.signal }); if (!r.ok) throw new Error(r.status); return await r.json(); } finally { clearTimeout(tm); } };
+const loadGame = async () => {
+  if (!CM.api) { GAME.tried = true; return; }
+  try {
+    const kd = await getJSON('/api/kits');
+    const kits = (Array.isArray(kd) ? kd : kd.kits || []).map(k => { const c = cmKit(k.id, k.name); return { api: k.id, id: c ? c.id : norm(k.id), name: c ? c.name : k.name }; });
+    GAME.kits = kits;
+    const boards = await Promise.all(kits.map(k => getJSON('/api/leaderboard?kit=' + encodeURIComponent(k.api)).catch(() => [])));
+    const P = new Map();
+    boards.forEach((b, i) => {
+      const k = kits[i];
+      (Array.isArray(b) ? b : b.entries || b.players || b.leaderboard || []).forEach(e => {
+        if (!e || !e.name) return;
+        const key = norm(e.name);
+        const g = P.get(key) || { name: e.name, uuid: e.uuid, country: e.countryName || e.country || '', kits: {}, tier: null, tidx: -1, elo: 0 };
+        const label = tierLabel(e.tier);
+        g.kits[k.id] = { tier: label, idx: label ? e.tier.index : -1, elo: +e.elo || 0, wins: +e.wins || 0, losses: +e.losses || 0, pos: e.pos || e.rank };
+        if (label && e.tier.index > g.tidx) { g.tidx = e.tier.index; g.tier = label; g.bestKit = k.id; }
+        g.elo = Math.max(g.elo, +e.elo || 0);
+        P.set(key, g);
+      });
+    });
+    GAME.players = P; GAME.ok = true;
+  } catch { GAME.err = true; }
+  GAME.tried = true;
+  podium();
+  if (rendered.leaderboard) drawLB();
+  if (rendered.tiers) drawSrc();
 };
+const gameRanked = kit => [...GAME.players.values()]
+  .filter(g => kit ? g.kits[kit] && (g.kits[kit].tier || g.kits[kit].wins + g.kits[kit].losses) : g.tier)
+  .sort(kit ? (a, b) => (b.kits[kit].idx - a.kits[kit].idx) || (b.kits[kit].elo - a.kits[kit].elo) : (a, b) => (b.tidx - a.tidx) || (b.elo - a.elo) || a.name.localeCompare(b.name));
+const head = (name, size = 96) => `<span class="ava mc"><img src="https://mc-heads.net/avatar/${encodeURIComponent(name)}/${size}" alt="" loading="lazy" onerror="this.src='https://mc-heads.net/avatar/MHF_Steve/${size}'"></span>`;
+const gameNote = what => !CM.api ? `${what} come straight from the CMCPvP server and show here as soon as the site is linked to it.` : GAME.err ? 'Could not reach the CMCPvP server right now. Try again in a minute.' : !GAME.tried ? 'Loading from the CMCPvP server…' : '';
+const infoBox = (txt, icon = 'info') => txt ? `<div class="sampleflag"><i data-lucide="${icon}"></i><span>${txt}</span></div>` : '';
 
-/* ---------- home: podium, ladder, news, launcher ---------- */
-let lbSample = !tested.length;
-const ranked = (list, kit) => list.filter(p => !kit || p.kits.includes(kit)).sort((a, b) => points(b.tier) - points(a.tier) || b.kits.length - a.kits.length || a.name.localeCompare(b.name));
+/* ---------- home: top 3 in-game players, ladder, news, launcher ---------- */
 const podium = () => {
-  const top = ranked(lbSample ? sample : (tested.length ? tested : real)).slice(0, 3);
+  const top = GAME.ok ? gameRanked('').slice(0, 3) : [];
   const order = [1, 0, 2].filter(i => top[i]);
-  $('#podium').innerHTML = order.map(i => { const p = top[i]; return `<div class="pcard p${i + 1}" data-name="${esc(p.name)}" tabindex="0" role="button" data-tilt data-tilt-max="8" data-tilt-glare data-tilt-max-glare=".12"><span class="place">#${i + 1}</span>${ava(p)}<span class="nm">${esc(p.name)}</span>${tierTag(p.tier)}<span class="kits">${p.kits.map(k => kitImg(k)).join('')}</span><span class="note">${esc(p.region || 'Region not set')}</span></div>`; }).join('');
-  sampleFlag($('#sampleTop'), lbSample, 'Sample players', v => { lbSample = v; podium(); if (rendered.leaderboard) pages.leaderboard(); });
+  $('#podium').innerHTML = order.map(i => { const p = top[i]; return `<div class="pcard p${i + 1}" data-name="${esc(p.name)}" tabindex="0" role="button" data-tilt data-tilt-max="8" data-tilt-glare data-tilt-max-glare=".12"><span class="place">#${i + 1}</span>${head(p.name)}<span class="nm">${esc(p.name)}</span>${tierTag(p.tier)}<span class="kits">${Object.keys(p.kits).filter(k => p.kits[k].tier).map(k => kitIcon(k)).join('')}</span></div>`; }).join('');
+  $('#sampleTop').innerHTML = top.length ? '' : infoBox(GAME.ok ? 'No one is ranked yet. The first ranked players on the server show up here.' : gameNote('The top players'), 'trophy');
+  if (window.lucide) lucide.createIcons({ nodes: [$('#sampleTop')] });
   if (window.VanillaTilt && !still) VanillaTilt.init($$('#podium [data-tilt]'));
   tips($('#podium'));
 };
@@ -252,45 +284,44 @@ const spin = () => { Object.entries(globes).forEach(([id, g]) => { const el = $(
 
 /* ---------- pages ---------- */
 const rendered = {};
-const state = { q: '', kit: '', region: '', cols: false, src: 'discord' };
+const state = { q: '', kit: '', region: '', cols: false, src: 'game' };
 const norm = n => String(n || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
 const segInd = () => { const b = $('#tierSrc .on'), i = $('#tierSrc .segind'); if (b && i) { i.style.left = b.offsetLeft + 'px'; i.style.width = b.offsetWidth + 'px'; } };
-// Discord members and Minecraft server players are two separate lists
+// in-game players: everyone ranked on the server, plus whoever is online right now
+const gameList = () => {
+  const m = new Map();
+  GAME.players.forEach((g, k) => m.set(k, { ...g, online: false }));
+  SRV_D.list.forEach(o => { const k = norm(o.name), g = m.get(k) || { name: o.name, kits: {}, tier: null, tidx: -1, elo: 0 }; m.set(k, { ...g, online: true }); });
+  return [...m.values()];
+};
+// the in-game list and the Discord list are two separate things: tiers live on the server, roles in the Discord
 const drawSrc = (animate) => {
-  const srv = state.src === 'server', page = $('.view[data-view="tiers"]');
-  $('#cntD').textContent = real.length; $('#cntS').textContent = SRV_D.count;
+  const game = state.src === 'game', page = $('.view[data-view="tiers"]');
+  const gl = gameList();
+  $('#cntG').textContent = gl.length; $('#cntD').textContent = real.length;
   $$('#tierSrc [data-src]').forEach(b => { b.classList.toggle('on', b.dataset.src === state.src); b.setAttribute('aria-selected', b.dataset.src === state.src); });
   segInd();
-  $('#tierLead').textContent = srv ? 'Everyone playing on the Minecraft server right now. Players whose Minecraft name matches a Discord member show their tier.' : 'Everyone in the CMCPVP Discord with their official tier, kits and region. Tiers come from tier tests and update with the Discord.';
-  $$('.tools > :not(.search), #fkit, #tierSample, #tierOut', page).forEach(el => el.hidden = srv);
-  $('#srvOut').hidden = !srv;
-  if (srv) {
-    const byName = new Map(real.map(p => [norm(p.name), p]));
-    const list = SRV_D.list.filter(p => !state.q || norm(p.name).includes(norm(state.q)));
-    const linked = SRV_D.list.filter(p => byName.has(norm(p.name))).length;
+  $('#tierLead').textContent = game ? 'Every ranked player on the Minecraft server with their tier in each kit. Ranks come from ranked fights and tier tests on the server.' : 'Everyone in the CMCPVP Discord with their roles, kits and region. Tiers are not taken from the Discord.';
+  $('#colwrap').hidden = !game; $('#freg').hidden = game;
+  if (game) {
+    const ranked = gl.filter(g => g.tier), best = gameRanked('')[0];
     stats($('#tierStats'), [
+      ['Ranked', GAME.ok ? ranked.length : '–', GAME.ok ? 'With an in-game tier' : 'Waiting for the server link', 'badge-check'],
       ['Online now', SRV_D.count, SRV_D.checked ? (SRV_D.online ? 'On the Minecraft server' : 'The server is offline') : 'Checking the server…', 'activity'],
-      ['Slots', SRV_D.max || '–', 'Maximum players', 'users'],
-      ['Version', esc(SRV_D.version || CM.versions), 'Server software', 'box'],
-      ['On Discord too', linked, 'Same name in the Discord', 'link']
+      ['Top tier', best ? best.tier : '–', best ? esc(best.name) : 'No one yet', 'crown'],
+      ['Kits', CM.kits.length, 'Ranked separately', 'swords']
     ]);
-    let h;
-    if (!SRV_D.checked) h = `<div class="emptybox">Checking who is on the server…</div>`;
-    else if (!SRV_D.online) h = `<div class="emptybox"><b>The Minecraft server is offline.</b><br>Players show up here live while they are online. The server opens at ${CM.goal} Discord members.</div>`;
-    else if (!SRV_D.list.length) h = `<div class="emptybox">${SRV_D.count} player${SRV_D.count === 1 ? '' : 's'} online. The server does not share their names.</div>`;
-    else if (!list.length) h = `<div class="emptybox">No online player matches that name.</div>`;
-    else h = `<div class="cards">${list.map(p => { const d = byName.get(norm(p.name)); return `<div class="plc" data-name="${esc(p.name)}" tabindex="0" role="button"><span class="ava mc"><img src="https://mc-heads.net/avatar/${encodeURIComponent(p.name)}/96" alt="" loading="lazy" onerror="this.src='https://mc-heads.net/avatar/MHF_Steve/96'"></span><span class="nm">${esc(p.name)}</span>${d ? tierTag(d.tier) : '<span class="chip">Not on Discord</span>'}<span class="sub"><i class="dot on"></i>Online now${d ? `<span>·</span>Discord: ${esc(d.name)}` : ''}</span></div>`; }).join('')}</div>`;
-    $('#srvOut').innerHTML = h;
   } else {
-    const regions = new Set(real.map(p => p.region).filter(Boolean)), kitsUsed = new Set(real.flatMap(p => p.kits));
+    const regions = new Set(real.map(p => p.region).filter(Boolean)), kitsUsed = new Set(real.flatMap(p => p.kits)), roles = new Set(real.flatMap(p => p.badges || []));
     stats($('#tierStats'), [
-      ['Members', real.length, 'Everyone in the Discord', 'users'],
-      ['Tested', tested.length, tested.length ? 'With an official tier' : 'First tests coming soon', 'badge-check'],
-      ['Kits played', `${kitsUsed.size}<small>/ ${CM.kits.length}</small>`, 'From members\' kit roles', 'swords'],
+      ['Members', M.members || real.length, 'In the Discord', 'users'],
+      ['Roles', roles.size, [...roles].slice(0, 3).join(', ') || 'None yet', 'shield'],
+      ['Kits played', `${kitsUsed.size}<small>/ ${CM.kits.length}</small>`, 'From kit roles', 'swords'],
       ['Regions', `${regions.size}<small>/ ${CM.regions.length}</small>`, [...regions].slice(0, 3).join(', ') || 'None set yet', 'globe']
     ]);
   }
-  if (animate && window.gsap && !still) gsap.fromTo([$('#tierStats'), srv ? $('#srvOut') : $('#tierOut')], { opacity: 0, y: 16, filter: 'blur(10px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: .55, ease: 'power3.out', clearProps: 'all' });
+  drawTiers(!animate);
+  if (animate && window.gsap && !still) gsap.fromTo([$('#tierStats'), $('#tierOut')], { opacity: 0, y: 16, filter: 'blur(10px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: .55, ease: 'power3.out', clearProps: 'all' });
   motion(page);
 };
 const pages = {
@@ -300,14 +331,13 @@ const pages = {
       $('#freg').innerHTML = `<option value="">All regions</option>` + CM.regions.map(r => `<option>${r}</option>`).join('');
       $('#fkit').addEventListener('click', e => { const b = e.target.closest('[data-kit]'); if (!b) return; state.kit = b.dataset.kit; $$('#fkit .fbtn').forEach(x => x.classList.toggle('on', x === b)); drawTiers(); });
       $('#freg').addEventListener('change', e => { state.region = e.target.value; drawTiers(); });
-      $('#q').addEventListener('input', e => { state.q = e.target.value.trim(); if (state.src === 'server') drawSrc(); else drawTiers(); });
+      $('#q').addEventListener('input', e => { state.q = e.target.value.trim(); drawTiers(); });
       $('#colsw').addEventListener('change', e => { state.cols = e.target.checked; drawTiers(true); });
       $('#tierSrc').addEventListener('click', e => { const b = e.target.closest('[data-src]'); if (!b || b.dataset.src === state.src) return; state.src = b.dataset.src; drawSrc(true); });
       addEventListener('resize', segInd);
       $('#tierX').innerHTML = [1, 2, 3, 4, 5].map(g => `<div class="tx" style="--tc:${GROUP_COL[g - 1]}"><h3>Tier ${g}</h3><div class="rk">${['HT', 'MT', 'LT'].map(r => { const t = r + g; return `<span><b style="background:${tierCol(t)};color:${LIGHT(g) ? '#0a0a0a' : '#fff'}">${t}</b><em>${points(t)} pts</em></span>`; }).join('')}</div><p>${['The best in the server. Few ever get here.', 'Top fighters who win most of their games.', 'Strong players with clean fundamentals.', 'Solid players still sharpening their game.', 'Where everyone starts after their first test.'][g - 1]}</p></div>`).join('');
     }
     drawSrc();
-    drawTiers(true);
   },
   leaderboard() {
     if (!rendered.leaderboard) {
@@ -315,7 +345,6 @@ const pages = {
       $$('#lbkits .fbtn').forEach(x => x.classList.toggle('on', x.dataset.kit === lbKit));
       $('#lbkits').addEventListener('click', e => { const b = e.target.closest('[data-kit]'); if (!b) return; lbKit = b.dataset.kit; $$('#lbkits .fbtn').forEach(x => x.classList.toggle('on', x === b)); drawLB(); });
     }
-    sampleFlag($('#lbSample'), lbSample, 'Sample players', v => { lbSample = v; drawLB(); podium(); });
     drawLB();
   },
   news() {
@@ -348,49 +377,65 @@ const pages = {
   home() { pings(); globe('globe1'); }
 };
 const fuse = window.Fuse ? new Fuse(real, { keys: ['name'], threshold: .35 }) : null;
+const gameCard = g => {
+  const t = state.kit ? (g.kits[state.kit] || {}).tier : g.tier;
+  const kits = Object.keys(g.kits).filter(k => g.kits[k].tier);
+  return `<div class="plc" data-flip-id="g-${norm(g.name)}" data-name="${esc(g.name)}" tabindex="0" role="button">${head(g.name)}<span class="nm">${esc(g.name)}</span>${t ? tierTag(t) : '<span class="tier none">UNRANKED</span>'}<span class="sub">${kits.map(k => kitIcon(k)).join('') || ''}${kits.length ? '<span>·</span>' : ''}${g.online ? '<i class="dot on"></i>Online' : 'Offline'}${g.country ? `<span>·</span>${esc(g.country)}` : ''}</span></div>`;
+};
+const discordCard = p => `<div class="plc" data-flip-id="${p.id}" data-name="${esc(p.name)}" tabindex="0" role="button">${ava(p)}<span class="nm">${esc(p.name)}</span><span></span><span class="sub">${p.kits.map(k => kitImg(k)).join('') || 'No kits picked'}<span>·</span>${esc(p.region || 'Region not set')}</span>${(p.badges || []).length ? `<span class="badges">${p.badges.map(b => `<span class="chip">${esc(b)}</span>`).join('')}</span>` : ''}</div>`;
 const drawTiers = (instant) => {
-  let list = state.q && fuse ? fuse.search(state.q).map(r => r.item) : [...real];
-  list = list.filter(p => (!state.kit || p.kits.includes(state.kit)) && (!state.region || p.region === state.region));
-  const out = $('#tierOut');
+  const out = $('#tierOut'), game = state.src === 'game', q = norm(state.q);
   const flipState = window.Flip && !instant && !still ? Flip.getState('#tierOut .plc, #tierOut .col li') : null;
-  if (!list.length) out.innerHTML = `<div class="emptybox">No players match. Try another kit or region.</div>`;
-  else if (state.cols) {
-    const cols = [1, 2, 3, 4, 5].map(g => ({ g, ps: ranked(list.filter(p => tierGroup(p.tier) === g)) }));
-    const un = list.filter(p => !p.tier);
-    out.innerHTML = `<div class="cols">${cols.map(c => `<div class="col" style="--tc:${GROUP_COL[c.g - 1]}"><h3>Tier ${c.g}<small>${c.ps.length}</small></h3><ul>${c.ps.map(p => `<li data-flip-id="${p.id}">${ava(p)}<span>${esc(p.name)}</span>${tierTag(p.tier)}</li>`).join('') || '<li class="empty">No one yet</li>'}</ul></div>`).join('')}</div>` +
-      (un.length ? `<div class="col" style="--tc:#3f3f46;margin-top:12px"><h3>Untested<small>${un.length}</small></h3><ul class="cards" style="padding:8px">${un.map(p => `<li data-flip-id="${p.id}">${ava(p)}<span>${esc(p.name)}</span></li>`).join('')}</ul></div>` : '');
+  let note = '';
+  if (game) {
+    let list = gameList().filter(g => (!q || norm(g.name).includes(q)) && (!state.kit || (g.kits[state.kit] && g.kits[state.kit].tier)));
+    const tierOf = g => state.kit ? g.kits[state.kit].tier : g.tier, idxOf = g => state.kit ? g.kits[state.kit].idx : g.tidx;
+    list.sort((a, b) => (idxOf(b) ?? -1) - (idxOf(a) ?? -1) || b.elo - a.elo || a.name.localeCompare(b.name));
+    note = gameNote('In-game tiers');
+    if (!list.length) out.innerHTML = `<div class="emptybox">${GAME.ok ? (state.kit || q ? 'No ranked player matches. Try another kit or name.' : 'No one is ranked yet. Play ranked on the server to get the first tier.') : SRV_D.checked && !SRV_D.online ? 'The Minecraft server is offline right now.' : 'No one is online on the server right now.'}</div>`;
+    else if (state.cols) {
+      const cols = [1, 2, 3, 4, 5].map(gr => ({ gr, ps: list.filter(g => tierOf(g) && tierGroup(tierOf(g)) === gr) }));
+      out.innerHTML = `<div class="cols">${cols.map(c => `<div class="col" style="--tc:${GROUP_COL[c.gr - 1]}"><h3>Tier ${c.gr}<small>${c.ps.length}</small></h3><ul>${c.ps.map(g => `<li data-flip-id="g-${norm(g.name)}" data-name="${esc(g.name)}" tabindex="0" role="button">${head(g.name)}<span>${esc(g.name)}</span>${tierTag(tierOf(g))}</li>`).join('') || '<li class="empty">No one yet</li>'}</ul></div>`).join('')}</div>`;
+    } else out.innerHTML = `<div class="cards">${list.map(gameCard).join('')}</div>`;
   } else {
-    out.innerHTML = `<div class="cards">${ranked(list).map(p => `<div class="plc" data-flip-id="${p.id}" data-name="${esc(p.name)}" tabindex="0" role="button">${ava(p)}<span class="nm">${esc(p.name)}</span>${tierTag(p.tier)}<span class="sub">${p.kits.map(k => kitImg(k)).join('') || 'No kits picked'}<span>·</span>${esc(p.region || 'Region not set')}</span>${p.badges.length ? `<span class="badges">${p.badges.map(b => `<span class="chip ${/Owner|Admin|Manager|Developer/.test(b) ? 'r' : ''}">${esc(b)}</span>`).join('')}</span>` : ''}</div>`).join('')}</div>`;
+    let list = state.q && fuse ? fuse.search(state.q).map(r => r.item) : [...real];
+    list = list.filter(p => (!state.kit || p.kits.includes(state.kit)) && (!state.region || p.region === state.region)).sort((a, b) => (b.badges || []).length - (a.badges || []).length || a.name.localeCompare(b.name));
+    out.innerHTML = list.length ? `<div class="cards">${list.map(discordCard).join('')}</div>` : `<div class="emptybox">No members match. Try another kit or region.</div>`;
   }
-  $('#tierSample').innerHTML = tested.length ? '' : `<div class="sampleflag"><i data-lucide="info"></i><span>${real.length} members, no official tier tests posted yet. Tiers appear here as soon as testers post results.</span></div>`;
+  $('#tierSample').innerHTML = infoBox(note);
   if (flipState) Flip.from(flipState, { duration: .5, ease: 'power3.inOut', absolute: true, onEnter: els => gsap.fromTo(els, { opacity: 0, scale: .9 }, { opacity: 1, scale: 1, duration: .4, clearProps: 'opacity,scale' }) });
   fill(out); if (window.lucide) lucide.createIcons();
   motion(out);
 };
 let lbKit = '', charts = {};
 const drawLB = () => {
-  const list = ranked(lbSample ? sample : real, lbKit);
-  $('#lbt').innerHTML = `<div class="trow th"><span>#</span><span>Player</span><span>Kits</span><span>Tier</span><span style="text-align:right">Points</span></div>` +
-    (list.length ? list.slice(0, 50).map((p, i) => `<div class="trow" data-id="${p.id}" data-name="${esc(p.name)}" tabindex="0" role="button"><span class="rk">${i + 1}</span><span class="who">${ava(p)}<span>${esc(p.name)}</span></span><span class="ks">${p.kits.map(k => kitImg(k)).join('')}</span><span>${tierTag(p.tier)}</span><span class="pts">${points(p.tier)}</span></div>`).join('') : `<div class="trow"><span></span><span class="muted">No players in this kit yet.</span></div>`);
+  const list = GAME.ok ? gameRanked(lbKit) : [];
+  const box = $('.view[data-view="leaderboard"]');
+  const ent = g => lbKit ? g.kits[lbKit] : { tier: g.tier, elo: g.elo, wins: Object.values(g.kits).reduce((a, k) => a + k.wins, 0), losses: Object.values(g.kits).reduce((a, k) => a + k.losses, 0) };
+  $('#lbSample').innerHTML = infoBox(gameNote('Rankings'));
+  $('#lbt').innerHTML = `<div class="trow th"><span>#</span><span>Player</span><span>Kits</span><span>Tier</span><span style="text-align:right">${lbKit ? 'Elo' : 'Points'}</span></div>` +
+    (list.length ? list.slice(0, 100).map((g, i) => { const e = ent(g); return `<div class="trow" data-name="${esc(g.name)}" tabindex="0" role="button"><span class="rk">${i + 1}</span><span class="who">${head(g.name, 64)}<span>${esc(g.name)}</span></span><span class="ks">${Object.keys(g.kits).filter(k => g.kits[k].tier).map(k => kitIcon(k)).join('')}</span><span>${e.tier ? tierTag(e.tier) : '<span class="tier none">–</span>'}</span><span class="pts">${lbKit ? e.elo : points(e.tier)}</span></div>`; }).join('')
+      : `<div class="emptybox" style="margin:14px">${GAME.ok ? (lbKit ? `No one is ranked in ${esc(kitName(lbKit))} yet.` : 'No one is ranked yet.') : 'The leaderboard fills in from the CMCPvP server.'}</div>`);
   fill($('#lbt'));
-  const all = lbSample ? sample : real, best = list[0], kc = CM.kits.map(k => [k, all.filter(p => p.kits.includes(k.id)).length]).sort((a, b) => b[1] - a[1])[0];
+  const all = GAME.ok ? gameRanked('') : [], best = list[0];
+  const kc = CM.kits.map(k => [k, all.filter(g => g.kits[k.id] && g.kits[k.id].tier).length]).sort((a, b) => b[1] - a[1])[0];
   stats($('#lbStats'), [
-    ['Ranked', list.length, lbKit ? `In ${kitName(lbKit)}` : 'Across all kits', 'list-ordered'],
-    ['Number one', best ? esc(best.name) : '–', best ? `${best.tier || 'Untested'} · ${points(best.tier)} pts` : 'No one yet', 'crown'],
-    ['Tier 1 players', all.filter(p => tierGroup(p.tier) === 1).length, 'HT1, MT1 and LT1', 'flame'],
-    ['Most played', kc && kc[1] ? kc[0].name : '–', kc && kc[1] ? `${kc[1]} player${kc[1] > 1 ? 's' : ''}` : 'No kits yet', 'swords']
+    ['Ranked', GAME.ok ? list.length : '–', lbKit ? `In ${kitName(lbKit)}` : 'Across all kits', 'list-ordered'],
+    ['Number one', best ? esc(best.name) : '–', best ? `${ent(best).tier || 'Unranked'} · ${lbKit ? ent(best).elo + ' elo' : points(best.tier) + ' pts'}` : 'No one yet', 'crown'],
+    ['Tier 1 players', GAME.ok ? all.filter(g => tierGroup(g.tier) === 1).length : '–', 'HT1, MT1 and LT1', 'flame'],
+    ['Most ranked kit', kc && kc[1] ? kc[0].name : '–', kc && kc[1] ? `${kc[1]} ranked player${kc[1] > 1 ? 's' : ''}` : 'No kits yet', 'swords']
   ]);
-  motion($('.view[data-view="leaderboard"]'));
-  if (!window.Chart) return;
+  $('#lbCharts').hidden = !all.length;
+  motion(box);
+  if (!window.Chart || !all.length) return;
   Chart.defaults.color = '#a1a1aa'; Chart.defaults.font.family = 'Inter'; Chart.defaults.borderColor = '#ffffff12';
-  const src = lbSample ? sample : real;
-  const spread = [1, 2, 3, 4, 5].map(g => src.filter(p => tierGroup(p.tier) === g).length).concat(src.filter(p => !p.tier).length);
-  const kitCount = CM.kits.map(k => real.filter(p => p.kits.includes(k.id)).length);
+  const spread = [1, 2, 3, 4, 5].map(gr => all.filter(g => tierGroup(g.tier) === gr).length);
+  const kitCount = CM.kits.map(k => all.filter(g => g.kits[k.id] && g.kits[k.id].tier).length);
   charts.t && charts.t.destroy(); charts.k && charts.k.destroy(); charts.t = charts.k = null;
   // each chart is built when it scrolls into view, so its grow animation is actually seen
   const delay = c => c.type === 'data' && c.mode === 'default' ? c.dataIndex * 110 : 0;
-  onSeen($('#chTiers'), () => charts.t = new Chart($('#chTiers'), { type: 'bar', data: { labels: ['Tier 1', 'Tier 2', 'Tier 3', 'Tier 4', 'Tier 5', 'Untested'], datasets: [{ data: spread, backgroundColor: [...GROUP_COL, '#3f3f46'], borderRadius: 6 }] }, options: { animation: { duration: 1100, easing: 'easeOutBack', delay }, plugins: { legend: { display: false } }, scales: { y: { ticks: { precision: 0 } }, x: { grid: { display: false } } } } }));
-  onSeen($('#chKits'), () => charts.k = new Chart($('#chKits'), { type: 'doughnut', data: { labels: CM.kits.map(k => k.name), datasets: [{ data: kitCount, backgroundColor: ['#E3172B', '#ffffff', '#8f0c18', '#d4d4d8', '#ff3b4e', '#71717a', '#5c0710', '#3f3f46'], borderColor: '#0f0f11', borderWidth: 3 }] }, options: { cutout: '62%', animation: { animateRotate: true, animateScale: true, duration: 1400, easing: 'easeOutQuart' }, plugins: { legend: { position: 'right', labels: { boxWidth: 10, boxHeight: 10 } } } } }));
+  onSeen($('#chTiers'), () => charts.t = (Chart.getChart($('#chTiers'))?.destroy(), new Chart($('#chTiers'), { type: 'bar', data: { labels: ['Tier 1', 'Tier 2', 'Tier 3', 'Tier 4', 'Tier 5'], datasets: [{ data: spread, backgroundColor: GROUP_COL, borderRadius: 6 }] }, options: { animation: { duration: 1100, easing: 'easeOutBack', delay }, plugins: { legend: { display: false } }, scales: { y: { ticks: { precision: 0 } }, x: { grid: { display: false } } } } })));
+  onSeen($('#chKits'), () => charts.k = (Chart.getChart($('#chKits'))?.destroy(), new Chart($('#chKits'), { type: 'doughnut', data: { labels: CM.kits.map(k => k.name), datasets: [{ data: kitCount, backgroundColor: ['#E3172B', '#ffffff', '#8f0c18', '#d4d4d8', '#ff3b4e', '#71717a', '#5c0710', '#3f3f46'], borderColor: '#0f0f11', borderWidth: 3 }] }, options: { cutout: '62%', animation: { animateRotate: true, animateScale: true, duration: 1400, easing: 'easeOutQuart' }, plugins: { legend: { position: 'right', labels: { boxWidth: 10, boxHeight: 10 } } } } })));
 };
 
 /* ---------- Discord login (OAuth2 implicit grant, runs fully in the browser) ---------- */
@@ -450,7 +495,7 @@ const drawLogin = async () => {
   if (!auth()) {
     const framed = window.top !== window.self;
     box.innerHTML = `<div class="auth"><span class="logo">${DISCORD_SVG}</span><h1 class="h2" style="margin:6px 0 0">Log in with Discord</h1><p class="muted" style="margin:0">Use your CMCPVP Discord account. We never see your password.</p>
-      <ul><li><i data-lucide="check"></i>See your tier, kits and region</li><li><i data-lucide="check"></i>Your name and avatar in the menu</li><li><i data-lucide="check"></i>Request a tier test in one click</li></ul>
+      <ul><li><i data-lucide="check"></i>See your in-game rank, kits and roles</li><li><i data-lucide="check"></i>Your name and avatar in the menu</li><li><i data-lucide="check"></i>Request a tier test in one click</li></ul>
       <a class="btn discord" style="width:100%" id="loginBtn" href="#login" ${framed ? 'target="_blank" rel="noopener"' : ''}>${DISCORD_SVG.replace('<svg', '<svg style="width:20px;height:20px"')}Continue with Discord</a>
       <p class="note" style="margin:0">${framed ? 'Login opens in a new tab here. It works fully once the site is on its own address.' : 'Reads only your Discord name, avatar and your roles in the CMCPVP server.'}</p>
       ${setupMode ? `<div class="setup"><b>Site owner setup</b><span>In the Discord Developer Portal, open your app, then OAuth2, then Redirects, and add exactly:</span><code>${esc(redirectUri())}</code></div>` : ''}</div>`;
@@ -471,16 +516,24 @@ const drawLogin = async () => {
   if (a?.fresh) { a.fresh = false; localStorage.setItem(AUTH, JSON.stringify(a)); toast(`Welcome, <b>${esc(p.name)}</b>!`); setTimeout(() => burst($('#navme')), 300); }
   box.innerHTML = `<div class="profile">
     <div class="pbanner">${ava(p)}<div><span class="eyebrow">${p.inGuild ? 'CMCPVP member' : 'Not in the Discord yet'}</span><div class="nm">${esc(p.name)}</div><div class="muted" style="margin-bottom:10px">@${esc(p.user)}</div><div class="badges">${p.badges.map(b => `<span class="chip">${esc(b)}</span>`).join('')}</div></div>
-     <div class="bigtier"><b style="--tc:${tierCol(p.tier)};color:${p.tier && LIGHT(tierGroup(p.tier)) ? '#0a0a0a' : '#fff'}">${p.tier || '–'}</b><span>${p.tier ? points(p.tier) + ' points' : 'Untested'}</span></div></div>
-    ${p.inGuild ? '' : `<div class="sampleflag"><i data-lucide="info"></i><span>Join the CMCPVP Discord to get tested and show your tier here.</span><span class="sp"></span><a class="btn r sm" data-discord href="#">Join the Discord</a></div>`}
+     <div class="bigtier" id="myRank"><b style="--tc:#3f3f46">–</b><span>In-game rank</span></div></div>
+    ${p.inGuild ? '' : `<div class="sampleflag"><i data-lucide="info"></i><span>Join the CMCPVP Discord to get roles and book tier tests.</span><span class="sp"></span><a class="btn r sm" data-discord href="#">Join the Discord</a></div>`}
     <div class="pgrid">
      <div class="panel"><span class="eyebrow">Kits</span><div style="display:flex;flex-wrap:wrap;gap:8px">${p.kits.map(k => `<span class="chip">${kitImg(k, 18)}${kitName(k)}</span>`).join('') || '<span class="muted">Pick kit roles in the Discord</span>'}</div></div>
      <div class="panel"><span class="eyebrow">Region</span><b class="h3" style="margin:0">${esc(p.region || 'Not set')}</b>${p.region && REG[p.region] && window.d3 ? `<span class="note">~${pingTo(REG[p.region])} ms to the server</span>` : ''}</div>
      <div class="panel"><span class="eyebrow">Joined</span><b class="h3" style="margin:0">${p.joined ? (window.dayjs ? dayjs(p.joined).format('D MMM YYYY') : p.joined) : '–'}</b>${p.joined && window.dayjs ? `<span class="note">${dayjs(p.joined).fromNow()}</span>` : ''}</div>
     </div>
-    <div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn r" data-discord href="#">${p.tier ? 'Request a retest' : 'Request a tier test'}<i data-lucide="arrow-right" class="go"></i></a><button class="btn g" data-copy-ip><span data-label>Copy IP</span></button><button class="btn g" id="lo"><i data-lucide="log-out"></i>Log out</button></div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn r" data-discord href="#">Request a tier test<i data-lucide="arrow-right" class="go"></i></a><button class="btn g" data-copy-ip><span data-label>Copy IP</span></button><button class="btn g" id="lo"><i data-lucide="log-out"></i>Log out</button></div>
   </div>`;
   $('#lo').onclick = logout; fill(box); motion(box);
+  // the rank is the in-game one, matched by name (Discord name = Minecraft name)
+  const mr = $('#myRank');
+  if (!CM.api) mr.querySelector('span').textContent = 'In-game rank · not linked yet';
+  else gamePlayer(p.name).then(g => {
+    const best = g && (g.kits || []).filter(k => tierLabel(k.tier)).sort((a, b) => b.tier.index - a.tier.index)[0];
+    const t = best && tierLabel(best.tier);
+    mr.innerHTML = t ? `<b style="--tc:${tierCol(t)};color:${LIGHT(tierGroup(t)) ? '#0a0a0a' : '#fff'}">${t}</b><span>Best in ${esc((cmKit(best.id, best.name) || best).name)}</span>` : `<b style="--tc:#3f3f46">–</b><span>${g ? 'Not ranked yet' : 'No player named ' + esc(p.name) + ' on the server'}</span>`;
+  });
 };
 
 /* ---------- player sheet: press a player and their card opens into a full view ----------
@@ -512,7 +565,7 @@ const onScreen = e => { const r = e.getBoundingClientRect(); return r.width > 0 
 let psOpen = null;
 const openPlayer = (name, card) => {
   if (psOpen) return;
-  const p = real.find(x => norm(x.name) === norm(name)) || sample.find(x => norm(x.name) === norm(name)) || { name, kits: [], mc: true };
+  const p = real.find(x => norm(x.name) === norm(name)) || { name, kits: [], mc: true };
   const online = SRV_D.list.some(x => norm(x.name) === norm(name));
   const head = card && card.querySelector('.ava.mc') || p.mc
     ? `<span class="ava mc"><img src="https://mc-heads.net/avatar/${encodeURIComponent(name)}/128" alt="" onerror="this.src='https://mc-heads.net/avatar/MHF_Steve/128'"></span>` : ava(p);
@@ -543,7 +596,7 @@ const openPlayer = (name, card) => {
       <span class="pstag">${tagHTML.replace(/^<span /, '<span data-flip-id="ps-t" ')}</span>
     </header>
     <div class="pslab fade">Rank in each kit</div>
-    <div class="pskits">${CM.kits.map(k => `<div class="pk${p.kits.includes(k.id) ? ' main' : ''}" data-k="${k.id}">
+    <div class="pskits">${CM.kits.map(k => `<div class="pk" data-k="${k.id}">
       <img class="px" data-flip-id="ps-k-${k.id}" src="${CM.item(k.id)}" alt="">
       <span class="kn fade">${esc(k.name)}</span>
       <span class="kt fade">${CM.api ? '<i class="skel"></i>' : '<span class="tier none">–</span>'}</span>
@@ -604,7 +657,7 @@ const openPlayer = (name, card) => {
     const best = kits.filter(k => k.tier && k.tier.index >= 0 && gameTier(k.tier)).sort((x, y) => y.tier.index - x.tier.index)[0];
     const tagBox = $('.pstag', el);
     if (best) {
-      tagBox.innerHTML = gameTier(best.tier) + `<small>Best · ${esc(best.name || kitName(best.id))}</small>`;
+      tagBox.innerHTML = gameTier(best.tier) + `<small>Best · ${esc((cmKit(best.id, best.name) || best).name)}</small>`;
       if (!still && window.gsap) gsap.from(tagBox.children, { scale: .6, opacity: 0, duration: .5, ease: 'back.out(2)', stagger: .06 });
     } else if (g) tagBox.innerHTML = '<span class="tier none">UNRANKED</span>';
     if (g && g.online != null) $('.psm', el).firstChild.className = 'dot' + (g.online ? ' on' : '');
@@ -700,6 +753,7 @@ window.APP = {
   start() {
     fill(); podium(); pings(); clock(); setInterval(clock, 15000);
     live(); setInterval(live, 60000);
+    loadGame(); setInterval(loadGame, 120000);
     $('#burger').addEventListener('click', () => $('#sheet').classList.toggle('open'));
     $('#sheet').addEventListener('click', e => { if (e.target === $('#sheet')) $('#sheet').classList.remove('open'); });
     addEventListener('hashchange', () => window.XFER ? XFER.run(route) : route()); addEventListener('resize', moveInd);

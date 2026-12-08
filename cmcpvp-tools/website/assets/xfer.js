@@ -56,10 +56,10 @@ window.XFER = {
     const big = Math.min(W() * .7 / Math.max(lb.offsetWidth, 1), H() * .3 / Math.max(lb.offsetHeight, 1), 9);
     gsap.timeline({ onComplete: swap })
       .to(src, { opacity: 0, duration: .01 }, 0)
-      .to(g, { left: 0, top: 0, width: W(), height: H(), borderRadius: 0, backgroundColor: '#000', boxShadow: '0 0 0 0px #E3172B', duration: .75, ease: 'expo.inOut' }, 0)
-      .to(lb, { scale: big, duration: .75, ease: 'expo.inOut' }, 0)
-      .to(lb, { color: '#fff', duration: .3 }, .4)
-      .to(edge, { opacity: 1, duration: .45, ease: 'power2.out' }, 0);
+      .to(g, { left: 0, top: 0, width: W(), height: H(), borderRadius: 0, backgroundColor: '#000', boxShadow: '0 0 0 0px #E3172B', duration: .58, ease: 'expo.inOut' }, 0)
+      .to(lb, { scale: big, duration: .58, ease: 'expo.inOut' }, 0)
+      .to(lb, { color: '#fff', duration: .25 }, .3)
+      .to(edge, { opacity: 1, duration: .35, ease: 'power2.out' }, 0);
     function swap() {
       gsap.set(src, { opacity: 1 });
       route();
@@ -67,9 +67,9 @@ window.XFER = {
         const dst = tabFor(to), d = dst ? dst.getBoundingClientRect() : r, dcs = dst ? getComputedStyle(dst) : null;
         if (dst) { gsap.set(dst, { opacity: 0 }); lb.innerHTML = clean(dst); lb.style.font = dcs.font; }
         gsap.timeline({ onComplete() { if (dst) gsap.set(dst, { opacity: 1 }); layer.innerHTML = ''; edge.style.opacity = 0; busy = false; } })
-          .to(g, { left: d.left, top: d.top, width: d.width, height: d.height, borderRadius: dcs ? dcs.borderRadius : 10, backgroundColor: dcs && dcs.backgroundColor !== 'rgba(0, 0, 0, 0)' ? dcs.backgroundColor : '#E3172B', boxShadow: '0 0 0 1px #E3172B', duration: .8, ease: 'expo.inOut' }, .1)
-          .to(lb, { scale: 1, duration: .8, ease: 'expo.inOut' }, .1)
-          .to(edge, { opacity: 0, duration: .6, ease: 'power2.inOut' }, .35);
+          .to(g, { left: d.left, top: d.top, width: d.width, height: d.height, borderRadius: dcs ? dcs.borderRadius : 10, backgroundColor: dcs && dcs.backgroundColor !== 'rgba(0, 0, 0, 0)' ? dcs.backgroundColor : '#E3172B', boxShadow: '0 0 0 1px #E3172B', duration: .62, ease: 'expo.inOut' }, .02)
+          .to(lb, { scale: 1, duration: .62, ease: 'expo.inOut' }, .02)
+          .to(edge, { opacity: 0, duration: .45, ease: 'power2.inOut' }, .17);
       });
     }
   }

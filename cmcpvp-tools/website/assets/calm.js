@@ -13,7 +13,8 @@ const css = document.createElement('style');
 css.textContent = `
 .calm #scenes{display:none}
 .calm #stage .half,.calm #smash,.calm #sw,.calm #mc,.calm #hint,.calm #flash{display:none!important}
-.calm #stage{transform:none!important}
+.calm #stage{transform:none!important;background:transparent;height:92vh;height:92svh}
+@media (max-width:860px){.calm #info p{display:block;font-size:15px;margin:0 auto 18px;max-width:340px}}
 .calm #info{opacity:1!important;visibility:visible!important}
 .calm #info > *{transform:none!important}
 .calm #hot .sl img{opacity:1!important;transform:none!important}

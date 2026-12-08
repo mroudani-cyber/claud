@@ -742,3 +742,24 @@ html.psopen{overflow:hidden}
 }
 #psheet .pk{transition:background-color .2s,box-shadow .2s}
 #psheet.closing .pk{background-color:transparent;box-shadow:none}
+
+/* ---------- sweep fixes ---------- */
+/* stat notes wrap instead of cutting off ("Everyone in the Dis…") */
+.stat .s{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35}
+/* the server address always fits its card, at any width */
+.ipcard{container-type:inline-size}
+.ipcard .ipv[data-ip]{font-size:clamp(22px,8.4cqi,60px);white-space:nowrap;overflow-wrap:normal}
+@media (min-width:861px){.ipcard .ipv[data-ip]{font-size:clamp(22px,8.4cqi,60px)}}
+/* iOS-style edge blur: a thin soft band, not a wall of blur over the content */
+.edge.top{height:84px}
+.edge.bot{height:56px;min-height:0}
+.edge.bot i:nth-child(2){-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.edge.bot i:nth-child(3){-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.edge.top i:nth-child(3){-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+/* in-game player cards: Minecraft heads stay crisp */
+.ava.mc img{image-rendering:pixelated}
+.plc .ava.mc{background:#141417}
+/* Discord member cards have no tier tag, so the name gets the room */
+.plc .nm + span:empty{display:none}
+.plc:has(.nm + span:empty) .nm{grid-column:2/4}
+.podium:empty{display:none}

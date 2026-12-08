@@ -14,7 +14,9 @@ const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math
 const el = (h, parent) => { const t = document.createElement('template'); t.innerHTML = h.trim(); const n = t.content.firstChild; parent && parent.appendChild(n); return n; };
 const M = () => (window.APP && APP.M) || {};
 const num = v => { const n = parseInt(v, 10); return isNaN(n) ? '–' : n.toLocaleString('en'); };
-const KITS = CM.kits, NAMES = CM.sample.map(p => p.name);
+const KITS = CM.kits;
+// real counts: Discord members with each kit role
+const KITN = Object.fromEntries(CM.kits.map(k => [k.id, ((window.CMDATA || {}).players || []).filter(p => (p.kits || []).includes(k.id)).length]));
 const LOC = CM.location;
 const css = `
 #scenes{position:relative}
@@ -68,20 +70,21 @@ function dashboard() {
   const w = el(`<div class="sc-win" style="position:absolute;inset:0;display:grid;grid-template-columns:180px 1fr;overflow:hidden;transform-origin:50% 0%">
     <div style="border-right:1px solid #ffffff14;padding:18px;display:flex;flex-direction:column;gap:10px;color:#a1a1aa;font:600 13px Inter"><img src="assets/logo-wide.png" alt="" style="width:120px;margin-bottom:10px"><span style="color:#fff;background:#E3172B22;padding:8px 10px;border-radius:8px;display:flex;align-items:center;gap:8px"><i class="dot on"></i>Live</span><span style="padding:0 10px">Queues</span><span style="padding:0 10px">Tiers</span><span style="padding:0 10px">Events</span></div>
     <div style="padding:20px;display:grid;grid-template-rows:auto 1fr;gap:16px;min-height:0"><div class="stats" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;transform-style:preserve-3d"></div>
-    <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:12px;min-height:0"><div class="sc-win" style="padding:14px;overflow:hidden;background:#141417"><div class="sc-k" style="margin-bottom:10px">Matches<span class="sc-sample">Sample</span></div><div class="rows"></div></div>
-    <div class="sc-win" style="padding:14px;background:#141417"><div class="sc-k">Queue by kit<span class="sc-sample">Sample</span></div><div class="bars" style="display:flex;align-items:flex-end;gap:8px;height:250px;margin-top:14px"></div></div></div></div></div>`, art);
+    <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:12px;min-height:0"><div class="sc-win" style="padding:14px;overflow:hidden;background:#141417"><div class="sc-k" style="margin-bottom:10px">Kits</div><div class="rows"></div></div>
+    <div class="sc-win" style="padding:14px;background:#141417"><div class="sc-k">Players by kit</div><div class="bars" style="display:flex;align-items:flex-end;gap:8px;height:250px;margin-top:14px"></div></div></div></div></div>`, art);
   // real numbers: Minecraft players, Discord online, Discord members
   const stats = [['Playing now', 'players'], ['Discord online', 'online'], ['Members', 'members']].map(([l, k]) => { const c = el(`<div class="sc-win" style="padding:14px;background:#141417"><div class="sc-k">${l}</div><div style="font:700 48px/1 Teko;margin-top:4px">–</div></div>`, $('.stats', w)); c.k = k; return c; });
   const tick = () => stats.forEach(c => { const v = num(M()[c.k]); if (c.lastChild.textContent !== v) { c.lastChild.textContent = v; if (!still) gsap.fromTo(c.lastChild, { y: -8, opacity: .3 }, { y: 0, opacity: 1, duration: .4 }); } });
   tick(); setInterval(tick, 2000);
   const rows = $('.rows', w), item = CM.item;
-  const addRow = () => { const k = pick(KITS), a = pick(NAMES), b = pick(NAMES.filter(x => x !== a));
-    const r = el(`<div style="display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;background:#0f0f11;margin-bottom:8px;font:600 14px Inter"><img class="sc-px" src="${item(k.id)}" alt="" style="width:22px"><span>${a}</span><span style="color:#E3172B;font:700 16px Teko">VS</span><span>${b}</span><span style="margin-left:auto;color:#a1a1aa;font-size:12px">${pick(['2 - 0', '2 - 1', '1 - 2', '0 - 2'])}</span></div>`);
-    rows.prepend(r); if (!still) gsap.from(r, { height: 0, opacity: 0, paddingTop: 0, paddingBottom: 0, marginBottom: 0, duration: .5, ease: 'expo.out' }); if (rows.children.length > 8) rows.lastChild.remove(); };
-  for (let i = 0; i < 8; i++) addRow();
-  const bs = KITS.map(k => el(`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end"><i style="width:100%;border-radius:6px 6px 2px 2px;background:linear-gradient(#ff3b4e,#9f0f1c);height:${rnd(20, 90)}%"></i><img class="sc-px" src="${item(k.id)}" alt="" style="width:18px"></div>`, $('.bars', w)).firstChild);
-  if (!still) { setInterval(addRow, 1300); setInterval(() => bs.forEach(b => gsap.to(b, { height: rnd(15, 95) + '%', duration: .9, ease: 'expo.out' })), 1700); }
-  const cap = caption(scn, [['Live, all the time', 'Who is playing and who is on the Discord, right now.'], ['Every match', 'Results will stream in the moment a fight ends.'], ['Find your kit', 'Busiest queues first, so you never wait long.']]);
+  // each kit with its real player count; the highlight walks down the list
+  const kr = KITS.map(k => el(`<div style="display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;background:#0f0f11;margin-bottom:7px;font:600 14px Inter;transition:background .4s,box-shadow .4s"><img class="sc-px" src="${item(k.id)}" alt="" style="width:22px"><span>${k.name}</span><span style="margin-left:auto;color:#a1a1aa;font-size:12px">${KITN[k.id]} player${KITN[k.id] === 1 ? '' : 's'}</span></div>`, rows));
+  let hi = 0; const step = () => { kr.forEach((r, i) => { r.style.background = i === hi ? '#E3172B22' : '#0f0f11'; r.style.boxShadow = i === hi ? 'inset 0 0 0 1px #E3172B88' : 'none'; }); hi = (hi + 1) % kr.length; };
+  step();
+  const top = Math.max(1, ...Object.values(KITN));
+  const bs = KITS.map(k => el(`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end"><i style="width:100%;border-radius:6px 6px 2px 2px;background:linear-gradient(#ff3b4e,#9f0f1c);height:${Math.max(4, KITN[k.id] / top * 92)}%"></i><img class="sc-px" src="${item(k.id)}" alt="" style="width:18px"></div>`, $('.bars', w)).firstChild);
+  if (!still) setInterval(step, 1400);
+  const cap = caption(scn, [['Live, all the time', 'Who is playing and who is on the Discord, right now.'], ['Eight kits', 'Each kit has its own ladder, from LT5 to HT1.'], ['Find your kit', 'See which kits the community plays most.']]);
   el(`<div class="sc-note">Live data · refreshes every minute</div>`, scn);
   if (still) return;
 

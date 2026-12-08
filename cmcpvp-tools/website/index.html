@@ -80,8 +80,8 @@
 
  <div class="wrap">
   <div class="widgets" id="widgets">
-   <div class="wd"><span class="k"><i class="dot" data-dot></i>Server</span><span class="v"><span data-m="status">–</span></span><span class="s"><span data-m="players">–</span> playing · <span data-ip></span></span><button class="btn g sm copy" data-copy-ip data-tip="Copy the IP" aria-label="Copy the IP"><i data-lucide="copy"></i><span data-label hidden></span></button></div>
-   <div class="wd"><span class="k"><i data-lucide="flag"></i>Launch goal</span><span class="v"><span data-m="members">–</span><small>/ <span data-goal></span> members</small></span><div class="xp" data-tip="The server opens at 50 Discord members"><i id="xpbar"></i></div><span class="s" id="goaltxt">Invite friends to open the server.</span></div>
+   <div class="wd"><span class="k"><i class="dot" data-dot></i>Server</span><span class="v"><span data-m="status">–</span></span><span class="s"><span data-m="players">–</span> playing now</span><button class="btn g sm copy" data-copy-ip data-tip="Copy the IP" aria-label="Copy the IP"><i data-lucide="copy"></i><span data-label hidden></span></button></div>
+   <div class="wd"><span class="k"><i data-lucide="flag"></i>Discord goal</span><span class="v"><span data-m="members">–</span><small>/ <span data-goal></span> members</small></span><div class="xp" data-tip="Next community goal"><i id="xpbar"></i></div><span class="s" id="goaltxt">Invite friends to grow the community.</span></div>
    <div class="wd"><span class="k"><i data-lucide="message-circle"></i>Discord</span><span class="v"><span data-m="online">–</span><small>online now</small></span><span class="s"><span data-m="members">–</span> members · <a data-discord href="#">join</a></span></div>
    <div class="wd"><span class="k"><i data-lucide="clock"></i>Server time</span><span class="v" id="clock">--:--</span><span class="s">Versions <span data-versions></span> · <span data-city></span></span></div>
   </div>
@@ -135,13 +135,13 @@
 
 <!-- ================= TIERS ================= -->
 <section class="view" data-view="tiers"><div class="wrap page">
- <div class="page-head"><h1 class="h1">Every player</h1><p class="lead" id="tierLead">Everyone in the CMCPVP Discord with their official tier, kits and region. Tiers come from tier tests and update with the Discord.</p></div>
- <div class="seg" id="tierSrc" role="tablist"><i class="segind"></i><button class="on" data-src="discord" role="tab"><i data-lucide="message-circle"></i>Discord<span class="lg"> members</span><small id="cntD">0</small></button><button data-src="server" role="tab"><i data-lucide="pickaxe"></i>Server<span class="lg"> players</span><small id="cntS">0</small></button></div>
+ <div class="page-head"><h1 class="h1">Every player</h1><p class="lead" id="tierLead">Every ranked player on the Minecraft server with their tier in each kit.</p></div>
+ <div class="seg" id="tierSrc" role="tablist"><i class="segind"></i><button class="on" data-src="game" role="tab"><i data-lucide="pickaxe"></i>In-game<span class="lg"> tiers</span><small id="cntG">0</small></button><button data-src="discord" role="tab"><i data-lucide="message-circle"></i>Discord<span class="lg"> members</span><small id="cntD">0</small></button></div>
  <div class="stats" id="tierStats"></div>
  <div class="tools">
   <label class="search"><i data-lucide="search"></i><input id="q" type="search" placeholder="Search players" autocomplete="off" aria-label="Search players"></label>
   <select class="fbtn" id="freg" aria-label="Region"><option value="">All regions</option></select>
-  <label class="switch" data-tip="Group players by tier"><input type="checkbox" id="colsw"><span class="sw"></span>Tier columns</label>
+  <label class="switch" id="colwrap" data-tip="Group players by tier"><input type="checkbox" id="colsw"><span class="sw"></span>Tier columns</label>
  </div>
  <div class="filters" id="fkit" style="margin-bottom:22px"></div>
  <div id="srvOut" hidden></div>
@@ -161,13 +161,13 @@
 
 <!-- ================= LEADERBOARD ================= -->
 <section class="view" data-view="leaderboard"><div class="wrap page">
- <div class="page-head"><h1 class="h1">Top players</h1><p class="lead">Ranked by tier. HT1 is worth the most points; ties go to the player with more kits.</p></div>
+ <div class="page-head"><h1 class="h1">Top players</h1><p class="lead">Ranked by in-game tier. HT1 is worth the most points; ties go to the higher elo. Pick a kit to rank by elo.</p></div>
  <div class="stats" id="lbStats"></div>
  <div class="ktabs" id="lbkits"></div>
  <div id="lbSample"></div>
  <div class="lb">
   <div class="table" id="lbt"></div>
-  <div><div class="panel"><h3 class="h3">Tier spread</h3><canvas id="chTiers" height="220"></canvas></div><div class="panel"><h3 class="h3">Kits played</h3><p class="note" style="margin:0">From the kit roles of real Discord members.</p><canvas id="chKits" height="220"></canvas></div></div>
+  <div id="lbCharts"><div class="panel"><h3 class="h3">Tier spread</h3><canvas id="chTiers" height="220"></canvas></div><div class="panel"><h3 class="h3">Kits played</h3><p class="note" style="margin:0">Ranked players in each kit.</p><canvas id="chKits" height="220"></canvas></div></div>
  </div>
 </div></section>
 
@@ -233,7 +233,7 @@
  <div class="sec" style="padding-top:60px"><div class="sec-head"><div><h2 class="h2">Server FAQ</h2></div></div>
   <div class="faq">
    <details><summary>Do I need a premium account?</summary><p>No. CMCPVP is cracked, so any username can join. Premium accounts work too.</p></details>
-   <details><summary>When does the server open?</summary><p>When the Discord reaches <span data-goal></span> members. Invite your friends to get there sooner.</p></details>
+   <details><summary>Is the server open?</summary><p>Yes, it is live. Add <b data-ip></b> in Multiplayer and join from any version between 1.8 and 1.21.</p></details>
    <details><summary>How do I get a tier?</summary><p>Open a tier test ticket in the Discord. An official tester fights you and posts your result.</p></details>
    <details><summary>I was punished by mistake. What now?</summary><p>Open an appeal ticket with your username and what happened. Staff review every appeal.</p></details>
   </div></div>
@@ -255,7 +255,7 @@
  <div class="fbrand"><img src="assets/brand/logo.png" alt="CMCPVP" width="134" height="96"><p>Cracked Minecraft PvP practice with official tier tests.</p></div>
  <div><h5>Site</h5><a href="#tiers">Tiers</a><a href="#leaderboard">Leaderboard</a><a href="#client">Client</a><a href="#server">Server</a><a href="#news">News</a></div>
  <div><h5>Community</h5><a data-discord href="#">Discord</a><a href="#login">Login</a><a href="#home" data-copy-ip><span data-label>Copy IP</span></a></div>
- <div class="legal"><span>© 2026 CMCPVP · Not affiliated with Mojang AB</span><span>Gameplay clip: Sharpness on YouTube (placeholder) · UI pieces from Uiverse.io (MIT)</span></div>
+ <div class="legal"><span>© 2026 CMCPVP · Not affiliated with Mojang AB</span><span>Made for the CMCPVP community</span></div>
 </div></footer>
 
 <!-- client ad pop-ups -->

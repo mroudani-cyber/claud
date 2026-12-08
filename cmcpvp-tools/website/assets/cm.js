@@ -6,7 +6,7 @@ window.CM = {
   discord: "https://discord.gg/6UTcmJWDhM",
   guild: "1574852051366707240",
   versions: "1.8 – 1.21",
-  goal: 50,                          // the server opens at this many Discord members
+  goal: 50,                          // the next Discord member goal shown on the home page
   // Discord login: the bot's application id. Add this site's address under
   // Developer Portal > your app > OAuth2 > Redirects, or login will be refused.
   oauthClient: "1574850462199316480",
@@ -35,21 +35,6 @@ window.CM = {
   ],
   tiers: ["HT1", "MT1", "LT1", "HT2", "MT2", "LT2", "HT3", "MT3", "LT3", "HT4", "MT4", "LT4", "HT5", "MT5", "LT5", "LT6"],
   regions: ["Europe", "North America", "South America", "Asia", "Oceania", "Africa", "Middle East"],
-  // Sample players, shown only until the first official tier tests are posted.
-  sample: [
-    { name: "Kairo_", tier: "HT1", kits: ["crystal", "mace"], region: "Europe" },
-    { name: "Snowbite", tier: "MT1", kits: ["sword", "axe"], region: "North America" },
-    { name: "Lunarix", tier: "LT1", kits: ["uhc", "pot"], region: "Middle East" },
-    { name: "Rift", tier: "HT2", kits: ["pot", "nethpot"], region: "Europe" },
-    { name: "Emberline", tier: "MT2", kits: ["mace"], region: "Africa" },
-    { name: "Nox_", tier: "LT2", kits: ["sumo", "sword"], region: "Asia" },
-    { name: "Paleblade", tier: "HT3", kits: ["sword"], region: "South America" },
-    { name: "Quillo", tier: "MT3", kits: ["crystal"], region: "Europe" },
-    { name: "Stormbit", tier: "LT3", kits: ["axe", "uhc"], region: "Oceania" },
-    { name: "Vexa", tier: "HT4", kits: ["nethpot"], region: "Africa" },
-    { name: "Juno", tier: "MT4", kits: ["sumo"], region: "North America" },
-    { name: "Pebble", tier: "LT5", kits: ["sword", "pot"], region: "Middle East" }
-  ],
   item: (id) => "assets/items/" + id + ".png"
 };
 
