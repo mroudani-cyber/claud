@@ -46,9 +46,10 @@ export const L: React.FC<{ t: string; children: React.ReactNode; style?: React.C
 
 /* ---------- a pixel item extruded into a thick 3D object ---------- */
 export const Item3D: React.FC<{ src: string; size: number; depth?: number; glow?: string }> = ({ src, size, depth = 26, glow }) => {
-  const n = 14;
+  const n = 10;
   return (
     <div style={{ width: size, height: size, position: "relative", transformStyle: "preserve-3d" }}>
+      {glow ? <div style={{ position: "absolute", inset: "-20%", borderRadius: "50%", background: `radial-gradient(circle, ${glow}, transparent 65%)`, transform: `translateZ(${-depth}px)` }} /> : null}
       {Array.from({ length: n }).map((_, i) => {
         const z = (i / (n - 1) - 0.5) * depth;
         const edge = i !== 0 && i !== n - 1;
@@ -63,7 +64,7 @@ export const Item3D: React.FC<{ src: string; size: number; depth?: number; glow?
               width: size,
               height: size,
               transform: `translateZ(${z}px)`,
-              filter: edge ? "brightness(0.45) saturate(1.2)" : i === n - 1 && glow ? `drop-shadow(0 0 30px ${glow})` : undefined,
+              filter: edge ? "brightness(0.42)" : undefined,
             }}
           />
         );
@@ -84,12 +85,10 @@ export const Block: React.FC<{ s: number; side: string; top?: string; tint?: str
         top: -s / 2,
         transform: t,
         backfaceVisibility: "hidden",
-        backgroundImage: `url(${src})`,
-        backgroundSize: "100% 100%",
-        ...pixel,
         filter: `brightness(${shade})`,
       }}
     >
+      <Img src={src} style={{ ...pixel, position: "absolute", inset: 0, width: "100%", height: "100%" }} />
       {tint ? <div style={{ position: "absolute", inset: 0, background: tint, mixBlendMode: "multiply" }} /> : null}
     </div>
   );
@@ -118,13 +117,12 @@ const Box: React.FC<{ u: number; v: number; w: number; h: number; d: number; S: 
         top: (-fh * S) / 2,
         transform: tr,
         backfaceVisibility: "hidden",
-        backgroundImage: `url(${skin})`,
-        backgroundSize: `${64 * S}px ${64 * S}px`,
-        backgroundPosition: `${-fu * S}px ${-fv * S}px`,
-        ...pixel,
+        overflow: "hidden",
         filter: `brightness(${shade})`,
       }}
-    />
+    >
+      <Img src={skin} style={{ ...pixel, position: "absolute", left: -fu * S, top: -fv * S, width: 64 * S, height: 64 * S, maxWidth: "none" }} />
+    </div>
   );
   return (
     <div style={{ position: "absolute", transformStyle: "preserve-3d", transform: t }}>
@@ -200,7 +198,8 @@ export const Embers: React.FC<{ n?: number; seed?: string; color?: string; speed
               width: s,
               height: s,
               background: i % 5 === 0 ? "#fff" : color,
-              opacity: 0.25 + random(seed + "o" + i) * 0.6,
+              opacity: (0.25 + random(seed + "o" + i) * 0.5) * (0.75 + 0.25 * Math.sin(f / 9 + i)),
+              borderRadius: s,
               boxShadow: `0 0 ${s * 3}px ${color}`,
             }}
           />
@@ -212,20 +211,12 @@ export const Embers: React.FC<{ n?: number; seed?: string; color?: string; speed
 
 /* ---------- finishing: grain, vignette ---------- */
 export const Finish: React.FC = () => {
-  const f = useCurrentFrame();
   return (
     <>
       <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.75) 100%)", pointerEvents: "none" }} />
-      <div
-        style={{
-          position: "absolute",
-          inset: -100,
-          opacity: 0.07,
-          backgroundImage:
-            "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")",
-          translate: `${(random("gx" + f) - 0.5) * 80}px ${(random("gy" + f) - 0.5) * 80}px`,
-          pointerEvents: "none",
-        }}
+      <Img
+        src={"data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='1920' height='1080'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>")}
+        style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0.06, pointerEvents: "none" }}
       />
     </>
   );

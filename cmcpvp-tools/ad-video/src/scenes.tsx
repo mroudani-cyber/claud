@@ -1,25 +1,19 @@
 import React from "react";
 import { AbsoluteFill, Img, interpolate, random, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
-import { Bg, Block, Embers, INTER, Item3D, L, Player, RED, RED2, Reveal, Stage, TEKO, Tag, inout, ip, mc, pixel, snap, whip } from "./kit";
+import { Bg, Block, Embers, INTER, Item3D, L, Player, RED, RED2, Reveal, Stage, TEKO, Tag, inout, ip, mc, pixel, snap } from "./kit";
 
 const H: React.CSSProperties = { fontFamily: TEKO, fontWeight: 700, color: "#fff", textTransform: "uppercase", lineHeight: 0.86, margin: 0 };
 
 /** Every scene leaves with a fast whip: blur + push */
-const useExit = (dur: number, len = 9) => {
-  const f = useCurrentFrame();
-  return {
-    filter: `blur(${ip(f, [dur - len, dur], [0, 24], whip)}px)`,
-    scale: ip(f, [dur - len, dur], [1, 1.18], whip),
-    opacity: ip(f, [dur - 3, dur], [1, 0.4], whip),
-  } as React.CSSProperties;
-};
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const useExit = (_dur: number) => ({}) as React.CSSProperties;
 
 /* ============ 1. Cold open: sword + logo slam ============ */
 export const Open: React.FC = () => {
   const f = useCurrentFrame();
   const { durationInFrames: d } = useVideoConfig();
   const hit = 58;
-  const shake = f >= hit && f < hit + 12 ? (random("sh" + f) - 0.5) * ip(f, [hit, hit + 12], [36, 0], inout) : 0;
+  const shake = f >= hit && f < hit + 12 ? (random("sh" + f) - 0.5) * ip(f, [hit, hit + 14], [14, 0], inout) : 0;
   const cam = `translate3d(${shake}px, ${shake * 0.6}px, ${ip(f, [0, hit], [-500, 0])}px) rotateZ(${ip(f, [0, hit], [6, 0])}deg)`;
   return (
     <AbsoluteFill style={{ background: "#000", ...useExit(d) }}>
@@ -33,8 +27,8 @@ export const Open: React.FC = () => {
           </div>
         </L>
         {/* logo */}
-        <L t={`translateZ(${ip(f, [hit - 2, hit + 8], [900, 0], snap)}px)`}>
-          <div style={{ opacity: ip(f, [hit - 2, hit + 1], [0, 1]), textAlign: "center" }}>
+        <L t={`translateZ(${ip(f, [hit - 4, hit + 14], [420, 0], snap)}px)`}>
+          <div style={{ opacity: ip(f, [hit - 4, hit + 4], [0, 1]), filter: `blur(${ip(f, [hit - 4, hit + 10], [16, 0])}px)`, textAlign: "center" }}>
             <Img src={staticFile("brand/logo.png")} style={{ width: 760, filter: "drop-shadow(0 0 60px rgba(227,23,43,.55))" }} />
             <Tag style={{ marginTop: 18, fontSize: 30, opacity: ip(f, [hit + 14, hit + 30], [0, 1]), letterSpacing: `${ip(f, [hit + 14, hit + 60], [0.6, 0.32])}em`, color: "#fff" }}>
               Cracked Minecraft PvP
@@ -57,7 +51,6 @@ export const Open: React.FC = () => {
           opacity: ip(f, [hit - 8, hit - 6, hit + 8, hit + 12], [0, 1, 1, 0], inout),
         }}
       />
-      <AbsoluteFill style={{ background: "#fff", opacity: ip(f, [hit - 1, hit, hit + 7], [0, 0.85, 0]) }} />
     </AbsoluteFill>
   );
 };
@@ -89,8 +82,10 @@ export const Versions: React.FC = () => {
           const a = (i / 26) * Math.PI * 2;
           const z = -((i * 397) % (gap * VERSIONS.length)) - 200;
           const tex = ["obsidian", "crying_obsidian", "polished_blackstone_bricks", "deepslate_tiles"][i % 4];
+          const near = travel + z; // 0 = camera plane
+          if (near > -150) return null;
           return (
-            <L key={i} t={`translate3d(${Math.cos(a) * 1150}px, ${Math.sin(a) * 700}px, ${z}px) rotateX(${i * 37}deg) rotateY(${i * 53 + f}deg)`}>
+            <L key={i} style={{ opacity: ip(near, [-2600, -1600, -600, -200], [0, 1, 1, 0], (x) => x) }} t={`translate3d(${Math.cos(a) * 1150}px, ${Math.sin(a) * 700}px, ${z}px) rotateX(${i * 37}deg) rotateY(${i * 53 + f}deg)`}>
               <Block s={150} side={mc("block/" + tex)} />
             </L>
           );
@@ -150,7 +145,7 @@ export const Kits: React.FC = () => {
   // continuous stop index: eases to each stop
   let pos = 0;
   for (let i = 1; i < KITS.length; i++) pos += ip(f, [t0 + i * step - 12, t0 + i * step], [0, 1], snap);
-  const active = Math.round(pos);
+  // active kit is shown by crossfading names below
   const R = 560;
   return (
     <AbsoluteFill style={{ background: "#000", ...useExit(d) }}>
@@ -200,12 +195,16 @@ export const Kits: React.FC = () => {
       </div>
       {/* active kit name */}
       <div style={{ position: "absolute", bottom: 110, width: "100%", textAlign: "center" }}>
-        <div key={active} style={{ ...H, fontSize: 120, opacity: ip(f, [t0 - 6, t0 + 4], [0, 1]) }}>
-          {KITS[active][1]}
+        <div style={{ position: "relative", height: 110, opacity: ip(f, [t0 - 6, t0 + 4], [0, 1]) }}>
+          {KITS.map(([k, name], i) => (
+            <div key={k} style={{ ...H, fontSize: 120, position: "absolute", width: "100%", opacity: Math.max(0, 1 - Math.abs(i - pos) * 2.2), translate: `0 ${(i - pos) * 70}px`, filter: `blur(${Math.min(10, Math.abs(i - pos) * 14)}px)` }}>
+              {name}
+            </div>
+          ))}
         </div>
         <div style={{ display: "flex", gap: 14, justifyContent: "center", marginTop: 16 }}>
           {KITS.map((_, i) => (
-            <div key={i} style={{ width: i === active ? 46 : 14, height: 8, borderRadius: 9, background: i === active ? RED : "rgba(255,255,255,.25)" }} />
+            <div key={i} style={{ width: 14 + Math.max(0, 1 - Math.abs(i - pos)) * 32, height: 8, borderRadius: 9, background: Math.abs(i - pos) < 0.5 ? RED : "rgba(255,255,255,.25)" }} />
           ))}
         </div>
       </div>
@@ -283,7 +282,6 @@ export const Tiers: React.FC = () => {
         <Tag style={{ color: "#fff" }}>Official tier tests</Tag>
         <div style={{ fontFamily: INTER, fontWeight: 500, fontSize: 40, color: "rgba(255,255,255,.75)", marginTop: 10 }}>LT5 to HT1, in every kit</div>
       </div>
-      <AbsoluteFill style={{ background: RED, mixBlendMode: "screen", opacity: ip(f, [start + per * 9, start + per * 9 + 10], [0.5, 0]) * (done ? 1 : 0) }} />
     </AbsoluteFill>
   );
 };
@@ -408,14 +406,19 @@ export const Web: React.FC = () => {
         </L>
       </Stage>
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 420, background: "linear-gradient(transparent, rgba(0,0,0,.92))" }} />
-      <div style={{ position: "absolute", left: 120, bottom: 110 }}>
-        <Reveal at={8}>
-          <Tag>{f < swap ? "Live tiers · Server status" : "Free · Windows"}</Tag>
-        </Reveal>
-        <Reveal at={12}>
-          <h1 style={{ ...H, fontSize: 130, textShadow: "0 10px 40px #000" }}>{f < swap ? "Track it live" : "Matrex Client"}</h1>
-        </Reveal>
-      </div>
+      {[
+        { tag: "Live tiers · Server status", title: "Track it live", a: 8, b: swap - 4 },
+        { tag: "Free · Windows", title: "Matrex Client", a: swap + 4, b: 9999 },
+      ].map((h) => (
+        <div key={h.title} style={{ position: "absolute", left: 120, bottom: 110, opacity: ip(f, [h.b, h.b + 10], [1, 0], inout), translate: `0 ${ip(f, [h.b, h.b + 12], [0, -60], inout)}px`, filter: `blur(${ip(f, [h.b, h.b + 12], [0, 10])}px)` }}>
+          <Reveal at={h.a}>
+            <Tag>{h.tag}</Tag>
+          </Reveal>
+          <Reveal at={h.a + 4}>
+            <h1 style={{ ...H, fontSize: 130, textShadow: "0 10px 40px #000" }}>{h.title}</h1>
+          </Reveal>
+        </div>
+      ))}
     </AbsoluteFill>
   );
 };
@@ -430,7 +433,7 @@ export const End: React.FC = () => {
       <Bg glow="rgba(227,23,43,.3)" y={50} />
       <Embers n={60} seed="end" speed={0.8} />
       <Stage camera={`translateZ(${ip(f, [0, d], [-300, 60], (t) => t)}px) rotateX(-10deg)`}>
-        <div style={{ position: "absolute", transformStyle: "preserve-3d", transform: `translateZ(-650px) rotateY(${f * 0.9}deg)` }}>
+        <div style={{ position: "absolute", transformStyle: "preserve-3d", transform: `translateZ(-1250px) rotateY(${f * 0.9}deg)` }}>
           {orbit.map((o, i) => (
             <L key={o} t={`rotateY(${i * 45}deg) translateZ(980px) translateY(${Math.sin((f + i * 30) / 20) * 50 - 160}px) rotateY(${-f * 0.9 - i * 45}deg)`}>
               <div style={{ filter: "blur(3px) brightness(.8)", opacity: ip(f, [i * 2, i * 2 + 12], [0, 0.9]) }}>
