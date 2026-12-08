@@ -1,6 +1,8 @@
 // Shared content for every CMCPVP design. Edit here once, all 10 designs follow.
 window.CM = {
   ip: "nl-01.freezehost.pro:8618",  // the live server (FreezeHost, Netherlands); players join with this address
+  // The CMCPvP plugin's web address, for in-game ranks, e.g. "http://nl-01.freezehost.pro:PORT". Leave empty until the port is open.
+  api: "",
   discord: "https://discord.gg/6UTcmJWDhM",
   guild: "1574852051366707240",
   versions: "1.8 – 1.21",
