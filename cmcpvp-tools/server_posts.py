@@ -37,14 +37,14 @@ def c(chan_id):
     return f"<#{chan_id}>"
 
 
-def embed(label, title, desc=None, color=RED, fields=None, footer=True):
+def embed(label, title, desc=None, color=RED, fields=None, footer=True, foot_text=None):
     em = {"author": {"name": label, "icon_url": ICON}, "title": title, "color": color}
     if desc:
         em["description"] = desc
     if fields:
         em["fields"] = [{"name": n, "value": v, "inline": i} for n, v, i in fields]
     if footer:
-        em["footer"] = FOOTER
+        em["footer"] = {"text": foot_text, "icon_url": ICON} if foot_text else FOOTER
     return em
 
 
@@ -72,7 +72,7 @@ POSTS = {
         ("6 · Right channel", f"Clips {c(CH['media'])}\nHelp {c(CH['community'])}\nIdeas {c(CH['ideas'])}", False),
         ("7 · No ban evasion", "A new account after a ban or mute is a permanent ban.", False),
         ("8 · English in public", "So everyone, staff included, can follow.", False),
-    ])]),
+    ], foot_text="CMCPVP · Rules updated Dec 8, 2026")]),
 
 "faq": (CH["faq"], "1574861574764626061", [embed(
     "FAQ", f"{e('question')} Frequently asked", color=WHITE,
@@ -84,7 +84,7 @@ POSTS = {
         ("I found a bug", f"Post it in {c(CH['bugs'])}: what happened and how to repeat it.", False),
         ("I need staff", f"Open a ticket in {c(CH['tickets'])}.", False),
         ("Banned unfairly?", "Open a ticket and explain.\nDon't DM staff.", False),
-    ])]),
+    ], foot_text="CMCPVP · Not affiliated with Mojang AB")]),
 
 "roles": (CH["roles"], "1574865754464059496", [
     embed("ROLES", f"{e('crown')} Staff", color=RED, footer=False, fields=[
