@@ -38,6 +38,6 @@ def make(W, H, logo_h, out):
     bg.convert("RGB").save(out)
 
 
-make(1920, 1080, 440, HERE / "cmcpvp-x-matrex.png")        # wide, for posts and banners
-make(1080, 1080, 250, HERE / "cmcpvp-x-matrex-square.png")  # square, for icons and socials
+make(1920, 1080, 340, HERE / "cmcpvp-x-matrex.png")        # wide, for posts and banners
+make(1080, 1080, 190, HERE / "cmcpvp-x-matrex-square.png")  # square, for icons and socials
 print("ok")
