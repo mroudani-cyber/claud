@@ -1,6 +1,6 @@
 """Recolour a CMCPvP messages.yml (MiniMessage) into the CMCPVP red / white / black palette.
 
-  red accents  #E5262B  (highlights, names, numbers, buttons)    was gold, yellow, aqua, purple
+  red accents  #E3172B  (highlights, names, numbers, buttons)    was gold, yellow, aqua, purple
   errors       #FF4F4F  (lighter red so it reads on dark chat)   was red
   success      white                                             was green
   body text    #C9C9C9  (soft white)                             was gray
@@ -10,7 +10,7 @@ wraps from its code keeps working.  Usage: python3 retheme.py in.yml out.yml
 """
 import re, sys
 
-ACCENT, ERROR, BODY = '#e5262b', '#ff4f4f', '#c9c9c9'
+ACCENT, ERROR, BODY = '#e3172b', '#ff4f4f', '#c9c9c9'
 MAP = {'gold': ACCENT, 'yellow': ACCENT, 'aqua': ACCENT, 'light_purple': ACCENT, '#55ff55': ACCENT,
        'red': ERROR, 'green': 'white', 'gray': BODY}
 GRAD = f'gradient:{ACCENT}:#ffffff'

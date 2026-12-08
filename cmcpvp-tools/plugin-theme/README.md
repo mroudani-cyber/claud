@@ -2,7 +2,7 @@
 
 | Role | Colour | Was |
 |---|---|---|
-| Accent (names, numbers, kits, buttons) | `#E5262B` CMCPVP red | gold, yellow, aqua, purple |
+| Accent (names, numbers, kits, buttons) | `#E3172B` CMCPVP red | gold, yellow, aqua, purple |
 | Errors | `#FF4F4F` lighter red, readable on dark chat | red |
 | Success | white | green |
 | Body text | `#C9C9C9` soft white | gray |
