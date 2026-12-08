@@ -102,7 +102,9 @@ const live = async () => {
     $$('[data-dot]').forEach(x => x.className = 'dot ' + (d.online ? 'on' : 'off'));
   } catch { if (!M.status) { setM('status', 'Unknown'); setM('players', '0'); } }
   try {
-    const d = await (await fetch('https://discord.com/api/v10/invites/' + CM.discord.split('/').pop() + '?with_counts=true')).json();
+    // through the site's own /dinv forward first (Netlify, no browser block), then Discord directly
+    const code = CM.discord.split('/').pop(), get = async u => { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); };
+    const d = await get('/dinv').catch(() => get('https://discord.com/api/v10/invites/' + code + '?with_counts=true'));
     if (d.approximate_member_count != null) { setM('members', String(d.approximate_member_count)); setM('online', String(d.approximate_presence_count)); return; }
     throw 0;
   } catch { if (!M.members) { setM('members', String(real.length + 1)); setM('online', '–'); } }   // fallback: the last Discord export
