@@ -19,6 +19,7 @@ from discord import ui
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from process_logs import ALLOWED_ROLES, parse  # noqa: E402
 from tier_result import ALL_TIER_ROLES, build_embed, rank  # noqa: E402
+import welcome  # noqa: E402
 import json  # noqa: E402
 
 GUILD_ID = 1574852051366707240
@@ -194,6 +195,18 @@ async def on_ready():
     async for m in logs.history(limit=50, oldest_first=True):
         if not m.author.bot and "|" in m.content and not any(r.me for r in m.reactions):
             await handle_log(m)
+
+
+@client.event
+async def on_member_join(member: discord.Member):
+    if member.bot:
+        return
+    channel = client.get_channel(welcome.WELCOME_CHANNEL)
+    if not channel:
+        return
+    body = welcome.card(member.id, member.display_name, member.display_avatar.url, member.guild.member_count)
+    await channel.send(content=body["content"], embed=discord.Embed.from_dict(body["embeds"][0]),
+                       allowed_mentions=discord.AllowedMentions(users=[member]))
 
 
 @client.event

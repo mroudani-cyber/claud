@@ -53,7 +53,8 @@ CH = dict(media="1574852051861512295", rules="1574861378504892518", faq="1574861
           duel="1574861400306618428", community="1574861405050372226", boosts="1576572091069636750",
           tickets="1574861403532034048", testlogs="1579588954855047198", ranking="1574861385798778882",
           bugs="1574861477284937748", ideas="1574861476273979472", results="1574861397987434596",
-          updates="1574861380106850364", management="1579616498815860899")
+          updates="1574861380106850364", management="1579616498815860899",
+          partnerships="1579795658838376491", collabs="1579795661782519858")
 
 dot = e("dot")
 LOGO_POSTS = {"rules", "roles", "tickets", "faq"}  # only these show the big logo
@@ -201,6 +202,24 @@ POSTS = {
         ("Who", lines("1574861249550884904", "1574865150819827753", "1574865151948103751", "1574865153453858838", "1574861250532483145"), True),
         ("For", f"{dot} Staff changes\n{dot} Partnerships\n{dot} Big decisions", True),
     ], footer=False)]),
+
+"partnerships": (CH["partnerships"], "1579795805353676851", [embed(
+    "PARTNERSHIPS", f"{e('link')} Partner with CMCPVP",
+    "Our partner servers and creators are posted here.",
+    fields=[
+        ("How", f"Open a ticket in {c(CH['tickets'])}\nand pick **Partnership**.", True),
+        ("Deal", "We post your ad.\nYou post ours.", True),
+        ("We look for", f"{dot} Minecraft or PvP communities\n{dot} Active members\n{dot} Follows Discord's rules", False),
+        ("Partners get", f"{r('1574865194465628290')}", False),
+    ])]),
+
+"collabs": (CH["collabs"], "1579795808381960384", [embed(
+    "COLLABS", f"{e('media')} Collabs", color=WHITE,
+    desc="Looking for someone to make content with?\nPost here. One post every 6 hours.",
+    fields=[
+        ("Post", "Who you are\nYour channel or platform\nWhat you want to make", True),
+        ("Then", "Talk in DMs\nor open a ticket", True),
+    ])]),
 
 "tickets": (CH["tickets"], "1579595836508348417", [embed(
     "SUPPORT", f"{e('ticket')} Support",
