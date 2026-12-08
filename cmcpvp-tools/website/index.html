@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CMCPVP</title>
+<meta name="claude:search" content="The CMCPVP Minecraft PvP server website. A red and white versus screen opens onto real combo gameplay that plays as you scroll, then settles into a display beside the server info, kits, matchups and Discord link.">
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: real PvP, no gimmicks. IDEA: the versus screen opens onto real gameplay you scrub with your scroll, like a replay.
+   PICTURE: full-bleed combo footage driven by scroll, then the same footage settles into a display beside the server info. COLOUR: red, white, black. TYPE: Teko + Inter. LAYOUT: pinned stage, matchups, closing call. */
+:root{--r:#E3172B;--mute:#a1a1aa}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#000;color:#fff;font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:50px;padding:0 24px;border:0;font:700 16px Inter;cursor:pointer;text-decoration:none;border-radius:4px;transition:background .2s,color .2s,transform .1s}
+.btn:active{transform:translateY(1px)}.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.btn.r{background:var(--r);color:#fff}.btn.r:hover{background:#c8101f}.btn.w{background:#fff;color:#0a0a0a}.btn.w:hover{background:#e4e4e7}.btn.k{background:#0a0a0a;color:#fff}.btn.k:hover{background:#27272a}
+nav{position:fixed;inset:0 0 auto;z-index:40;display:flex;align-items:center;padding:16px 5vw;pointer-events:none}nav img{height:30px}nav .sp{flex:1}nav a{pointer-events:auto}
+.bar{position:fixed;left:0;top:0;height:3px;width:0;z-index:41;background:var(--r)}
+#stage{position:relative;height:100vh;overflow:hidden}
+#rig{position:absolute;inset:0;perspective:1600px}
+#screen{position:absolute;left:0;top:0;width:100vw;height:100vh;overflow:hidden;background:#0a0a0a;border:0 solid #1c1c1f;transform-origin:50% 50%}
+#vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shade{position:absolute;inset:0;background:linear-gradient(transparent 50%,#000c);opacity:0}
+.half{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:12vh 6vw 0;z-index:3}
+.a{background:var(--r);clip-path:polygon(0 0,56% 0,44% 100%,0 100%)}
+.b{background:#f4f4f5;color:#0a0a0a;align-items:flex-end;text-align:right;clip-path:polygon(56% 0,100% 0,100% 100%,44% 100%)}
+.half small{font:600 14px Inter;opacity:.8}.half h2{font:700 clamp(54px,8vw,120px)/.85 Teko;margin:0;text-transform:uppercase}.half p{margin:0;max-width:340px;font-size:17px}
+.half .it{width:clamp(80px,9vw,130px);image-rendering:pixelated}
+.mid{position:absolute;left:50%;top:26%;translate:-50% -50%;z-index:4;pointer-events:none}
+.mid span{display:inline-block;font:700 clamp(100px,15vw,230px)/1 Teko;color:#0a0a0a;rotate:-6deg;-webkit-text-stroke:4px #fff;paint-order:stroke fill}
+.hint{position:absolute;left:50%;bottom:22px;translate:-50% 0;z-index:5;font-size:13px;color:#fff;mix-blend-mode:difference}
+.cap{position:absolute;left:6vw;right:6vw;bottom:15vh;z-index:2;opacity:0}
+.cap h3{margin:0;font:700 clamp(48px,7vw,104px)/.88 Teko;text-transform:uppercase}
+.cap p{margin:10px 0 0;font-size:18px;color:#e4e4e7;max-width:420px}
+.tc{position:absolute;left:6vw;right:6vw;bottom:7vh;z-index:2;display:flex;align-items:center;gap:14px;opacity:0;font:600 13px Inter;font-variant-numeric:tabular-nums;color:#e4e4e7}
+.tc .track{flex:1;height:3px;background:#ffffff33}.tc .track i{display:block;height:100%;width:0;background:var(--r)}
+#info{position:absolute;left:62vw;right:5vw;top:50%;translate:0 -50%;opacity:0;z-index:5}
+#info small{color:var(--r);font-weight:800}
+#info h2{font:700 clamp(40px,4.4vw,64px)/.9 Teko;margin:6px 0 12px;text-transform:uppercase}
+#info p{margin:0 0 18px;color:#d4d4d8}
+.kg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:18px}
+.kc{border:1px solid #27272a;border-radius:8px;background:#0f0f11;display:grid;place-items:center;gap:2px;padding:12px 4px 8px;transition:border-color .2s}
+.kc:hover{border-color:#52525b}.kc img{width:34px;image-rendering:pixelated}.kc span{font:700 16px Teko;text-transform:uppercase;color:#d4d4d8}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.mu{padding:110px max(5vw,16px) 70px;max-width:1200px;margin:0 auto}
+h4{font:700 clamp(40px,5vw,68px)/.9 Teko;margin:0 0 30px;text-transform:uppercase}
+.m{display:grid;grid-template-columns:minmax(0,1fr) 60px minmax(0,1fr);align-items:center;border-top:1px solid #27272a;padding:16px 0}
+.m:last-child{border-bottom:1px solid #27272a}
+.m .l,.m .r2{display:flex;align-items:center;gap:14px;font:600 18px Inter}.m .r2{justify-content:flex-end;text-align:right}
+.m img{width:42px;image-rendering:pixelated}.m .x{text-align:center;font:700 28px Teko;color:var(--r)}.m em{font-style:normal;color:var(--mute);font-size:14px;display:block;font-weight:400}
+.end{display:grid;place-items:center;gap:22px;text-align:center;padding:100px 16px 120px}
+.end h4{margin:0;font-size:clamp(60px,10vw,140px)}
+.note{font-size:13px;color:var(--mute)}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:22px max(5vw,16px);color:var(--mute);font-size:14px;border-top:1px solid #27272a}
+@media(max-width:760px){
+ .half{padding:0 22px}.a{clip-path:polygon(0 0,100% 0,100% 46%,0 54%);justify-content:flex-start;padding-top:14vh}.b{clip-path:polygon(0 54%,100% 46%,100% 100%,0 100%);justify-content:flex-end;padding-bottom:10vh;align-items:flex-start;text-align:left}
+ .half h2{font-size:64px}.mid{top:50%}.half .it{display:none}
+ .cap{bottom:18vh;right:6vw}.cap p{font-size:15px}
+ #info{left:16px;right:16px;top:auto;bottom:4vh;translate:none}#info p{display:none}#info h2{font-size:36px}
+}
+</style></head><body>
+<div class="bar" id="bar"></div>
+<nav><img src="assets/logo-wide.png" alt="CMCPVP"><span class="sp"></span><a class="btn r" data-discord href="#">Discord</a></nav>
+<section id="stage">
+ <div id="rig">
+  <div id="screen">
+   <video id="vid" src="media/combo.mp4" poster="media/combo-poster.jpg" muted playsinline preload="auto"></video>
+   <div class="shade" id="shade"></div>
+   <div class="cap" id="c1"><h3>Read the gap</h3><p>Spacing wins the fight before the first hit lands.</p></div>
+   <div class="cap" id="c2"><h3>Take the first hit</h3><p>Then keep the pressure and never give it back.</p></div>
+   <div class="cap" id="c3"><h3>Finish the combo</h3><p>Get tested, earn your tier, and let the results speak.</p></div>
+   <div class="tc" id="tc"><span id="tcode">0:00</span><div class="track"><i id="tcbar"></i></div><span>0:09</span></div>
+   <div class="half a"><img class="it" src="assets/items/sword.png" alt=""><small>Players</small><h2>Jump in</h2><p>Join from any version and queue a duel in eight kits. No premium account needed.</p><div><button class="btn w" data-copy-ip><span data-label>Copy IP</span></button></div><span class="note" style="color:#fff">IP: <span data-ip></span> (sample)</span></div>
+   <div class="half b"><img class="it" src="assets/items/mace.png" alt=""><small>Competitors</small><h2>Get ranked</h2><p>Fight an official tester and get your tier, from LT5 to HT1, posted publicly.</p><div><a class="btn k" data-discord href="#">Request a tier test</a></div></div>
+   <div class="mid" aria-hidden="true"><span>VS</span></div>
+   <div class="hint" aria-hidden="true">Scroll</div>
+  </div>
+ </div>
+ <div id="info">
+  <small>CMCPVP</small><h2>One server. Every version.</h2>
+  <p>Cracked Minecraft PvP practice with official tier tests. Join from any client thanks to ViaVersion, and climb from LT5 to HT1 in each kit.</p>
+  <div class="kg" id="kg"></div>
+  <div class="row"><button class="btn r" data-copy-ip><span data-label>Copy IP</span></button><a class="btn w" data-discord href="#">Join the Discord</a></div>
+ </div>
+</section>
+<section class="mu"><h4>Tonight's matchups</h4><div id="mu"></div><p class="note" style="margin-top:14px">Sample matchups for the design.</p></section>
+<section class="end"><h4>Pick your side</h4><div class="row" style="justify-content:center"><a class="btn r" data-discord href="#">Join the Discord</a><button class="btn w" data-copy-ip><span data-label>Copy IP</span></button></div></section>
+<footer><span>© 2026 CMCPVP · Not affiliated with Mojang AB</span><span>Gameplay clip: Sharpness on YouTube (placeholder)</span></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="assets/cm.js"></script>
+<script>{
+const $=s=>document.querySelector(s);
+$('#kg').innerHTML=CM.kits.map(k=>`<div class="kc"><img src="${CM.item(k.id)}" alt=""><span>${k.name}</span></div>`).join('');
+const T=CM.top,pairs=[[0,1,'mace'],[2,3,'crystal'],[4,5,'uhc'],[1,2,'sword']];
+$('#mu').innerHTML=pairs.map(([a,b,k])=>`<div class="m"><div class="l"><img src="${CM.item(k)}" alt=""><div>${T[a].name}<em>${T[a].tier} · ${T[a].region}</em></div></div><div class="x">VS</div><div class="r2"><div>${T[b].name}<em>${T[b].tier} · ${T[b].region}</em></div><img src="${CM.item(k)}" alt=""></div></div>`).join('');
+addEventListener('scroll',()=>{$('#bar').style.width=(scrollY/(document.documentElement.scrollHeight-innerHeight)*100)+'%'},{passive:true});
+const vid=$('#vid'),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(!window.gsap||still){vid.controls=true;$('.hint').remove()}
+else{
+ gsap.registerPlugin(ScrollTrigger);
+ const lenis=new Lenis({lerp:.09});lenis.on('scroll',ScrollTrigger.update);gsap.ticker.add(t=>lenis.raf(t*1000));gsap.ticker.lagSmoothing(0);
+ gsap.from('.a',{xPercent:-100,duration:.9,ease:'expo.out'});gsap.from('.b',{xPercent:100,duration:.9,ease:'expo.out'});
+ gsap.from('.mid span',{scale:2,opacity:0,duration:.6,delay:.45,ease:'power3.out'});
+ const wide=()=>innerWidth>760;
+ // final display rect: 16:9 box, left on desktop, top on phones
+ const box=()=>{if(wide()){const w=innerWidth*.52;return{left:innerWidth*.05,top:(innerHeight-w*9/16)/2,width:w,height:w*9/16}}
+   const w=innerWidth-32;return{left:16,top:innerHeight*.13,width:w,height:w*9/16}};
+ const p={t:0},fmt=s=>'0:0'+Math.floor(s);
+ const tl=gsap.timeline({defaults:{ease:'power2.inOut'},scrollTrigger:{trigger:'#stage',start:'top top',end:'+=600%',pin:true,scrub:1,invalidateOnRefresh:true}});
+ tl.to('.a',{xPercent:-120,duration:1},0).to('.b',{xPercent:120,duration:1},0)
+   .to('.mid span',{opacity:0,scale:1.4,duration:.5},0).to('.hint',{opacity:0,duration:.2},0)
+   .fromTo('#vid',{scale:1.12},{scale:1,duration:1},0)
+   .to('#shade,#tc',{opacity:1,duration:.4},.7)
+   .to(p,{t:1,duration:6,ease:'none',onUpdate:()=>{const d=vid.duration||9.6;const t=p.t*(d-.05);if(Math.abs(vid.currentTime-t)>.01)vid.currentTime=t;$('#tcode').textContent=fmt(t);$('#tcbar').style.width=p.t*100+'%'}},1);
+ [['#c1',1.1],['#c2',3.1],['#c3',5.1]].forEach(([c,t])=>tl.fromTo(c,{opacity:0,y:30},{opacity:1,y:0,duration:.4,ease:'power3.out',immediateRender:false},t).to(c,{opacity:0,y:-20,duration:.3,ease:'power2.in'},t+1.5));
+ tl.to('#shade,#tc',{opacity:0,duration:.4},7)
+   .to('#screen',{left:()=>box().left,top:()=>box().top,width:()=>box().width,height:()=>box().height,borderWidth:10,borderRadius:14,boxShadow:'0 50px 100px #000,0 0 0 1px #3f3f46',duration:1.2},7)
+   .to('#screen',{rotateY:()=>wide()?14:0,rotateX:()=>wide()?3:6,duration:1},7.6)
+   .fromTo('#info',{opacity:0,y:30},{opacity:1,y:0,duration:.6,immediateRender:false},8)
+   .fromTo('.kc',{opacity:0,y:16},{opacity:1,y:0,stagger:.04,duration:.3,immediateRender:false},8.2)
+   .to({},{duration:.8});
+ // a still video shows its first frame on iOS only after a load
+ vid.load();
+ gsap.from('.m',{y:20,opacity:0,stagger:.08,scrollTrigger:{trigger:'#mu',start:'top 80%'}});
+}
+}</script>
+</body></html>
