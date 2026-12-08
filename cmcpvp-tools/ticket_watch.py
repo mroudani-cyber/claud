@@ -65,6 +65,8 @@ while time.time() - start < LIFE:
         if not msgs:
             continue
         m = msgs[0]
+        if handled.get(t["id"]) == m["id"]:
+            continue
         if m["author"].get("bot") or is_staff(m["author"]["id"]):
             handled[t["id"]] = m["id"]; json.dump(handled, open(STATE, "w")); continue
         age = (datetime.now(timezone.utc) - datetime.fromisoformat(m["timestamp"])).total_seconds()
