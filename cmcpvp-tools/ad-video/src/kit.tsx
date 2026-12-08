@@ -1,10 +1,13 @@
 import React from "react";
 import { Easing, Img, interpolate, random, staticFile, useCurrentFrame } from "remotion";
-import { loadFont as loadTeko } from "@remotion/google-fonts/Teko";
-import { loadFont as loadInter } from "@remotion/google-fonts/Inter";
+import { loadFont } from "@remotion/fonts";
 
-export const TEKO = loadTeko("normal", { weights: ["500", "600", "700"], subsets: ["latin"] }).fontFamily;
-export const INTER = loadInter("normal", { weights: ["500", "700", "800"], subsets: ["latin"] }).fontFamily;
+// fonts are bundled in public/fonts so renders never depend on the network
+for (const [family, w] of [["Teko", "500"], ["Teko", "600"], ["Teko", "700"], ["Inter", "500"], ["Inter", "700"], ["Inter", "800"]]) {
+  loadFont({ family, url: staticFile(`fonts/${family}-${w}.ttf`), weight: w });
+}
+export const TEKO = "Teko";
+export const INTER = "Inter";
 
 export const RED = "#E3172B";
 export const RED2 = "#FF3B4E";
@@ -74,7 +77,8 @@ export const Item3D: React.FC<{ src: string; size: number; depth?: number; glow?
 };
 
 /* ---------- textured cube (block) ---------- */
-export const Block: React.FC<{ s: number; side: string; top?: string; tint?: string }> = ({ s, side, top, tint }) => {
+/** lite: skip back and bottom faces (never seen from the cameras used), half the 3D layers */
+export const Block: React.FC<{ s: number; side: string; top?: string; tint?: string; lite?: boolean }> = ({ s, side, top, tint, lite }) => {
   const face = (t: string, src: string, shade: number) => (
     <div
       style={{
@@ -96,11 +100,11 @@ export const Block: React.FC<{ s: number; side: string; top?: string; tint?: str
   return (
     <div style={{ position: "relative", transformStyle: "preserve-3d" }}>
       {face(`translateZ(${s / 2}px)`, side, 0.82)}
-      {face(`rotateY(180deg) translateZ(${s / 2}px)`, side, 0.6)}
+      {lite ? null : face(`rotateY(180deg) translateZ(${s / 2}px)`, side, 0.6)}
       {face(`rotateY(90deg) translateZ(${s / 2}px)`, side, 0.66)}
       {face(`rotateY(-90deg) translateZ(${s / 2}px)`, side, 0.74)}
       {face(`rotateX(90deg) translateZ(${s / 2}px)`, tp, 1)}
-      {face(`rotateX(-90deg) translateZ(${s / 2}px)`, tp, 0.45)}
+      {lite ? null : face(`rotateX(-90deg) translateZ(${s / 2}px)`, tp, 0.45)}
     </div>
   );
 };
