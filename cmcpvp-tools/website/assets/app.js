@@ -526,30 +526,10 @@ const ads = () => {
 };
 
 /* ---------- background: floating pixel items and blocks, parallax with scroll ---------- */
-const bg = () => {
-  const items = ['sword', 'mace', 'crystal', 'pot', 'axe', 'uhc'], box = $('#floaters'); let h = '';
-  for (let i = 0; i < 18; i++) {
-    const x = (i * 53) % 100, y = (i * 37 + 11) % 100, w = 18 + (i * 13) % 34;
-    h += i % 3 === 0
-      ? `<img class="fl" src="${CM.item(items[i % items.length])}" alt="" style="left:${x}%;top:${y}%;--w:${w + 10}px;--o:${.2 + (i % 4) * .04}" data-d="${(i % 5) + 1}">`
-      : `<i class="px${i % 2 ? ' w' : ''}" style="left:${x}%;top:${y}%;--w:${w}px" data-d="${(i % 5) + 1}"></i>`;
-  }
-  box.innerHTML = h;
-  if (!window.gsap || still) return;
-  $$('#floaters > *').forEach((el, i) => gsap.to(el, { y: '+=' + (14 + i % 4 * 6), rotate: (i % 2 ? 1 : -1) * (8 + i % 3 * 6), duration: 4 + i % 5, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: i * .2 }));
-  gsap.to('.bgfx .o1', { x: '18vw', y: '30vh', duration: 18, ease: 'sine.inOut', yoyo: true, repeat: -1 });
-  gsap.to('.bgfx .o2', { x: '-16vw', y: '-24vh', duration: 22, ease: 'sine.inOut', yoyo: true, repeat: -1 });
-  gsap.to('#bgword', { xPercent: -50, duration: 60, ease: 'none', repeat: -1 });
-  // deeper pieces drift further as you scroll
-  let last = -1;
-  const par = () => { const y = scrollY; if (y !== last) { last = y; $$('#floaters > *').forEach(el => el.style.translate = `0 ${-((y * el.dataset.d * .04) % 400)}px`); } requestAnimationFrame(par); };
-  par();
-};
-
 /* ---------- start ---------- */
 window.APP = {
   start() {
-    bg(); fill(); podium(); pings(); clock(); setInterval(clock, 15000);
+    fill(); podium(); pings(); clock(); setInterval(clock, 15000);
     live(); setInterval(live, 60000);
     $('#burger').addEventListener('click', () => $('#sheet').classList.toggle('open'));
     $('#sheet').addEventListener('click', e => { if (e.target === $('#sheet')) $('#sheet').classList.remove('open'); });

@@ -368,14 +368,8 @@ footer .legal{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space
 /* background layer: grid, drifting red glows, a giant outlined word and floating pixel items */
 html{background:var(--bg)}body{background:transparent}
 .bgfx{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-.bgfx .grid{position:absolute;inset:-64px;background-image:linear-gradient(#ffffff09 1px,transparent 1px),linear-gradient(90deg,#ffffff09 1px,transparent 1px);background-size:64px 64px;-webkit-mask:radial-gradient(70% 60% at 50% 40%,#000,transparent 80%);mask:radial-gradient(70% 60% at 50% 40%,#000,transparent 80%)}
-.bgfx .orb{position:absolute;width:46vw;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#E3172B 0,transparent 65%);opacity:0;filter:blur(30px)}
-.bgfx .o1{left:-12vw;top:8vh}.bgfx .o2{right:-14vw;top:48vh;opacity:.11}
-.bgfx .o3{left:30vw;top:90vh;width:30vw;background:radial-gradient(circle,#ffffff 0,transparent 65%);opacity:.035}
-.bgfx .word{position:absolute;left:0;top:50%;translate:0 -50%;white-space:nowrap;font:700 32vw/.8 Teko;letter-spacing:-.01em;color:transparent;-webkit-text-stroke:1px #ffffff0b}
-.bgfx .fl{position:absolute;width:var(--w);image-rendering:pixelated;opacity:var(--o)}
-.bgfx .px{position:absolute;width:var(--w);aspect-ratio:1;border:1px solid #E3172B40;background:#E3172B0d}
-.bgfx .px.w{border-color:#ffffff1f;background:#ffffff05}
+.bgfx .aurora{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bgfx.noaurora{background:radial-gradient(120% 45% at 50% 100%,#E3172B55,#8f0c1822 45%,transparent 70%),#000}
 
 /* ---------- scroll motion: entry (--*i) and exit (--*o) compose ---------- */
 .mo{opacity:calc(var(--oi,1) * var(--oo,1));filter:blur(calc(var(--bi,0px) + var(--bo,0px)));translate:var(--xi,0px) calc(var(--yi,0px) + var(--yo,0px));scale:calc(var(--si,1) * var(--so,1));rotate:x var(--rx,0deg);transform-origin:50% 100%}
