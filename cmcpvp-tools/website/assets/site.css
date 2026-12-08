@@ -1,7 +1,7 @@
 /* CMCPVP site. VOICE: fight night, sharp and confident. COLOUR: red #E3172B, white, near-black. TYPE: Teko display, Inter text.
    UI pieces adapted from Uiverse.io (MIT): the wave-fill button (cssbuttons-io), the stone button (pamtbi),
    the gradient-border notification (Gianluks90) and the switch (Galahhad). */
-:root{--r:#E3172B;--r2:#ff3b4e;--ink:#0a0a0a;--bg:#000;--card:#0f0f11;--card2:#141417;--mute:#a1a1aa;--line:#ffffff14;--line2:#ffffff24;--ok:#ffffff;--rad:14px;--max:1180px;--pad:max(5vw,18px)}
+:root{--r:#E3172B;--r2:#ff3b4e;--ink:#0a0a0a;--bg:#000;--card:#ffffff08;--card2:#ffffff0f;--mute:#a1a1aa;--line:#ffffff14;--line2:#ffffff24;--ok:#ffffff;--rad:14px;--max:1180px;--pad:max(5vw,18px)}
 *{box-sizing:border-box;min-width:0}
 html{scrollbar-color:#333 #000}
 body{margin:0;background:var(--bg);color:#fff;font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -615,3 +615,47 @@ table,.trow,.lb,.stat,.num,[data-count]{font-variant-numeric:tabular-nums}
 /* headings balance across lines */
 .h1,.h2,.h3,h1,h2,h3{text-wrap:balance}
 .lead,p{text-wrap:pretty}
+
+/* =========================================================
+   Glass. Every box is frosted: see-through with the glow behind it softly blurred,
+   a light top edge and a faint inner border.
+   ========================================================= */
+.wd,.ncard,.feat,.col,.plc,.emptybox,.table,.panel,.ipcard,.mapcard,.rules li,.auth,.pbanner,.stat,.tx,.step,.faq details,.kitc,.js,.fact,.launcher,.vidcard,.sampleflag{
+  -webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5)}
+.wd,.ncard,.feat,.col,.plc,.emptybox,.table,.panel,.mapcard,.rules li,.auth,.stat,.tx,.step,.faq details,.kitc{
+  box-shadow:inset 0 1px 0 #ffffff1c,inset 0 0 0 1px #ffffff12,0 18px 40px -22px #000c}
+/* the red corner triangle and the red bars are gone */
+.dk .tg,.dk .eq{display:none!important}
+
+/* =========================================================
+   Soft blur edges, like iOS: content melts into a blur under the tab bar at the top,
+   and the black page melts into the glow at the bottom through a blur band.
+   Each edge is a stack of layers, each blurring a little more toward the edge.
+   ========================================================= */
+.edge{position:fixed;left:0;right:0;z-index:55;pointer-events:none}
+.edge i{position:absolute;inset:0}
+.edge.top{top:0;height:118px}
+.edge.bot{bottom:0;height:17vh;min-height:110px}
+.edge.top i:nth-child(1){-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px);-webkit-mask:linear-gradient(#000 40%,transparent);mask:linear-gradient(#000 40%,transparent)}
+.edge.top i:nth-child(2){-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);-webkit-mask:linear-gradient(#000 25%,transparent 70%);mask:linear-gradient(#000 25%,transparent 70%)}
+.edge.top i:nth-child(3){-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);-webkit-mask:linear-gradient(#000 10%,transparent 50%);mask:linear-gradient(#000 10%,transparent 50%)}
+.edge.top i:nth-child(4){background:linear-gradient(#000c,#0000)}
+.edge.bot i:nth-child(1){-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px);-webkit-mask:linear-gradient(transparent,#000 60%);mask:linear-gradient(transparent,#000 60%)}
+.edge.bot i:nth-child(2){-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);-webkit-mask:linear-gradient(transparent 30%,#000 75%);mask:linear-gradient(transparent 30%,#000 75%)}
+.edge.bot i:nth-child(3){-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);-webkit-mask:linear-gradient(transparent 50%,#000 90%);mask:linear-gradient(transparent 50%,#000 90%)}
+.edge.bot i:nth-child(4){background:linear-gradient(#0000,#0000 40%,#00000059)}
+/* the tab bar itself is the same glass */
+nav.top{background:#0a0a0a8c;-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);box-shadow:inset 0 1px 0 #ffffff1f,inset 0 0 0 1px #ffffff14,0 12px 34px #0007}
+
+/* =========================================================
+   Matrex Client: the name runs through a slowly moving gradient,
+   and the launcher card has a moving gradient edge.
+   ========================================================= */
+.band .h1 .grad[data-client-name]{background:linear-gradient(100deg,#fff 0%,#ff3b4e 22%,#ff8a3d 40%,#ff3b8d 58%,#E3172B 76%,#fff 100%) 0 0/300% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:mxg 6s linear infinite}
+@keyframes mxg{to{background-position:300% 0}}
+.launcher{position:relative}
+.launcher::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:3;
+  background:linear-gradient(100deg,#ffffff22,#ff3b4e,#ff8a3d,#ff3b8d,#E3172B,#ffffff22) 0 0/300% 100%;animation:mxg 6s linear infinite;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+@media (prefers-reduced-motion:reduce){.band .h1 .grad[data-client-name],.launcher::before{animation:none}}
