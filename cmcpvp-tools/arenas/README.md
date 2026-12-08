@@ -1,6 +1,6 @@
 # CMCPVP arenas
 
-Five original PvP arenas, generated block by block by `gen_arenas.py`. All of them are floating islands with a flat, fair fight area in the middle. A barrier box keeps players inside, and both spawns are point-mirrored so neither side has an advantage.
+Eight original PvP arenas, generated block by block by `gen_arenas.py`. All of them are floating islands with a flat, fair fight area in the middle. A barrier box keeps players inside, and both spawns are point-mirrored so neither side has an advantage. Every arena also gets a detail pass: lantern posts around the fight area, low broken walls inside as mirrored cover, and ruins, fallen logs and flower patches outside.
 
 | Arena | Size (x × z, height) | Theme | Good for |
 |---|---|---|---|
@@ -9,6 +9,9 @@ Five original PvP arenas, generated block by block by `gen_arenas.py`. All of th
 | Frostbite | 126 × 129, 73 | Snowy cliffs, ice ponds, spruces as cover, spectator stands | NoDebuff, Combo |
 | Riverside | 104 × 105, 55 | River, bridge, brick road, camps, oaks | Classic, Archer |
 | Netherrift | 109 × 113, 66 | Nether-brick floor, lava moat, obsidian spires | Gapple, Debuff |
+| Sunfields | 129 × 129, 55 | Wide open meadow, hay-bale cover, birch groves, lookout towers | NoDebuff, Boxing, Combo |
+| Mesa | 128 × 128, 66 | Desert canyon with banded terracotta cliffs, cacti, sandstone pillars | Builduhc, Archer |
+| Old Ruins | 118 × 114, 57 | Cracked temple floor, broken pillars as cover, colonnade, big oaks | Classic, Gapple |
 
 ## Files
 

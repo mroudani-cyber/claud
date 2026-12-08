@@ -60,11 +60,18 @@ B = {
     'black_terracotta': ('minecraft:black_terracotta', 159, 15, '#251610'), 'gray_terracotta': ('minecraft:gray_terracotta', 159, 7, '#392a23'),
     'hay': ('minecraft:hay_block[axis=y]', 170, 0, '#a88f1a'), 'cobble_wall': ('minecraft:cobblestone_wall', 139, 0, '#6b6b6b'),
     'stone_slab': ('minecraft:stone_brick_slab[type=bottom]', 44, 5, '#7a7a7a'), 'bookshelf': ('minecraft:bookshelf', 47, 0, '#9c7f4e'),
+    'red_sand': ('minecraft:red_sand', 12, 1, '#a9561f'), 'terracotta': ('minecraft:terracotta', 172, 0, '#975d43'),
+    'orange_terracotta': ('minecraft:orange_terracotta', 159, 1, '#a1531d'), 'yellow_terracotta': ('minecraft:yellow_terracotta', 159, 4, '#ba8523'),
+    'brown_terracotta': ('minecraft:brown_terracotta', 159, 12, '#4d3324'), 'light_gray_terracotta': ('minecraft:light_gray_terracotta', 159, 8, '#876a61'),
+    'sandstone': ('minecraft:sandstone', 24, 0, '#d8cb9b'), 'cut_sandstone': ('minecraft:smooth_sandstone', 24, 2, '#dbcf9f'),
+    'cactus': ('minecraft:cactus[age=0]', 81, 0, '#5a8a2a'), 'dead_bush': ('minecraft:dead_bush', 32, 0, '#8a6a3a'),
+    'chiseled_bricks': ('minecraft:chiseled_stone_bricks', 98, 3, '#777777'), 'brick_slab': ('minecraft:stone_brick_slab[type=bottom]', 44, 5, '#7a7a7a'),
+    'birch_planks': ('minecraft:birch_planks', 5, 2, '#c4b07b'),
     'sea_lantern': ('minecraft:sea_lantern', 169, 0, '#c0e0d0'), 'iron_block': ('minecraft:iron_block', 42, 0, '#d8d8d8'),
 }
 SEE_THROUGH = {'water', 'lava', 'barrier', 'tall_grass', 'fern', 'poppy', 'dandelion', 'daisy', 'red_tulip', 'white_tulip', 'red_shroom',
-               'brown_shroom', 'torch', 'rail', 'rail_ns', 'snow', 'oak_fence', 'spruce_fence', 'nether_fence', 'cobble_wall', 'ice', 'stone_slab'}
-PLANTS = {'tall_grass', 'fern', 'poppy', 'dandelion', 'daisy', 'red_tulip', 'white_tulip', 'red_shroom', 'brown_shroom', 'torch', 'snow', 'rail', 'rail_ns'}
+               'brown_shroom', 'torch', 'rail', 'rail_ns', 'snow', 'oak_fence', 'spruce_fence', 'nether_fence', 'cobble_wall', 'ice', 'stone_slab', 'brick_slab', 'dead_bush', 'cactus'}
+PLANTS = {'tall_grass', 'fern', 'poppy', 'dandelion', 'daisy', 'red_tulip', 'white_tulip', 'red_shroom', 'brown_shroom', 'torch', 'snow', 'rail', 'rail_ns', 'dead_bush'}
 
 
 # ---------------------------------------------------------------- noise
@@ -226,6 +233,7 @@ def pick(seed, x, y, z, table):
 # ================================================================ 1. CRIMSON RING
 def crimson_ring():
     w = World('Crimson Ring', 150, 96, 101); C = 74.5; F = 40; P = 30  # pit half size
+    w.C, w.P, w.F = C, P, F
     def top(x, z, e):
         d = max(abs(x - C), abs(z - C)) - P
         if d <= 0: return F + (1 if fbm(x, z, 9, 7) > .78 else 0)
@@ -277,6 +285,7 @@ def crimson_ring():
 # ================================================================ 2. DEEP QUARRY
 def deep_quarry():
     w = World('Deep Quarry', 150, 110, 202); C = 74.5; F = 44; P = 28
+    w.C, w.P, w.F = C, P, F
     def top(x, z, e):
         d = max(abs(x - C), abs(z - C)) - P
         if d <= 0: return F
@@ -337,6 +346,7 @@ def deep_quarry():
 # ================================================================ 3. FROSTBITE
 def frostbite():
     w = World('Frostbite', 140, 90, 303); C = 69.5; F = 34; P = 32
+    w.C, w.P, w.F = C, P, F
     def top(x, z, e):
         d = max(abs(x - C), abs(z - C)) - P
         if d <= 0: return F
@@ -391,6 +401,7 @@ def frostbite():
 # ================================================================ 4. RIVERSIDE
 def riverside():
     w = World('Riverside', 112, 70, 404); C = 55.5; F = 32; P = 36
+    w.C, w.P, w.F = C, P, F
     river = lambda z: C + math.sin((z - C) / 13) * 9 + math.sin((z - C) / 5.5) * 2
     def top(x, z, e):
         h = F + (fbm(x, z, 16, 2) - .5) * (2 if max(abs(x - C), abs(z - C)) < P else 7)
@@ -457,6 +468,7 @@ def riverside():
 # ================================================================ 5. NETHERRIFT
 def netherrift():
     w = World('Netherrift', 120, 84, 505); C = 59.5; F = 36; P = 30
+    w.C, w.P, w.F = C, P, F
     def top(x, z, e):
         d = max(abs(x - C), abs(z - C)) - P
         if d <= 0: return F
@@ -507,6 +519,248 @@ def netherrift():
             for dz in (-3, 3):
                 for dy in range(5, 8): w.set(px, F + dy, pz + dz, 'red_wool')
             w.set(px, F + 8, pz, 'glowstone')
+    w.box_barrier(int(C - P), int(C - P), int(C + P), int(C + P), F + 1, F + 24)
+    w.spawn_pair(int(C - P + 6), F + 1, int(C), 270)
+    return w
+
+
+# ================================================================ detail pass (all arenas)
+STYLE = {
+    'Crimson Ring': dict(wall=('mossy', 'cobble', 'bricks_mossy'), fence='oak_fence', light='glowstone', flowers=('poppy', 'red_tulip', 'red_shroom'), log='oak_log'),
+    'Deep Quarry': dict(wall=('cobble', 'stone', 'andesite'), fence='spruce_fence', light='glowstone', flowers=('fern', 'brown_shroom'), log='spruce_log'),
+    'Frostbite': dict(wall=('bricks_stone', 'bricks_cracked', 'packed_ice'), fence='spruce_fence', light='sea_lantern', flowers=('white_tulip', 'fern'), log='spruce_log'),
+    'Riverside': dict(wall=('bricks_mossy', 'bricks_stone', 'mossy'), fence='oak_fence', light='glowstone', flowers=('dandelion', 'daisy', 'poppy'), log='birch_log'),
+    'Netherrift': dict(wall=('nether_bricks', 'obsidian', 'black_terracotta'), fence='nether_fence', light='glowstone', flowers=(), log=None),
+    'Sunfields': dict(wall=('bricks_mossy', 'mossy', 'cobble'), fence='oak_fence', light='glowstone', flowers=('dandelion', 'daisy', 'poppy', 'red_tulip'), log='birch_log'),
+    'Mesa': dict(wall=('cut_sandstone', 'sandstone', 'terracotta'), fence='oak_fence', light='glowstone', flowers=('dead_bush',), log=None),
+    'Old Ruins': dict(wall=('bricks_mossy', 'bricks_cracked', 'bricks_stone'), fence='oak_fence', light='glowstone', flowers=('fern', 'daisy', 'poppy'), log='oak_log'),
+}
+
+def cheb(w, x, z): return max(abs(x - w.C), abs(z - w.C))
+
+def ruin_wall(w, x, z, length, axis, mats, h=2, y=None):
+    """Broken low wall: jagged top, a gap or two, moss creeping in."""
+    for i in range(length):
+        px, pz = (x + i, z) if axis == 'x' else (x, z + i)
+        T = w.surface(px, pz) if y is None else y
+        if T is None: continue
+        hh = h - (1 if n3(px, 0, pz, 71) > .7 else 0) + (1 if n3(px, 1, pz, 72) > .85 else 0)
+        if n3(px, 2, pz, 73) > .88 and 0 < i < length - 1: hh = 0  # gap
+        for dy in range(1, hh + 1): w.set(px, T + dy, pz, mats[int(n3(px, T + dy, pz, 74) * len(mats))])
+
+def lantern_post(w, x, z, st):
+    T = w.surface(x, z)
+    if T is None or w.get(x, T + 1, z) is not None: return
+    for dy in range(1, 4): w.set(x, T + dy, z, st['fence'])
+    w.set(x, T + 4, z, st['light'])
+
+def fallen_log(w, x, z, length, axis, log):
+    T = w.surface(x, z)
+    if T is None: return
+    for i in range(length):
+        px, pz = (x + i, z) if axis == 'x' else (x, z + i)
+        if w.surface(px, pz) != T or w.get(px, T + 1, pz) is not None: return
+    for i in range(length):
+        px, pz = (x + i, z) if axis == 'x' else (x, z + i)
+        w.set(px, T + 1, pz, log.replace('_log', '_log') if axis == 'y' else log)
+        if n3(px, 0, pz, 81) > .6: w.set(px, T + 2, pz, 'brown_shroom', False)
+
+def flower_patch(w, x, z, k, r=2.5):
+    for dx in range(-3, 4):
+        for dz in range(-3, 4):
+            if dx * dx + dz * dz <= r * r and n3(x + dx, 0, z + dz, 91) > .35:
+                T = w.surface(x + dx, z + dz)
+                if T and w.get(x + dx, T, z + dz) in ('grass', 'podzol', 'grass_snowy', 'red_sand', 'sand', 'coarse') and w.get(x + dx, T + 1, z + dz) is None:
+                    w.set(x + dx, T + 1, z + dz, k)
+
+def detail(w):
+    st = STYLE[w.name]; rng = random.Random(w.seed + 77); C, P = w.C, w.P
+    mirror2 = lambda x, z: ((x, z), w.mirror(x, z))
+    # lantern posts ringing the fight area, every 8 blocks, just outside the barrier
+    for t in range(-P, P + 1, 8):
+        for x, z in ((C + t, C - P - 3), (C - P - 3, C + t)):
+            for px, pz in mirror2(int(x), int(z)): lantern_post(w, px, pz, st)
+    # low cover inside the fight area: two mirrored pairs of broken walls, away from spawns and the centre line
+    covers = [(-11, -13, 6, 'x'), (6, -6, 5, 'z')]
+    for dx, dz, ln, ax in covers:
+        x, z = int(C + dx), int(C + dz)
+        for px, pz in ((x, z), w.mirror(x + (ln - 1 if ax == 'x' else 0), z + (ln - 1 if ax == 'z' else 0))):
+            if all(w.surface(px + (i if ax == 'x' else 0), pz + (i if ax == 'z' else 0)) == w.F for i in range(ln)):
+                ruin_wall(w, px, pz, ln, ax, st['wall'], h=2)
+    # outside: ruin fragments, fallen logs and flower patches, all mirrored
+    for i in range(22):
+        a = rng.random() * math.pi; rad = rng.uniform(P + 8, P + 26)
+        x, z = int(C + math.cos(a) * rad), int(C + math.sin(a) * rad)
+        if cheb(w, x, z) <= P + 4: continue
+        kind = i % 3
+        for px, pz in mirror2(x, z):
+            if kind == 0: ruin_wall(w, px, pz, rng.randint(3, 5), rng.choice('xz'), st['wall'], h=rng.randint(1, 3))
+            elif kind == 1 and st['log']: fallen_log(w, px, pz, rng.randint(3, 5), rng.choice('xz'), st['log'])
+            elif st['flowers']: flower_patch(w, px, pz, rng.choice(st['flowers']))
+
+
+# ================================================================ 6. SUNFIELDS (open meadow)
+def sunfields():
+    w = World('Sunfields', 140, 70, 606); C = 69.5; F = 30; P = 40
+    w.C, w.P, w.F = C, P, F
+    def top(x, z, e):
+        d = max(abs(x - C), abs(z - C)) - P
+        if d <= 0: return F
+        return F + fbm(x, z, 14, 2) * 4 * min(1, d / 6) - max(0, (e - .86) * 30)
+    def mat(x, y, z, T, depth):
+        if depth == 0:
+            f = fbm(x, z, 9, 12)
+            return 'coarse' if f < .25 else 'podzol' if f > .72 else 'grass'
+        if depth < 4: return 'dirt'
+        return pick(13, x, y, z, [('stone', .6), ('andesite', .2), ('cobble', .1), ('gravel', .1)])
+    w.island(68, top, mat, depth=24)
+    rng = random.Random(16)
+    # hay bale stacks inside as low cover, mirrored
+    for (x, z) in ((C - 20, C + 10), (C - 4, C - 22), (C - 26, C - 18)):
+        for px, pz in ((int(x), int(z)), w.mirror(int(x), int(z))):
+            for dx in range(2):
+                for dz in range(2): w.set(px + dx, F + 1, pz + dz, 'hay')
+            w.set(px, F + 2, pz, 'hay')
+    # birch and oak groves outside
+    for i in range(40):
+        a = rng.random() * math.pi; rad = rng.uniform(46, 64); x, z = int(C + math.cos(a) * rad), int(C + math.sin(a) * rad)
+        for px, pz in ((x, z), w.mirror(x, z)):
+            T = w.surface(px, pz)
+            if T and cheb(w, px, pz) > P + 4 and w.get(px, T + 1, pz) is None:
+                if i % 3: w.oak(px, T + 1, pz, rng.randint(5, 7), 'birch_log', 'birch_leaves')
+                else: w.oak(px, T + 1, pz, rng.randint(4, 6))
+    # windmill-style lookout towers on two opposite corners
+    for (x, z) in ((C - 26, C - P - 11),):
+        for px, pz in ((int(x), int(z)), w.mirror(int(x), int(z))):
+            T = w.surface(px, pz) or F
+            for dy in range(1, 13):
+                for dx in range(-2, 3):
+                    for dz in range(-2, 3):
+                        if max(abs(dx), abs(dz)) == 2: w.set(px + dx, T + dy, pz + dz, 'cobble' if dy < 5 else 'oak_planks' if dy % 4 else 'oak_log')
+            for dx in range(-3, 4):
+                for dz in range(-3, 4):
+                    if max(abs(dx), abs(dz)) <= 3 - (0): w.set(px + dx, T + 13, pz + dz, 'red_wool' if (dx + dz) % 2 else 'white_wool')
+            for k in range(1, 3):
+                for dx in range(-3 + k, 4 - k):
+                    for dz in range(-3 + k, 4 - k): w.set(px + dx, T + 13 + k, pz + dz, 'red_wool')
+            for i in range(-6, 7):
+                if i: w.set(px + i, T + 9, pz - 3, 'birch_planks'); w.set(px, T + 9 + i, pz - 3, 'birch_planks')
+            w.set(px, T + 9, pz - 3, 'oak_log')
+    for x in range(w.W):
+        for z in range(w.L):
+            inside = cheb(w, x, z) <= P
+            w.plants(x, z, ['tall_grass'] * 5 + ['dandelion', 'poppy', 'daisy', 'red_tulip', 'white_tulip'], .1 if inside else .3)
+    w.box_barrier(int(C - P), int(C - P), int(C + P), int(C + P), F + 1, F + 24)
+    w.spawn_pair(int(C - P + 6), F + 1, int(C), 270)
+    return w
+
+
+# ================================================================ 7. MESA (desert canyon)
+def mesa():
+    w = World('Mesa', 140, 100, 707); C = 69.5; F = 36; P = 32
+    w.C, w.P, w.F = C, P, F
+    BANDS = ['terracotta', 'orange_terracotta', 'terracotta', 'yellow_terracotta', 'brown_terracotta', 'terracotta', 'white_terracotta',
+             'light_gray_terracotta', 'orange_terracotta', 'red_terracotta']
+    def top(x, z, e):
+        d = max(abs(x - C), abs(z - C)) - P
+        if d <= 0: return F
+        mesa_h = 26 if fbm(x, z, 16, 3) > .42 else 12
+        return F + min(mesa_h, d * 3) - max(0, (e - .85) * 45)
+    def mat(x, y, z, T, depth):
+        d = max(abs(x - C), abs(z - C)) - P
+        if depth == 0:
+            if d <= 0:
+                f = fbm(x, z, 7, 21)
+                return 'red_sand' if f > .4 else 'sand' if f > .25 else 'coarse'
+            return 'red_sand' if T - F < 14 or n3(x, 0, z, 3) > .5 else 'coarse'
+        if y > F - 3: return BANDS[(y + int(fbm(x, z, 30, 5) * 3)) % len(BANDS)]
+        return pick(22, x, y, z, [('terracotta', .5), ('sandstone', .3), ('stone', .2)])
+    w.island(68, top, mat, depth=30)
+    rng = random.Random(27)
+    for i in range(60):
+        x, z = rng.randint(4, w.W - 5), rng.randint(4, w.L // 2)
+        for px, pz in ((x, z), w.mirror(x, z)):
+            T = w.surface(px, pz)
+            if T is None or w.get(px, T, pz) not in ('red_sand', 'sand') or w.get(px, T + 1, pz) is not None: continue
+            if cheb(w, px, pz) <= P: continue
+            if i % 2:
+                for dy in range(1, rng.randint(2, 4)): w.set(px, T + dy, pz, 'cactus')
+            else: w.set(px, T + 1, pz, 'dead_bush')
+    # dead bushes inside, sparse
+    for x in range(w.W):
+        for z in range(w.L):
+            T = w.surface(x, z)
+            if T == F and cheb(w, x, z) < P - 2 and n3(x, 0, z, 33) > .985: w.set(x, T + 1, z, 'dead_bush')
+    # sandstone pillars ringing the arena with glowstone tops
+    for t in range(-P + 4, P - 3, 12):
+        for x, z in ((C + t, C - P - 2), (C - P - 2, C + t)):
+            for px, pz in ((int(x), int(z)), w.mirror(int(x), int(z))):
+                T = w.surface(px, pz)
+                if T is None: continue
+                for dy in range(1, 7): w.set(px, T + dy, pz, 'cut_sandstone' if dy % 3 else 'sandstone')
+                w.set(px, T + 7, pz, 'glowstone')
+    w.box_barrier(int(C - P), int(C - P), int(C + P), int(C + P), F + 1, F + 24)
+    w.spawn_pair(int(C - P + 6), F + 1, int(C), 270)
+    return w
+
+
+# ================================================================ 8. OLD RUINS (overgrown temple)
+def old_ruins():
+    w = World('Old Ruins', 130, 80, 808); C = 64.5; F = 32; P = 33
+    w.C, w.P, w.F = C, P, F
+    def top(x, z, e):
+        d = max(abs(x - C), abs(z - C)) - P
+        if d <= 0: return F
+        return F + fbm(x, z, 12, 8) * 7 * min(1, d / 5) - max(0, (e - .85) * 35)
+    def mat(x, y, z, T, depth):
+        d = max(abs(x - C), abs(z - C)) - P
+        if depth == 0:
+            if d <= 0:
+                # cracked temple floor with grass breaking through
+                f = fbm(x, z, 6, 41)
+                if f > .58: return 'grass'
+                if f > .5: return 'mossy' if n3(x, 0, z, 2) > .5 else 'bricks_mossy'
+                return pick(42, x, 0, z, [('bricks_stone', .55), ('bricks_cracked', .25), ('bricks_mossy', .15), ('chiseled_bricks', .05)])
+            return 'grass' if n3(x, 0, z, 5) > .1 else 'coarse'
+        if depth < 3 and d > 0: return 'dirt'
+        return pick(43, x, y, z, [('stone', .55), ('andesite', .2), ('cobble', .15), ('mossy', .1)])
+    w.island(63, top, mat, depth=26)
+    rng = random.Random(38)
+    # broken pillars inside (mirrored), full columns outside the barrier
+    for (x, z, h) in ((C - 14, C - 14, 4), (C - 14, C + 2, 2), (C - 3, C - 20, 3), (C - 24, C - 6, 5)):
+        for px, pz in ((int(x), int(z)), w.mirror(int(x), int(z))):
+            for dy in range(1, h + 1):
+                for dx in range(2):
+                    for dz in range(2):
+                        if dy < h or n3(px + dx, dy, pz + dz, 4) > .4:
+                            w.set(px + dx, F + dy, pz + dz, 'chiseled_bricks' if dy == 1 else pick(44, px + dx, dy, pz + dz, [('bricks_stone', .5), ('bricks_mossy', .3), ('bricks_cracked', .2)]))
+    # colonnade outside the fight area
+    for t in range(-P + 2, P - 1, 8):
+        for x, z in ((C + t, C - P - 5), (C - P - 5, C + t)):
+            for px, pz in ((int(x), int(z)), w.mirror(int(x), int(z))):
+                T = w.surface(px, pz)
+                if T is None: continue
+                h = 10 if n3(px, 0, pz, 51) > .35 else rng.randint(3, 6)
+                for dy in range(1, h + 1):
+                    for dx in range(2):
+                        for dz in range(2):
+                            if dy < h - 1 or n3(px + dx, dy, pz + dz, 53) > .3:
+                                w.set(px + dx, T + dy, pz + dz, 'chiseled_bricks' if dy in (1, 10) else 'bricks_stone' if n3(px + dx, dy, pz + dz, 52) > .35 else 'bricks_mossy')
+                if h == 10:
+                    for dx in range(-1, 3):
+                        for dz in range(-1, 3): w.set(px + dx, T + 11, pz + dz, 'brick_slab')
+    # big old oaks and dark oaks in the corners, vines of leaves on the columns
+    for (x, z) in ((C - P - 14, C - P - 12), (C + P + 10, C - P - 16)):
+        for px, pz in ((int(x), int(z)), w.mirror(int(x), int(z))):
+            T = w.surface(px, pz)
+            if T: w.big_oak(px, T + 1, pz, 8)
+    for i in range(24):
+        a = rng.random() * math.pi; rad = rng.uniform(P + 10, 60); x, z = int(C + math.cos(a) * rad), int(C + math.sin(a) * rad)
+        for px, pz in ((x, z), w.mirror(x, z)):
+            T = w.surface(px, pz)
+            if T and cheb(w, px, pz) > P + 6 and w.get(px, T + 1, pz) is None: w.oak(px, T + 1, pz, rng.randint(4, 6))
+    for x in range(w.W):
+        for z in range(w.L): w.plants(x, z, ['tall_grass'] * 4 + ['fern', 'fern', 'poppy', 'daisy'], .3)
     w.box_barrier(int(C - P), int(C - P), int(C + P), int(C + P), F + 1, F + 24)
     w.spawn_pair(int(C - P + 6), F + 1, int(C), 270)
     return w
@@ -581,8 +835,8 @@ def preview(w):
 
 if __name__ == '__main__':
     meta, prev = [], []
-    for gen in (crimson_ring, deep_quarry, frostbite, riverside, netherrift):
-        w = gen(); slug = w.name.lower().replace(' ', '_')
+    for gen in (crimson_ring, deep_quarry, frostbite, riverside, netherrift, sunfields, mesa, old_ruins):
+        w = gen(); detail(w); slug = w.name.lower().replace(' ', '_')
         size, off = write_schem(w, f'{OUT}/{slug}.schem'); write_legacy(w, f'{OUT}/{slug}.schematic')
         spawns = [{**s, 'x': s['x'] - off[0], 'y': s['y'] - off[1], 'z': s['z'] - off[2]} for s in w.spawns]
         solid = sum(1 for k in w.b.values() if k != 'barrier')
