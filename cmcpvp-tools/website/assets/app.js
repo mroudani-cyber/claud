@@ -116,6 +116,10 @@ const hotbar = (el, hideHero) => {
 };
 hotbar($('#hot'), true); hotbar($('#hot2'));
 
+/* ---------- stat strips and scroll motion hook ---------- */
+const stats = (box, items) => { if (!box) return; box.innerHTML = items.map(([k, v, sub, ic]) => `<div class="stat"><span class="k"><i data-lucide="${ic}"></i>${k}</span><b>${v}</b><span class="s">${sub}</span></div>`).join(''); if (window.lucide) lucide.createIcons(); tips(box); };
+const motion = el => window.MOTION && MOTION.scan(el);
+
 /* ---------- sample flag ---------- */
 const sampleFlag = (box, on, label, cb) => {
   if (tested.length) { box.innerHTML = ''; return; }
@@ -204,19 +208,46 @@ const pages = {
       $('#freg').addEventListener('change', e => { state.region = e.target.value; drawTiers(); });
       $('#q').addEventListener('input', e => { state.q = e.target.value.trim(); drawTiers(); });
       $('#colsw').addEventListener('change', e => { state.cols = e.target.checked; drawTiers(true); });
+      const regions = new Set(real.map(p => p.region).filter(Boolean)), kitsUsed = new Set(real.flatMap(p => p.kits));
+      stats($('#tierStats'), [
+        ['Players', real.length, 'Everyone in the Discord', 'users'],
+        ['Tested', tested.length, tested.length ? 'With an official tier' : 'First tests coming soon', 'badge-check'],
+        ['Kits played', `${kitsUsed.size}<small>/ ${CM.kits.length}</small>`, 'From members\' kit roles', 'swords'],
+        ['Regions', `${regions.size}<small>/ ${CM.regions.length}</small>`, [...regions].slice(0, 3).join(', ') || 'None set yet', 'globe']
+      ]);
+      $('#tierX').innerHTML = [1, 2, 3, 4, 5].map(g => `<div class="tx" style="--tc:${GROUP_COL[g - 1]}"><h3>Tier ${g}</h3><div class="rk">${['HT', 'MT', 'LT'].map(r => { const t = r + g; return `<span><b style="background:${tierCol(t)};color:${LIGHT(g) ? '#0a0a0a' : '#fff'}">${t}</b><em>${points(t)} pts</em></span>`; }).join('')}</div><p>${['The best in the server. Few ever get here.', 'Top fighters who win most of their games.', 'Strong players with clean fundamentals.', 'Solid players still sharpening their game.', 'Where everyone starts after their first test.'][g - 1]}</p></div>`).join('');
     }
     drawTiers(true);
   },
   leaderboard() {
     if (!rendered.leaderboard) {
       $('#lbkits').innerHTML = `<button class="fbtn on" data-kit="">Overall</button>` + CM.kits.map(k => `<button class="fbtn" data-kit="${k.id}"><img class="px" src="${CM.item(k.id)}" alt="">${k.name}</button>`).join('');
+      $$('#lbkits .fbtn').forEach(x => x.classList.toggle('on', x.dataset.kit === lbKit));
       $('#lbkits').addEventListener('click', e => { const b = e.target.closest('[data-kit]'); if (!b) return; lbKit = b.dataset.kit; $$('#lbkits .fbtn').forEach(x => x.classList.toggle('on', x === b)); drawLB(); });
     }
     sampleFlag($('#lbSample'), lbSample, 'Sample players', v => { lbSample = v; drawLB(); podium(); });
     drawLB();
   },
-  news() { $('#newsList').innerHTML = news.map(newsCard).join(''); fill($('#newsList')); },
-  server() { pings(); globe('globe2'); },
+  news() {
+    const types = [...new Set(news.map(n => n.type))];
+    const draw = t => { $('#newsList').innerHTML = news.filter(n => !t || n.type === t).map(newsCard).join(''); fill($('#newsList')); motion($('#newsList')); };
+    if (!rendered.news) {
+      $('#newsF').innerHTML = `<button class="fbtn on" data-t="">All</button>` + types.map(t => `<button class="fbtn" data-t="${esc(t)}">${esc(t)}</button>`).join('');
+      $('#newsF').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; $$('#newsF .fbtn').forEach(x => x.classList.toggle('on', x === b)); draw(b.dataset.t); });
+    }
+    draw($('#newsF .fbtn.on').dataset.t);
+  },
+  server() {
+    pings(); globe('globe2');
+    if (!rendered.server) {
+      $('#kitGrid').innerHTML = CM.kits.map((k, i) => { const n = real.filter(p => p.kits.includes(k.id)).length; return `<a class="kitc" href="#leaderboard" data-kitc="${k.id}" data-i="${i}"><img class="px" src="${CM.item(k.id)}" alt=""><b>${k.name}</b><span>${k.tag}</span><em>${n} player${n === 1 ? '' : 's'} on Discord</em></a>`; }).join('');
+      const pick = i => $$('#kitGrid .kitc').forEach(c => c.classList.toggle('on', c.dataset.i == i));
+      $('#hot2').addEventListener('mouseover', e => { const s = e.target.closest('.sl'); if (s) pick(s.dataset.i); });
+      $('#hot2').addEventListener('click', e => { const s = e.target.closest('.sl'); if (s) pick(s.dataset.i); });
+      $('#kitGrid').addEventListener('click', e => { const c = e.target.closest('.kitc'); if (c) { lbKit = c.dataset.kitc; if (rendered.leaderboard) $$('#lbkits .fbtn').forEach(x => x.classList.toggle('on', x.dataset.kit === lbKit)); } });
+      pick(0);
+    }
+  },
   client() { },
   login() { drawLogin(); },
   home() { pings(); globe('globe1'); }
@@ -237,9 +268,9 @@ const drawTiers = (instant) => {
     out.innerHTML = `<div class="cards">${ranked(list).map(p => `<div class="plc" data-flip-id="${p.id}">${ava(p)}<span class="nm">${esc(p.name)}</span>${tierTag(p.tier)}<span class="sub">${p.kits.map(k => kitImg(k)).join('') || 'No kits picked'}<span>·</span>${esc(p.region || 'Region not set')}</span>${p.badges.length ? `<span class="badges">${p.badges.map(b => `<span class="chip ${/Owner|Admin|Manager|Developer/.test(b) ? 'r' : ''}">${esc(b)}</span>`).join('')}</span>` : ''}</div>`).join('')}</div>`;
   }
   $('#tierSample').innerHTML = tested.length ? '' : `<div class="sampleflag"><i data-lucide="info"></i><span>${real.length} members, no official tier tests posted yet. Tiers appear here as soon as testers post results.</span></div>`;
-  if (flipState) Flip.from(flipState, { duration: .5, ease: 'power3.inOut', absolute: true, onEnter: els => gsap.fromTo(els, { opacity: 0, scale: .9 }, { opacity: 1, scale: 1, duration: .4 }) });
-  else if (window.gsap && !still) gsap.from('#tierOut .plc, #tierOut .col', { y: 18, opacity: 0, stagger: .03, duration: .45, ease: 'power3.out' });
+  if (flipState) Flip.from(flipState, { duration: .5, ease: 'power3.inOut', absolute: true, onEnter: els => gsap.fromTo(els, { opacity: 0, scale: .9 }, { opacity: 1, scale: 1, duration: .4, clearProps: 'opacity,scale' }) });
   fill(out); if (window.lucide) lucide.createIcons();
+  motion(out);
 };
 let lbKit = '', charts = {};
 const drawLB = () => {
@@ -247,6 +278,14 @@ const drawLB = () => {
   $('#lbt').innerHTML = `<div class="trow th"><span>#</span><span>Player</span><span>Kits</span><span>Tier</span><span style="text-align:right">Points</span></div>` +
     (list.length ? list.slice(0, 50).map((p, i) => `<div class="trow" data-id="${p.id}"><span class="rk">${i + 1}</span><span class="who">${ava(p)}<span>${esc(p.name)}</span></span><span class="ks">${p.kits.map(k => kitImg(k)).join('')}</span><span>${tierTag(p.tier)}</span><span class="pts">${points(p.tier)}</span></div>`).join('') : `<div class="trow"><span></span><span class="muted">No players in this kit yet.</span></div>`);
   fill($('#lbt'));
+  const all = lbSample ? sample : real, best = list[0], kc = CM.kits.map(k => [k, all.filter(p => p.kits.includes(k.id)).length]).sort((a, b) => b[1] - a[1])[0];
+  stats($('#lbStats'), [
+    ['Ranked', list.length, lbKit ? `In ${kitName(lbKit)}` : 'Across all kits', 'list-ordered'],
+    ['Number one', best ? esc(best.name) : '–', best ? `${best.tier || 'Untested'} · ${points(best.tier)} pts` : 'No one yet', 'crown'],
+    ['Tier 1 players', all.filter(p => tierGroup(p.tier) === 1).length, 'HT1, MT1 and LT1', 'flame'],
+    ['Most played', kc && kc[1] ? kc[0].name : '–', kc && kc[1] ? `${kc[1]} player${kc[1] > 1 ? 's' : ''}` : 'No kits yet', 'swords']
+  ]);
+  motion($('.view[data-view="leaderboard"]'));
   if (!window.Chart) return;
   Chart.defaults.color = '#a1a1aa'; Chart.defaults.font.family = 'Inter'; Chart.defaults.borderColor = '#ffffff12';
   const src = lbSample ? sample : real;
@@ -368,8 +407,8 @@ const show = v => {
   else if (h && window.SplitType && window.gsap && !still) {
     if (!h._split) h._split = new SplitType(h, { types: 'chars' });
     gsap.fromTo(h._split.chars, { yPercent: 110, opacity: 0 }, { yPercent: 0, opacity: 1, stagger: .018, duration: .6, ease: 'power4.out' });
-    gsap.from(`.view[data-view="${v}"] .page-head > :not(.h1), .view[data-view="${v}"] .feat`, { y: 18, opacity: 0, stagger: .06, duration: .5, delay: .15, ease: 'power3.out' });
   }
+  motion($(`.view[data-view="${v}"]`));
   if (window.ScrollTrigger) ScrollTrigger.refresh();
 };
 const route = () => {

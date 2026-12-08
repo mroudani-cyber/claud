@@ -88,13 +88,6 @@ const build = () => {
 
   // below the hero
   const rev = (sel, trig, vars) => { const t = gsap.from(sel, { y: 36, opacity: 0, stagger: .08, duration: .7, ease: 'power3.out', ...vars, scrollTrigger: { trigger: trig, start: 'top 82%' } }); triggers.push(t.scrollTrigger); };
-  rev('.wd', '#widgets');
-  rev('.pcard', '#podium', { y: 60 });
-  rev('.js', '#journey');
-  rev('.ladder span', '.ladder', { y: 16, stagger: .03 });
-  rev('.ncard', '#newsSwiper');
-  rev('.band > *', '.band');
-  rev('.end > *', '.end');
 
   // journey: a path through the five steps that draws as you scroll
   const jpath = () => {

@@ -136,6 +136,7 @@
 <!-- ================= TIERS ================= -->
 <section class="view" data-view="tiers"><div class="wrap page">
  <div class="page-head"><span class="eyebrow">Tier list</span><h1 class="h1">Every player</h1><p class="lead">Everyone in the CMCPVP Discord with their official tier, kits and region. Tiers come from tier tests and update with the Discord.</p></div>
+ <div class="stats" id="tierStats"></div>
  <div class="tools">
   <label class="search"><i data-lucide="search"></i><input id="q" type="search" placeholder="Search players" autocomplete="off" aria-label="Search players"></label>
   <select class="fbtn" id="freg" aria-label="Region"><option value="">All regions</option></select>
@@ -144,11 +145,22 @@
  <div class="filters" id="fkit" style="margin-bottom:22px"></div>
  <div id="tierSample"></div>
  <div id="tierOut"></div>
+ <div class="sec" style="padding-top:80px"><div class="sec-head"><div><span class="eyebrow">How tiers work</span><h2 class="h2">Sixteen steps to the top</h2></div><p class="lead" style="max-width:420px">Every tier has a High, Mid and Low rank. Each step up is worth 10 more points on the leaderboard.</p></div>
+  <div class="tierx" id="tierX"></div></div>
+ <div class="sec" style="padding-top:60px"><div class="sec-head"><div><span class="eyebrow">Get tested</span><h2 class="h2">Earn your tier</h2></div></div>
+  <div class="steps">
+   <div class="step"><span class="n">1</span><i data-lucide="ticket"></i><h3>Open a ticket</h3><p>Pick "Tier test" in #support-tickets on the Discord and name your kit.</p></div>
+   <div class="step"><span class="n">2</span><i data-lucide="calendar-clock"></i><h3>Book a time</h3><p>An official tester for that kit replies and picks a time with you.</p></div>
+   <div class="step"><span class="n">3</span><i data-lucide="swords"></i><h3>Fight the tester</h3><p>A first-to series. Aim, movement and decisions all count.</p></div>
+   <div class="step"><span class="n">4</span><i data-lucide="award"></i><h3>Get your result</h3><p>Your tier is posted in #tier-results and shows here right away.</p></div>
+  </div>
+  <div class="cta" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:22px"><a class="btn r" data-discord href="#">Request a tier test<i data-lucide="arrow-right" class="go"></i></a><a class="btn g" href="#leaderboard">See the leaderboard</a></div></div>
 </div></section>
 
 <!-- ================= LEADERBOARD ================= -->
 <section class="view" data-view="leaderboard"><div class="wrap page">
  <div class="page-head"><span class="eyebrow">Leaderboard</span><h1 class="h1">Top players</h1><p class="lead">Ranked by tier. HT1 is worth the most points; ties go to the player with more kits.</p></div>
+ <div class="stats" id="lbStats"></div>
  <div class="ktabs" id="lbkits"></div>
  <div id="lbSample"></div>
  <div class="lb">
@@ -170,7 +182,24 @@
   <div class="feat"><span class="ic"><i data-lucide="gauge"></i></span><h3>Smooth frames</h3><p>Tuned for steady FPS in busy fights.</p></div>
   <div class="feat"><span class="ic"><i data-lucide="crosshair"></i></span><h3>PvP HUD</h3><p>The info you need in a fight, laid out cleanly.</p></div>
   <div class="feat"><span class="ic"><i data-lucide="plug"></i></span><h3>One click to CMCPVP</h3><p>The server is ready in the list. Press play and join.</p></div>
+  <div class="feat"><span class="ic"><i data-lucide="keyboard"></i></span><h3>Keystrokes and CPS</h3><p>See your clicks and movement keys on screen while you fight.</p></div>
+  <div class="feat"><span class="ic"><i data-lucide="shield"></i></span><h3>Armor and potion HUD</h3><p>Durability, effects and timers where your eyes already are.</p></div>
+  <div class="feat"><span class="ic"><i data-lucide="sparkles"></i></span><h3>Cosmetics</h3><p>Capes and looks for your profile, visible to other client users.</p></div>
  </div>
+ <div class="sec" style="padding-top:80px"><div class="sec-head"><div><span class="eyebrow">Install</span><h2 class="h2">Ready in a minute</h2></div></div>
+  <div class="steps">
+   <div class="step"><span class="n">1</span><i data-lucide="download"></i><h3>Download</h3><p>Get the launcher from the download button above.</p></div>
+   <div class="step"><span class="n">2</span><i data-lucide="folder-open"></i><h3>Open it</h3><p>Run the launcher and pick your Minecraft version.</p></div>
+   <div class="step"><span class="n">3</span><i data-lucide="user-round"></i><h3>Pick a name</h3><p>CMCPVP is cracked, so any username works.</p></div>
+   <div class="step"><span class="n">4</span><i data-lucide="play"></i><h3>Press play</h3><p>CMCPVP is already in your server list. Join and queue.</p></div>
+  </div></div>
+ <div class="sec" style="padding-top:60px"><div class="sec-head"><div><span class="eyebrow">Questions</span><h2 class="h2">Client FAQ</h2></div></div>
+  <div class="faq">
+   <details><summary>Do I need the client to play on CMCPVP?</summary><p>No. Any client or vanilla Minecraft works. The client just puts the PvP tools in one place.</p></details>
+   <details><summary>Which versions does it support?</summary><p>The same as the server: <span data-versions></span>.</p></details>
+   <details><summary>Is it allowed in tier tests?</summary><p>Yes. It has no unfair mods. Testers judge your fighting, not your client.</p></details>
+   <details><summary>Something broke. Where do I get help?</summary><p>Open a ticket in the Discord and pick "Support". Staff and the client team answer there.</p></details>
+  </div></div>
 </div></section>
 
 <!-- ================= SERVER ================= -->
@@ -187,18 +216,29 @@
     <div class="fact"><span>Accounts</span><b>Cracked + premium</b></div>
    </div>
    <p class="note" data-ipnote style="margin:0"></p>
+   <div class="howto"><span class="eyebrow">How to join</span>
+    <ol><li><b>Open Minecraft</b><span>Any version from <span data-versions></span>, cracked or premium.</span></li><li><b>Add the server</b><span>Multiplayer, Add Server, then paste the IP.</span></li><li><b>Join and queue</b><span>Pick a kit at spawn and start a duel.</span></li></ol></div>
   </div>
   <div class="mapcard"><div class="hd"><div><span class="eyebrow">Location</span><div class="h3" style="margin-top:8px" data-city></div></div><span class="note">Drag to spin</span></div><svg class="globe" id="globe2"></svg><div class="pings" data-pings></div></div>
  </div>
- <div class="sec" style="padding-top:70px"><div class="sec-head"><div><span class="eyebrow">Kits</span><h2 class="h2">Eight kits</h2></div></div><div class="inv"><small>Hover a kit</small><div class="hot" id="hot2"></div></div></div>
+ <div class="sec" style="padding-top:70px"><div class="sec-head"><div><span class="eyebrow">Kits</span><h2 class="h2">Eight kits</h2></div></div><div class="inv"><small>Hover a kit</small><div class="hot" id="hot2"></div></div><div class="kitgrid" id="kitGrid"></div></div>
  <div class="sec" style="padding-top:30px"><div class="sec-head"><div><span class="eyebrow">Rules</span><h2 class="h2">Play fair</h2></div></div>
-  <ol class="rules"><li>No hacked clients, macros or unfair mods.</li><li>Respect every player and staff member.</li><li>No exploiting bugs. Report them to staff.</li><li>Tier test results are final. You can retest after the cooldown.</li></ol></div>
+  <ol class="rules"><li>No hacked clients, macros or unfair mods.</li><li>Respect every player and staff member.</li><li>No exploiting bugs. Report them to staff.</li><li>Tier test results are final. You can retest after the cooldown.</li><li>No alt accounts to dodge punishments or tier results.</li><li>No spam, advertising or begging for ranks in chat.</li><li>Teaming in free-for-all modes is not allowed.</li><li>Staff decisions can be appealed in a ticket, not in chat.</li></ol></div>
+ <div class="sec" style="padding-top:60px"><div class="sec-head"><div><span class="eyebrow">Questions</span><h2 class="h2">Server FAQ</h2></div></div>
+  <div class="faq">
+   <details><summary>Do I need a premium account?</summary><p>No. CMCPVP is cracked, so any username can join. Premium accounts work too.</p></details>
+   <details><summary>When does the server open?</summary><p>When the Discord reaches <span data-goal></span> members. Invite your friends to get there sooner.</p></details>
+   <details><summary>How do I get a tier?</summary><p>Open a tier test ticket in the Discord. An official tester fights you and posts your result.</p></details>
+   <details><summary>I was punished by mistake. What now?</summary><p>Open an appeal ticket with your username and what happened. Staff review every appeal.</p></details>
+  </div></div>
 </div></section>
 
 <!-- ================= NEWS ================= -->
 <section class="view" data-view="news"><div class="wrap page" style="max-width:860px">
  <div class="page-head"><span class="eyebrow">News</span><h1 class="h1">Recent news</h1><p class="lead">Posts from #announcements, #updates and #tier-results.</p></div>
+ <div class="filters" id="newsF" style="margin-bottom:22px"></div>
  <div class="timeline" id="newsList"></div>
+ <div class="band" style="margin-top:60px;grid-template-columns:1fr auto"><div><span class="eyebrow">Never miss a post</span><h2 class="h2">Get pinged</h2><p class="lead" style="margin:0">Pick the Announcements, Updates or Tier results ping roles in the Discord.</p></div><a class="btn r" data-discord href="#">Join the Discord<i data-lucide="arrow-right" class="go"></i></a></div>
 </div></section>
 
 <!-- ================= LOGIN ================= -->
@@ -229,9 +269,10 @@
 </div>
 
 <!-- libraries -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/Flip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Flip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
 <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/swiper@11.1.4/swiper-bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/typed.js@2.1.0/dist/typed.umd.js"></script>
@@ -256,6 +297,7 @@
 <script src="assets/data.js"></script>
 <script src="assets/world.js"></script>
 <script src="assets/app.js"></script>
+<script src="assets/motion.js"></script>
 <script src="assets/hero.js"></script>
 <script type="module">
  import autoAnimate from 'https://cdn.jsdelivr.net/npm/@formkit/auto-animate@0.8.2/index.mjs';
