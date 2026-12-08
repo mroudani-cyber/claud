@@ -111,7 +111,7 @@ class World:
 
     def mirror(self, x, z): return self.W - 1 - x, self.L - 1 - z
 
-    # floating island: top surface from heightmap, tapered stone underside with hanging spikes
+    # floating island: top surface from heightmap, tapered stone underside
     def island(self, R, top_fn, mat_fn, depth=26, cx=None, cz=None):
         cx = self.W / 2 - .5 if cx is None else cx; cz = self.L / 2 - .5 if cz is None else cz
         for x in range(self.W):
@@ -121,7 +121,6 @@ class World:
                 if d > edge: continue
                 e = d / edge; T = int(round(top_fn(x, z, e)))
                 deep = (depth * (1 - e ** 2) ** .7 + 3) * (.65 + .7 * fbm(x, z, 14, self.seed + 9))
-                if self.rng.random() < .012 and e < .8: deep += self.rng.randint(4, 10)  # hanging spike
                 bot = int(T - deep)
                 for y in range(max(0, bot), T + 1):
                     k = mat_fn(x, y, z, T, T - y)
@@ -581,12 +580,6 @@ def detail(w):
         for x, z in ((C + t, C - P - 3), (C - P - 3, C + t)):
             for px, pz in mirror2(int(x), int(z)): lantern_post(w, px, pz, st)
     # low cover inside the fight area: two mirrored pairs of broken walls, away from spawns and the centre line
-    covers = [(-11, -13, 6, 'x'), (6, -6, 5, 'z')]
-    for dx, dz, ln, ax in covers:
-        x, z = int(C + dx), int(C + dz)
-        for px, pz in ((x, z), w.mirror(x + (ln - 1 if ax == 'x' else 0), z + (ln - 1 if ax == 'z' else 0))):
-            if all(w.surface(px + (i if ax == 'x' else 0), pz + (i if ax == 'z' else 0)) == w.F for i in range(ln)):
-                ruin_wall(w, px, pz, ln, ax, st['wall'], h=2)
     # outside: ruin fragments, fallen logs and flower patches, all mirrored
     for i in range(22):
         a = rng.random() * math.pi; rad = rng.uniform(P + 8, P + 26)
@@ -765,6 +758,26 @@ def old_ruins():
     w.spawn_pair(int(C - P + 6), F + 1, int(C), 270)
     return w
 
+# ================================================================ clean fight area
+FLOOR = {  # main floor block, rare accent block
+    'Crimson Ring': ('grass', 'coarse'), 'Deep Quarry': ('coarse', 'gravel'), 'Frostbite': ('snow_block', 'packed_ice'),
+    'Riverside': ('grass', 'coarse'), 'Netherrift': ('nether_bricks', 'netherrack'), 'Sunfields': ('grass', 'coarse'),
+    'Mesa': ('red_sand', 'sand'), 'Old Ruins': ('bricks_stone', 'bricks_cracked'),
+}
+
+def clear_inside(w):
+    """Nothing inside the fight area: a flat floor at F and empty air up to the barrier ceiling."""
+    main, accent = FLOOR[w.name]; sub = 'dirt' if main in ('grass', 'coarse') else 'sandstone' if main == 'red_sand' else main
+    lo, hi = int(w.C - w.P), int(w.C + w.P)
+    for x in range(lo, hi + 1):
+        for z in range(lo, hi + 1):
+            for y in range(w.F + 1, w.H):
+                if w.b.get((x, y, z)) not in (None, 'barrier'): del w.b[(x, y, z)]
+            for y in range(w.F - 4, w.F):
+                if w.b.get((x, y, z)) in (None, 'water', 'lava', 'ice', 'tall_grass'): w.set(x, y, z, sub)
+            w.set(x, w.F, z, accent if n3(x, 0, z, 97) > .93 else main)
+            w.top[(x, z)] = w.F
+
 
 # ================================================================ writers
 def nbt_tag(t, v):
@@ -836,7 +849,7 @@ def preview(w):
 if __name__ == '__main__':
     meta, prev = [], []
     for gen in (crimson_ring, deep_quarry, frostbite, riverside, netherrift, sunfields, mesa, old_ruins):
-        w = gen(); detail(w); slug = w.name.lower().replace(' ', '_')
+        w = gen(); detail(w); clear_inside(w); slug = w.name.lower().replace(' ', '_')
         size, off = write_schem(w, f'{OUT}/{slug}.schem'); write_legacy(w, f'{OUT}/{slug}.schematic')
         spawns = [{**s, 'x': s['x'] - off[0], 'y': s['y'] - off[1], 'z': s['z'] - off[2]} for s in w.spawns]
         solid = sum(1 for k in w.b.values() if k != 'barrier')
