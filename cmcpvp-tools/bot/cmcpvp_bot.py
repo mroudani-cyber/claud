@@ -101,7 +101,23 @@ TICKET_TYPES = {
     "report": ("Report a player", "alert"),
     "appeal": ("Appeal", "shield"),
     "partner": ("Partnership", "link"),
+    "staff": ("Staff application", "crown"),
 }
+STAFF_APPS_AT = 100  # applications open on their own once the server reaches this many members
+POSITIONS = ["Helper", "Trial Moderator", "Tier Tester", "Builder", "Media"]
+
+
+class StaffApp(ui.Modal, title="CMCPVP staff application"):
+    position = ui.TextInput(label="Position", placeholder=" / ".join(POSITIONS), max_length=40)
+    ign = ui.TextInput(label="Minecraft name and age", placeholder="Name, age", max_length=60)
+    region = ui.TextInput(label="Region, timezone and hours a week", placeholder="EU, GMT+1, about 10 hours", max_length=80)
+    past = ui.TextInput(label="Staff experience", style=discord.TextStyle.paragraph, max_length=700,
+                        placeholder="Servers, roles, how long. Tier testers: your best kits and tier.")
+    why = ui.TextInput(label="Why you, and why CMCPVP", style=discord.TextStyle.paragraph, max_length=1000)
+
+    async def on_submit(self, inter: discord.Interaction):
+        answers = [(i.label, i.value) for i in (self.position, self.ign, self.region, self.past, self.why)]
+        await open_ticket(inter, "staff", answers)
 
 
 class Panel(ui.View):
@@ -148,18 +164,33 @@ class TicketControls(ui.View):
         await thread.edit(archived=True, locked=True)
 
 
-async def open_ticket(inter: discord.Interaction, key):
+async def open_ticket(inter: discord.Interaction, key, answers=None):
     label, icon = TICKET_TYPES[key]
     channel = client.get_channel(TICKETS_CHANNEL)
     for t in channel.threads:  # one open ticket per person
         if not t.archived and t.name.endswith(f"· {inter.user.name}"):
             return await inter.response.send_message(f"You already have a ticket: {t.mention}", ephemeral=True)
+    if key == "staff" and answers is None:
+        count = inter.guild.member_count if inter.guild else 0
+        if count < STAFF_APPS_AT:
+            return await inter.response.send_message(
+                f"Staff applications open at **{STAFF_APPS_AT} members**. We're at **{count}** right now, "
+                "invite your friends and check back soon.", ephemeral=True)
+        return await inter.response.send_modal(StaffApp())
     thread = await channel.create_thread(
         name=f"{key} · {inter.user.name}", type=discord.ChannelType.private_thread, invitable=False)
     await thread.add_user(inter.user)
-    embed = discord.Embed(title=f"{label}", color=RED,
-                          description="Tell us what's going on. For reports, add the player's name and a clip.")
-    embed.set_author(name="TICKET", icon_url=ICON)
+    if key == "staff":
+        embed = discord.Embed(title=label, color=RED, description=(
+            "Thanks for applying. Management reads every application and replies here. "
+            "Please don't DM staff about it."))
+        embed.set_author(name="STAFF APPLICATION", icon_url=ICON)
+        for name, value in answers:
+            embed.add_field(name=name, value=value[:1024] or "-", inline=len(value) < 60)
+    else:
+        embed = discord.Embed(title=f"{label}", color=RED,
+                              description="Tell us what's going on. For reports, add the player's name and a clip.")
+        embed.set_author(name="TICKET", icon_url=ICON)
     embed.add_field(name="Opened by", value=inter.user.mention, inline=True)
     embed.add_field(name="Status", value="Waiting", inline=True)
     embed.set_footer(text="Staff will be with you shortly", icon_url=ICON)
@@ -177,7 +208,8 @@ def panel_embed():
         f"{dot} **General help** — questions, ranks, kits, creator role",
         f"{dot} **Report a player** — cheating, abuse, bugs used to win",
         f"{dot} **Appeal** — bans and mutes",
-        f"{dot} **Partnership** — servers and creators"]))
+        f"{dot} **Partnership** — servers and creators",
+        f"{dot} **Staff application** — opens at {STAFF_APPS_AT} members"]))
     e.set_footer(text="CMCPVP · Cracked Minecraft PvP", icon_url=ICON)
     return e
 

@@ -227,7 +227,8 @@ POSTS = {
     fields=[("What for", f"{dot} **General help** — questions, ranks, kits, creator role\n"
                          f"{dot} **Report a player** — cheating, abuse, bugs used to win\n"
                          f"{dot} **Appeal** — bans and mutes\n"
-                         f"{dot} **Partnership** — servers and creators", False)])]),
+                         f"{dot} **Partnership** — servers and creators\n"
+                         f"{dot} **Staff application** — opens at 100 members", False)])]),
 }
 
 
