@@ -11,32 +11,39 @@ this-server: eu
 # Never post it anywhere. Anyone with it could forge logins between your servers.
 secret: ""
 
-# Where players get sent. A player goes to the first region whose "countries" list
-# has their country; if none does, to the region whose "continents" has their continent;
-# otherwise to "default-region".
-#   Continent codes: EU Europe, AF Africa, AS Asia, OC Oceania, NA North America, SA South America
-#   Country codes: ISO two letters (MA Morocco, SA Saudi Arabia, SG Singapore...)
+# Where players get sent. Order: the player's own /region choice, then a "countries" rule,
+# then the CLOSEST server that is online (from the player's country). Regions without a host are skipped,
+# so you can add servers any time: give the new region a host and every server starts sending players there.
+#
+# Region ids with a known location (pick the one your host sells, or set location: "lat,lon"):
+#   eu (Amsterdam)  de  fr  uk  pl  fi  es  it  tr  ru  me (Dubai)  sa-me (Riyadh)  ma (Casablanca)  eg  za
+#   us (US East)  us-central  us-west  ca  mx  br  cl  ar
+#   asia (Singapore)  in  hk  jp  kr  id  ph  vn  au  nz
+# Country codes: ISO two letters (MA Morocco, SA Saudi Arabia, SG Singapore...)
 regions:
   eu:
     name: "Europe"
     host: "change-me"            # address the CLIENT connects to (domain or IP). Kept private: players never see it.
     port: 25565
     display-address: ""          # shown to players on old versions; leave empty to say "ask in our Discord"
-    continents: [EU, AF, NA, SA]
-    # Middle East counts as Asia in geo data, but Europe is closer for it:
-    countries: [SA, AE, QA, KW, BH, OM, YE, IQ, IR, JO, LB, SY, IL, PS, TR, CY, EG, LY, TN, DZ, MA]
+    countries: []
   asia:
     name: "Asia"
     host: "change-me"
     port: 25565
     display-address: ""
-    continents: [AS, OC]
     countries: []
+  # us:
+  #   name: "North America"
+  #   host: "change-me"
+  #   port: 25565
 
 default-region: eu
 
 routing:
   enabled: true
+  # nearest = closest online server (recommended). lists = old continents/countries lists only.
+  mode: nearest
   # Ticks to wait after join before moving the player (20 ticks = 1 second).
   delay-ticks: 30
   # Tell players on old versions (below 1.20.5, cannot be moved) which address is closer.

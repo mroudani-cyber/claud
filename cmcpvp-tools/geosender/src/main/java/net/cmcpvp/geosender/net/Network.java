@@ -572,14 +572,32 @@ public final class Network implements Listener {
             Player t = Bukkit.getPlayerExact(inv.to());
             if (t == null) { p.sendMessage(MM.deserialize("<#ff4f4f><name> left, the duel is off.", Placeholder.unparsed("name", inv.to()))); return; }
             if (!hooks.loggedIn(p) || busy(t) || busy(p)) {
+                if (tries % 20 == 0) plugin.getLogger().info("Network duel waiting: logged in=" + hooks.loggedIn(p) + " busy=" + busy(p) + "/" + busy(t));
                 if (tries < 120) startWhenReady(p, inv, tries + 1);
                 else p.sendMessage(MM.deserialize("<#ff4f4f>The duel with <name> timed out.", Placeholder.unparsed("name", inv.to())));
                 return;
             }
-            p.performCommand("duel " + t.getName() + " " + inv.kit());
-            Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                if (t.isOnline() && p.isOnline()) t.performCommand("duel accept " + p.getName());
-            }, 2L);
+            plugin.getLogger().info("Starting the network duel " + p.getName() + " vs " + t.getName() + " (" + inv.kit() + ").");
+            try {
+                Object c = cmc();
+                Object km = c.getClass().getMethod("kits").invoke(c);
+                Object kit = km.getClass().getMethod("get", String.class).invoke(km, inv.kit());
+                if (kit == null) { p.sendMessage(MM.deserialize("<#ff4f4f>The kit <kit> is not on this server.", Placeholder.unparsed("kit", inv.kit()))); return; }
+                int rounds = (int) kit.getClass().getMethod("rounds").invoke(kit);
+                Object dm = c.getClass().getMethod("duels").invoke(c);
+                Class<?> arena = Class.forName("net.cmcpvp.arena.Arena", false, c.getClass().getClassLoader());
+                dm.getClass().getMethod("send", Player.class, Player.class, kit.getClass(), int.class, arena).invoke(dm, p, t, kit, rounds, null);
+                Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                    try {
+                        if (t.isOnline() && p.isOnline()) dm.getClass().getMethod("accept", Player.class, String.class).invoke(dm, t, p.getName());
+                    } catch (Throwable ex) {
+                        plugin.getLogger().warning("Network duel accept failed: " + ex);
+                    }
+                }, 2L);
+            } catch (Throwable ex) {
+                plugin.getLogger().warning("Network duel could not start: " + ex);
+                p.sendMessage(MM.deserialize("<#ff4f4f>The duel could not start here."));
+            }
         }, tries == 0 ? 40L : 10L);
     }
 }

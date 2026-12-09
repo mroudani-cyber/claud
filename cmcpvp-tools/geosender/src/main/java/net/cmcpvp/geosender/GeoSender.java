@@ -33,7 +33,9 @@ public final class GeoSender extends JavaPlugin implements Listener {
     /** Minecraft 1.20.5: the first version that can be transferred between servers. */
     private static final int TRANSFER_PROTOCOL = 766;
 
-    record Region(String id, String name, String host, int port, String display, Set<String> continents, Set<String> countries) {}
+    record Region(String id, String name, String host, int port, String display, Set<String> continents, Set<String> countries, double lat, double lon) {
+        Region withHost(String h, int p) { return new Region(id, name, h, p, display, continents, countries, lat, lon); }
+    }
 
     private NamespacedKey cookieKey;
     private final MiniMessage mm = MiniMessage.miniMessage();
@@ -158,8 +160,9 @@ public final class GeoSender extends JavaPlugin implements Listener {
             String key = id.toLowerCase(Locale.ROOT);
             int port = r.getInt("port", 25565);
             if (port < 1 || port > 65535) { getLogger().severe("Region " + id + ": port must be 1-65535."); ok = false; }
-            regions.put(key, new Region(key, r.getString("name", id), r.getString("host", "").trim(), port,
-                    r.getString("display-address", "").trim(), upper(r.getStringList("continents")), upper(r.getStringList("countries"))));
+            double[] at = Places.location(key, r.getString("location", ""));
+            regions.put(key, new Region(key, r.getString("name", Places.name(key, id)), r.getString("host", "").trim(), port,
+                    r.getString("display-address", "").trim(), upper(r.getStringList("continents")), upper(r.getStringList("countries")), at[0], at[1]));
         }
         // Network settings built into this server's own jar (never in the public repo): fill hosts still set to
         // "change-me" and use one shared secret, so both servers match without editing config.yml.
@@ -168,11 +171,19 @@ public final class GeoSender extends JavaPlugin implements Listener {
             if (in != null) {
                 YamlConfiguration net = YamlConfiguration.loadConfiguration(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
                 builtInSecret = net.getString("secret");
-                for (Region r : new java.util.ArrayList<>(regions.values())) {
-                    String h = net.getString("regions." + r.id() + ".host");
-                    if (h != null && !h.isBlank() && (r.host().isEmpty() || r.host().equals("change-me")))
-                        regions.put(r.id(), new Region(r.id(), r.name(), h.trim(), net.getInt("regions." + r.id() + ".port", r.port()),
-                                r.display(), r.continents(), r.countries()));
+                ConfigurationSection nr = net.getConfigurationSection("regions");
+                if (nr != null) for (String id : nr.getKeys(false)) {
+                    String key = id.toLowerCase(Locale.ROOT);
+                    String h = nr.getString(id + ".host");
+                    if (h == null || h.isBlank()) continue;
+                    int port = nr.getInt(id + ".port", 25565);
+                    Region r = regions.get(key);
+                    if (r == null) {
+                        double[] at = Places.location(key, nr.getString(id + ".location", ""));
+                        regions.put(key, new Region(key, nr.getString(id + ".name", Places.name(key, id)), h.trim(), port, "", Set.of(), Set.of(), at[0], at[1]));
+                    } else if (r.host().isEmpty() || r.host().equals("change-me")) {
+                        regions.put(key, r.withHost(h.trim(), port));
+                    }
                 }
             }
         } catch (java.io.IOException ignored) {
@@ -328,10 +339,27 @@ public final class GeoSender extends JavaPlugin implements Listener {
     private Region regionFor(GeoDatabase.Place place) {
         if (place == null) return null; // unknown or private network: stay
         if (place.country() != null)
-            for (Region r : regions.values()) if (r.countries().contains(place.country())) return r;
+            for (Region r : regions.values()) if (r.countries().contains(place.country()) && usable(r)) return r;
+        if (!"lists".equalsIgnoreCase(cfg.getString("routing.mode", "nearest"))) {
+            double[] at = Places.of(place.country(), place.continent());
+            if (at == null) return null;
+            Region best = null;
+            double bestKm = Double.MAX_VALUE;
+            for (Region r : regions.values()) {
+                if (Double.isNaN(r.lat()) || !usable(r)) continue;
+                double km = Places.km(at[0], at[1], r.lat(), r.lon());
+                if (km < bestKm) { bestKm = km; best = r; }
+            }
+            if (best != null) return best;
+        }
         if (place.continent() != null)
             for (Region r : regions.values()) if (r.continents().contains(place.continent())) return r;
         return regions.get(defaultRegion);
+    }
+
+    /** This server, or another one with a host that answers pings. */
+    private boolean usable(Region r) {
+        return r.id().equals(thisServer) || (hasHost(r) && health.isUp(r.id()));
     }
 
     private void send(Player p, Region target, boolean auth, String pref) {
