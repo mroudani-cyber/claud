@@ -56,6 +56,7 @@ public final class GeoSender extends JavaPlugin implements Listener {
     private File prefsFile;
     private ExecutorService io;
     private int healthTask = -1;
+    private net.cmcpvp.geosender.login.Login login;
 
     // ------------------------------------------------------------------ lifecycle
     @Override
@@ -77,14 +78,59 @@ public final class GeoSender extends JavaPlugin implements Listener {
         io.execute(() -> geo.loadOrUpdate(geoAuto, geoRefreshDays));
         // re-check the geo database once a day
         Bukkit.getScheduler().runTaskTimerAsynchronously(this, () -> geo.loadOrUpdate(geoAuto, geoRefreshDays), 20L * 86400, 20L * 86400);
+        startLogin();
+        Bukkit.getScheduler().runTask(this, this::claimCommands);
         getLogger().info("GeoSender ready. This server: " + thisServer + ". Regions: " + String.join(", ", regions.keySet()));
     }
 
     @Override
     public void onDisable() {
+        if (login != null) login.disable();
         if (io != null) io.shutdownNow();
         if (geo != null) geo.close();
         savePrefsNow();
+    }
+
+    /** True when GeoSender's own login is running (not off, not import-only next to AuthMe). */
+    private boolean ourLogin() {
+        return login != null && login.active();
+    }
+
+    private void startLogin() {
+        ConfigurationSection lc = cfg.getConfigurationSection("login");
+        if (lc == null || !lc.getBoolean("enabled", true)) { getLogger().info("Login is off in config.yml."); return; }
+        if (Bukkit.getPluginManager().getPlugin("AuthMe") != null) {
+            getLogger().warning("AuthMe is installed, so GeoSender's login stays OFF (two logins would clash). "
+                    + "Run /geosender login import while both are installed, then remove AuthMe and restart.");
+            login = new net.cmcpvp.geosender.login.Login(this);
+            if (!login.enableImportOnly(lc, cfg.getConfigurationSection("messages"))) login = null;
+            return;
+        }
+        login = new net.cmcpvp.geosender.login.Login(this);
+        if (!login.enable(lc, cfg.getConfigurationSection("messages"))) login = null;
+    }
+
+    /**
+     * CMCPvP has its own /region (and other plugins may own /login): make sure ours answer.
+     * Their commands stay reachable as /cmcpvp:region etc.
+     */
+    private void claimCommands() {
+        var known = getServer().getCommandMap().getKnownCommands();
+        List<String> names = new ArrayList<>(List.of("region"));
+        if (ourLogin()) names.addAll(List.of("login", "l", "log", "register", "reg", "changepassword", "changepw"));
+        for (String n : names) {
+            org.bukkit.command.Command ours = known.get("geosender:" + n);
+            if (ours == null) continue;
+            org.bukkit.command.Command was = known.put(n, ours);
+            if (was != null && was != ours) getLogger().info("/" + n + " now runs GeoSender's command (the other one stays as /" + fallback(known, was, n) + ").");
+        }
+        Bukkit.getOnlinePlayers().forEach(Player::updateCommands);
+    }
+
+    private static String fallback(Map<String, org.bukkit.command.Command> known, org.bukkit.command.Command c, String n) {
+        for (Map.Entry<String, org.bukkit.command.Command> e : known.entrySet())
+            if (e.getValue() == c && e.getKey().contains(":")) return e.getKey();
+        return n;
     }
 
     /** Reads and validates the config. Returns false when routing must stay off. */
@@ -159,6 +205,7 @@ public final class GeoSender extends JavaPlugin implements Listener {
             p.retrieveCookie(cookieKey).orTimeout(5, TimeUnit.SECONDS).whenComplete((bytes, err) ->
                     Bukkit.getScheduler().runTask(this, () -> arrived(p, err == null ? bytes : null)));
         } else {
+            if (ourLogin()) login.begin(p, false, null);
             Bukkit.getScheduler().runTaskLater(this, () -> autoRoute(p), delayTicks);
         }
     }
@@ -177,6 +224,7 @@ public final class GeoSender extends JavaPlugin implements Listener {
         if (raw != null && raw.length > 0) p.storeCookie(cookieKey, new byte[0]); // burn it on the client too
         if (!c.ok()) {
             getLogger().info(p.getName() + " was transferred here without a valid ticket (" + c.problem() + "): treated as a normal join.");
+            if (ourLogin()) login.begin(p, false, null);
             Bukkit.getScheduler().runTaskLater(this, () -> autoRoute(p), delayTicks);
             return;
         }
@@ -184,7 +232,9 @@ public final class GeoSender extends JavaPlugin implements Listener {
         graceUntil.put(p.getUniqueId(), System.currentTimeMillis() + graceMillis);
         if (!t.pref.isEmpty() && regions.containsKey(t.pref)) setPref(p.getUniqueId(), t.pref);
         say(p, "welcome-transferred", Placeholder.unparsed("region", regions.get(thisServer).name()));
-        if (t.auth && handoff) {
+        if (ourLogin()) {
+            login.begin(p, t.auth && handoff, t.from);
+        } else if (t.auth && handoff) {
             // give AuthMe a moment to set up the session, then log them in
             Bukkit.getScheduler().runTaskLater(this, () -> {
                 if (p.isOnline() && !AuthBridge.isAuthenticated(p) && AuthBridge.forceLogin(p))
@@ -302,6 +352,15 @@ public final class GeoSender extends JavaPlugin implements Listener {
     @Override
     public boolean onCommand(CommandSender s, Command cmd, String label, String[] a) {
         if (cmd.getName().equalsIgnoreCase("region")) return region(s, a);
+        if (!cmd.getName().equalsIgnoreCase("geosender")) {
+            if (!ourLogin()) { s.sendMessage("§7Login is turned off on this server."); return true; }
+            return login.onCommand(s, cmd, a);
+        }
+        if (a.length > 0 && a[0].equalsIgnoreCase("login")) {
+            if (login == null) s.sendMessage("§7Login is off (login.enabled in config.yml, or AuthMe is installed).");
+            else login.admin(s, a);
+            return true;
+        }
         return admin(s, a);
     }
 
@@ -342,7 +401,7 @@ public final class GeoSender extends JavaPlugin implements Listener {
         lastSwitch.put(p.getUniqueId(), now);
         setPref(p.getUniqueId(), target.id());
         say(p, "sending", Placeholder.unparsed("region", target.name()));
-        send(p, target, handoff && AuthBridge.isAuthenticated(p), target.id());
+        send(p, target, handoff && (ourLogin() ? login.isLoggedIn(p) : AuthBridge.isAuthenticated(p)), target.id());
         return true;
     }
 

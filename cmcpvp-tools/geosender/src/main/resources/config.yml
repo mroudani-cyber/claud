@@ -61,9 +61,39 @@ health:
   failures-before-down: 2
 
 login-handoff:
-  # Players logged in with AuthMe stay logged in when they switch with /region.
-  # Only works when every server shares the AuthMe database and the same secret.
+  # Players who are logged in stay logged in when they switch region with /region.
+  # Needs the same secret on every server, and login.database set to the same MySQL on every server.
   enabled: true
+
+login:
+  # GeoSender's own login. Turns itself off while AuthMe is installed (see /geosender login import).
+  enabled: true
+  database:
+    # MYSQL = accounts shared by every region (use the same database on every server).
+    # SQLITE = accounts on this server only (plugins/GeoSender/accounts.db).
+    type: SQLITE
+    host: localhost
+    port: 3306
+    name: minecraft
+    user: root
+    password: ""
+    ssl: false
+    table-prefix: geosender_
+  # The build players log in inside: a WorldEdit/FAWE .schem file. It is pasted once into its own empty
+  # world, with the player standing where the build was copied from. No file = a small platform.
+  build-file: login/spawn.schem
+  world: geosender_login
+  time-of-day: 6000
+  seconds-to-login: 90
+  max-wrong-passwords: 5
+  # Same IP within this many minutes of the last login = no password needed. 0 = always ask.
+  session-minutes: 15
+  max-accounts-per-ip: 3
+  password-min-length: 6
+  # Run as the player right after they make their account (commands that don't exist are skipped).
+  # "tour" = CMCPvP's lobby tour: turn off lobby.first-join-tour in CMCPvP so it plays here, after login.
+  after-register-commands:
+    - tour
 
 geo-database:
   # Free DB-IP "IP to Country Lite" database (CC BY 4.0), stored on this server.
@@ -86,3 +116,48 @@ messages:
   preference-auto: "<gray>Region set to <white>automatic</white>."
   preference-set: "<gray>Region set to <white><region></white>."
   welcome-transferred: "<gray>Welcome to <white><region></white>."
+  login:
+    title: "<#E3172B><bold>CMCPVP</bold></#E3172B>"
+    subtitle-login: "<gray>Log in on the screen"
+    subtitle-register: "<gray>Make your account on the screen"
+    hint-login: "<gray>Log in: <white>/login <yellow><password></yellow></white>"
+    hint-register: "<gray>Make your account: <white>/register <yellow><password> <password></yellow></white>"
+    logged-in: "<green>Logged in. Have fun!"
+    registered: "<green>Account made. Don't share your password with anyone."
+    already-in: "<gray>You're already logged in."
+    wait: "<gray>One moment…"
+    wrong-password: "<red>Wrong password. <gray>Tries left: <white><left></white>"
+    usage-change: "<gray>Use <white>/changepassword <old> <new>"
+    wrong-old: "<red>Your old password is wrong."
+    changed: "<green>Password changed."
+    no-account: "<gray>You don't have an account yet."
+    # kick screens
+    timeout: "<#E3172B><bold>CMCPVP</bold></#E3172B>\n\n<gray>You took too long to log in."
+    too-many-wrong: "<#E3172B><bold>CMCPVP</bold></#E3172B>\n\n<red>Too many wrong passwords."
+    blocked: "<#E3172B><bold>CMCPVP</bold></#E3172B>\n\n<red>Too many wrong passwords from your connection.\n<gray>Try again in <minutes> minutes."
+    bad-name: "<#E3172B><bold>CMCPVP</bold></#E3172B>\n\n<gray>Your name can only use letters, numbers and _ (3-16 long)."
+    already-online: "<#E3172B><bold>CMCPVP</bold></#E3172B>\n\n<gray>Someone with this name is already playing."
+    wrong-case: "<#E3172B><bold>CMCPVP</bold></#E3172B>\n\n<gray>This account is named <white><name></white>.\nJoin with exactly that name."
+    db-down: "<#E3172B><bold>CMCPVP</bold></#E3172B>\n\n<gray>Login is unavailable for a moment. Please try again in a minute."
+    unregistered: "<#E3172B><bold>CMCPVP</bold></#E3172B>\n\n<gray>Your account was reset by staff. Join again to make a new one."
+    logged-out: "<#E3172B><bold>CMCPVP</bold></#E3172B>\n\n<gray>Staff logged you out. Join again and log in."
+    # the computer screen in the login build
+    screen-login: "\n<#E3172B><bold>CMCPVP</bold></#E3172B>\n<dark_gray>ACCOUNT LOGIN</dark_gray>\n\n<gray>Welcome back, <white><name></white>\n\n<gray>Type in chat\n<white>/login <yellow>password</yellow></white><gray><cursor></gray>\n\n<status>\n<dark_gray><seconds>s</dark_gray>\n"
+    screen-register: "\n<#E3172B><bold>CMCPVP</bold></#E3172B>\n<dark_gray>NEW ACCOUNT</dark_gray>\n\n<gray>Welcome, <white><name></white>\n\n<gray>Type in chat\n<white>/register <yellow>password password</yellow></white><gray><cursor></gray>\n\n<status>\n<dark_gray><seconds>s</dark_gray>\n"
+    screen-wait: "\n<#E3172B><bold>CMCPVP</bold></#E3172B>\n\n<gray>Loading<cursor>\n"
+    screen-granted: "\n\n<#E3172B><bold>CMCPVP</bold></#E3172B>\n\n<green><bold>ACCESS GRANTED</bold></green>\n\n<gray>Welcome, <white><name></white>\n\n"
+    status:
+      checking: "<gray>Checking…"
+      wrong: "<red>Wrong password · tries left: <left>"
+      need-register: "<gray>You don't have an account yet: use <white>/register"
+      need-login: "<gray>You already have an account: use <white>/login"
+      usage-login: "<gray>Use <white>/login <password>"
+      usage-register: "<gray>Use <white>/register <password> <password>"
+      no-match: "<red>The two passwords are different."
+      too-short: "<red>Use at least 6 characters."
+      too-long: "<red>That password is too long."
+      too-weak: "<red>That password is too easy to guess."
+      too-many-accounts: "<red>Too many accounts were made from your connection."
+      taken: "<gray>That name was just registered: use <white>/login"
+      error: "<red>Something went wrong, try again."
+      account-locked: "<red>Too many wrong passwords for this account. Try again in 10 minutes."
