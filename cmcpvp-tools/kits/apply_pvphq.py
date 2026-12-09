@@ -53,15 +53,29 @@ if k:
 # --- UHC: Prot 3/2/2/3, sword sharp3, axe eff3, bow power1, crossbow piercing1
 k = kits.get('uhc')
 if k:
-    armor(k, {'protection': 3}, {'protection': 2}, {'protection': 2}, {'protection': 3})
-    for s in slots(k, 'diamond_sword'): ench(s, sharpness=3)
-    for s in slots(k, 'diamond_axe'): ench(s, efficiency=3)
-    for s in slots(k, 'bow'): ench(s, power=1)
-    if not slots(k, 'crossbow'):
-        k['items'][free_slot(k)] = item('crossbow', piercing=1)
-    else:
-        for s in slots(k, 'crossbow'): ench(s, piercing=1)
-    log.append('uhc: armor 3/2/2/3, sharp3 sword, eff3 axe, power1 bow, piercing1 crossbow')
+    # Layout from the PvPHQ UHC screenshot (hotbar 0-8, inventory 9-35, armour 36-39, off-hand 40)
+    head = item('golden_apple', 2)
+    head['components'] = {
+        'minecraft:custom_name': '{color:"gold",italic:0b,text:"Golden Head"}',
+        # 1.21 data-driven eating effects: no extra plugin needed
+        'minecraft:consumable': '{consume_seconds:1.6f,animation:"eat",sound:"minecraft:entity.generic.eat",has_consume_particles:1b,'
+                                'on_consume_effects:[{type:"minecraft:apply_effects",probability:1.0f,effects:['
+                                '{id:"minecraft:regeneration",amplifier:1b,duration:200,show_icon:1b},'
+                                '{id:"minecraft:absorption",amplifier:0b,duration:2400,show_icon:1b}]}]}',
+    }
+    head = {kk: head[kk] for kk in ('==', 'DataVersion', 'id', 'count', 'components', 'schema_version')}
+    k['items'] = {
+        '0': item('diamond_sword', sharpness=3), '1': item('diamond_axe', efficiency=3), '2': item('lava_bucket'),
+        '3': item('crossbow', piercing=1), '4': item('golden_apple', 8), '5': item('oak_planks', 64),
+        '6': item('water_bucket'), '7': item('cobweb', 8), '8': head,
+        '18': item('arrow', 10), '24': item('water_bucket'),
+        '27': item('diamond_pickaxe', efficiency=3), '29': item('lava_bucket'), '32': item('oak_planks', 64),
+        '33': item('water_bucket'), '34': item('water_bucket'), '35': item('bow', power=1),
+        '39': item('diamond_helmet', protection=3), '38': item('diamond_chestplate', protection=2),
+        '37': item('diamond_leggings', protection=2), '36': item('diamond_boots', protection=3),
+        '40': item('shield'),
+    }
+    log.append('uhc: PvPHQ layout, armor 3/2/2/3, sharp3 sword, eff3 axe, power1 bow, piercing1 crossbow, 2 golden heads')
 
 # --- Mace: armor Prot 4 only (boots + Feather Falling 4), sword sharp5 unb3 mending, axe sharp5 unb3 mending,
 #     breach mace breach4 mending unb3, density mace density5 wind burst1 unb3 mending
