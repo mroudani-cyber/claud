@@ -150,6 +150,22 @@ public final class GeoSender extends JavaPlugin implements Listener {
             regions.put(key, new Region(key, r.getString("name", id), r.getString("host", "").trim(), port,
                     r.getString("display-address", "").trim(), upper(r.getStringList("continents")), upper(r.getStringList("countries"))));
         }
+        // Network settings built into this server's own jar (never in the public repo): fill hosts still set to
+        // "change-me" and use one shared secret, so both servers match without editing config.yml.
+        String builtInSecret = null;
+        try (java.io.InputStream in = getResource("network.yml")) {
+            if (in != null) {
+                YamlConfiguration net = YamlConfiguration.loadConfiguration(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+                builtInSecret = net.getString("secret");
+                for (Region r : new java.util.ArrayList<>(regions.values())) {
+                    String h = net.getString("regions." + r.id() + ".host");
+                    if (h != null && !h.isBlank() && (r.host().isEmpty() || r.host().equals("change-me")))
+                        regions.put(r.id(), new Region(r.id(), r.name(), h.trim(), net.getInt("regions." + r.id() + ".port", r.port()),
+                                r.display(), r.continents(), r.countries()));
+                }
+            }
+        } catch (java.io.IOException ignored) {
+        }
         thisServer = cfg.getString("this-server", "").toLowerCase(Locale.ROOT);
         defaultRegion = cfg.getString("default-region", thisServer).toLowerCase(Locale.ROOT);
         if (!regions.containsKey(thisServer)) { getLogger().severe("this-server '" + thisServer + "' is not under regions."); ok = false; }
@@ -159,7 +175,7 @@ public final class GeoSender extends JavaPlugin implements Listener {
                 getLogger().warning("Region " + r.id() + " has no host yet: nobody will be sent there.");
             }
 
-        secret = cfg.getString("secret", "");
+        secret = builtInSecret != null && builtInSecret.length() >= 32 ? builtInSecret : cfg.getString("secret", "");
         if (secret == null || secret.length() < 32) {
             secret = Ticket.newSecret();
             cfg.set("secret", secret);
