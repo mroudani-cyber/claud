@@ -10,3 +10,5 @@
 
 The voice is Kokoro (free, local). To use ElevenLabs instead, write the same
 `public/audio/vo_*.wav` files and keep `timing.json`.
+
+Voice: `python3 audio/make_vo_fish.py` (Fish Audio, needs an API key on api.fish.audio). Set FISH_VOICE to another voice id to change the narrator.

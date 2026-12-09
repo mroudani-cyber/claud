@@ -3,122 +3,122 @@
   {
    "file": "vo_open.wav",
    "start": 0.9,
-   "dur": 2.714,
-   "text": "This is, C M C, P V P."
+   "dur": 2.406,
+   "text": "This is C-M-C P-V-P."
   },
   {
    "file": "vo_ver1.wav",
    "start": 4.75,
-   "dur": 2.986,
-   "text": "From one point eight, to one point twenty one."
+   "dur": 2.455,
+   "text": "From one point eight... to one point twenty-one."
   },
   {
    "file": "vo_ver2.wav",
-   "start": 7.8,
-   "dur": 3.312,
+   "start": 7.45,
+   "dur": 3.863,
    "text": "One server. Every version. Cracked, or premium."
   },
   {
    "file": "vo_kits.wav",
-   "start": 11.2,
-   "dur": 1.11,
+   "start": 11.35,
+   "dur": 0.718,
    "text": "Eight kits."
   },
   {
    "file": "vo_kit0.wav",
    "start": 12.25,
-   "dur": 0.651,
+   "dur": 0.524,
    "text": "Sword."
   },
   {
    "file": "vo_kit1.wav",
    "start": 13.083,
-   "dur": 0.61,
+   "dur": 0.456,
    "text": "Axe."
   },
   {
    "file": "vo_kit2.wav",
    "start": 13.917,
-   "dur": 0.695,
+   "dur": 0.563,
    "text": "Mace."
   },
   {
    "file": "vo_kit3.wav",
    "start": 14.75,
-   "dur": 0.829,
+   "dur": 0.511,
    "text": "Crystal."
   },
   {
    "file": "vo_kit4.wav",
    "start": 15.583,
-   "dur": 1.024,
-   "text": "U-H-C."
+   "dur": 0.955,
+   "text": "UHC."
   },
   {
    "file": "vo_kit5.wav",
    "start": 16.417,
-   "dur": 0.595,
+   "dur": 0.35,
    "text": "Pot."
   },
   {
    "file": "vo_kit6.wav",
    "start": 17.25,
-   "dur": 0.945,
+   "dur": 0.719,
    "text": "Neth pot."
   },
   {
    "file": "vo_kit7.wav",
    "start": 18.083,
-   "dur": 0.76,
+   "dur": 0.539,
    "text": "Sumo."
   },
   {
    "file": "vo_fight.wav",
    "start": 18.9,
-   "dur": 1.337,
+   "dur": 0.809,
    "text": "Pick your fight."
   },
   {
    "file": "vo_tier1.wav",
    "start": 20.15,
-   "dur": 2.017,
+   "dur": 1.904,
    "text": "Queue ranked. Climb the ladder."
   },
   {
    "file": "vo_tier2.wav",
-   "start": 22.857,
-   "dur": 5.49,
-   "text": "Earn your tier in official tier tests, from L T five, all the way to H T one."
+   "start": 22.965,
+   "dur": 5.335,
+   "text": "Earn your tier in official tier tests... from L-T five, all the way to H-T one."
   },
   {
    "file": "vo_modes.wav",
    "start": 30.4,
-   "dur": 5.896,
-   "text": "F F A, with no queue. Parties with your friends. Practice bots, and a full kit editor."
+   "dur": 6.358,
+   "text": "F-F-A, with no queue. Parties with your friends. Practice bots, and a full kit editor."
   },
   {
    "file": "vo_web1.wav",
    "start": 38.3,
-   "dur": 2.88,
+   "dur": 2.811,
    "text": "Track every tier, live, on our website."
   },
   {
    "file": "vo_web2.wav",
    "start": 41.6,
-   "dur": 2.066,
+   "dur": 1.841,
    "text": "Grab the free Matrex Client."
   },
   {
    "file": "vo_web3.wav",
    "start": 43.85,
-   "dur": 2.033,
+   "dur": 1.361,
    "text": "And join us on Discord."
   },
   {
    "file": "vo_end.wav",
    "start": 46.7,
-   "dur": 3.267,
-   "text": "C M C, P V P. Get in the queue."
+   "dur": 2.911,
+   "text": "C-M-C P-V-P. Get in the queue."
   }
  ]
 }
