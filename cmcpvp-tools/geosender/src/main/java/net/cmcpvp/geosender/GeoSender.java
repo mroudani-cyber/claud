@@ -165,9 +165,10 @@ public final class GeoSender extends JavaPlugin implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
-        lastSwitch.remove(e.getPlayer().getUniqueId());
+        // keep the player's own cooldown (they may come straight back); just drop expired entries
         long now = System.currentTimeMillis();
         graceUntil.values().removeIf(t -> t < now);
+        lastSwitch.values().removeIf(t -> now - t > switchCooldown * 1000L);
     }
 
     private void arrived(Player p, byte[] raw) {
