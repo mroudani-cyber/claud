@@ -246,23 +246,32 @@ public final class GeoSender extends JavaPlugin implements Listener {
     /** Automatic move on join. Fails safe: on any doubt, the player simply stays. */
     private void autoRoute(Player p) {
         try {
-            if (!routing || !p.isOnline() || p.hasPermission("geosender.bypass")) return;
+            if (!routing || !p.isOnline()) return;
+            if (p.hasPermission("geosender.bypass")) { why(p, "has geosender.bypass (ops have it by default: use /region to test, or a non-op account)"); return; }
             Long g = graceUntil.get(p.getUniqueId());
-            if (g != null && g > System.currentTimeMillis()) return;
+            if (g != null && g > System.currentTimeMillis()) { why(p, "just arrived from another region"); return; }
             Region target = pick(p);
-            if (target == null || target.id().equals(thisServer)) return;
-            if (!health.isUp(target.id()) || !hasHost(target)) return; // quietly stay
+            if (target == null) { why(p, "location unknown"); return; }
+            if (target.id().equals(thisServer)) return; // already on the right server
+            if (!hasHost(target)) { why(p, "region " + target.id() + " has no host in config.yml"); return; }
+            if (!health.isUp(target.id())) { why(p, "region " + target.id() + " looks offline from here (" + health.describe(target.id()) + ")"); return; }
             if (!canTransfer(p)) {
+                why(p, "client too old to be moved");
                 if (tipOld) say(p, target.display().isEmpty() ? "stay-old-version-no-address" : "stay-old-version",
                         Placeholder.unparsed("region", target.name()), Placeholder.unparsed("address", target.display()));
                 return;
             }
-            if (!allowIp(p)) return;
+            if (!allowIp(p)) { why(p, "too many moves from this IP in the last minute"); return; }
+            getLogger().info("Sending " + p.getName() + " to " + target.id());
             say(p, "sending", Placeholder.unparsed("region", target.name()));
             send(p, target, false, pref(p.getUniqueId()));
         } catch (Exception ex) {
             getLogger().warning("Routing " + p.getName() + " failed safely: " + ex);
         }
+    }
+
+    private void why(Player p, String reason) {
+        getLogger().info(p.getName() + " stays on " + thisServer + ": " + reason);
     }
 
     /** Saved preference first, then country rules, then continent rules, then the default. */
