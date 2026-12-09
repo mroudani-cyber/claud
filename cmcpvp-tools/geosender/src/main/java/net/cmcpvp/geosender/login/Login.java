@@ -107,7 +107,7 @@ public final class Login implements Listener {
         msg = messages;
         secondsToLogin = Math.max(20, login.getInt("seconds-to-login", 90));
         maxWrong = Math.max(1, login.getInt("max-wrong-passwords", 5));
-        sessionMinutes = Math.max(0, login.getInt("session-minutes", 15));
+        sessionMinutes = Math.max(0, login.getInt("remember-minutes", 0)); // the old session-minutes key is ignored: ask every time
         maxPerIp = Math.max(1, login.getInt("max-accounts-per-ip", 3));
         minLength = Math.max(4, login.getInt("password-min-length", 6));
         try {

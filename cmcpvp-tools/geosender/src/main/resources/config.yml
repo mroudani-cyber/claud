@@ -86,8 +86,8 @@ login:
   time-of-day: 6000
   seconds-to-login: 90
   max-wrong-passwords: 5
-  # Same IP within this many minutes of the last login = no password needed. 0 = always ask.
-  session-minutes: 15
+  # Skip the password for the same IP within this many minutes of the last login. 0 = ask every time (default).
+  remember-minutes: 0
   max-accounts-per-ip: 3
   password-min-length: 6
   # Run as the player right after they make their account (commands that don't exist are skipped).
