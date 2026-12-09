@@ -34,8 +34,8 @@ permissions:
     description: Use /region.
     default: true
   geosender.bypass:
-    description: Never moved automatically (staff).
-    default: op
+    description: Never moved automatically. Nobody has it by default (ops are moved too); give it to staff who must stay put.
+    default: false
   geosender.admin:
     description: Use /geosender.
     default: op

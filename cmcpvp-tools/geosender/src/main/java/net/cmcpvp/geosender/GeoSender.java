@@ -247,7 +247,7 @@ public final class GeoSender extends JavaPlugin implements Listener {
     private void autoRoute(Player p) {
         try {
             if (!routing || !p.isOnline()) return;
-            if (p.hasPermission("geosender.bypass")) { why(p, "has geosender.bypass (ops have it by default: use /region to test, or a non-op account)"); return; }
+            if (p.hasPermission("geosender.bypass")) { why(p, "has the geosender.bypass permission"); return; }
             Long g = graceUntil.get(p.getUniqueId());
             if (g != null && g > System.currentTimeMillis()) { why(p, "just arrived from another region"); return; }
             Region target = pick(p);
