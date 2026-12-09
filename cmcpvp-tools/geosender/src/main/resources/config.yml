@@ -161,3 +161,15 @@ messages:
       taken: "<gray>That name was just registered: use <white>/login"
       error: "<red>Something went wrong, try again."
       account-locked: "<red>Too many wrong passwords for this account. Try again in 10 minutes."
+
+# ---------------------------------------------------------------------------
+# Network: every CMCPVP server as one. Players on the other servers show in tab (tagged by region),
+# chat is shared, /msg and /r work across servers, /list shows everyone. Needs login.database.type: MYSQL
+# (the same database on every server). A new server (US...) joins by running this plugin with that database.
+network:
+  enabled: true
+  tag: "<dark_gray>[<#e3172b><server></#e3172b>]</dark_gray> "
+  chat: "<tag><message>"
+  msg-to: "<#c9c9c9>To <white><name></white> <tag><dark_gray>»</dark_gray> <white><message>"
+  msg-from: "<#c9c9c9>From <white><name></white> <tag><dark_gray>»</dark_gray> <white><message>"
+  not-online: "<#ff4f4f><name> is not online on any server."

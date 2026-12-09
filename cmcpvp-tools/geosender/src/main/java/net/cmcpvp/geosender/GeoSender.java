@@ -57,6 +57,7 @@ public final class GeoSender extends JavaPlugin implements Listener {
     private ExecutorService io;
     private int healthTask = -1;
     private net.cmcpvp.geosender.login.Login login;
+    private net.cmcpvp.geosender.net.Network network;
 
     // ------------------------------------------------------------------ lifecycle
     @Override
@@ -79,12 +80,19 @@ public final class GeoSender extends JavaPlugin implements Listener {
         // re-check the geo database once a day
         Bukkit.getScheduler().runTaskTimerAsynchronously(this, () -> geo.loadOrUpdate(geoAuto, geoRefreshDays), 20L * 86400, 20L * 86400);
         startLogin();
+        ConfigurationSection lcfg = cfg.getConfigurationSection("login");
+        if (cfg.getBoolean("network.enabled", true)) {
+            network = new net.cmcpvp.geosender.net.Network(this, thisServer);
+            ConfigurationSection nc = cfg.getConfigurationSection("network");
+            if (!network.enable(lcfg == null ? null : lcfg.getConfigurationSection("database"), nc != null ? nc : cfg.createSection("network"))) network = null;
+        }
         Bukkit.getScheduler().runTask(this, this::claimCommands);
         getLogger().info("GeoSender ready. This server: " + thisServer + ". Regions: " + String.join(", ", regions.keySet()));
     }
 
     @Override
     public void onDisable() {
+        if (network != null) network.disable();
         if (login != null) login.disable();
         if (io != null) io.shutdownNow();
         if (geo != null) geo.close();
