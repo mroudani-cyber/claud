@@ -9,7 +9,7 @@ import java.lang.reflect.Method;
 final class AuthBridge {
     private AuthBridge() {}
 
-    private static Object api() {
+    static Object api() {
         if (!Bukkit.getPluginManager().isPluginEnabled("AuthMe")) return null;
         try {
             Class<?> c = Class.forName("fr.xephi.authme.api.v3.AuthMeApi");

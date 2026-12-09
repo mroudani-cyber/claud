@@ -82,7 +82,10 @@ public final class GeoSender extends JavaPlugin implements Listener {
         startLogin();
         ConfigurationSection lcfg = cfg.getConfigurationSection("login");
         if (cfg.getBoolean("network.enabled", true)) {
-            network = new net.cmcpvp.geosender.net.Network(this, thisServer);
+            network = new net.cmcpvp.geosender.net.Network(this, thisServer, new net.cmcpvp.geosender.net.Network.Hooks() {
+                public String moveTo(Player p, String srv) { return moveForDuel(p, srv); }
+                public boolean loggedIn(Player p) { return ourLogin() ? login.isLoggedIn(p) : AuthBridge.api() == null || AuthBridge.isAuthenticated(p); }
+            });
             ConfigurationSection nc = cfg.getConfigurationSection("network");
             if (!network.enable(lcfg == null ? null : lcfg.getConfigurationSection("database"), nc != null ? nc : cfg.createSection("network"))) network = null;
         }
@@ -294,6 +297,18 @@ public final class GeoSender extends JavaPlugin implements Listener {
         } catch (Exception ex) {
             getLogger().warning("Routing " + p.getName() + " failed safely: " + ex);
         }
+    }
+
+    /** Move for a duel on another server: no preference saved, so the next join still goes to the closest server. */
+    private String moveForDuel(Player p, String srv) {
+        Region target = regions.get(srv);
+        if (target == null) return "that server is not in this server's regions list";
+        if (!hasHost(target)) return "that server has no host set here";
+        if (!health.isUp(target.id())) return "that server looks offline";
+        if (!canTransfer(p)) return "your Minecraft version can't be moved (1.20.5 or newer needed)";
+        boolean auth = handoff && (ourLogin() ? login.isLoggedIn(p) : AuthBridge.isAuthenticated(p));
+        send(p, target, auth, pref(p.getUniqueId()));
+        return null;
     }
 
     private void why(Player p, String reason) {

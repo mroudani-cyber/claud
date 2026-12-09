@@ -69,9 +69,27 @@ public final class Network implements Listener {
     private final List<BukkitTask> tasks = new ArrayList<>();
     private String tagFormat, chatFormat, msgTo, msgFrom, notOnline;
 
-    public Network(JavaPlugin plugin, String thisServer) {
+    /** What the network needs from GeoSender itself. */
+    public interface Hooks {
+        /** Moves the player to that server's region (logged in). Returns null when sent, otherwise why not. */
+        String moveTo(Player p, String server);
+        boolean loggedIn(Player p);
+    }
+
+    private static final long DUEL_MS = 60_000;
+    record Invite(String from, String to, String kit, String server, long at) {
+        boolean expired() { return System.currentTimeMillis() - at > DUEL_MS; }
+    }
+
+    private final Hooks hooks;
+    private final Map<UUID, Invite> outgoing = new ConcurrentHashMap<>();             // challenger here -> invite
+    private final Map<UUID, Map<String, Invite>> incoming = new ConcurrentHashMap<>(); // target here -> challenger name -> invite
+    private final Map<String, Invite> expected = new ConcurrentHashMap<>();           // challenger name (lower) on the way here
+
+    public Network(JavaPlugin plugin, String thisServer, Hooks hooks) {
         this.plugin = plugin;
         this.server = thisServer;
+        this.hooks = hooks;
     }
 
     public boolean enable(ConfigurationSection db, ConfigurationSection cfg) {
@@ -240,6 +258,8 @@ public final class Network implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
+        Invite inv = expected.remove(p.getName().toLowerCase(Locale.ROOT));
+        if (inv != null && System.currentTimeMillis() - inv.at() < 120_000) startWhenReady(p, inv, 0);
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (tab == null || !p.isOnline() || shown.isEmpty()) return;
             try {
@@ -255,6 +275,8 @@ public final class Network implements Listener {
     public void onQuit(PlayerQuitEvent e) {
         String id = e.getPlayer().getUniqueId().toString();
         lastPartner.remove(e.getPlayer().getUniqueId());
+        outgoing.remove(e.getPlayer().getUniqueId());
+        incoming.remove(e.getPlayer().getUniqueId());
         io.execute(() -> {
             try (Connection c = ds.getConnection(); PreparedStatement ps = c.prepareStatement("DELETE FROM " + players + " WHERE uuid=? AND server=?")) {
                 ps.setString(1, id);
@@ -320,6 +342,7 @@ public final class Network implements Listener {
     }
 
     private void deliver(String from, String kind, String sender, String target, String body) {
+        if (kind.startsWith("duel")) { duelMessage(from, kind, sender, target, body); return; }
         Component msg;
         try {
             msg = GSON.deserialize(body);
@@ -368,6 +391,34 @@ public final class Network implements Listener {
                 }
                 privateMessage(p, r, e.getMessage().substring(e.getMessage().indexOf(' ') + 1));
             }
+            case "duel" -> {
+                if (a.length < 2) return;
+                String[] d = e.getMessage().substring(1).split(" ");
+                if ((d[1].equalsIgnoreCase("accept") || d[1].equalsIgnoreCase("deny")) && d.length >= 3) {
+                    Map<String, Invite> mine = incoming.get(p.getUniqueId());
+                    Invite inv = mine == null ? null : mine.get(d[2].toLowerCase(Locale.ROOT));
+                    if (inv == null || Bukkit.getPlayerExact(d[2]) != null) return; // a duel on this server: CMCPvP handles it
+                    e.setCancelled(true);
+                    mine.remove(d[2].toLowerCase(Locale.ROOT));
+                    if (inv.expired()) { p.sendMessage(MM.deserialize("<#ff4f4f>That duel request from <name> has expired.", Placeholder.unparsed("name", inv.from()))); return; }
+                    if (d[1].equalsIgnoreCase("deny")) {
+                        insert("duelno", p.getName(), inv.from(), inv.kit());
+                        p.sendMessage(MM.deserialize("<#c9c9c9>Denied the duel from <white><name></white>.", Placeholder.unparsed("name", inv.from())));
+                        return;
+                    }
+                    if (busy(p)) { p.sendMessage(MM.deserialize("<#ff4f4f>Finish what you are doing first, then accept.")); mine.put(d[2].toLowerCase(Locale.ROOT), inv); return; }
+                    expected.put(inv.from().toLowerCase(Locale.ROOT), new Invite(inv.from(), p.getName(), inv.kit(), server, System.currentTimeMillis()));
+                    insert("duelok", p.getName(), inv.from(), inv.kit());
+                    p.sendMessage(MM.deserialize("<#e3172b><b>DUEL</b></#e3172b> <dark_gray>»</dark_gray> <#c9c9c9>Accepted. <white><name></white> is coming to this server, the duel starts when they arrive.",
+                            Placeholder.unparsed("name", inv.from())));
+                    return;
+                }
+                if (Bukkit.getPlayerExact(d[1]) != null) return; // local player: CMCPvP's own /duel
+                Remote r = remoteNamed(d[1]);
+                if (r == null) return;
+                e.setCancelled(true);
+                challenge(p, r, d.length >= 3 ? d[2] : null);
+            }
             case "list", "online", "glist" -> {
                 e.setCancelled(true);
                 list(p);
@@ -406,5 +457,129 @@ public final class Network implements Listener {
             s.executeUpdate("DELETE FROM " + players + " WHERE seen<" + (now - 120_000));
         } catch (SQLException ignored) {
         }
+    }
+
+    // ------------------------------------------------------------------ duels between servers
+    private Object cmc() {
+        return Bukkit.getPluginManager().getPlugin("CMCPvP");
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<String> kitIds() {
+        try {
+            Object km = cmc().getClass().getMethod("kits").invoke(cmc());
+            return new ArrayList<>((java.util.Collection<String>) km.getClass().getMethod("ids").invoke(km));
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private String kitId(String asked) {
+        List<String> ids = kitIds();
+        if (ids == null) return asked.toLowerCase(Locale.ROOT);
+        for (String id : ids) if (id.equalsIgnoreCase(asked)) return id;
+        return null;
+    }
+
+    /** In a match, queue or spectating: CMCPvP's own check, if it has one we can reach. */
+    private boolean busy(Player p) {
+        try {
+            Object m = cmc().getClass().getMethod("matches").invoke(cmc());
+            for (String n : List.of("ofPlayer")) {
+                try {
+                    Object r = m.getClass().getMethod(n, Player.class).invoke(m, p);
+                    if (r instanceof Boolean b) return b;
+                    return r != null;
+                } catch (NoSuchMethodException ignored) {
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    private void challenge(Player p, Remote r, String kitArg) {
+        if (cmc() == null) { p.sendMessage(MM.deserialize("<#ff4f4f>Duels need CMCPvP on this server.")); return; }
+        if (kitArg == null) {
+            List<String> ids = kitIds();
+            Component line = MM.deserialize("<#e3172b><b>DUEL</b></#e3172b> <dark_gray>»</dark_gray> <#c9c9c9><white><name></white> is on <tag><#c9c9c9>pick a kit: ",
+                    Placeholder.unparsed("name", r.name()), Placeholder.component("tag", tag(r.server())));
+            if (ids != null) for (String id : ids)
+                line = line.append(MM.deserialize("<click:run_command:'/duel " + r.name() + " " + id + "'><hover:show_text:'Duel with " + id + "'><white>[" + id + "]</white></hover></click> "));
+            p.sendMessage(line);
+            return;
+        }
+        String kit = kitId(kitArg);
+        if (kit == null) { p.sendMessage(MM.deserialize("<#ff4f4f>Unknown kit: <kit>", Placeholder.unparsed("kit", kitArg))); return; }
+        if (busy(p)) { p.sendMessage(MM.deserialize("<#ff4f4f>Finish what you are doing first.")); return; }
+        Invite old = outgoing.get(p.getUniqueId());
+        if (old != null && old.to().equalsIgnoreCase(r.name()) && System.currentTimeMillis() - old.at() < 10_000) {
+            p.sendMessage(MM.deserialize("<#ff4f4f>You just challenged <name>. Wait for an answer.", Placeholder.unparsed("name", r.name())));
+            return;
+        }
+        outgoing.put(p.getUniqueId(), new Invite(p.getName(), r.name(), kit, r.server(), System.currentTimeMillis()));
+        insert("duel", p.getName(), r.name(), kit);
+        p.sendMessage(MM.deserialize("<#e3172b><b>DUEL</b></#e3172b> <dark_gray>»</dark_gray> <#c9c9c9>Sent <white><kit></white> to <white><name></white> <tag><#c9c9c9>If they accept, you are moved to their server for the fight.",
+                Placeholder.unparsed("kit", kit), Placeholder.unparsed("name", r.name()), Placeholder.component("tag", tag(r.server()))));
+    }
+
+    private void duelMessage(String from, String kind, String sender, String target, String kit) {
+        if (target == null) return;
+        Player p = Bukkit.getPlayerExact(target);
+        if (p == null) return;
+        switch (kind) {
+            case "duel" -> {
+                incoming.computeIfAbsent(p.getUniqueId(), k -> new ConcurrentHashMap<>())
+                        .put(sender.toLowerCase(Locale.ROOT), new Invite(sender, p.getName(), kit, from, System.currentTimeMillis()));
+                p.sendMessage(MM.deserialize("<#e3172b><b>DUEL</b></#e3172b> <dark_gray>»</dark_gray> <white><name></white> <tag><#c9c9c9>wants a <white><kit></white> duel. "
+                                + "<click:run_command:'/duel accept <name>'><hover:show_text:'They come to this server and the fight starts'><#e3172b><b>[ACCEPT]</b></#e3172b></hover></click> "
+                                + "<click:run_command:'/duel deny <name>'><#c9c9c9>[DENY]</#c9c9c9></click> <dark_gray>(60s)",
+                        Placeholder.unparsed("name", sender), Placeholder.unparsed("kit", kit), Placeholder.component("tag", tag(from))));
+            }
+            case "duelno" -> {
+                outgoing.remove(p.getUniqueId());
+                p.sendMessage(MM.deserialize("<#ff4f4f><name> denied your duel.", Placeholder.unparsed("name", sender)));
+            }
+            case "duelok" -> {
+                Invite inv = outgoing.remove(p.getUniqueId());
+                if (inv == null || !inv.to().equalsIgnoreCase(sender) || inv.expired()) return;
+                if (busy(p)) {
+                    p.sendMessage(MM.deserialize("<#ff4f4f><name> accepted, but you are busy. Challenge them again when you are free.", Placeholder.unparsed("name", sender)));
+                    insert("duelgone", p.getName(), sender, kit);
+                    return;
+                }
+                p.sendMessage(MM.deserialize("<#e3172b><b>DUEL</b></#e3172b> <dark_gray>»</dark_gray> <white><name></white> <#c9c9c9>accepted. Moving you to <tag>",
+                        Placeholder.unparsed("name", sender), Placeholder.component("tag", tag(from))));
+                String why = hooks.moveTo(p, from);
+                if (why != null) {
+                    p.sendMessage(MM.deserialize("<#ff4f4f>Could not move you: <why>", Placeholder.unparsed("why", why)));
+                    insert("duelgone", p.getName(), sender, kit);
+                }
+            }
+            case "duelgone" -> {
+                expected.remove(sender.toLowerCase(Locale.ROOT));
+                p.sendMessage(MM.deserialize("<#ff4f4f><name> could not come over, the duel is off.", Placeholder.unparsed("name", sender)));
+            }
+            default -> {
+            }
+        }
+    }
+
+    /** The challenger arrived: once logged in and both are free, start the duel through CMCPvP. */
+    private void startWhenReady(Player p, Invite inv, int tries) {
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (!p.isOnline()) return;
+            Player t = Bukkit.getPlayerExact(inv.to());
+            if (t == null) { p.sendMessage(MM.deserialize("<#ff4f4f><name> left, the duel is off.", Placeholder.unparsed("name", inv.to()))); return; }
+            if (!hooks.loggedIn(p) || busy(t) || busy(p)) {
+                if (tries < 120) startWhenReady(p, inv, tries + 1);
+                else p.sendMessage(MM.deserialize("<#ff4f4f>The duel with <name> timed out.", Placeholder.unparsed("name", inv.to())));
+                return;
+            }
+            p.performCommand("duel " + t.getName() + " " + inv.kit());
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (t.isOnline() && p.isOnline()) t.performCommand("duel accept " + p.getName());
+            }, 2L);
+        }, tries == 0 ? 40L : 10L);
     }
 }
