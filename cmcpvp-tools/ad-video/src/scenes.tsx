@@ -21,7 +21,7 @@ export const Open: React.FC = () => {
       <Embers n={70} seed="open" speed={1.4} />
       <Stage camera={cam}>
         {/* sword spins out of the dark, then flies behind the logo */}
-        <L t={`translate3d(${ip(f, [hit, hit + 40], [0, 520])}px, ${ip(f, [hit, hit + 40], [0, -60])}px, ${ip(f, [0, hit - 6], [-1800, 120], snap) + ip(f, [hit, hit + 40], [0, -500])}px) rotateY(${ip(f, [0, hit - 4], [900, 25], snap) + ip(f, [hit, d], [0, 40], inout)}deg) rotateZ(-45deg)`}>
+        <L t={`translate3d(${ip(f, [hit, hit + 40], [0, 640])}px, ${ip(f, [hit, hit + 40], [0, -60])}px, ${ip(f, [0, hit - 6], [-1800, 120], snap) + ip(f, [hit, hit + 40], [0, -500])}px) rotateY(${ip(f, [0, hit - 4], [900, 25], snap) + ip(f, [hit, d], [0, 40], inout)}deg) rotateZ(-45deg)`}>
           <div style={{ opacity: ip(f, [0, 10], [0, 1]), filter: `blur(${ip(f, [hit, hit + 30], [0, 6])}px)` }}>
             <Item3D src={mc("item/diamond_sword")} size={420} depth={46} glow="rgba(120,255,255,.5)" />
           </div>
@@ -73,7 +73,7 @@ export const Versions: React.FC = () => {
           const fog = ip(rel, [-1500, -700, -150, 250], [0, 1, 1, 0], (x) => x);
           return (
             <L key={v} t={`translate3d(${side * 300}px, ${(i % 3) * 60 - 60}px, ${-i * gap - 300}px) rotateY(${-side * 18}deg)`}>
-              <div style={{ ...H, fontSize: 330, opacity: i === VERSIONS.length - 1 ? Math.max(fog, ip(rel, [-1900, -900], [0, 1], (x) => x)) : fog, color: i === VERSIONS.length - 1 ? RED : "#fff", textShadow: "0 0 50px rgba(227,23,43,.5)" }}>{v}</div>
+              <div style={{ ...H, fontSize: 330, opacity: (i === VERSIONS.length - 1 ? Math.max(fog, ip(rel, [-1900, -900], [0, 1], (x) => x)) : fog) * ip(f, [head - 2, head + 10], [1, 0], inout), color: i === VERSIONS.length - 1 ? RED : "#fff", textShadow: "0 0 50px rgba(227,23,43,.5)" }}>{v}</div>
             </L>
           );
         })}
@@ -183,7 +183,7 @@ export const Kits: React.FC = () => {
           })}
         </div>
       </Stage>
-      <div style={{ position: "absolute", left: 120, top: 110 }}>
+      <div style={{ position: "absolute", left: 140, top: 130 }}>
         <Reveal at={6}>
           <Tag>Pick your fight</Tag>
         </Reveal>
@@ -231,7 +231,7 @@ export const Tiers: React.FC = () => {
     <AbsoluteFill style={{ background: "#000", ...useExit(d) }}>
       <Bg glow="rgba(227,23,43,.2)" x={70} y={30} />
       <Stage
-        camera={`translateZ(${ip(f, [0, d], [-700, -250], inout)}px) rotateX(-14deg) rotateY(${ip(f, [0, d], [38, 14], inout)}deg) translate3d(${-px - S}px, ${-py + 120}px, 0)`}
+        camera={`translate3d(260px, 190px, ${ip(f, [0, d], [-760, -560], inout)}px) rotateX(-12deg) rotateY(${ip(f, [0, d], [30, 16], inout)}deg) translate3d(${-4.5 * S}px, ${2.9 * S}px, 0)`}
       >
         {TIERS.map((t, i) => {
           const on = i <= reached && f >= start - 4;
@@ -267,7 +267,7 @@ export const Tiers: React.FC = () => {
           <Player S={9} item={mc("item/netherite_sword")} walk={done ? 0 : Math.sin(f / 3) * 30} swing={done ? ip(f, [start + per * 9 + 10, start + per * 9 + 18, start + per * 9 + 30], [0, 120, 20], inout) : Math.sin(f / 3) * -25} />
         </L>
       </Stage>
-      <div style={{ position: "absolute", left: 120, top: 110 }}>
+      <div style={{ position: "absolute", left: 140, top: 130 }}>
         <Reveal at={4}>
           <Tag>Ranked · Elo matchmaking</Tag>
         </Reveal>
@@ -300,15 +300,15 @@ export const Modes: React.FC = () => {
     <AbsoluteFill style={{ background: "#000", ...useExit(d) }}>
       <Bg glow="rgba(227,23,43,.2)" y={80} />
       <Embers n={24} seed="modes" speed={0.5} color="#fff" />
-      <Stage camera={`translateX(${ip(f, [0, d], [380, -380], inout)}px) translateZ(${ip(f, [0, 40], [-700, -60])}px) rotateY(${ip(f, [0, d], [-16, 16], inout)}deg) rotateX(-6deg)`}>
+      <Stage camera={`translate3d(${ip(f, [0, d], [90, -90], inout)}px, 60px, ${ip(f, [0, 40], [-700, -90], snap)}px) rotateY(${ip(f, [0, d], [-8, 8], inout)}deg) rotateX(-6deg)`}>
         {MODES.map((m, i) => {
           const a = 14 + i * 22;
-          const x = (i - 1.5) * 470;
+          const x = (i - 1.5) * 440;
           return (
-            <L key={m.t} t={`translate3d(${x}px, ${Math.abs(i - 1.5) * 40}px, ${-Math.abs(i - 1.5) * 120}px) rotateY(${ip(f, [a, a + 22], [-100, (1.5 - i) * 9])}deg)`}>
+            <L key={m.t} t={`translate3d(${x}px, ${Math.abs(i - 1.5) * 40}px, ${-Math.abs(i - 1.5) * 120}px) rotateY(${ip(f, [a, a + 22], [-100, 0])}deg)`}>
               <div
                 style={{
-                  width: 410,
+                  width: 390,
                   height: 560,
                   borderRadius: 34,
                   background: "linear-gradient(160deg, #1a1a1e, #0b0b0d 60%)",
@@ -321,7 +321,7 @@ export const Modes: React.FC = () => {
                 }}
               >
                 <div style={{ position: "absolute", inset: 0, borderRadius: 34, background: `radial-gradient(circle at 50% 35%, rgba(227,23,43,.35), transparent 60%)` }} />
-                <div style={{ position: "absolute", left: "50%", top: 210, transformStyle: "preserve-3d", transform: `translateZ(90px) rotateY(${Math.sin((f + i * 20) / 22) * 25}deg)` }}>
+                <div style={{ position: "absolute", left: "50%", top: 210, transformStyle: "preserve-3d", transform: `translateY(-50px) translateZ(90px) rotateY(${Math.sin((f + i * 20) / 22) * 25}deg)` }}>
                   {m.art === "player" ? (
                     <div style={{ transformStyle: "preserve-3d", transform: "translateY(150px)" }}>
                       <div style={{ position: "absolute", transformStyle: "preserve-3d", transform: "translateX(-70px) rotateY(25deg)" }}>
@@ -332,8 +332,8 @@ export const Modes: React.FC = () => {
                       </div>
                     </div>
                   ) : m.art === "bot" ? (
-                    <div style={{ transformStyle: "preserve-3d", transform: "translateY(150px)", filter: "grayscale(1) contrast(1.15) brightness(1.05)" }}>
-                      <Player S={7.5} item={mc("item/iron_sword")} swing={Math.abs(Math.sin(f / 8)) * 90} />
+                    <div style={{ transformStyle: "preserve-3d", transform: "translateY(150px) rotateY(-28deg)" }}>
+                      <Player S={7.5} skin={staticFile("brand/bot-skin.png")} item={mc("item/netherite_sword")} look={Math.sin(f / 18) * 15} swing={ip((f + 6) % 40, [0, 8, 22], [0, 110, 0], inout)} walk={Math.sin(f / 7) * 12} />
                     </div>
                   ) : m.art === "block" ? (
                     <div style={{ transformStyle: "preserve-3d", transform: "rotateX(-20deg) rotateY(35deg)" }}>
@@ -346,7 +346,7 @@ export const Modes: React.FC = () => {
                   )}
                 </div>
                 <div style={{ position: "absolute", left: 40, right: 40, bottom: 44, transform: "translateZ(40px)" }}>
-                  <div style={{ ...H, fontSize: 96 }}>{m.t}</div>
+                  <div style={{ ...H, fontSize: 72, whiteSpace: "nowrap" }}>{m.t}</div>
                   <div style={{ fontFamily: INTER, fontWeight: 500, fontSize: 30, color: "rgba(255,255,255,.72)", marginTop: 10 }}>{m.s}</div>
                 </div>
               </div>
@@ -354,7 +354,7 @@ export const Modes: React.FC = () => {
           );
         })}
       </Stage>
-      <div style={{ position: "absolute", left: 120, top: 100 }}>
+      <div style={{ position: "absolute", left: 140, top: 130 }}>
         <Reveal at={2}>
           <Tag>Play your way</Tag>
         </Reveal>
@@ -374,12 +374,12 @@ export const Web: React.FC = () => {
   return (
     <AbsoluteFill style={{ background: "#000", ...useExit(d) }}>
       <Bg glow="rgba(227,23,43,.28)" x={55} y={55} />
-      <Stage camera={`translateZ(${ip(f, [0, d], [-520, -40], inout)}px) rotateY(${ip(f, [0, d], [-24, -4], inout)}deg) rotateX(${ip(f, [0, d], [14, 4], inout)}deg) translateX(${ip(f, [swap - 10, swap + 20], [80, -60], inout)}px)`}>
-        <L t="translateX(-40px)">
+      <Stage camera={`translateZ(${ip(f, [0, d], [-520, -40], inout)}px) rotateY(${ip(f, [0, d], [-24, -4], inout)}deg) rotateX(${ip(f, [0, d], [14, 4], inout)}deg) translateX(${ip(f, [swap - 10, swap + 20], [20, -20], inout)}px)`}>
+        <L t="translateX(300px)">
           <div
             style={{
-              width: 1500,
-              height: 938,
+              width: 1240,
+              height: 776,
               borderRadius: 28,
               overflow: "hidden",
               position: "relative",
@@ -394,29 +394,28 @@ export const Web: React.FC = () => {
             <div style={{ position: "absolute", inset: 0, background: `linear-gradient(115deg, transparent ${ip(f, [0, d], [10, 70])}%, rgba(255,255,255,.13) ${ip(f, [0, d], [18, 78])}%, transparent ${ip(f, [0, d], [28, 88])}%)` }} />
           </div>
         </L>
-        {/* Matrex logo floats in front for the client part */}
-        <L t={`translate3d(-470px, -250px, ${ip(f, [swap, swap + 20], [-200, 260])}px) rotateY(${ip(f, [swap, swap + 24], [-80, 14])}deg)`}>
-          <Img src={staticFile("brand/matrex.png")} style={{ width: 420, opacity: ip(f, [swap, swap + 8], [0, 1]), filter: "drop-shadow(0 30px 40px rgba(0,0,0,.7))" }} />
-        </L>
         {/* Discord pill floats in late */}
-        <L t={`translate3d(480px, -330px, ${ip(f, [170, 190], [-300, 200])}px)`}>
+        <L t={`translate3d(520px, 300px, ${ip(f, [170, 190], [-200, 80], snap)}px)`}>
           <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: 40, color: "#fff", padding: "18px 34px", whiteSpace: "nowrap", background: "#5865F2", borderRadius: 999, opacity: ip(f, [170, 180], [0, 1]), boxShadow: "0 20px 50px rgba(0,0,0,.6)" }}>
             Join the Discord
           </div>
         </L>
       </Stage>
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 420, background: "linear-gradient(transparent, rgba(0,0,0,.92))" }} />
+      <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 820, background: "linear-gradient(90deg, rgba(0,0,0,.9), transparent)" }} />
       {[
-        { tag: "Live tiers · Server status", title: "Track it live", a: 8, b: swap - 4 },
-        { tag: "Free · Windows", title: "Matrex Client", a: swap + 4, b: 9999 },
+        { tag: "Live tiers · Server status", title: "Track it live", a: 8, b: swap - 4, logo: false },
+        { tag: "Free · Windows", title: "Matrex Client", a: swap + 4, b: 9999, logo: true },
       ].map((h) => (
-        <div key={h.title} style={{ position: "absolute", left: 120, bottom: 110, opacity: ip(f, [h.b, h.b + 10], [1, 0], inout), translate: `0 ${ip(f, [h.b, h.b + 12], [0, -60], inout)}px`, filter: `blur(${ip(f, [h.b, h.b + 12], [0, 10])}px)` }}>
+        <div key={h.title} style={{ position: "absolute", left: 140, top: 540, transform: "translateY(-50%)", opacity: ip(f, [h.b, h.b + 10], [1, 0], inout), translate: `0 ${ip(f, [h.b, h.b + 12], [0, -60], inout)}px`, filter: `blur(${ip(f, [h.b, h.b + 12], [0, 10])}px)` }}>
           <Reveal at={h.a}>
             <Tag>{h.tag}</Tag>
           </Reveal>
           <Reveal at={h.a + 4}>
-            <h1 style={{ ...H, fontSize: 130, textShadow: "0 10px 40px #000" }}>{h.title}</h1>
+            <h1 style={{ ...H, fontSize: 104, whiteSpace: "nowrap", textShadow: "0 10px 40px #000" }}>{h.title}</h1>
           </Reveal>
+          {h.logo ? (
+            <Img src={staticFile("brand/matrex.png")} style={{ width: 300, marginTop: 28, opacity: ip(f, [h.a + 8, h.a + 18], [0, 1]), translate: `0 ${ip(f, [h.a + 8, h.a + 22], [40, 0])}px`, filter: "drop-shadow(0 20px 30px rgba(0,0,0,.7))" }} />
+          ) : null}
         </div>
       ))}
     </AbsoluteFill>
