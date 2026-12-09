@@ -1,0 +1,45 @@
+# GeoSender
+
+GeoSender is a Paper 1.21 plugin. When a player joins, it checks where they are connecting from and sends them to the nearest CMCPVP region.
+
+## How it works
+- **Looking up the player.** Their IP is looked up in a local DB-IP country database (free, CC BY 4.0). The database downloads itself and refreshes every month. IPs are never sent to any web service.
+- **Choosing a region.** GeoSender checks these in order:
+  1. the player's own choice, made with `/region`;
+  2. the country rules;
+  3. the continent rules;
+  4. `default-region`.
+- **Moving the player.** Players on 1.20.5 or newer are moved with Minecraft's built-in transfer. Older clients, including 1.8.9 through ViaVersion, cannot be moved: they stay where they are and get a tip with the address of their closest region.
+
+## Protection
+- **Signed tickets.** Every transfer carries a ticket signed with HMAC-SHA256. A ticket can be used once, is tied to the player and their IP, is valid only on the target server, and expires after 60 seconds. A forged, replayed or tampered ticket is ignored.
+- **No ping-pong.** After a player arrives, they are not moved again for 10 minutes. Players also have a `/region` cooldown, and each IP can be transferred only a few times per minute.
+- **Health checks.** The other regions are pinged in the background, and nobody is sent to a server that is down.
+- **Fails open.** If anything goes wrong (no database, unknown IP, any error), the player simply stays on the server they joined. GeoSender never kicks anyone.
+- **Login handoff.** A player who switches with `/region` while logged in to AuthMe stays logged in on the other region, as long as the ticket is valid and the account is registered in the shared AuthMe database.
+
+## Setup (same jar on every region)
+1. Put `GeoSender-1.0.0.jar` in `plugins/` on every server and start each server once.
+2. In `server.properties` on every server, set `accepts-transfers=true`.
+3. Open `plugins/GeoSender/config.yml` and fill in each region's `host` and `port`. Keep this file private.
+4. Set `this-server` to `eu` on the EU server and to `asia` on the Asia server.
+5. Copy the `secret` from the first server to all the others. It must be identical on every server.
+6. Run `/geosender reload`, then `/geosender status`.
+
+## Commands
+| Command | Permission | What it does |
+|---|---|---|
+| `/region` | `geosender.switch` (everyone) | Shows your region and lists the others |
+| `/region <id>` | `geosender.switch` | Moves you there and remembers your choice |
+| `/region auto` | `geosender.switch` | Goes back to automatic routing |
+| `/geosender status` | `geosender.admin` (op) | Shows region health, the database and the config |
+| `/geosender lookup <player>` | `geosender.admin` | Shows where a player resolves to |
+| `/geosender check <ip>` | `geosender.admin` | Tests the routing for an IP |
+| `/geosender reload` | `geosender.admin` | Reloads the config |
+
+Players with `geosender.bypass` (op by default) are never moved automatically.
+
+## Build
+```
+mvn package   # target/GeoSender-1.0.0.jar
+```

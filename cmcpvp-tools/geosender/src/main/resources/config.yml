@@ -1,0 +1,88 @@
+# ─────────────────────────────────────────────────────────────
+#  GeoSender · sends every player to the nearest CMCPVP region
+# ─────────────────────────────────────────────────────────────
+# Put the SAME file on every server. Only "this-server" changes.
+
+# Which region THIS server is (must be one of the ids under "regions").
+this-server: eu
+
+# Shared secret that signs transfer tickets. It MUST be the same on every server.
+# Left empty, a strong one is generated on first start: copy it to the other server.
+# Never post it anywhere. Anyone with it could forge logins between your servers.
+secret: ""
+
+# Where players get sent. A player goes to the first region whose "countries" list
+# has their country; if none does, to the region whose "continents" has their continent;
+# otherwise to "default-region".
+#   Continent codes: EU Europe, AF Africa, AS Asia, OC Oceania, NA North America, SA South America
+#   Country codes: ISO two letters (MA Morocco, SA Saudi Arabia, SG Singapore...)
+regions:
+  eu:
+    name: "Europe"
+    host: "change-me"            # address the CLIENT connects to (domain or IP). Kept private: players never see it.
+    port: 25565
+    display-address: ""          # shown to players on old versions; leave empty to say "ask in our Discord"
+    continents: [EU, AF, NA, SA]
+    # Middle East counts as Asia in geo data, but Europe is closer for it:
+    countries: [SA, AE, QA, KW, BH, OM, YE, IQ, IR, JO, LB, SY, IL, PS, TR, CY, EG, LY, TN, DZ, MA]
+  asia:
+    name: "Asia"
+    host: "change-me"
+    port: 25565
+    display-address: ""
+    continents: [AS, OC]
+    countries: []
+
+default-region: eu
+
+routing:
+  enabled: true
+  # Ticks to wait after join before moving the player (20 ticks = 1 second).
+  delay-ticks: 30
+  # Tell players on old versions (below 1.20.5, cannot be moved) which address is closer.
+  tip-old-versions: true
+
+protection:
+  # A transfer ticket is valid this long, once, for this player only.
+  ticket-lifetime-seconds: 60
+  # The ticket only works from the same IP that requested it.
+  bind-ticket-to-ip: true
+  # After a verified transfer, never auto-move the player again for this long (stops ping-pong).
+  arrival-grace-minutes: 10
+  # /region cooldown per player.
+  switch-cooldown-seconds: 30
+  # Max transfers started for one IP per minute (stops abuse and loops).
+  max-transfers-per-ip-per-minute: 4
+
+health:
+  # Each other region is pinged like a Minecraft client would. Nobody is sent to a server that is down.
+  check-every-seconds: 15
+  timeout-ms: 2500
+  failures-before-down: 2
+
+login-handoff:
+  # Players logged in with AuthMe stay logged in when they switch with /region.
+  # Only works when every server shares the AuthMe database and the same secret.
+  enabled: true
+
+geo-database:
+  # Free DB-IP "IP to Country Lite" database (CC BY 4.0), stored on this server.
+  # Player IPs are looked up locally and never sent to any outside service.
+  auto-download: true
+  refresh-days: 30
+
+messages:
+  prefix: "<#E3172B><bold>CMCPVP</bold></#E3172B> <dark_gray>»</dark_gray> "
+  sending: "<gray>Sending you to <white><region></white> for lower ping…"
+  stay-old-version: "<gray>You're closer to <white><region></white>. Join <white><address></white> for lower ping."
+  stay-old-version-no-address: "<gray>You're closer to <white><region></white>. Ask in our Discord for the <white><region></white> address."
+  target-down: "<gray><white><region></white> is offline right now, you're staying here."
+  region-info: "<gray>You're on <white><current></white>. Regions: <white><list></white>. Use <white>/region <name|auto></white>."
+  already-here: "<gray>You're already on <white><region></white>."
+  unknown-region: "<gray>Unknown region. Regions: <white><list></white>."
+  cooldown: "<gray>Wait <white><seconds>s</white> before switching again."
+  too-many: "<gray>Too many transfers from your connection, try again in a minute."
+  old-version-switch: "<gray>Your Minecraft version can't switch servers. Join <white><address></white> instead."
+  preference-auto: "<gray>Region set to <white>automatic</white>."
+  preference-set: "<gray>Region set to <white><region></white>."
+  welcome-transferred: "<gray>Welcome to <white><region></white>."

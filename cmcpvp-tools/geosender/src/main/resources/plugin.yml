@@ -1,0 +1,29 @@
+name: GeoSender
+version: '${project.version}'
+main: net.cmcpvp.geosender.GeoSender
+api-version: '1.21'
+description: Sends every player to the nearest CMCPVP region, with signed, single-use transfer tickets.
+authors: [CMCPVP]
+softdepend: [ViaVersion, AuthMe]
+
+commands:
+  region:
+    description: See or change your region.
+    usage: /region [region|auto]
+    permission: geosender.switch
+  geosender:
+    description: GeoSender admin.
+    usage: /geosender <status|reload|lookup <player>|check <ip>>
+    aliases: [geos]
+    permission: geosender.admin
+
+permissions:
+  geosender.switch:
+    description: Use /region.
+    default: true
+  geosender.bypass:
+    description: Never moved automatically (staff).
+    default: op
+  geosender.admin:
+    description: Use /geosender.
+    default: op
