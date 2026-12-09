@@ -241,7 +241,8 @@ public final class GeoSender extends JavaPlugin implements Listener {
         if (!c.ok()) {
             getLogger().info(p.getName() + " was transferred here without a valid ticket (" + c.problem() + "): treated as a normal join.");
             if (ourLogin()) login.begin(p, false, null);
-            Bukkit.getScheduler().runTaskLater(this, () -> autoRoute(p), delayTicks);
+            // never move a transferred player again on this visit: that is how a bounce loop starts
+            graceUntil.put(p.getUniqueId(), System.currentTimeMillis() + graceMillis);
             return;
         }
         Ticket t = c.ticket();
@@ -263,6 +264,7 @@ public final class GeoSender extends JavaPlugin implements Listener {
     private void autoRoute(Player p) {
         try {
             if (!routing || !p.isOnline()) return;
+            if (p.isTransferred()) { why(p, "arrived by transfer (never moved twice in a row)"); return; }
             if (p.hasPermission("geosender.bypass")) { why(p, "has the geosender.bypass permission"); return; }
             Long g = graceUntil.get(p.getUniqueId());
             if (g != null && g > System.currentTimeMillis()) { why(p, "just arrived from another region"); return; }
