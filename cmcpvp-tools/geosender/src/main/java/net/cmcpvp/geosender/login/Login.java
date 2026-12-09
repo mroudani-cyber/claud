@@ -118,8 +118,11 @@ public final class Login implements Listener {
             return false;
         }
         logFilter.install();
-        room.open(login.getString("world", "geosender_login"),
-                new File(plugin.getDataFolder(), login.getString("build-file", "login/spawn.schem")),
+        File build = new File(plugin.getDataFolder(), login.getString("build-file", "login/spawn.schem"));
+        // a build shipped inside this server's own jar (never in the public repo) is used when none is installed
+        if (!build.isFile() && plugin.getResource("login/spawn.schem") != null && build.getName().equals("spawn.schem"))
+            plugin.saveResource("login/spawn.schem", false);
+        room.open(login.getString("world", "geosender_login"), build,
                 login.getLong("time-of-day", 6000));
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         active = true;
