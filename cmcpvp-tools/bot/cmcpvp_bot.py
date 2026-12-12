@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CMCPVP Discord bot: instant tier test results + ticket buttons.
+"""CMCPVP Discord bot: tier test results, tickets (tickets.py) and the welcomer (welcomer.py).
 
 Run on any always-on machine (the Minecraft host works):
     pip install -r requirements.txt
@@ -21,6 +21,11 @@ from process_logs import ALLOWED_ROLES, parse  # noqa: E402
 from tier_result import ALL_TIER_ROLES, build_embed, rank  # noqa: E402
 import welcome  # noqa: E402
 import json  # noqa: E402
+import asyncio  # noqa: E402
+from discord import app_commands  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import tickets  # noqa: E402
+import welcomer  # noqa: E402
 
 GUILD_ID = 1574852051366707240
 LOG_CHANNEL = 1579588954855047198
@@ -49,7 +54,9 @@ def is_staff(member):
 intents = discord.Intents.default()
 intents.members = True
 intents.message_content = True
+intents.invites = True
 client = discord.Client(intents=intents, allowed_mentions=discord.AllowedMentions.none())
+tree = app_commands.CommandTree(client)
 
 
 # ------------------------------------------------------------ tier results
@@ -95,46 +102,7 @@ async def set_tier_role(guild, user_id, new):
     await member.add_roles(tier_roles[new], reason="Tier test")
 
 
-# ------------------------------------------------------------ tickets
-TICKET_TYPES = {
-    "help": ("General help", "question"),
-    "report": ("Report a player", "alert"),
-    "appeal": ("Appeal", "shield"),
-    "partner": ("Partnership", "link"),
-    "staff": ("Staff application", "crown"),
-}
-STAFF_APPS_AT = 100  # applications open on their own once the server reaches this many members
-POSITIONS = ["Helper", "Trial Moderator", "Tier Tester", "Builder", "Media"]
-
-
-class StaffApp(ui.Modal, title="CMCPVP staff application"):
-    position = ui.TextInput(label="Position", placeholder=" / ".join(POSITIONS), max_length=40)
-    ign = ui.TextInput(label="Minecraft name and age", placeholder="Name, age", max_length=60)
-    region = ui.TextInput(label="Region, timezone and hours a week", placeholder="EU, GMT+1, about 10 hours", max_length=80)
-    past = ui.TextInput(label="Staff experience", style=discord.TextStyle.paragraph, max_length=700,
-                        placeholder="Servers, roles, how long. Tier testers: your best kits and tier.")
-    why = ui.TextInput(label="Why you, and why CMCPVP", style=discord.TextStyle.paragraph, max_length=1000)
-
-    async def on_submit(self, inter: discord.Interaction):
-        answers = [(i.label, i.value) for i in (self.position, self.ign, self.region, self.past, self.why)]
-        await open_ticket(inter, "staff", answers)
-
-
-class Panel(ui.View):
-    def __init__(self):
-        super().__init__(timeout=None)
-        for key, (label, icon) in TICKET_TYPES.items():
-            style = discord.ButtonStyle.danger if key == "help" else discord.ButtonStyle.secondary
-            b = ui.Button(label=label, style=style, emoji=emoji(icon), custom_id=f"ticket:{key}")
-            b.callback = self.make(key)
-            self.add_item(b)
-
-    def make(self, key):
-        async def cb(inter: discord.Interaction):
-            await open_ticket(inter, key)
-        return cb
-
-
+# ------------------------------------------------------------ old thread tickets (still answer their buttons)
 class TicketControls(ui.View):
     def __init__(self):
         super().__init__(timeout=None)
@@ -164,72 +132,33 @@ class TicketControls(ui.View):
         await thread.edit(archived=True, locked=True)
 
 
-async def open_ticket(inter: discord.Interaction, key, answers=None):
-    label, icon = TICKET_TYPES[key]
-    channel = client.get_channel(TICKETS_CHANNEL)
-    for t in channel.threads:  # one open ticket per person
-        if not t.archived and t.name.endswith(f"· {inter.user.name}"):
-            return await inter.response.send_message(f"You already have a ticket: {t.mention}", ephemeral=True)
-    if key == "staff" and answers is None:
-        count = inter.guild.member_count if inter.guild else 0
-        if count < STAFF_APPS_AT:
-            return await inter.response.send_message(
-                f"Staff applications open at **{STAFF_APPS_AT} members**. We're at **{count}** right now, "
-                "invite your friends and check back soon.", ephemeral=True)
-        return await inter.response.send_modal(StaffApp())
-    thread = await channel.create_thread(
-        name=f"{key} · {inter.user.name}", type=discord.ChannelType.private_thread, invitable=False)
-    await thread.add_user(inter.user)
-    if key == "staff":
-        embed = discord.Embed(title=label, color=RED, description=(
-            "Thanks for applying. Management reads every application and replies here. "
-            "Please don't DM staff about it."))
-        embed.set_author(name="STAFF APPLICATION", icon_url=ICON)
-        for name, value in answers:
-            embed.add_field(name=name, value=value[:1024] or "-", inline=len(value) < 60)
-    else:
-        embed = discord.Embed(title=f"{label}", color=RED,
-                              description="Tell us what's going on. For reports, add the player's name and a clip.")
-        embed.set_author(name="TICKET", icon_url=ICON)
-    embed.add_field(name="Opened by", value=inter.user.mention, inline=True)
-    embed.add_field(name="Status", value="Waiting", inline=True)
-    embed.set_footer(text="Staff will be with you shortly", icon_url=ICON)
-    await thread.send(content=inter.user.mention, embed=embed, view=TicketControls(),
-                      allowed_mentions=discord.AllowedMentions(users=True))
-    await inter.response.send_message(f"Ticket opened: {thread.mention}", ephemeral=True)
-
-
-def panel_embed():
-    dot = f"<:cm_dot:{EMO['cm_dot']}>"
-    e = discord.Embed(title=f"<:cm_ticket:{EMO['cm_ticket']}> Support", color=RED,
-                      description="Pick what you need. A private thread opens with staff. One ticket at a time.")
-    e.set_author(name="SUPPORT", icon_url=ICON)
-    e.add_field(name="What for", inline=False, value="\n".join([
-        f"{dot} **General help** — questions, ranks, kits, creator role",
-        f"{dot} **Report a player** — cheating, abuse, bugs used to win",
-        f"{dot} **Appeal** — bans and mutes",
-        f"{dot} **Partnership** — servers and creators",
-        f"{dot} **Staff application** — opens at {STAFF_APPS_AT} members"]))
-    e.set_footer(text="CMCPVP · Cracked Minecraft PvP", icon_url=ICON)
-    return e
-
-
 # ------------------------------------------------------------ events
 @client.event
 async def setup_hook():
-    client.add_view(Panel())
     client.add_view(TicketControls())
+    tickets.setup(client, tree, STAFF_LOGS)
+    welcomer.setup(client, tree, dict(welcome=welcome.WELCOME_CHANNEL, member_role=MEMBER_ROLE, staff_logs=STAFF_LOGS,
+                                      rules=welcome.CH["rules"], roles=welcome.CH["roles"], tickets=TICKETS_CHANNEL))
+    guild = discord.Object(id=GUILD_ID)
+    tree.copy_global_to(guild=guild)
+    await tree.sync(guild=guild)
+    client.loop.create_task(tickets.sweep())
 
 
 @client.event
 async def on_ready():
     print(f"Logged in as {client.user}")
     channel = client.get_channel(TICKETS_CHANNEL)
+    embed = tickets.panel_embed(channel.guild)
     try:
         msg = await channel.fetch_message(PANEL_MESSAGE)
-        await msg.edit(view=Panel())  # keep the banner and text set by server_posts.py
+        if msg.embeds and msg.embeds[0].image:  # keep the banner set by server_posts.py
+            embed.set_image(url=msg.embeds[0].image.url)
+        await msg.edit(embed=embed, view=tickets.Panel())
     except discord.NotFound:
-        await channel.send(embed=panel_embed(), view=Panel())
+        await channel.send(embed=embed, view=tickets.Panel())
+    for g in client.guilds:
+        await welcomer.cache_invites(g)
     # anyone who joined while the bot was offline still gets Member
     guild = client.get_guild(GUILD_ID)
     role = guild.get_role(MEMBER_ROLE) if guild else None
@@ -246,21 +175,27 @@ async def on_ready():
 
 @client.event
 async def on_member_join(member: discord.Member):
-    if member.bot:
-        return
-    role = member.guild.get_role(MEMBER_ROLE)
-    if role and role not in member.roles:
-        await member.add_roles(role, reason="Default role on join")
-    channel = client.get_channel(welcome.WELCOME_CHANNEL)
-    if not channel:
-        return
-    body = welcome.card(member.id, member.display_name, member.display_avatar.url, member.guild.member_count)
-    await channel.send(content=body["content"], embed=discord.Embed.from_dict(body["embeds"][0]),
-                       allowed_mentions=discord.AllowedMentions(users=[member]))
+    await welcomer.on_member_join(member)
+
+
+@client.event
+async def on_member_remove(member: discord.Member):
+    await welcomer.on_member_remove(member)
+
+
+@client.event
+async def on_member_update(before, after):
+    await welcomer.on_member_update(before, after)
+
+
+@client.event
+async def on_invite_create(invite):
+    await welcomer.on_invite_create(invite)
 
 
 @client.event
 async def on_message(msg: discord.Message):
+    await tickets.on_message(msg)
     if msg.channel.id == LOG_CHANNEL:
         await handle_log(msg)
 
