@@ -89,7 +89,7 @@ nav.tabs button[aria-current=page] svg{color:var(--gold)}
 .game .caption .txt{font-size:17px;min-height:2.4em}
 .stage3d{position:relative;height:min(58vh,620px);border-radius:26px;overflow:hidden;background:linear-gradient(#7fa9d6,#dfe9ef);display:grid;place-items:center}
 @media(min-width:860px){.stage3d{height:min(74vh,760px)}}
-.stage3d canvas{position:absolute;inset:0;width:100%!important;height:100%!important;touch-action:none}
+.stage3d>canvas{position:absolute;inset:0;width:100%!important;height:100%!important;touch-action:none}
 .cams{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;z-index:2}
 .cams button{min-height:40px;padding:0 14px;border-radius:999px;background:rgba(20,12,6,.55);color:#fff;font-weight:600;font-size:14px;backdrop-filter:blur(4px)}
 .cams button[aria-pressed=true]{background:#2f4fd8}
@@ -123,7 +123,7 @@ nav.tabs button[aria-current=page] svg{color:var(--gold)}
 @media(min-width:860px){.game{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}}
 .dots{display:flex;gap:6px;flex-wrap:wrap}
 .dots i{width:28px;height:8px;border-radius:9px;background:var(--soft)}
-.dots i.on{background:var(--blue)}
+.dots i.on{background:var(--blue)}.dots i.g{background:#2e9d5b}.dots i.m{background:#e3ac17}.dots i.b{background:#c2272d}.dots i.cur{background:var(--ink,#2b1a10)}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{min-height:44px;padding:0 16px;border-radius:999px;background:var(--soft);font-weight:600}
 .chip.ok{background:var(--blue);color:#fff}.chip.bad{background:var(--red);color:#fff}
@@ -161,7 +161,7 @@ nav.tabs button[aria-current=page] svg{color:var(--gold)}
 #toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/","cannon-es":"./vendor/cannon-es.js"}}</script>
 </head>
 <body>
 
@@ -283,9 +283,9 @@ const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const side=p=>Math.abs(p[1])<=.01?'S':p[1]>=AL-.01?'N':p[0]<=.01?'W':p[0]>=19.99?'E':null;
 const opp=(a,b)=>(a+b).match(/^(NS|SN|EW|WE)$/);
 const parseTokens=s=>String(s).toUpperCase().replace(/[–—-]/g,' ').split(/[\s,]+/).filter(Boolean);
-const SHAPE=/^(O|DC)(\d{1,2})$|^SERP([2-5])$|^BOUCLE$/;
+const SHAPE=/^(O|DC)(\d{1,2})$|^SERP([2-5])$|^BOUCLE$|^HALT$|^REC$/;
 const tokOk=t=>{if(P[t])return true;const m=t.match(SHAPE);if(!m)return false;if(m[2])return +m[2]>=6&&+m[2]<=20;return true};
-const tokLabel=t=>P[t]?t:t.startsWith('DC')?'demi-cercle '+t.slice(2)+' m':t[0]==='O'?'cercle '+t.slice(1)+' m':t.startsWith('SERP')?'serpentine '+t.slice(4)+' boucles':t==='BOUCLE'?'boucle':t;
+const tokLabel=t=>P[t]?t:t.startsWith('DC')?'demi-cercle '+t.slice(2)+' m':t[0]==='O'?'cercle '+t.slice(1)+' m':t.startsWith('SERP')?'serpentine '+t.slice(4)+' boucles':t==='BOUCLE'?'boucle':t==='HALT'?'arrêt':t==='REC'?'reculer':t;
 
 function build(tokens,start,dir){
   const pts=[start.slice()];let d=dir.slice(),loop=false;const mid=[10,AL/2];
@@ -297,7 +297,7 @@ function build(tokens,start,dir){
       if(loop&&sa===sb&&(sa==='W'||sa==='E')){ /* shallow loop to the quarter line (5 m in) */
         const ctrl=[10,(last[1]+p[1])/2]; /* control at x=10 puts the apex on the quarter line */
         for(let i=1;i<=30;i++){const t=i/30,u=1-t;pts.push([u*u*last[0]+2*u*t*ctrl[0]+t*t*p[0],u*u*last[1]+2*u*t*ctrl[1]+t*t*p[1]])}
-        loop=false;
+        pts[pts.length-1].l=tk;loop=false;
       }else{
         loop=false;
         if(sa&&sb&&sa!==sb&&!opp(sa,sb)){
@@ -306,9 +306,11 @@ function build(tokens,start,dir){
           const a=toward(c,last,3),b=toward(c,p,3);pts.push(a);
           for(let i=1;i<=6;i++){const t=i/6,u=1-t;pts.push([u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+2*u*t*c[1]+t*t*b[1]])}
         }
-        pts.push(p.slice());
+        const q=p.slice();q.l=tk;pts.push(q);
       }
     }else if(tk==='BOUCLE'){loop=true}
+    else if(tk==='HALT'){const q=last.slice();q.w=3;q.l=last.l;pts.push(q)}
+    else if(tk==='REC'){const q=[last[0]-d[0]*1.6,last[1]-d[1]*1.6];q.r=1;pts.push(q)}
     else if(/^(O|DC)\d+$/.test(tk)){
       const half=tk.startsWith('DC'),r=+tk.replace(/\D/g,'')/2,n1=[-d[1],d[0]],n2=[d[1],-d[0]];
       const c1=[last[0]+n1[0]*r,last[1]+n1[1]*r],c2=[last[0]+n2[0]*r,last[1]+n2[1]*r];
@@ -321,7 +323,7 @@ function build(tokens,start,dir){
       for(let i=1;i<=n*24;i++){const t=i/(n*24);pts.push([10+8.5*sg*Math.sin(Math.PI*n*t),y0+(y1-y0)*t])}
     }
     const n=pts.length;
-    if(n>1){const a=pts[n-2],b=pts[n-1],l=dist(a,b);if(l>.01)d=[(b[0]-a[0])/l,(b[1]-a[1])/l]}
+    if(n>1&&!pts[n-1].r){const a=pts[n-2],b=pts[n-1],l=dist(a,b);if(l>.01)d=[(b[0]-a[0])/l,(b[1]-a[1])/l]}
   }
   return{pts,end:pts[pts.length-1],dir:d};
 }
@@ -363,10 +365,16 @@ function arenaSVG(){
     </g>
   </g></svg>`;
 }
+/* timeline of a path: forward segments, waits (HALT) and rein-back (REC) */
+function timeline(pts,v,ws=.4){const segs=[];let T=0;
+  for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],len=dist(a,b);
+    const kind=b.w?'wait':b.r?'rev':'fwd',dur=kind==='wait'?b.w*ws:kind==='rev'?len/Math.max(.8,v*.18):len/v;
+    if(dur<=0)continue;segs.push({a,b,len,dur,kind,t0:T});T+=dur}
+  return{segs,T}}
 function runner(svg){
   const horse=svg.querySelector('.horse'),trail=svg.querySelector('.trail');
-  let raf=0,tp=[],gen=0;
-  const place=(p,dir)=>{const ang=Math.atan2(dir[0],dir[1])*180/Math.PI;horse.setAttribute('transform',`translate(${SX(p[0]).toFixed(1)} ${SY(p[1]).toFixed(1)}) rotate(${ang.toFixed(1)})`)};
+  let raf=0,tp=[],gen=0,hd=[0,1];
+  const place=(p,dir)=>{hd=dir;const ang=Math.atan2(dir[0],dir[1])*180/Math.PI;horse.setAttribute('transform',`translate(${SX(p[0]).toFixed(1)} ${SY(p[1]).toFixed(1)}) rotate(${ang.toFixed(1)})`)};
   const draw=()=>trail.setAttribute('points',tp.map(p=>SX(p[0]).toFixed(1)+','+SY(p[1]).toFixed(1)).join(' '));
   return{
     place,
@@ -374,16 +382,15 @@ function runner(svg){
     stop(){gen++;cancelAnimationFrame(raf)},
     run(path,gait,done){
       cancelAnimationFrame(raf);const my=++gen;
-      const pts=path.pts,cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+dist(pts[i-1],pts[i]));
-      const L=cum[cum.length-1],v=SPEED[gait]||7;
-      if(reduce||L<.01){tp.push(...pts);draw();place(path.end,path.dir);done&&done();return}
-      let t0=null,k=1;
-      const step=t=>{if(my!==gen)return;if(t0===null)t0=t;const d=Math.min(L,(t-t0)/1000*v);
-        while(k<cum.length-1&&cum[k]<d)k++;
-        const a=pts[k-1],b=pts[k],seg=(cum[k]-cum[k-1])||1,f=(d-cum[k-1])/seg,p=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
-        const dl=dist(a,b)||1;place(p,[(b[0]-a[0])/dl,(b[1]-a[1])/dl]);
+      const v=SPEED[gait]||7,{segs,T}=timeline(path.pts,v);
+      if(reduce||!segs.length){tp.push(...path.pts);draw();place(path.end,path.dir);done&&done();return}
+      let t0=null,k=0;
+      const step=t=>{if(my!==gen)return;if(t0===null)t0=t;const tt=Math.min(T,(t-t0)/1000);
+        while(k<segs.length-1&&segs[k].t0+segs[k].dur<tt)k++;
+        const s=segs[k],f=Math.min(1,(tt-s.t0)/s.dur),a=s.a,b=s.b,p=s.kind==='wait'?b.slice():[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
+        place(p,s.kind==='fwd'?[(b[0]-a[0])/s.len,(b[1]-a[1])/s.len]:hd);
         const lastT=tp[tp.length-1];if(!lastT||dist(lastT,p)>.4){tp.push(p);if(tp.length>900)tp.shift();draw()}
-        if(d<L)raf=requestAnimationFrame(step);else{done&&done()}};
+        if(tt<T)raf=requestAnimationFrame(step);else{done&&done()}};
       raf=requestAnimationFrame(step);
     }
   };
@@ -410,11 +417,11 @@ const SAMPLE=[
  {t:'B F A X',g:'Arrêt',d:'En A, doubler dans la longueur. Arrêt en X, immobilité, salut.'}
 ];
 const OFFICIEL=[
- {t:'A X',g:'Trot',d:'Entrée au trot de travail. Arrêt, immobilité, salut.'},
+ {t:'A X HALT',g:'Trot',d:'Entrée au trot de travail. En X, arrêt, immobilité, salut.'},
  {t:'X C',g:'Trot',d:'Départ au trot de travail. En C, piste à main gauche.'},
  {t:'H O12',g:'Trot',d:'En H, cercle de 12 m à gauche.'},
  {t:'S D A',g:'Trot',d:'De S à D, cession à la jambe à droite quelques foulées, puis continuer à main gauche.'},
- {t:'B X E',g:'Trot',d:'De B à E, doubler dans la largeur. En X, arrêt, immobilité 3 secondes, reculer de 2 à 4 pas, repartir au pas puis au trot de travail. En E, piste à main droite.'},
+ {t:'B X HALT REC E',g:'Trot',d:'De B à E, doubler dans la largeur. En X, arrêt, immobilité 3 secondes, reculer de 2 à 4 pas, repartir au pas puis au trot de travail. En E, piste à main droite.'},
  {t:'C SERP3',g:'Trot',d:'De C à A, serpentine de 3 boucles.'},
  {t:'K O12',g:'Trot',d:'En K, cercle de 12 m à droite.'},
  {t:'V G C',g:'Trot',d:'De V à G, cession à la jambe à gauche quelques foulées, puis continuer à main gauche.'},
@@ -427,7 +434,7 @@ const OFFICIEL=[
  {t:'H S X P',g:'Galop',d:'De S à P, changement de main : avant X, trot de travail sur 8 à 10 m ; après X, départ au galop de travail à droite.'},
  {t:'A V DC20',g:'Galop',d:'De V à P, demi-cercle de 20 m à droite. En passant la ligne du milieu, rendre et reprendre les rênes sur 8 à 10 m, le cheval gardant son équilibre.'},
  {t:'F',g:'Trot',d:'En F, trot de travail.'},
- {t:'A X',g:'Arrêt',d:'En A, doubler dans la longueur. En X, arrêt, immobilité, salut.'}
+ {t:'A X HALT',g:'Arrêt',d:'En A, doubler dans la longueur. En X, arrêt, immobilité, salut.'}
 ];
 const officialReprise=()=>({title:'Reprise Faris 4',size:60,official:true,sample:false,partial:false,moves:OFFICIEL.map(m=>({...m}))});
 const freshData=name=>({v:1,name,reprise:officialReprise(),stats:{xp:0,days:[],best:{arena:0,ordre:0,quiz:0,theorie:0},plays:0},settings:{lockMin:5}});
@@ -552,7 +559,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 /* ---------- app shell ---------- */
 let tab='accueil',sub=null,stopAll=()=>{};
 function enter(id,key,data){
-  S={id,key,data};data.settings=data.settings||{lockMin:5};data.stats.best.theorie=data.stats.best.theorie||0;if((data.reprise.sample||data.reprise.partial)&&!data.migOff){data.reprise=officialReprise();data.migOff=1;save()}lastAct=Date.now();
+  S={id,key,data};data.settings=data.settings||{lockMin:5};data.stats.best.theorie=data.stats.best.theorie||0;if((data.reprise.sample||data.reprise.partial)&&!data.migOff){data.reprise=officialReprise();data.migOff=1;save()}if(data.reprise.official&&!data.migOff2){data.reprise=officialReprise();data.migOff2=1;save()}lastAct=Date.now();
   $('#lock').classList.add('hide');$('#app').classList.remove('hide');
   $('#hAv').textContent=(data.name[0]||'?').toUpperCase();
   const h=location.hash.slice(1);go(['accueil','jouer','reprise','profil'].includes(h)?h:'accueil');
@@ -581,7 +588,7 @@ const mastery=()=>{const b=S.data.stats.best;return Math.round(((b.arena||0)+(b.
 const MODES=[
  {id:'arena',name:'Manège',desc:'Touche les lettres du parcours, le cheval avance.',col:'#2f4fd8',ic:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="1"/><path d="M12 6v12" stroke-dasharray="2 2"/><circle cx="12" cy="12" r="2" fill="#fff"/></svg>'},
  {id:'ordre',name:'Ordre',desc:'Remets tous les mouvements dans le bon ordre.',col:'#b2461f',ic:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 5l1-1v4M3.5 11.5c.5-1 2.5-1 2.5.3 0 1-2.5 1.7-2.5 2.7H6M3.5 17h2.5l-1.3 1.3c1 0 1.5.4 1.5 1s-.7 1.2-2.5.7"/></svg>'},
- {id:'arena3d',name:'Manège 3D',desc:'La reprise dans une vraie carrière en 3D : cheval animé au pas, trot et galop.',col:'#0f6e8c',ic:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>'},
+ {id:'arena3d',name:'Manège 3D',desc:'Monte le cheval au joystick dans une carrière 3D réaliste. Un guide te montre le tracé, ta piste reste sur le sable et chaque figure est notée au mètre près.',col:'#0f6e8c',ic:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>'},
  {id:'theorie',name:'Théorie Faris 4',desc:'Questions du manuel officiel FRMSE, avec explications.',col:'#1f6b52',ic:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z"/><path d="M12 6v14"/></svg>'},
  {id:'quiz',name:'Quiz',desc:"Dix questions : ce qui suit, où, à quelle allure.",col:'#7a4f2a',ic:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><circle cx="12" cy="17.2" r=".6" fill="#fff"/></svg>'}
 ];
@@ -638,6 +645,7 @@ function doneScreen(mode,title,pct,errors,xp){
 /* Manège */
 const circleChips=ms=>{const used=new Set(),other=new Set();ms.forEach(m=>parseTokens(m.t).forEach(t=>{if(/^O\d+$/.test(t))used.add(+t.slice(1));else if(!P[t])other.add(t)}));for(const d of [10,15,20,12]){if(used.size>=3)break;used.add(d)}return[...[...used].sort((a,b)=>a-b).map(d=>'O'+d),...other]};
 function gArena(is3d){
+  if(is3d)return g3D();
   const ms=moves(),paths=chain(ms);let i=0,step=0,errors=0,miss=0,busy=false,exp=[],R=null,watching=false,wT=0,dead=false;
   const keys=Object.keys(P);
   $('#view').innerHTML=`<div class="stack">${topBar(is3d?'Manège 3D':'Manège','0 faute')}<div class="game play"><div class="${is3d?'stage3d':'arenawrap'}" id="stage">${is3d?`<p class="mut" id="ld">Construction de la carrière 3D…</p><div class="cams hide" id="cams"><button data-cam="follow" aria-pressed="true">Suivre</button><button data-cam="judge">Juge en C</button><button data-cam="top">Dessus</button><button data-cam="free">Libre</button><button id="watch">Regarder</button></div>`:arenaSVG()}</div>
@@ -681,6 +689,41 @@ function gArena(is3d){
       if(watching){let k=0;const next=()=>{if(dead||!watching)return;if(k>=ms.length){k=0;R.clear()}if(k===0)R.place(START,SDIR);const m=ms[k];$('#aNum').textContent=`Mouvement ${k+1} / ${ms.length}`;$('#aG').innerHTML=`<span class="pill ${esc(m.g)}">${esc(m.g)}</span>`;$('#aTxt').textContent=m.d;$('#aDots').innerHTML='';R.run(paths[k],m.g,()=>{k++;wT=setTimeout(next,k>=ms.length?2500:500)})};next()}
       else{i=0;busy=false;R.place(START,SDIR);setup()}};
     bind();
+  }).catch(()=>{$('#ld').textContent="Impossible de charger la 3D. Vérifie ta connexion puis réessaie."});
+}
+
+/* Manège 3D : monter au joystick */
+function g3D(){
+  const ms=moves(),paths=chain(ms);let R=null,dead=false,watching=false,wT=0,scores=[];
+  $('#view').innerHTML=`<div class="stack">${topBar('Manège 3D','')}<div class="game play"><div class="stage3d" id="stage"><p class="mut" id="ld">Construction de la carrière 3D…</p><div class="cams hide" id="cams"><button data-cam="follow" aria-pressed="true">Suivre</button><button data-cam="judge">Juge en C</button><button data-cam="top">Dessus</button><button data-cam="free">Libre</button><button id="guide" aria-pressed="true">Guide</button><button id="watch">Regarder</button></div></div>
+   <div class="stack"><div class="card caption"><div class="row"><span class="num" id="aNum"></span><span id="aG"></span></div><p class="txt" id="aTxt"></p><div class="dots" id="aDots"></div>
+   <p class="mut small">Joystick : pousse vers le haut pour avancer (plus haut = pas, trot, galop), sur les côtés pour tourner, vers le bas pour freiner, puis pour reculer une fois arrêté. Lâche pour l'arrêt. Clavier : flèches ou ZQSD, et 1, 2, 3 pour l'allure.</p>
+   <p class="mut small">Note de chaque mouvement : précision du tracé (écart en mètres) et bonne allure. Coupe le guide pour te tester de mémoire.</p>
+   <div class="chips"><button class="chip" id="aSkip">Passer ce mouvement</button><button class="chip" id="aRestart">Recommencer</button></div></div></div></div></div>`;
+  $('#gBack').onclick=()=>go('jouer');
+  const dots=cur=>$('#aDots').innerHTML=ms.map((_,k)=>{const sc=scores[k];return`<i class="${sc===undefined?(k===cur?'cur':''):sc>=80?'g':sc>=55?'m':'b'}" title="${sc===undefined?'':sc+'%'}"></i>`}).join('');
+  const show=(k,txt)=>{const m=ms[k];$('#aNum').textContent=`Mouvement ${k+1} / ${ms.length}`;$('#aG').innerHTML=`<span class="pill ${esc(m.g)}">${esc(m.g)}</span>`;$('#aTxt').textContent=txt||m.d};
+  const avg=()=>scores.length?Math.round(scores.reduce((a,b)=>a+b,0)/scores.length):0;
+  const start=()=>{scores=[];$('#gScore').textContent='';
+    R.ride(ms.map((m,k)=>({pts:paths[k].pts,gait:m.g,dir:paths[k].dir})),START,SDIR,{
+      onMove:k=>{show(k);dots(k)},
+      onScore:(k,sc)=>{scores[k]=sc;dots(k+1);$('#gScore').textContent=avg()+'%'},
+      onDone:({pct})=>{if(dead)return;const bad=scores.filter(x=>x<55).length;doneScreen('arena3d',pct>=85?'Reprise précise !':'Reprise terminée',pct,bad,10+ms.length*2+Math.round(pct/8))}})};
+  stopAll=()=>{dead=true;clearTimeout(wT);R&&R.stop();R&&R.destroy&&R.destroy()};
+  import('./3d.js').then(mod=>{
+    if(dead)return;
+    try{R=mod.mount($('#stage'),{AL,letters:P});if(/[?&]debug/.test(location.search))window.__R=R}
+    catch(e){$('#ld').textContent="La 3D n'est pas disponible sur cet appareil (WebGL). Utilise le Manège 2D.";return}
+    $('#ld').remove();$('#cams').classList.remove('hide');
+    document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-cam]').forEach(x=>x.setAttribute('aria-pressed',x===b));R.setCam(b.dataset.cam)});
+    $('#guide').onclick=()=>{const on=$('#guide').getAttribute('aria-pressed')!=='true';$('#guide').setAttribute('aria-pressed',on);R.setGuide(on);toast(on?'Guide affiché':'Guide caché : de mémoire !')};
+    $('#aSkip').onclick=()=>{if(!watching)R.skip()};
+    $('#aRestart').onclick=()=>{if(watching)$('#watch').click();else start()};
+    $('#watch').onclick=()=>{watching=!watching;$('#watch').textContent=watching?'Monter':'Regarder';$('#watch').setAttribute('aria-pressed',watching);
+      clearTimeout(wT);R.stop();
+      if(watching){R.unride();R.clear();let k=0;const next=()=>{if(dead||!watching)return;if(k>=ms.length){k=0;R.clear()}if(k===0)R.place(START,SDIR);show(k);$('#aDots').innerHTML='';R.run(paths[k],ms[k].g,()=>{k++;wT=setTimeout(next,k>=ms.length?2500:500)})};next()}
+      else start()};
+    start();
   }).catch(()=>{$('#ld').textContent="Impossible de charger la 3D. Vérifie ta connexion puis réessaie."});
 }
 
@@ -770,7 +813,7 @@ function vReprise(edit){
     <label for="d${k}">Mouvement<textarea id="d${k}" data-f="d" rows="2">${esc(m.d)}</textarea></label></div>`;
   const render=()=>{$('#view').innerHTML=`<div class="stack" style="gap:14px"><div class="row"><h2 class="grow">Modifier</h2><button class="btn ghost" id="eCancel">Annuler</button><button class="btn" id="eSave">Enregistrer</button></div>
     <div style="display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:8px"><label for="eTitle">Nom de la reprise<input id="eTitle" value="${esc(draft.title)}" maxlength="60"></label><label for="eSize">Carrière<select id="eSize"><option value="40"${(draft.size||40)==40?' selected':''}>20 × 40</option><option value="60"${draft.size==60?' selected':''}>20 × 60</option></select></label></div>
-    <p class="mut small">Lettres : ${(draft.size||40)==60?'A K V E S H C M R B P F et D L X I G':'A K E H C M B F et D L X I G'}. Figures, à écrire après la lettre où elles commencent : cercle O12 (O6 à O20), demi-cercle DC20, serpentine SERP3, boucle au quart de la piste BOUCLE (avant la lettre d'arrivée). Écris les lettres dans l'ordre où le cheval passe.</p>
+    <p class="mut small">Lettres : ${(draft.size||40)==60?'A K V E S H C M R B P F et D L X I G':'A K E H C M B F et D L X I G'}. Figures, à écrire après la lettre où elles commencent : cercle O12 (O6 à O20), demi-cercle DC20, serpentine SERP3, boucle au quart de la piste BOUCLE (avant la lettre d'arrivée), arrêt HALT, reculer REC (après l'arrêt). Écris les lettres dans l'ordre où le cheval passe.</p>
     <div class="stack" id="eRows" style="gap:10px">${draft.moves.map(rowHTML).join('')}</div>
     <div class="row"><button class="btn ghost" id="eAdd">Ajouter un mouvement</button><button class="btn ghost" id="eSample">Remettre l'exemple</button></div><p class="err" id="eErr" style="color:var(--red)"></p></div>`;
     $('#eTitle').oninput=e=>draft.title=e.target.value;
