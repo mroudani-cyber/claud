@@ -258,39 +258,57 @@ async function derive(code,salt,iter){const base=await crypto.subtle.importKey('
 async function seal(key,obj){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,te.encode(JSON.stringify(obj)));return{iv:b64(iv),ct:b64(ct)}}
 async function unseal(key,rec){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(rec.iv)},key,unb64(rec.ct));return JSON.parse(td.decode(pt))}
 
-/* ---------- arena geometry (metres; A at bottom) ---------- */
-const P={A:[10,0],K:[0,6],E:[0,20],H:[0,34],C:[10,40],M:[20,34],B:[20,20],F:[20,6],X:[10,20]};
-const LETTERS=Object.keys(P);
+/* ---------- arena geometry (metres; A at bottom). 20x40 or 20x60 ---------- */
+let AL=40,P={};
+const LAYOUT={
+ 40:{W:{K:6,E:20,H:34},E:{F:6,B:20,M:34},C:{D:6,L:14,X:20,I:26,G:34}},
+ 60:{W:{K:6,V:18,E:30,S:42,H:54},E:{F:6,P:18,B:30,R:42,M:54},C:{D:6,L:18,X:30,I:42,G:54}}
+};
+function setArena(len){AL=len===60?60:40;const L=LAYOUT[AL];P={A:[10,0],C:[10,AL]};
+  for(const[k,y]of Object.entries(L.W))P[k]=[0,y];for(const[k,y]of Object.entries(L.E))P[k]=[20,y];for(const[k,y]of Object.entries(L.C))P[k]=[10,y]}
+setArena(40);
 const GAITS=['Pas','Trot','Galop','Arrêt'];
 const SPEED={Pas:4.5,Trot:7.5,Galop:11,'Arrêt':7.5};
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-const side=p=>p[1]<=.01&&p[1]>=-.01?'S':p[1]>=39.99?'N':p[0]<=.01?'W':p[0]>=19.99?'E':null;
+const side=p=>Math.abs(p[1])<=.01?'S':p[1]>=AL-.01?'N':p[0]<=.01?'W':p[0]>=19.99?'E':null;
 const opp=(a,b)=>(a+b).match(/^(NS|SN|EW|WE)$/);
 const parseTokens=s=>String(s).toUpperCase().replace(/[–—-]/g,' ').split(/[\s,]+/).filter(Boolean);
-const tokOk=t=>!!P[t]||(/^O\d{1,2}$/.test(t)&&+t.slice(1)>=6&&+t.slice(1)<=20);
-const tokLabel=t=>P[t]?t:'cercle '+t.slice(1)+' m';
+const SHAPE=/^(O|DC)(\d{1,2})$|^SERP([2-5])$|^BOUCLE$/;
+const tokOk=t=>{if(P[t])return true;const m=t.match(SHAPE);if(!m)return false;if(m[2])return +m[2]>=6&&+m[2]<=20;return true};
+const tokLabel=t=>P[t]?t:t.startsWith('DC')?'demi-cercle '+t.slice(2)+' m':t[0]==='O'?'cercle '+t.slice(1)+' m':t.startsWith('SERP')?'serpentine '+t.slice(4)+' boucles':t==='BOUCLE'?'boucle':t;
 
 function build(tokens,start,dir){
-  const pts=[start.slice()];let d=dir.slice();
+  const pts=[start.slice()];let d=dir.slice(),loop=false;const mid=[10,AL/2];
   for(const tk of tokens){
     const last=pts[pts.length-1];
     if(P[tk]){
       const p=P[tk];if(dist(last,p)<.01)continue;
       const sa=side(last),sb=side(p);
-      if(sa&&sb&&sa!==sb&&!opp(sa,sb)){
-        const c=[sa==='W'||sb==='W'?0:20,sa==='S'||sb==='S'?0:40];
-        const toward=(from,to,k)=>{const l=dist(from,to)||1;return[from[0]+(to[0]-from[0])/l*k,from[1]+(to[1]-from[1])/l*k]};
-        const a=toward(c,last,3),b=toward(c,p,3);pts.push(a);
-        for(let i=1;i<=6;i++){const t=i/6,u=1-t;pts.push([u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+2*u*t*c[1]+t*t*b[1]])}
+      if(loop&&sa===sb&&(sa==='W'||sa==='E')){ /* shallow loop to the quarter line (5 m in) */
+        const ctrl=[10,(last[1]+p[1])/2]; /* control at x=10 puts the apex on the quarter line */
+        for(let i=1;i<=30;i++){const t=i/30,u=1-t;pts.push([u*u*last[0]+2*u*t*ctrl[0]+t*t*p[0],u*u*last[1]+2*u*t*ctrl[1]+t*t*p[1]])}
+        loop=false;
+      }else{
+        loop=false;
+        if(sa&&sb&&sa!==sb&&!opp(sa,sb)){
+          const c=[sa==='W'||sb==='W'?0:20,sa==='S'||sb==='S'?0:AL];
+          const toward=(from,to,k)=>{const l=dist(from,to)||1;return[from[0]+(to[0]-from[0])/l*k,from[1]+(to[1]-from[1])/l*k]};
+          const a=toward(c,last,3),b=toward(c,p,3);pts.push(a);
+          for(let i=1;i<=6;i++){const t=i/6,u=1-t;pts.push([u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+2*u*t*c[1]+t*t*b[1]])}
+        }
+        pts.push(p.slice());
       }
-      pts.push(p.slice());
-    }else if(/^O\d+$/.test(tk)){
-      const r=+tk.slice(1)/2,n1=[-d[1],d[0]],n2=[d[1],-d[0]];
+    }else if(tk==='BOUCLE'){loop=true}
+    else if(/^(O|DC)\d+$/.test(tk)){
+      const half=tk.startsWith('DC'),r=+tk.replace(/\D/g,'')/2,n1=[-d[1],d[0]],n2=[d[1],-d[0]];
       const c1=[last[0]+n1[0]*r,last[1]+n1[1]*r],c2=[last[0]+n2[0]*r,last[1]+n2[1]*r];
-      const c=dist(c1,[10,20])<=dist(c2,[10,20])?c1:c2;
+      const c=dist(c1,mid)<=dist(c2,mid)?c1:c2;
       const th=Math.atan2(last[1]-c[1],last[0]-c[0]);
-      const s=(-Math.sin(th)*d[0]+Math.cos(th)*d[1])>=0?1:-1;
-      for(let i=1;i<=48;i++){const a=th+s*i/48*Math.PI*2;pts.push([c[0]+r*Math.cos(a),c[1]+r*Math.sin(a)])}
+      const s=(-Math.sin(th)*d[0]+Math.cos(th)*d[1])>=0?1:-1,N=half?24:48,span=half?Math.PI:Math.PI*2;
+      for(let i=1;i<=N;i++){const a=th+s*i/N*span;pts.push([c[0]+r*Math.cos(a),c[1]+r*Math.sin(a)])}
+    }else if(/^SERP\d$/.test(tk)){
+      const n=+tk.slice(4),down=last[1]>AL/2,y0=last[1],y1=down?0:AL,sg=d[0]>=0?1:-1;
+      for(let i=1;i<=n*24;i++){const t=i/(n*24);pts.push([10+8.5*sg*Math.sin(Math.PI*n*t),y0+(y1-y0)*t])}
     }
     const n=pts.length;
     if(n>1){const a=pts[n-2],b=pts[n-1],l=dist(a,b);if(l>.01)d=[(b[0]-a[0])/l,(b[1]-a[1])/l]}
@@ -300,23 +318,26 @@ function build(tokens,start,dir){
 const START=[10,-3.8],SDIR=[0,1];
 function chain(moves){let pos=START,dir=SDIR;return moves.map(m=>{const r=build(parseTokens(m.t),pos,dir);const o={from:pos,dir,...r};pos=r.end;dir=r.dir;return o})}
 
-const SX=x=>26+(1.3+x*.87)*10,SY=y=>26+(1.3+(40-y)*.935)*10;
+const SX=x=>26+(1.3+x*.87)*10,SY=y=>26+(1.3+(AL-y)*((AL-2.6)/AL))*10;
 function arenaSVG(){
+  const H=AL*10,B=26+H;
   const board=(l,x,y)=>`<g class="lt" data-l="${l}" role="button" aria-label="Lettre ${l}"><rect x="${x-11}" y="${y-10}" width="22" height="20" rx="4" fill="#fffaf0" stroke="#2b1a10" stroke-width="1.2"/><text x="${x}" y="${y+5}" text-anchor="middle" font-family="Outfit" font-weight="700" font-size="14" fill="#2b1a10">${l}</text></g>`;
-  const pos={A:[126,442],C:[126,11],K:[11,SY(6)],E:[11,SY(20)],H:[11,SY(34)],F:[241,SY(6)],B:[241,SY(20)],M:[241,SY(34)]};
-  return `<svg class="arena" viewBox="0 0 252 484" role="img" aria-label="Carrière de dressage vue de dessus">
+  const dot=(l,x,y)=>`<g class="lt" data-l="${l}" role="button" aria-label="Lettre ${l}"><circle cx="${x}" cy="${y}" r="${l==='X'?12:10}" fill="#fffaf0" fill-opacity=".85" stroke="#2b1a10" stroke-width="1.2"/><text x="${x}" y="${y+4.5}" text-anchor="middle" font-family="Outfit" font-weight="700" font-size="${l==='X'?13:12}" fill="#2b1a10">${l}</text></g>`;
+  const Lt=LAYOUT[AL];
+  const outer=[['A',126,B+16],['C',126,11],...Object.entries(Lt.W).map(([l,y])=>[l,11,SY(y)]),...Object.entries(Lt.E).map(([l,y])=>[l,241,SY(y)])];
+  return `<svg class="arena" viewBox="0 0 252 ${B+58}" role="img" aria-label="Carrière de dressage ${AL===60?'20 × 60':'20 × 40'} vue de dessus">
   <defs><linearGradient id="sand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ecd3a1"/><stop offset="1" stop-color="#d9b77d"/></linearGradient></defs>
-  <rect x="20" y="20" width="212" height="412" rx="6" fill="#2b1a10" opacity=".25"/>
-  <rect x="26" y="26" width="200" height="400" fill="url(#sand)"/>
-  <g stroke="#c59f63" stroke-width="1" opacity=".55">${[...Array(13)].map((_,i)=>`<path d="M${30+i*16} 30 q4 196 -2 392" fill="none"/>`).join('')}</g>
-  <line x1="126" y1="30" x2="126" y2="422" stroke="#fff" stroke-opacity=".45" stroke-width="1.2" stroke-dasharray="5 7"/>
-  <line x1="30" y1="226" x2="222" y2="226" stroke="#fff" stroke-opacity=".3" stroke-width="1" stroke-dasharray="3 8"/>
-  <rect x="26" y="26" width="200" height="400" fill="none" stroke="#fffaf0" stroke-width="3.5"/>
-  <rect x="112" y="424" width="28" height="6" fill="url(#sand)"/>
+  <rect x="20" y="20" width="212" height="${H+12}" rx="6" fill="#2b1a10" opacity=".25"/>
+  <rect x="26" y="26" width="200" height="${H}" fill="url(#sand)"/>
+  <g stroke="#c59f63" stroke-width="1" opacity=".55">${[...Array(13)].map((_,i)=>`<path d="M${30+i*16} 30 q4 ${H/2-4} -2 ${H-8}" fill="none"/>`).join('')}</g>
+  <line x1="126" y1="30" x2="126" y2="${B-4}" stroke="#fff" stroke-opacity=".45" stroke-width="1.2" stroke-dasharray="5 7"/>
+  <line x1="30" y1="${26+H/2}" x2="222" y2="${26+H/2}" stroke="#fff" stroke-opacity=".3" stroke-width="1" stroke-dasharray="3 8"/>
+  <rect x="26" y="26" width="200" height="${H}" fill="none" stroke="#fffaf0" stroke-width="3.5"/>
+  <rect x="112" y="${B-2}" width="28" height="6" fill="url(#sand)"/>
   <polyline class="trail" fill="none" stroke="#7a5532" stroke-opacity=".55" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 4"/>
-  <g class="lt" data-l="X" role="button" aria-label="Lettre X"><circle cx="126" cy="226" r="12" fill="#fffaf0" fill-opacity=".85" stroke="#2b1a10" stroke-width="1.2"/><text x="126" y="231" text-anchor="middle" font-family="Outfit" font-weight="700" font-size="13" fill="#2b1a10">X</text></g>
-  ${Object.entries(pos).map(([l,[x,y]])=>board(l,x,y)).join('')}
-  <g class="horse" transform="translate(126 464)">
+  ${Object.entries(Lt.C).map(([l,y])=>dot(l,126,SY(y))).join('')}
+  ${outer.map(([l,x,y])=>board(l,x,y)).join('')}
+  <g class="horse" transform="translate(126 ${B+38})">
     <g class="hb">
       <ellipse cx="1.5" cy="3" rx="6" ry="11" fill="rgba(43,26,16,.28)"/>
       <ellipse rx="5.5" ry="10" fill="#9a6440"/>
@@ -378,15 +399,28 @@ const SAMPLE=[
  {t:'C M B',g:'Trot',d:'Entre M et B, trot de travail.'},
  {t:'B F A X',g:'Arrêt',d:'En A, doubler dans la longueur. Arrêt en X, immobilité, salut.'}
 ];
-const MONITEUR=[
- {t:'A X',g:'Trot',d:'Entrée en A au trot de travail. Arrêt en X, immobilité, salut.'},
- {t:'X C H',g:'Trot',d:'En C, tourner à gauche : piste à main gauche.'},
- {t:'H E O12',g:'Trot',d:'En E, cercle de 12 m de diamètre.'},
- {t:'E A',g:'Trot',d:'Cession à la jambe (le « glissement ») de E vers A.'},
- {t:'A X',g:'Arrêt',d:'En A, doubler dans la longueur. Arrêt en X, immobilité, salut.'}
+const OFFICIEL=[
+ {t:'A X',g:'Trot',d:'Entrée au trot de travail. Arrêt, immobilité, salut.'},
+ {t:'X C',g:'Trot',d:'Départ au trot de travail. En C, piste à main gauche.'},
+ {t:'H O12',g:'Trot',d:'En H, cercle de 12 m à gauche.'},
+ {t:'S D A',g:'Trot',d:'De S à D, cession à la jambe à droite quelques foulées, puis continuer à main gauche.'},
+ {t:'B X E',g:'Trot',d:'De B à E, doubler dans la largeur. En X, arrêt, immobilité 3 secondes, reculer de 2 à 4 pas, repartir au pas puis au trot de travail. En E, piste à main droite.'},
+ {t:'C SERP3',g:'Trot',d:'De C à A, serpentine de 3 boucles.'},
+ {t:'K O12',g:'Trot',d:'En K, cercle de 12 m à droite.'},
+ {t:'V G C',g:'Trot',d:'De V à G, cession à la jambe à gauche quelques foulées, puis continuer à main gauche.'},
+ {t:'H',g:'Pas',d:'Entre C et H, transition au pas moyen.'},
+ {t:'H B',g:'Pas',d:'De H à B, pas allongé. En B, reprendre le pas moyen.'},
+ {t:'P',g:'Galop',d:'En P, départ au galop de travail à droite.'},
+ {t:'A K BOUCLE H C',g:'Galop',d:'De K à H, boucle au quart de la piste en contre-galop, puis continuer après C.'},
+ {t:'M R X V',g:'Galop',d:'De R à V, changement de main : avant X, trot de travail sur 8 à 10 m ; après X, départ au galop de travail à gauche.'},
+ {t:'A F BOUCLE M C',g:'Galop',d:'De F à M, boucle au quart de la piste en contre-galop, puis continuer après C.'},
+ {t:'H S X P',g:'Galop',d:'De S à P, changement de main : avant X, trot de travail sur 8 à 10 m ; après X, départ au galop de travail à droite.'},
+ {t:'A V DC20',g:'Galop',d:'De V à P, demi-cercle de 20 m à droite. En passant la ligne du milieu, rendre et reprendre les rênes sur 8 à 10 m, le cheval gardant son équilibre.'},
+ {t:'F',g:'Trot',d:'En F, trot de travail.'},
+ {t:'A X',g:'Arrêt',d:'En A, doubler dans la longueur. En X, arrêt, immobilité, salut.'}
 ];
-const monitorReprise=()=>({title:'Parcours du moniteur',partial:true,sample:false,moves:MONITEUR.map(m=>({...m}))});
-const freshData=name=>({v:1,name,reprise:monitorReprise(),stats:{xp:0,days:[],best:{arena:0,ordre:0,quiz:0,theorie:0},plays:0},settings:{lockMin:5}});
+const officialReprise=()=>({title:'Reprise Faris 4',size:60,official:true,sample:false,partial:false,moves:OFFICIEL.map(m=>({...m}))});
+const freshData=name=>({v:1,name,reprise:officialReprise(),stats:{xp:0,days:[],best:{arena:0,ordre:0,quiz:0,theorie:0},plays:0},settings:{lockMin:5}});
 const THEORY=[
 ['Dressage','Quel est l\'autre nom du galop à faux ?','Le contre-galop',['Le galop désuni','Le galop rompu','Le galop de référence'],'Le galop à faux porte aussi le nom de contre-galop.'],
 ['Dressage','En quoi consiste le galop à faux ?','Galoper à droite à main gauche, et inversement',['Galoper sur le mauvais bipède diagonal','Galoper à droite du devant et à gauche du derrière','Galoper en quatre temps'],'Il consiste à être au galop à droite à main gauche, et inversement.'],
@@ -508,7 +542,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 /* ---------- app shell ---------- */
 let tab='accueil',sub=null,stopAll=()=>{};
 function enter(id,key,data){
-  S={id,key,data};data.settings=data.settings||{lockMin:5};data.stats.best.theorie=data.stats.best.theorie||0;if(data.reprise.sample&&!data.migMon){data.reprise=monitorReprise();data.migMon=1;save()}lastAct=Date.now();
+  S={id,key,data};data.settings=data.settings||{lockMin:5};data.stats.best.theorie=data.stats.best.theorie||0;if((data.reprise.sample||data.reprise.partial)&&!data.migOff){data.reprise=officialReprise();data.migOff=1;save()}lastAct=Date.now();
   $('#lock').classList.add('hide');$('#app').classList.remove('hide');
   $('#hAv').textContent=(data.name[0]||'?').toUpperCase();
   const h=location.hash.slice(1);go(['accueil','jouer','reprise','profil'].includes(h)?h:'accueil');
@@ -525,7 +559,7 @@ function go(t,s=null){
   ({accueil:vHome,jouer:vPlay,reprise:vReprise,profil:vProfil})[t]();
   scrollTo(0,0);
 }
-const moves=()=>S.data.reprise.moves;
+const moves=()=>{setArena(S.data.reprise.size||40);return S.data.reprise.moves};
 const sampleBanner=()=>S.data.reprise.partial?`<div class="banner"><span class="grow"><b>Parcours d'après tes souvenirs.</b> Le cercle de 12 m et la cession vers A viennent de toi ; l'entrée, la lettre du cercle et la fin sont à vérifier avec ton moniteur.</span><button class="btn ghost" style="background:#fff3;color:inherit;min-height:40px" data-go="reprise">Compléter</button></div>`:S.data.reprise.sample?`<div class="banner"><span class="grow"><b>Reprise d'exemple.</b> Remplace-la par ta reprise officielle Faris 4 pour t'entraîner sur la vraie.</span><button class="btn ghost" style="background:#fff3;color:inherit;min-height:40px" data-go="reprise">La remplacer</button></div>`:'';
 const bindGo=root=>root.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
 
@@ -591,13 +625,13 @@ function doneScreen(mode,title,pct,errors,xp){
 }
 
 /* Manège */
-const circleChips=ms=>{const used=new Set();ms.forEach(m=>parseTokens(m.t).forEach(t=>{if(/^O\d+$/.test(t))used.add(+t.slice(1))}));for(const d of [10,15,20,12]){if(used.size>=3)break;used.add(d)}return[...used].sort((a,b)=>a-b).map(d=>'O'+d)};
+const circleChips=ms=>{const used=new Set(),other=new Set();ms.forEach(m=>parseTokens(m.t).forEach(t=>{if(/^O\d+$/.test(t))used.add(+t.slice(1));else if(!P[t])other.add(t)}));for(const d of [10,15,20,12]){if(used.size>=3)break;used.add(d)}return[...[...used].sort((a,b)=>a-b).map(d=>'O'+d),...other]};
 function gArena(){
   const ms=moves(),paths=chain(ms);let i=0,step=0,errors=0,miss=0,busy=false,exp=[];
   $('#view').innerHTML=`<div class="stack">${topBar('Manège','0 faute')}<div class="game play"><div class="arenawrap">${arenaSVG()}</div>
    <div class="stack"><div class="card caption"><div class="row"><span class="num" id="aNum"></span><span id="aG"></span></div><p class="txt" id="aTxt"></p>
-   <div class="dots" id="aDots"></div><p class="mut small">Touche les lettres dans l'ordre du mouvement. Pour un cercle, touche le bouton du cercle.</p>
-   <div class="chips">${circleChips(ms).map(c=>`<button class="chip" data-tok="${c}">Cercle ${c.slice(1)} m</button>`).join('')}<button class="chip" id="aHint">Indice</button></div></div></div></div></div>`;
+   <div class="dots" id="aDots"></div><p class="mut small">Touche les lettres dans l'ordre du mouvement. Pour une figure (cercle, serpentine, boucle), touche son bouton.</p>
+   <div class="chips">${circleChips(ms).map(c=>{const l=tokLabel(c);return`<button class="chip" data-tok="${c}">${l[0].toUpperCase()+l.slice(1)}</button>`}).join('')}<button class="chip" id="aHint">Indice</button></div></div></div></div></div>`;
   $('#gBack').onclick=()=>go('jouer');
   const svg=$('#view .arena'),R=runner(svg);R.place(START,SDIR);
   const setup=()=>{const m=ms[i],toks=parseTokens(m.t);let pos=paths[i].from;exp=[];let skipping=true;
@@ -688,13 +722,13 @@ let undoStack=[];
 function vReprise(edit){
   const r=S.data.reprise,ms=r.moves;
   if(!edit){
-    $('#view').innerHTML=`<div class="stack" style="gap:16px"><div class="row"><div style="flex:1 1 260px"><h1>${esc(r.title)}</h1><p class="mut" style="margin-top:6px">${ms.length} mouvements${r.sample?' · exemple':''}</p></div><button class="btn" id="rEdit">Modifier</button><button class="btn ghost" id="rImp">Coller une reprise</button><button class="btn ghost" id="rMon">Parcours du moniteur</button></div>
+    $('#view').innerHTML=`<div class="stack" style="gap:16px"><div class="row"><div style="flex:1 1 260px"><h1>${esc(r.title)}</h1><p class="mut" style="margin-top:6px">${ms.length} mouvements${r.sample?' · exemple':''}</p></div><button class="btn" id="rEdit">Modifier</button><button class="btn ghost" id="rImp">Coller une reprise</button><button class="btn ghost" id="rMon">Reprise officielle</button></div>
     ${sampleBanner().replace('data-go="reprise"','id="rEdit2"')}
     <div class="moves">${ms.map((m,k)=>`<div class="mv"><span class="n">${k+1}</span><div class="stack" style="gap:4px"><div class="row"><span class="l">${esc(parseTokens(m.t).map(tokLabel).join(' – '))}</span><span class="pill ${esc(m.g)}">${esc(m.g)}</span></div><p>${esc(m.d)}</p></div></div>`).join('')}</div>
     <div class="row">${undoStack.length?'<button class="btn ghost" id="rUndo">Annuler la dernière modification</button>':''}<button class="btn ghost" id="rCopy">Copier le texte</button></div></div>`;
     $('#rEdit').onclick=()=>vReprise(true);const e2=$('#rEdit2');if(e2)e2.onclick=()=>vReprise(true);
     $('#rImp').onclick=importDlg;
-    $('#rMon').onclick=async()=>{if(await confirmBox('Charger le parcours du moniteur ?','Ta reprise actuelle sera remplacée (tu pourras annuler).','Charger')){undoStack.push(JSON.parse(JSON.stringify(S.data.reprise)));S.data.reprise=monitorReprise();save();toast('Parcours du moniteur chargé');vReprise()}};
+    $('#rMon').onclick=async()=>{if(await confirmBox('Recharger la reprise officielle ?','Ta reprise actuelle sera remplacée (tu pourras annuler).','Recharger')){undoStack.push(JSON.parse(JSON.stringify(S.data.reprise)));S.data.reprise=officialReprise();save();toast('Reprise officielle chargée');vReprise()}};
     const u=$('#rUndo');if(u)u.onclick=()=>{S.data.reprise=undoStack.pop();save();toast('Modification annulée');vReprise()};
     $('#rCopy').onclick=async()=>{const txt=ms.map((m,k)=>`${k+1}. ${m.t} | ${m.g} | ${m.d}`).join('\n');try{await navigator.clipboard.writeText(txt);toast('Reprise copiée')}catch(e){toast('Copie refusée par le navigateur')}};
     return;
@@ -704,23 +738,24 @@ function vReprise(edit){
     <div class="g"><label for="t${k}">Lettres<input id="t${k}" data-f="t" value="${esc(m.t)}" placeholder="ex. A X C ou B O20"></label><label for="g${k}">Allure<select id="g${k}" data-f="g">${GAITS.map(g=>`<option${g===m.g?' selected':''}>${g}</option>`).join('')}</select></label></div>
     <label for="d${k}">Mouvement<textarea id="d${k}" data-f="d" rows="2">${esc(m.d)}</textarea></label></div>`;
   const render=()=>{$('#view').innerHTML=`<div class="stack" style="gap:14px"><div class="row"><h2 class="grow">Modifier</h2><button class="btn ghost" id="eCancel">Annuler</button><button class="btn" id="eSave">Enregistrer</button></div>
-    <label for="eTitle">Nom de la reprise<input id="eTitle" value="${esc(draft.title)}" maxlength="60"></label>
-    <p class="mut small">Lettres possibles : A K E H C M B F X. Pour un cercle, écris O suivi du diamètre en mètres (de 6 à 20) après la lettre où il commence : « E O20 », « A O12 ». Écris les lettres dans l'ordre où le cheval passe.</p>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:8px"><label for="eTitle">Nom de la reprise<input id="eTitle" value="${esc(draft.title)}" maxlength="60"></label><label for="eSize">Carrière<select id="eSize"><option value="40"${(draft.size||40)==40?' selected':''}>20 × 40</option><option value="60"${draft.size==60?' selected':''}>20 × 60</option></select></label></div>
+    <p class="mut small">Lettres : ${(draft.size||40)==60?'A K V E S H C M R B P F et D L X I G':'A K E H C M B F et D L X I G'}. Figures, à écrire après la lettre où elles commencent : cercle O12 (O6 à O20), demi-cercle DC20, serpentine SERP3, boucle au quart de la piste BOUCLE (avant la lettre d'arrivée). Écris les lettres dans l'ordre où le cheval passe.</p>
     <div class="stack" id="eRows" style="gap:10px">${draft.moves.map(rowHTML).join('')}</div>
     <div class="row"><button class="btn ghost" id="eAdd">Ajouter un mouvement</button><button class="btn ghost" id="eSample">Remettre l'exemple</button></div><p class="err" id="eErr" style="color:var(--red)"></p></div>`;
     $('#eTitle').oninput=e=>draft.title=e.target.value;
+    $('#eSize').onchange=e=>{draft.size=+e.target.value;render()};
     $('#eRows').querySelectorAll('.ed').forEach(row=>{const k=+row.dataset.k;
       row.querySelectorAll('[data-f]').forEach(inp=>inp.oninput=inp.onchange=()=>draft.moves[k][inp.dataset.f]=inp.value);
       row.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a,M=draft.moves;
         if(a==='up'&&k>0)[M[k-1],M[k]]=[M[k],M[k-1]];if(a==='down'&&k<M.length-1)[M[k+1],M[k]]=[M[k],M[k+1]];if(a==='del')M.splice(k,1);render()})});
     $('#eAdd').onclick=()=>{draft.moves.push({t:'',g:'Trot',d:''});render();const l=document.querySelectorAll('#eRows .ed');l[l.length-1].querySelector('input').focus()};
-    $('#eSample').onclick=async()=>{if(await confirmBox("Remettre l'exemple ?","Ta liste actuelle sera remplacée par la reprise d'exemple.",'Remplacer')){draft.moves=SAMPLE.map(m=>({...m}));draft.sample=true;render()}};
+    $('#eSample').onclick=async()=>{if(await confirmBox("Remettre l'exemple ?","Ta liste actuelle sera remplacée par la reprise d'exemple.",'Remplacer')){draft.moves=SAMPLE.map(m=>({...m}));draft.sample=true;draft.size=40;render()}};
     $('#eCancel').onclick=()=>vReprise();
-    $('#eSave').onclick=()=>{let bad=-1;draft.moves.forEach((m,k)=>{m.t=parseTokens(m.t).join(' ');m.d=m.d.trim();if(bad<0&&(!m.t||!parseTokens(m.t).every(tokOk)||!m.d))bad=k});
-      if(bad>=0){$('#eErr').textContent=`Mouvement ${bad+1} : vérifie les lettres (A K E H C M B F X, cercle O6 à O20) et le texte.`;document.querySelectorAll('#eRows .ed')[bad].classList.add('badrow');document.querySelectorAll('#eRows .ed')[bad].scrollIntoView({block:'center'});return}
+    $('#eSave').onclick=()=>{let bad=-1;setArena(draft.size||40);draft.moves.forEach((m,k)=>{m.t=parseTokens(m.t).join(' ');m.d=m.d.trim();if(bad<0&&(!m.t||!parseTokens(m.t).every(tokOk)||!m.d))bad=k});
+      if(bad>=0){$('#eErr').textContent=`Mouvement ${bad+1} : vérifie les lettres et figures de la carrière ${(draft.size||40)==60?'20 × 60':'20 × 40'} et le texte.`;document.querySelectorAll('#eRows .ed')[bad].classList.add('badrow');document.querySelectorAll('#eRows .ed')[bad].scrollIntoView({block:'center'});return}
       if(!draft.moves.length){$('#eErr').textContent='Ajoute au moins un mouvement.';return}
       undoStack.push(JSON.parse(JSON.stringify(S.data.reprise)));if(undoStack.length>20)undoStack.shift();
-      if(JSON.stringify(draft.moves)!==JSON.stringify(SAMPLE))draft.sample=false;if(JSON.stringify(draft.moves)!==JSON.stringify(MONITEUR))draft.partial=false;
+      if(JSON.stringify(draft.moves)!==JSON.stringify(SAMPLE))draft.sample=false;draft.partial=false;if(JSON.stringify(draft.moves)!==JSON.stringify(OFFICIEL))draft.official=false;
       draft.title=draft.title.trim()||'Reprise Faris 4';S.data.reprise=draft;save();toast('Reprise enregistrée');vReprise()}};
   render();
 }
@@ -732,7 +767,7 @@ function importDlg(){
         const t=parseTokens(parts[0]),g=GAITS.find(x=>x.toLowerCase()===parts[1].toLowerCase().replace('arret','arrêt'))||'Trot';
         if(!t.length||!t.every(tokOk)){b.querySelector('#impE').textContent=`Ligne ${k+1} : lettres non reconnues.`;return}out.push({t:t.join(' '),g,d:parts.slice(2).join(' | ')})}
       if(!out.length){b.querySelector('#impE').textContent='Rien à importer.';return}
-      undoStack.push(JSON.parse(JSON.stringify(S.data.reprise)));S.data.reprise={...S.data.reprise,sample:false,partial:false,moves:out};save();closeModal();toast(out.length+' mouvements importés');vReprise()}});
+      undoStack.push(JSON.parse(JSON.stringify(S.data.reprise)));S.data.reprise={...S.data.reprise,sample:false,partial:false,official:false,moves:out};save();closeModal();toast(out.length+' mouvements importés');vReprise()}});
 }
 
 /* ---------- PROFIL ---------- */
@@ -764,7 +799,9 @@ function vProfil(){
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 showLock();
-try{if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===window)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+/* Android back button (called by the APK shell): true = handled */
+window.__back=()=>{if(!$('#modal').classList.contains('hide')){closeModal();return true}if(!S)return false;if(sub){go(tab);return true}if(tab!=='accueil'){go('accueil');return true}return false};
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===window&&!/Faris4App/.test(navigator.userAgent))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
 </script>
 </body>
