@@ -267,7 +267,7 @@ const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const side=p=>p[1]<=.01&&p[1]>=-.01?'S':p[1]>=39.99?'N':p[0]<=.01?'W':p[0]>=19.99?'E':null;
 const opp=(a,b)=>(a+b).match(/^(NS|SN|EW|WE)$/);
 const parseTokens=s=>String(s).toUpperCase().replace(/[–—-]/g,' ').split(/[\s,]+/).filter(Boolean);
-const tokOk=t=>!!P[t]||/^O(10|15|20)$/.test(t);
+const tokOk=t=>!!P[t]||(/^O\d{1,2}$/.test(t)&&+t.slice(1)>=6&&+t.slice(1)<=20);
 const tokLabel=t=>P[t]?t:'cercle '+t.slice(1)+' m';
 
 function build(tokens,start,dir){
@@ -517,12 +517,13 @@ function doneScreen(mode,title,pct,errors,xp){
 }
 
 /* Manège */
+const circleChips=ms=>{const used=new Set();ms.forEach(m=>parseTokens(m.t).forEach(t=>{if(/^O\d+$/.test(t))used.add(+t.slice(1))}));for(const d of [10,15,20,12]){if(used.size>=3)break;used.add(d)}return[...used].sort((a,b)=>a-b).map(d=>'O'+d)};
 function gArena(){
   const ms=moves(),paths=chain(ms);let i=0,step=0,errors=0,miss=0,busy=false,exp=[];
   $('#view').innerHTML=`<div class="stack">${topBar('Manège','0 faute')}<div class="game play"><div class="arenawrap">${arenaSVG()}</div>
    <div class="stack"><div class="card caption"><div class="row"><span class="num" id="aNum"></span><span id="aG"></span></div><p class="txt" id="aTxt"></p>
    <div class="dots" id="aDots"></div><p class="mut small">Touche les lettres dans l'ordre du mouvement. Pour un cercle, touche le bouton du cercle.</p>
-   <div class="chips">${['O10','O15','O20'].map(c=>`<button class="chip" data-tok="${c}">Cercle ${c.slice(1)} m</button>`).join('')}<button class="chip" id="aHint">Indice</button></div></div></div></div></div>`;
+   <div class="chips">${circleChips(ms).map(c=>`<button class="chip" data-tok="${c}">Cercle ${c.slice(1)} m</button>`).join('')}<button class="chip" id="aHint">Indice</button></div></div></div></div></div>`;
   $('#gBack').onclick=()=>go('jouer');
   const svg=$('#view .arena'),R=runner(svg);R.place(START,SDIR);
   const setup=()=>{const m=ms[i],toks=parseTokens(m.t);let pos=paths[i].from;exp=[];let skipping=true;
@@ -605,7 +606,7 @@ function vReprise(edit){
     <label for="d${k}">Mouvement<textarea id="d${k}" data-f="d" rows="2">${esc(m.d)}</textarea></label></div>`;
   const render=()=>{$('#view').innerHTML=`<div class="stack" style="gap:14px"><div class="row"><h2 class="grow">Modifier</h2><button class="btn ghost" id="eCancel">Annuler</button><button class="btn" id="eSave">Enregistrer</button></div>
     <label for="eTitle">Nom de la reprise<input id="eTitle" value="${esc(draft.title)}" maxlength="60"></label>
-    <p class="mut small">Lettres possibles : A K E H C M B F X. Pour un cercle, écris O10, O15 ou O20 après la lettre où il commence (ex. « E O20 »). Écris les lettres dans l'ordre où le cheval passe.</p>
+    <p class="mut small">Lettres possibles : A K E H C M B F X. Pour un cercle, écris O suivi du diamètre en mètres (de 6 à 20) après la lettre où il commence : « E O20 », « A O12 ». Écris les lettres dans l'ordre où le cheval passe.</p>
     <div class="stack" id="eRows" style="gap:10px">${draft.moves.map(rowHTML).join('')}</div>
     <div class="row"><button class="btn ghost" id="eAdd">Ajouter un mouvement</button><button class="btn ghost" id="eSample">Remettre l'exemple</button></div><p class="err" id="eErr" style="color:var(--red)"></p></div>`;
     $('#eTitle').oninput=e=>draft.title=e.target.value;
@@ -617,7 +618,7 @@ function vReprise(edit){
     $('#eSample').onclick=async()=>{if(await confirmBox("Remettre l'exemple ?","Ta liste actuelle sera remplacée par la reprise d'exemple.",'Remplacer')){draft.moves=SAMPLE.map(m=>({...m}));draft.sample=true;render()}};
     $('#eCancel').onclick=()=>vReprise();
     $('#eSave').onclick=()=>{let bad=-1;draft.moves.forEach((m,k)=>{m.t=parseTokens(m.t).join(' ');m.d=m.d.trim();if(bad<0&&(!m.t||!parseTokens(m.t).every(tokOk)||!m.d))bad=k});
-      if(bad>=0){$('#eErr').textContent=`Mouvement ${bad+1} : vérifie les lettres (A K E H C M B F X, O10/O15/O20) et le texte.`;document.querySelectorAll('#eRows .ed')[bad].classList.add('badrow');document.querySelectorAll('#eRows .ed')[bad].scrollIntoView({block:'center'});return}
+      if(bad>=0){$('#eErr').textContent=`Mouvement ${bad+1} : vérifie les lettres (A K E H C M B F X, cercle O6 à O20) et le texte.`;document.querySelectorAll('#eRows .ed')[bad].classList.add('badrow');document.querySelectorAll('#eRows .ed')[bad].scrollIntoView({block:'center'});return}
       if(!draft.moves.length){$('#eErr').textContent='Ajoute au moins un mouvement.';return}
       undoStack.push(JSON.parse(JSON.stringify(S.data.reprise)));if(undoStack.length>20)undoStack.shift();
       if(JSON.stringify(draft.moves)!==JSON.stringify(SAMPLE))draft.sample=false;
