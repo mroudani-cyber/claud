@@ -10,17 +10,6 @@
   "w": 4288,
   "h": 2848
  },
- "gare": {
-  "file": "gare.jpg",
-  "title": "File:Gare ONCF de Khouribga.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Gare_ONCF_de_Khouribga.jpg",
-  "artist": "Bertrand SOUBEYRAND",
-  "license": "CC BY-SA 4.0",
-  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-  "desc": "View of the Khouribga railway station of the National Railway Office (ONCF), in Khouribga, Morocco, on 23/06/2024",
-  "w": 4288,
-  "h": 2848
- },
  "train": {
   "file": "train.jpg",
   "title": "File:ONCF E 1350 with phosphate train near Tamdrost.jpg",
@@ -131,15 +120,15 @@
   "w": 4288,
   "h": 2848
  },
- "otodus2": {
-  "file": "otodus2.jpg",
-  "title": "File:Otodus obliquus (malformed fossil shark tooth) (Khouribga Phosphates, Eocene; Khouribga, Morocco) 10.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Otodus_obliquus_(malformed_fossil_shark_tooth)_(Khouribga_Phosphates,_Eocene;_Khouribga,_Morocco)_10.jpg",
-  "artist": "James St. John",
+ "zarafasaura": {
+  "file": "zarafasaura.jpg",
+  "title": "File:WDC - Zarafasaura oceanis.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:WDC_-_Zarafasaura_oceanis.jpg",
+  "artist": "CryolophosaurusEllioti",
   "license": "CC BY 4.0",
   "license_url": "https://creativecommons.org/licenses/by/4.0",
-  "desc": "Otodus obliquus Agassiz, 1838 - fossil mackerel shark tooth from the Eocene of Morocco.\nNormal specimens of this kind of shark tooth are not sharply-hooked.  The morphology is some type of malformation, possibly resulting from an injury.\n\n\nExhibit info.:\nOtodus obiquus\nAgassiz, 1838\nEocene\nKhouribga",
-  "w": 2456,
-  "h": 1714
+  "desc": "Skeleton of Zarafasaura oceanis from the Upper Cretaceous of Morocco",
+  "w": 4032,
+  "h": 3024
  }
 }

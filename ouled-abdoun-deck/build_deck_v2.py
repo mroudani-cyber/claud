@@ -533,7 +533,7 @@ s = D.scene(notes=(
     "est ensuite extraite séparément (le défruitage) ; les stériles de la lanière suivante remblaient la "
     "précédente. Sites du bassin : Sidi Daoui, Merah El Ahrach, Sidi Chennane, Beni Amir (ouvert en 2015). "
     "La photo montre une dragline OCP à Benguerir, bassin des Gantour : même méthode."), dur=1300)
-photo_bleed(s, "dragline", PH / "dragline.jpg", k=1.05, fx=0.6, fy=0.45, g_in=dict(scale=1.15, dy=0))
+photo_bleed(s, "dragline", PH / "dragline.jpg", k=1.02, fx=0.75, fy=0.3, g_in=dict(scale=1.15, dy=0))
 scrim(s, "left", 0.93)
 chrome(s, 13, "04  Exploitation")
 title(s, "s13", "Une mine à ciel ouvert, exploitée en lanières", w=6.2, lines=2)
@@ -684,7 +684,7 @@ PHOTOS = ["terril", "train", "jorf_port", "mosa_tooth", "mosa_beaugei", THIRD, "
 lines = [[("Photos (Wikimedia Commons) :", {"bold": True, "color": SAND})]]
 for k in PHOTOS:
     c = CREDITS[k]
-    a = c["artist"].split("(")[0].strip()[:40]
+    a = c["artist"].split("(")[0].strip()[:40].replace("SOUBEYRAND", "Soubeyrand")
     lines.append([(f"{c['title'].replace('File:', '')[:52]} — {a}, {c['license']}", {})])
 lines.append([("ISS-56, Port of Jorf Lasfar — NASA, domaine public", {})])
 lines.append([("Rendus 3D et survol : Blender (créés pour cette présentation)", {})])
