@@ -108,5 +108,16 @@
   "desc": "dent de Otodus obliquus (old name - Lamna obliqua)",
   "w": 3224,
   "h": 2848
+ },
+ "dragline": {
+  "file": "dragline.jpg",
+  "title": "File:Dragline OCP benguerir.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Dragline_OCP_benguerir.jpg",
+  "artist": "Solox44",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "desc": "Dragline track in Benguerir phosphate mine morocco.",
+  "w": 3264,
+  "h": 2438
  }
 }
