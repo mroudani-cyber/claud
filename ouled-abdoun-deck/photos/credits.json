@@ -1,0 +1,112 @@
+{
+ "terril": {
+  "file": "terril.jpg",
+  "title": "File:Ancien terril phosphate OCP Khouribga.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ancien_terril_phosphate_OCP_Khouribga.jpg",
+  "artist": "Bertrand SOUBEYRAND",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "desc": "Viewpoint over a former spoil heap of OCP (Office Chérifien des Phosphates) and, in the foreground, the former phosphate drying kilns of Khouribga, Morocco, on 23/06/2024",
+  "w": 4288,
+  "h": 2848
+ },
+ "gare": {
+  "file": "gare.jpg",
+  "title": "File:Gare ONCF de Khouribga.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Gare_ONCF_de_Khouribga.jpg",
+  "artist": "Bertrand SOUBEYRAND",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "desc": "View of the Khouribga railway station of the National Railway Office (ONCF), in Khouribga, Morocco, on 23/06/2024",
+  "w": 4288,
+  "h": 2848
+ },
+ "train": {
+  "file": "train.jpg",
+  "title": "File:ONCF E 1350 with phosphate train near Tamdrost.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:ONCF_E_1350_with_phosphate_train_near_Tamdrost.jpg",
+  "artist": "Kabelleger / David Gubler (https://www.bahnbilder.ch)",
+  "license": "CC BY-SA 3.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+  "desc": "An ONCF E 1350 locomotive (heavier and stronger version of the E 1300) with a phosphate train on its way from somewhere near Khouribga to the port of Casablanca, Morocco. The picture was taken near Tamdrost, a few kilometers before the phosphate line meets the main line Marrakech - Casablanca.",
+  "w": 3400,
+  "h": 2099
+ },
+ "iss_jorf": {
+  "file": "iss_jorf.jpg",
+  "title": "File:ISS-56 Morocco, Port of Jorf Lasfar.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:ISS-56_Morocco,_Port_of_Jorf_Lasfar.jpg",
+  "artist": "NASA",
+  "license": "Public domain",
+  "license_url": "",
+  "desc": "The commercial Port of Jorf Lasfar and surrounding industrial facilities are pictured on the Atlantic coast of Morocco about 67 miles southwest of Casablanca.",
+  "w": 3712,
+  "h": 5568
+ },
+ "jorf_port": {
+  "file": "jorf_port.jpg",
+  "title": "File:Industrial port of Jorf Lasfar.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Industrial_port_of_Jorf_Lasfar.jpg",
+  "artist": "Mounir Neddi",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "desc": "Jorf Lasfar port",
+  "w": 3714,
+  "h": 1449
+ },
+ "eritherium": {
+  "file": "eritherium.jpg",
+  "title": "File:Eritherium azzouzorum 54.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Eritherium_azzouzorum_54.JPG",
+  "artist": "Ghedoghedo",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "desc": "Fossil - Took the picture at Musee des Confluences, Lyon",
+  "w": 1499,
+  "h": 1531
+ },
+ "phosphatherium": {
+  "file": "phosphatherium.jpg",
+  "title": "File:Phosphatherium skull 1996.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Phosphatherium_skull_1996.jpg",
+  "artist": "DagdaMor",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "desc": "Skull of Phosphatherium, discovered 1996, photographed in the Phyletisches Museum Jena",
+  "w": 2846,
+  "h": 1896
+ },
+ "mosa_tooth": {
+  "file": "mosa_tooth.jpg",
+  "title": "File:Diente de Mosasaurus, Khouribga, Marruecos, 2021-01-15, DD 554-579 FS.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Diente_de_Mosasaurus,_Khouribga,_Marruecos,_2021-01-15,_DD_554-579_FS.jpg",
+  "artist": "Diego Delso",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "desc": "Tooth of a Mosasaurus, Khouribga, Morocco",
+  "w": 7701,
+  "h": 5132
+ },
+ "mosa_beaugei": {
+  "file": "mosa_beaugei.jpg",
+  "title": "File:Mosasaurus beaugei Arambourg, 1952 (Khouribga - Maroc) 2.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Mosasaurus_beaugei_Arambourg,_1952_(Khouribga_-_Maroc)_2.JPG",
+  "artist": "Parent Géry",
+  "license": "CC BY-SA 3.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+  "desc": "dent de Mosasaurus beaugei",
+  "w": 3654,
+  "h": 2848
+ },
+ "otodus": {
+  "file": "otodus.jpg",
+  "title": "File:Otodus obliquus (Khouribga - Maroc).JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Otodus_obliquus_(Khouribga_-_Maroc).JPG",
+  "artist": "Parent Géry",
+  "license": "CC BY-SA 3.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+  "desc": "dent de Otodus obliquus (old name - Lamna obliqua)",
+  "w": 3224,
+  "h": 2848
+ }
+}
