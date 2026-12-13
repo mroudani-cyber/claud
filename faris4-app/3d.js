@@ -635,7 +635,7 @@ export function mount(el, { AL = 40, letters = {} } = {}) {
     },
     /* moves: [{pts, gait, dir}] in arena metres. cb: onMove(i), onScore(i, pct, info), onDone({pct, scores}) */
     ride(moves, start, dir, cb = {}) {
-      R.stop(); R.clear(); R.place(start, dir);
+      R.stop(); R.clear(); R.place(inset([start], AL)[0], dir);
       ride = { moves: moves.map(m => ({ ...m, pts: inset(m.pts, AL) })), cb, scores: [] }; hud.classList.remove('hide'); startMove(0);
     },
     unride() { ride = null; hud.classList.add('hide'); chevrons.visible = ring.visible = false; st.speed = 0; input.jx = input.jy = 0; knob.style.transform = ''; },

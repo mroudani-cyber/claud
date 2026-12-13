@@ -712,7 +712,7 @@ function g3D(){
   stopAll=()=>{dead=true;clearTimeout(wT);R&&R.stop();R&&R.destroy&&R.destroy()};
   import('./3d.js').then(mod=>{
     if(dead)return;
-    try{R=mod.mount($('#stage'),{AL,letters:P});if(/[?&]debug/.test(location.search))window.__R=R}
+    try{R=mod.mount($('#stage'),{AL,letters:P});if(/[?&]debug/.test(location.search)){window.__R=R;window.__g3={ms,paths}}}
     catch(e){$('#ld').textContent="La 3D n'est pas disponible sur cet appareil (WebGL). Utilise le Manège 2D.";return}
     $('#ld').remove();$('#cams').classList.remove('hide');
     document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-cam]').forEach(x=>x.setAttribute('aria-pressed',x===b));R.setCam(b.dataset.cam)});
