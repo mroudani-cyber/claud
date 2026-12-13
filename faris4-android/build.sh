@@ -12,7 +12,8 @@ KS_PASS=${KS_PASS:?set KS_PASS (keystore password)}
 OUT=build; rm -rf $OUT; mkdir -p $OUT/assets/www/fonts $OUT/classes $OUT/gen $OUT/dex
 
 # 1. web app -> assets (fonts served locally so the app works offline)
-cp ../faris4-app/icon.svg $OUT/assets/www/
+cp ../faris4-app/icon.svg ../faris4-app/3d.js $OUT/assets/www/
+cp -r ../faris4-app/vendor $OUT/assets/www/
 cp fonts/* $OUT/assets/www/fonts/
 python3 - <<'PY'
 import re

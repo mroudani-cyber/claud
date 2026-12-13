@@ -87,6 +87,15 @@ nav.tabs button[aria-current=page] svg{color:var(--gold)}
 .game .arena{max-height:min(46vh,520px)}
 @media(min-width:860px){.game .arena{max-height:72vh}}
 .game .caption .txt{font-size:17px;min-height:2.4em}
+.stage3d{position:relative;height:min(58vh,620px);border-radius:26px;overflow:hidden;background:linear-gradient(#7fa9d6,#dfe9ef);display:grid;place-items:center}
+@media(min-width:860px){.stage3d{height:min(74vh,760px)}}
+.stage3d canvas{position:absolute;inset:0;width:100%!important;height:100%!important;touch-action:none}
+.cams{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;z-index:2}
+.cams button{min-height:40px;padding:0 14px;border-radius:999px;background:rgba(20,12,6,.55);color:#fff;font-weight:600;font-size:14px;backdrop-filter:blur(4px)}
+.cams button[aria-pressed=true]{background:#2f4fd8}
+.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
+.keys .chip{padding:0;font-family:Outfit;font-size:17px}
+.chip.hint{animation:pulseb 1s infinite}@keyframes pulseb{50%{background:#e3ac17}}
 .arena .lt rect{transition:fill .2s}
 .arena .lt.ok rect{fill:#2f4fd8}.arena .lt.ok text{fill:#fff}
 .arena .lt.bad rect{fill:#c2272d}.arena .lt.bad text{fill:#fff}
@@ -152,6 +161,7 @@ nav.tabs button[aria-current=page] svg{color:var(--gold)}
 #toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
 </head>
 <body>
 
@@ -571,6 +581,7 @@ const mastery=()=>{const b=S.data.stats.best;return Math.round(((b.arena||0)+(b.
 const MODES=[
  {id:'arena',name:'Manège',desc:'Touche les lettres du parcours, le cheval avance.',col:'#2f4fd8',ic:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="1"/><path d="M12 6v12" stroke-dasharray="2 2"/><circle cx="12" cy="12" r="2" fill="#fff"/></svg>'},
  {id:'ordre',name:'Ordre',desc:'Remets tous les mouvements dans le bon ordre.',col:'#b2461f',ic:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 5l1-1v4M3.5 11.5c.5-1 2.5-1 2.5.3 0 1-2.5 1.7-2.5 2.7H6M3.5 17h2.5l-1.3 1.3c1 0 1.5.4 1.5 1s-.7 1.2-2.5.7"/></svg>'},
+ {id:'arena3d',name:'Manège 3D',desc:'La reprise dans une vraie carrière en 3D : cheval animé au pas, trot et galop.',col:'#0f6e8c',ic:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>'},
  {id:'theorie',name:'Théorie Faris 4',desc:'Questions du manuel officiel FRMSE, avec explications.',col:'#1f6b52',ic:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z"/><path d="M12 6v14"/></svg>'},
  {id:'quiz',name:'Quiz',desc:"Dix questions : ce qui suit, où, à quelle allure.",col:'#7a4f2a',ic:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><circle cx="12" cy="17.2" r=".6" fill="#fff"/></svg>'}
 ];
@@ -610,7 +621,7 @@ function vHome(){
 /* ---------- PLAY ---------- */
 function vPlay(){
   if(!moves().length){$('#view').innerHTML=`<div class="card stack"><h2>Aucun mouvement</h2><p class="mut">Ajoute ta reprise pour commencer.</p><button class="btn" data-go="reprise">Ma reprise</button></div>`;bindGo($('#view'));return}
-  if(sub==='arena')return gArena();if(sub==='ordre')return gOrdre();if(sub==='quiz')return gQuiz();if(sub==='theorie')return gTheorie();
+  if(sub==='arena')return gArena();if(sub==='arena3d')return gArena(true);if(sub==='ordre')return gOrdre();if(sub==='quiz')return gQuiz();if(sub==='theorie')return gTheorie();
   $('#view').innerHTML=`<div class="stack" style="gap:18px"><div><h1>Jouer</h1><p class="mut" style="margin-top:6px">Trois façons de graver la reprise dans ta tête. Fais-en une par jour pour garder ta série.</p></div>${sampleBanner()}<div class="modes">${modeCards()}</div>
   <div class="card stack"><h3>Tes meilleurs scores</h3>${MODES.map(m=>`<div><div class="row"><span class="grow">${m.name}</span><b>${S.data.stats.best[m.id]||0}%</b></div><div class="bar"><i style="width:${S.data.stats.best[m.id]||0}%"></i></div></div>`).join('')}</div></div>`;
   bindGo($('#view'));bindModes($('#view'));
@@ -626,14 +637,17 @@ function doneScreen(mode,title,pct,errors,xp){
 
 /* Manège */
 const circleChips=ms=>{const used=new Set(),other=new Set();ms.forEach(m=>parseTokens(m.t).forEach(t=>{if(/^O\d+$/.test(t))used.add(+t.slice(1));else if(!P[t])other.add(t)}));for(const d of [10,15,20,12]){if(used.size>=3)break;used.add(d)}return[...[...used].sort((a,b)=>a-b).map(d=>'O'+d),...other]};
-function gArena(){
-  const ms=moves(),paths=chain(ms);let i=0,step=0,errors=0,miss=0,busy=false,exp=[];
-  $('#view').innerHTML=`<div class="stack">${topBar('Manège','0 faute')}<div class="game play"><div class="arenawrap">${arenaSVG()}</div>
+function gArena(is3d){
+  const ms=moves(),paths=chain(ms);let i=0,step=0,errors=0,miss=0,busy=false,exp=[],R=null,watching=false,wT=0,dead=false;
+  const keys=Object.keys(P);
+  $('#view').innerHTML=`<div class="stack">${topBar(is3d?'Manège 3D':'Manège','0 faute')}<div class="game play"><div class="${is3d?'stage3d':'arenawrap'}" id="stage">${is3d?`<p class="mut" id="ld">Construction de la carrière 3D…</p><div class="cams hide" id="cams"><button data-cam="follow" aria-pressed="true">Suivre</button><button data-cam="judge">Juge en C</button><button data-cam="top">Dessus</button><button data-cam="free">Libre</button><button id="watch">Regarder</button></div>`:arenaSVG()}</div>
    <div class="stack"><div class="card caption"><div class="row"><span class="num" id="aNum"></span><span id="aG"></span></div><p class="txt" id="aTxt"></p>
-   <div class="dots" id="aDots"></div><p class="mut small">Touche les lettres dans l'ordre du mouvement. Pour une figure (cercle, serpentine, boucle), touche son bouton.</p>
+   <div class="dots" id="aDots"></div><p class="mut small">${is3d?'Touche les lettres dans l\'ordre (boutons ci-dessous ou panneaux de la carrière).':'Touche les lettres dans l\'ordre du mouvement.'} Pour une figure (cercle, serpentine, boucle), touche son bouton.</p>
+   ${is3d?`<div class="keys">${keys.map(l=>`<button class="chip" data-key="${l}">${l}</button>`).join('')}</div>`:''}
    <div class="chips">${circleChips(ms).map(c=>{const l=tokLabel(c);return`<button class="chip" data-tok="${c}">${l[0].toUpperCase()+l.slice(1)}</button>`}).join('')}<button class="chip" id="aHint">Indice</button></div></div></div></div></div>`;
   $('#gBack').onclick=()=>go('jouer');
-  const svg=$('#view .arena'),R=runner(svg);R.place(START,SDIR);
+  const svg=is3d?null:$('#view .arena');
+  const keyEl=l=>is3d?$(`[data-key="${l}"]`):svg.querySelector(`.lt[data-l="${l}"]`);
   const setup=()=>{const m=ms[i],toks=parseTokens(m.t);let pos=paths[i].from;exp=[];let skipping=true;
     for(const t of toks){if(skipping&&P[t]&&dist(P[t],pos)<.01)continue;skipping=false;exp.push(t)}
     if(!exp.length)exp=toks.slice(-1);step=0;miss=0;
@@ -641,16 +655,33 @@ function gArena(){
     $('#aTxt').innerHTML='<span class="hidden-txt">Où va le cheval ?</span>';dots();};
   const dots=()=>$('#aDots').innerHTML=exp.map((_,k)=>`<i class="${k<step?'on':''}"></i>`).join('');
   const flash=(el,c)=>{if(!el)return;el.classList.add(c);setTimeout(()=>el.classList.remove(c),500)};
-  const clearHint=()=>svg.querySelectorAll('.hint').forEach(x=>x.classList.remove('hint'));
-  const hint=()=>{const t=exp[step];clearHint();if(P[t])svg.querySelector(`.lt[data-l="${t}"]`).classList.add('hint');else{const c=$(`[data-tok="${t}"]`);flash(c,'ok')}};
-  const tap=(tok,el)=>{if(busy)return;
-    if(tok===exp[step]){flash(el,'ok');clearHint();step++;dots();
-      if(step>=exp.length){busy=true;$('#aTxt').textContent=ms[i].d;R.run(paths[i],ms[i].g,()=>setTimeout(()=>{busy=false;i++;if(i>=ms.length){const total=ms.reduce((n,m,k)=>n+Math.max(1,parseTokens(m.t).length),0);const pct=Math.max(0,Math.round(100-errors/Math.max(total,1)*100));doneScreen('arena','Reprise terminée !',pct,errors,10+ms.length*2+Math.round(pct/10))}else setup()},reduce?300:650))}}
-    else{errors++;miss++;flash(el,'bad');el&&el.classList.add('shake');setTimeout(()=>el&&el.classList.remove('shake'),400);$('#gScore').textContent=errors+' faute'+(errors>1?'s':'');if(miss>=2)hint()}};
-  svg.querySelectorAll('.lt').forEach(g=>g.onclick=()=>tap(g.dataset.l,g));
-  document.querySelectorAll('[data-tok]').forEach(b=>b.onclick=()=>tap(b.dataset.tok,b));
-  $('#aHint').onclick=()=>{if(busy)return;errors++;$('#gScore').textContent=errors+' faute'+(errors>1?'s':'');hint()};
-  setup();stopAll=()=>R.stop();
+  const clearHint=()=>{document.querySelectorAll('#view .hint').forEach(x=>x.classList.remove('hint'));R&&R.clearHint&&R.clearHint()};
+  const hint=()=>{const t=exp[step];clearHint();if(P[t]){keyEl(t).classList.add('hint');R&&R.hint&&R.hint(t)}else{const c=$(`[data-tok="${t}"]`);c&&c.classList.add('hint')}};
+  const tap=(tok,el)=>{if(busy||!R||watching)return;
+    if(tok===exp[step]){flash(el,'ok');R.flash&&R.flash(tok,true);clearHint();step++;dots();
+      if(step>=exp.length){busy=true;$('#aTxt').textContent=ms[i].d;R.run(paths[i],ms[i].g,()=>setTimeout(()=>{if(dead)return;busy=false;i++;if(i>=ms.length){const total=ms.reduce((n,m)=>n+Math.max(1,parseTokens(m.t).length),0);const pct=Math.max(0,Math.round(100-errors/Math.max(total,1)*100));doneScreen(is3d?'arena3d':'arena','Reprise terminée !',pct,errors,10+ms.length*2+Math.round(pct/10))}else setup()},reduce?300:650))}}
+    else{errors++;miss++;flash(el,'bad');R.flash&&R.flash(tok,false);el&&el.classList.add('shake');setTimeout(()=>el&&el.classList.remove('shake'),400);$('#gScore').textContent=errors+' faute'+(errors>1?'s':'');if(miss>=2)hint()}};
+  const bind=()=>{
+    if(svg)svg.querySelectorAll('.lt').forEach(g=>g.onclick=()=>tap(g.dataset.l,g));
+    document.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>tap(b.dataset.key,b));
+    document.querySelectorAll('[data-tok]').forEach(b=>b.onclick=()=>tap(b.dataset.tok,b));
+    $('#aHint').onclick=()=>{if(busy||watching)return;errors++;$('#gScore').textContent=errors+' faute'+(errors>1?'s':'');hint()};
+    R.place(START,SDIR);setup();
+  };
+  stopAll=()=>{dead=true;clearTimeout(wT);R&&R.stop();R&&R.destroy&&R.destroy()};
+  if(!is3d){R=runner(svg);bind();return}
+  import('./3d.js').then(mod=>{
+    if(dead)return;
+    try{R=mod.mount($('#stage'),{AL,letters:P,onPick:l=>tap(l,keyEl(l))})}
+    catch(e){$('#ld').textContent="La 3D n'est pas disponible sur cet appareil (WebGL). Utilise le Manège 2D.";return}
+    $('#ld').remove();$('#cams').classList.remove('hide');
+    document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-cam]').forEach(x=>x.setAttribute('aria-pressed',x===b));R.setCam(b.dataset.cam)});
+    $('#watch').onclick=()=>{watching=!watching;$('#watch').textContent=watching?'Arrêter':'Regarder';$('#watch').setAttribute('aria-pressed',watching);
+      R.stop();R.clear();clearTimeout(wT);
+      if(watching){let k=0;const next=()=>{if(dead||!watching)return;if(k>=ms.length){k=0;R.clear()}if(k===0)R.place(START,SDIR);const m=ms[k];$('#aNum').textContent=`Mouvement ${k+1} / ${ms.length}`;$('#aG').innerHTML=`<span class="pill ${esc(m.g)}">${esc(m.g)}</span>`;$('#aTxt').textContent=m.d;$('#aDots').innerHTML='';R.run(paths[k],m.g,()=>{k++;wT=setTimeout(next,k>=ms.length?2500:500)})};next()}
+      else{i=0;busy=false;R.place(START,SDIR);setup()}};
+    bind();
+  }).catch(()=>{$('#ld').textContent="Impossible de charger la 3D. Vérifie ta connexion puis réessaie."});
 }
 
 /* Ordre */
