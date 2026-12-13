@@ -2,3 +2,4 @@ All files in this folder are CC0 (public domain) from Poly Haven — https://pol
 - sky_2k.hdr            : Kloofendal 48d Partly Cloudy (Pure Sky), Greg Zaal & Jarod Guest
 - sand_*.jpg            : Sand 01
 - grass_*.jpg           : Leafy Grass
+- sky_2k.jpg           : tone-mapped JPG of the same sky (used when .hdr cannot be served)

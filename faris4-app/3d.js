@@ -257,12 +257,16 @@ export function mount(el, { AL = 40, letters = {} } = {}) {
     vertexShader: 'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: 'uniform vec3 top,bot;varying vec3 vP;void main(){float h=clamp(vP.y*1.6,0.,1.);gl_FragColor=vec4(mix(bot,top,pow(h,.7)),1.);}'
   })); scene.add(sky);
-  let hdr = null;
+  let hdr = null; const tl = new THREE.TextureLoader();
   new RGBELoader().load(ASSET('sky_2k.hdr'), t => {
     if (dead) { t.dispose(); return; }
     t.mapping = THREE.EquirectangularReflectionMapping; hdr = t;
     scene.background = t; scene.environment = t; scene.environmentIntensity = .85; sky.visible = false;
-  }, undefined, () => {});
+  }, undefined, () => tl.load(ASSET('sky_2k.jpg'), t => {   // web fallback: tone-mapped JPG of the same sky
+    if (dead) { t.dispose(); return; }
+    t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; hdr = t;
+    scene.background = t; scene.environment = t; scene.environmentIntensity = 1.1; sky.visible = false;
+  }, undefined, () => {}));
 
   // lights: sun matched to a late-morning sky
   scene.add(new THREE.HemisphereLight(0xdbe8ff, 0x5c6b3a, .35));
@@ -272,7 +276,6 @@ export function mount(el, { AL = 40, letters = {} } = {}) {
   scene.add(sun, sun.target);
 
   // texture loader: real scans, falling back to the procedural maps if a file is missing
-  const tl = new THREE.TextureLoader();
   const scan = (mat, slot, file, rep, srgb, after) => tl.load(ASSET(file), t => {
     if (dead) { t.dispose(); return; }
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); t.anisotropy = aniso;
