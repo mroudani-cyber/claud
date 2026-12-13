@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Faris 4 dressage</title>
-<meta name="claude:search" content="Application d'entraînement pour mémoriser une reprise de dressage équestre de niveau Faris 4. On joue dans un manège vu de dessus en touchant les lettres du parcours, on remet les mouvements dans l'ordre et on répond à un quiz, avec un profil protégé par un code. Style application mobile aux couleurs sable de carrière, cuir et bleu, avec un cheval animé qui suit la reprise.">
+<meta name="claude:search" content="Application d'entraînement pour mémoriser une reprise de dressage équestre de niveau Faris 4 et réviser la théorie de l'examen. On joue dans un manège vu de dessus en touchant les lettres du parcours, on remet les mouvements dans l'ordre, on répond à un quiz sur la reprise et à des questions de théorie, avec un profil protégé par un code. Style application mobile aux couleurs sable de carrière, cuir et bleu, avec un cheval animé qui suit la reprise.">
 <meta name="theme-color" content="#2b1a10">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -378,7 +378,80 @@ const SAMPLE=[
  {t:'C M B',g:'Trot',d:'Entre M et B, trot de travail.'},
  {t:'B F A X',g:'Arrêt',d:'En A, doubler dans la longueur. Arrêt en X, immobilité, salut.'}
 ];
-const freshData=name=>({v:1,name,reprise:{title:'Reprise Faris 4',sample:true,moves:SAMPLE.map(m=>({...m}))},stats:{xp:0,days:[],best:{arena:0,ordre:0,quiz:0},plays:0},settings:{lockMin:5}});
+const MONITEUR=[
+ {t:'A X',g:'Trot',d:'Entrée en A au trot de travail. Arrêt en X, immobilité, salut.'},
+ {t:'X C H',g:'Trot',d:'En C, tourner à gauche : piste à main gauche.'},
+ {t:'H E O12',g:'Trot',d:'En E, cercle de 12 m de diamètre.'},
+ {t:'E A',g:'Trot',d:'Cession à la jambe (le « glissement ») de E vers A.'},
+ {t:'A X',g:'Arrêt',d:'En A, doubler dans la longueur. Arrêt en X, immobilité, salut.'}
+];
+const monitorReprise=()=>({title:'Parcours du moniteur',partial:true,sample:false,moves:MONITEUR.map(m=>({...m}))});
+const freshData=name=>({v:1,name,reprise:monitorReprise(),stats:{xp:0,days:[],best:{arena:0,ordre:0,quiz:0,theorie:0},plays:0},settings:{lockMin:5}});
+const THEORY=[
+['Dressage','Quel est l\'autre nom du galop à faux ?','Le contre-galop',['Le galop désuni','Le galop rompu','Le galop de référence'],'Le galop à faux porte aussi le nom de contre-galop.'],
+['Dressage','En quoi consiste le galop à faux ?','Galoper à droite à main gauche, et inversement',['Galoper sur le mauvais bipède diagonal','Galoper à droite du devant et à gauche du derrière','Galoper en quatre temps'],'Il consiste à être au galop à droite à main gauche, et inversement.'],
+['Dressage','Au galop à faux, ton cheval se désunit. Que fais-tu ?','Je repasse au trot, puis je reprends le galop',['Je continue sans rien changer','Je fais une volte de 6 m','Je change de main par la diagonale'],'Se désunir : repasser au trot, puis reprendre le galop.'],
+['Dressage','Au galop à faux, ton cheval change de pied. Que fais-tu ?','Je l\'arrête, puis je reprends le galop à faux',['Je repasse au pas et je rentre au box','Je continue au galop à juste','Je fais une cession à la jambe'],'Changer de pied : arrêtez-le, puis reprenez le galop à faux.'],
+['Dressage','Au galop à faux, comment doit être l\'encolure ?','Presque droite',['Très ployée du côté du pied de galop','Très basse','Très haute et creusée'],'Évitez de trop ployer l\'encolure : l\'idéal est qu\'elle reste presque droite, pour garder l\'équilibre latéral.'],
+['Dressage','Qu\'est-ce que la cession à la jambe ?','Un mouvement de deux pistes où le cheval se déplace droit et de côté',['Un cercle de 12 m au trot','Un départ au galop depuis le pas','Une épaule en dedans le long du mur'],'La cession à la jambe est un mouvement de deux pistes dans lequel le cheval se déplace droit et de côté.'],
+['Dressage','Sur une diagonale, en cession à la jambe, comment doit rester le cheval ?','Parallèle au grand côté, l\'avant-main précédant très légèrement',['Très incurvé vers le mouvement','Les hanches devant les épaules','La tête tournée vers le mur'],'Le cheval reste rigoureusement parallèle au grand côté, l\'avant-main précédant très légèrement l\'arrière-main.'],
+['Dressage','Cession à la jambe vers la droite : quel est le rôle de ta jambe gauche ?','Jambe isolée, pour déplacer les hanches',['Jambe d\'impulsion à la sangle','Elle ne fait rien','Elle arrête le cheval'],'Placez votre jambe gauche en jambe isolée pour déplacer les hanches ; la jambe droite reste à la sangle en jambe d\'impulsion.'],
+['Dressage','Cession à la jambe vers la droite : quel est le rôle de ta jambe droite ?','À la sangle, jambe d\'impulsion pour garder le mouvement en avant',['Reculée pour déplacer les hanches','Elle pousse le cheval vers la gauche','Elle sort de l\'étrier'],'Votre jambe droite reste à la sangle : elle est jambe d\'impulsion et garantit le mouvement en avant.'],
+['Dressage','Pendant une cession à la jambe, où regardes-tu ?','La lettre que je dois atteindre',['Les épaules du cheval','Mes mains','Le sol devant le cheval'],'Pensez à ne pas quitter des yeux la lettre que vous devez atteindre.'],
+['Dressage','Lequel est un défaut de la cession à la jambe ?','Les hanches qui précèdent les épaules',['Les épaules qui précèdent légèrement les hanches','Un cheval droit','Une vitesse stable'],'Défauts : trop de pli, hanches qui précèdent les épaules, nuque qui bascule, déplacement irrégulier ou insuffisant, perte d\'impulsion.'],
+['Dressage','Quels sont les critères de jugement de la cession à la jambe ?','Cheval droit, épaules légèrement devant les hanches, vitesse stable',['Cheval très incurvé et rapide','Hanches devant, tête basse','Grand pli d\'encolure vers le mouvement'],'Critères : cheval droit, les épaules précèdent légèrement les hanches, stabilité de la vitesse.'],
+['Dressage','Quel est l\'autre nom du départ au galop par prise d\'équilibre ?','Le galop par aides diagonales',['Le galop à faux','Le galop allongé','Le galop de référence'],'Le départ au galop par prise d\'équilibre est aussi appelé le galop par aides diagonales.'],
+['Dressage','Départ au galop à droite : où est ta jambe gauche (externe) ?','Reculée, en jambe isolée',['À la sangle, en jambe d\'impulsion','Hors de l\'étrier','Devant la sangle'],'La jambe externe (gauche) est reculée en jambe isolée ; la jambe interne (droite) est à la sangle en jambe d\'impulsion.'],
+['Dressage','Comment vérifier que ton cheval est sur le bon pied ?','Je regarde quelle épaule s\'avance',['Je regarde ses postérieurs','J\'écoute le bruit des sabots','Je demande au juge'],'Regardez quelle épaule s\'avance : l\'épaule droite = galop à droite.'],
+['Dressage','Quel exercice classique pour travailler le départ au galop ?','Doubler sur la ligne du milieu, annoncer le pied et le prendre en X',['Galoper sur le pare-bottes en reculant','Partir au galop depuis l\'arrêt en A','Faire un cercle de 6 m au pas'],'Un exercice très classique : doubler sur la ligne du milieu, annoncer le pied du galop et le prendre en X.'],
+['Dressage','Quel est l\'autre nom de la rêne contraire ?','La rêne d\'appui',['La rêne d\'ouverture','La rêne directe','La rêne de filet'],'La rêne contraire est aussi appelée rêne d\'appui, parce qu\'elle vient s\'appuyer sur l\'encolure.'],
+['Dressage','Le cheval tourne du même côté que la main qui indique la direction. C\'est…','La rêne directe (ou d\'ouverture)',['La rêne contraire','La rêne d\'appui','La rêne de bride'],'Si le cheval tourne du même côté, c\'est la rêne directe, appelée aussi rêne d\'ouverture.'],
+['Dressage','Dans l\'épaule en dedans, que font les postérieurs ?','Ils restent sur la piste et ne se croisent pas',['Ils se croisent fortement','Ils passent devant les antérieurs','Ils quittent la piste vers l\'intérieur'],'Les antérieurs empruntent une piste intérieure, les postérieurs restent sur la piste et ne se croisent pas.'],
+['Dressage','L\'épaule en dedans exécutée face au mur s\'appelle…','La contre-épaule en dedans',['L\'épaule en avant','La cession à la jambe','Le contre-galop'],'Lorsque l\'épaule en dedans s\'effectue face au mur, on parle de contre-épaule en dedans.'],
+['Dressage','Que développe l\'épaule en dedans ?','La liberté des épaules, la souplesse des hanches et le liant',['La vitesse au galop','La hauteur des sauts','La résistance du cheval à la main'],'Elle fait naître la liberté des épaules, la souplesse des hanches, et le liant de la colonne vertébrale.'],
+['Aides','Comment le manuel définit-il le contact ?','Un rapport confiant, moelleux et permanent entre la main et la bouche',['Une traction continue sur les rênes','Des rênes toujours longues','Le contact des jambes avec la selle'],'On nomme contact le rapport confiant, moelleux et permanent entre la main du cavalier et la bouche du cheval.'],
+['Aides','Quand un cheval est-il sur la main ?','Quand la nuque est le point le plus haut et le chanfrein en avant',['Quand il pose le nez sur le poitrail','Quand il tire sur les rênes','Quand la tête est très haute'],'Le cheval est sur la main lorsque la nuque est le point le plus haut et le chanfrein en avant.'],
+['Aides','Comment agissent les jambes ?','Par pressions discontinues d\'arrière en avant',['Par une pression permanente','Par des coups de talon répétés','D\'avant en arrière'],'Les jambes agissent sur le corps du cheval par pressions discontinues d\'arrière en avant.'],
+['Aides','Quel est le rôle des jambes ?','Provoquer ou maintenir le mouvement, déplacer les hanches, incurver',['Tenir le cavalier en selle','Freiner le cheval','Placer la tête du cheval'],'Rôle des jambes : provoquer ou maintenir (avancer), déplacer les hanches (tourner), incurver le cheval.'],
+['Aides','Les mains doivent être fixes par rapport à…','La bouche du cheval',['Le corps du cavalier','Le pommeau de la selle','Le garrot'],'Bonnes mains : fixes par rapport à la bouche du cheval (et non au corps du cavalier), légères, douces, délicates.'],
+['Aides','Comment s\'appelle l\'exercice où l\'on rappelle au cheval de répondre aux jambes avec la cravache ?','La leçon de jambe',['La descente de main','La mise en main','La cession de nuque'],'Fermer les jambes, relâcher, puis si pas de réponse un coup bref en arrière de la jambe : c\'est la leçon de jambe.'],
+['Aides','Où donne-t-on le coup de cravache pour la leçon de jambe ?','En arrière de la jambe',['Sur l\'encolure','Sur la tête','Devant la sangle'],'Un coup bref et « claquant » en arrière de votre jambe, à la place où elle doit agir.'],
+['Allures','Le galop est une allure…','Dissymétrique, sautée, à trois temps',['Symétrique, à deux temps','Marchée, à quatre temps','Sautée, à deux temps'],'Le galop est une allure dissymétrique, sautée, à trois temps.'],
+['Allures','Galop à droite : quel membre se pose au 1er temps ?','Le postérieur gauche',['L\'antérieur droit','Le postérieur droit','L\'antérieur gauche'],'1er temps : postérieur gauche ; 2e temps : bipède diagonal gauche ; 3e temps : antérieur droit.'],
+['Allures','Galop à droite : quel membre se pose au 3e temps ?','L\'antérieur droit',['Le postérieur gauche','Le bipède diagonal gauche','L\'antérieur gauche'],'Au galop à droite, le 3e temps commence par le poser de l\'antérieur droit.'],
+['Allures','Qu\'est-ce que l\'amble ?','Un défaut du pas : le cheval avance par bipèdes latéraux',['Un trot très rapide','Un galop à quatre temps','Un saut en cloche'],'L\'amble est un défaut par latéralisation, où le cheval avance par bipèdes latéraux.'],
+['Allures','Quel est l\'autre nom du traquenard ?','Le trot décousu (ou trot désuni)',['Le galop rompu','L\'aubin','L\'amble'],'Le traquenard, appelé aussi trot décousu ou trot désuni : le cheval pose le postérieur puis l\'antérieur au lieu d\'un temps.'],
+['Allures','Qu\'est-ce que le galop désuni ?','Galoper à droite du devant et à gauche du derrière, ou l\'inverse',['Galoper à droite à main gauche','Galoper trop vite','Galoper en trois temps réguliers'],'Le galop désuni : le cheval galope à droite du devant et à gauche du derrière, ou l\'inverse.'],
+['Allures','Galop à quatre temps : que se passe-t-il ?','Le bipède diagonal se pose en deux temps au lieu d\'un',['Le cheval pose ses quatre pieds en même temps','Le cheval trotte devant','Le cheval va à l\'amble'],'Le cheval pose son bipède diagonal en deux temps (antérieur puis postérieur ou l\'inverse) au lieu d\'un.'],
+['Allures','À quoi mesure-t-on la qualité du pas ?','Quatre battues bien marquées, égales et régulières',['La vitesse','La hauteur des genoux','Deux battues sonores'],'La qualité du pas se mesure à la franchise des battues : quatre, bien marquées, égales et régulières.'],
+['Bride','De quoi se compose une bride ?','D\'un mors de filet et d\'un mors de bride (quatre rênes)',['D\'un seul mors et deux rênes','D\'un licol et d\'une longe','D\'un hackamore'],'La bride se compose de deux embouchures : le mors de filet et le mors de bride, avec quatre rênes.'],
+['Bride','Comment s\'appelle la tenue officielle des rênes de bride ?','La tenue « à l\'allemande »',['La tenue à l\'anglaise','La tenue western','La tenue à une main'],'La tenue officielle est dite « à l\'allemande » : rênes de bride entre auriculaire et annulaire, rênes de filet sous l\'auriculaire.'],
+['Bride','Sur quoi agit le mors de bride ?','Le palais, les barres, la langue et la nuque',['Seulement les commissures','Le nez','Le garrot'],'Le mors de bride agit sur le palais, les barres et la langue, et sur la nuque par les branches supérieures.'],
+['Bride','Sur quoi agit surtout le mors de filet ?','La commissure des lèvres et la langue, en remontant',['La nuque par effet de levier','Le palais','Les barres uniquement'],'Le mors de filet agit de façon prépondérante sur la commissure des lèvres et la langue, en remontant.'],
+['Bride','Quel angle entre la branche du mors de bride et la bouche quand tu t\'en sers ?','45 à 50°',['90°','10 à 15°','180°'],'Les rênes bien ajustées permettent un angle de 45° à 50° entre la branche du mors de bride et la bouche.'],
+['Bride','À quoi sert la muserolle ?','Empêcher le cheval d\'ouvrir démesurément la bouche',['Tenir le mors de bride','Protéger les yeux','Attacher le cheval'],'La muserolle empêche le cheval d\'ouvrir démesurément la bouche ; elle ne doit être ni serrée ni bâiller.'],
+['Bride','Comment nettoyer le mors ?','Le rincer dans un seau d\'eau ou sous un robinet',['Le graisser à la graisse à cuir','Le laisser sale jusqu\'au lendemain','Le passer au savon glycériné'],'Le mors doit être soigneusement rincé dans un seau d\'eau ou sous un robinet, sans mouiller les montants en cuir.'],
+['Soins','Dans quel ordre nourrir le cheval ?','Le fourrage, puis l\'eau, puis le grain',['Le grain, puis l\'eau, puis le fourrage','L\'eau, puis le grain, puis le fourrage','Tout en même temps'],'Le fourrage se donne avant l\'eau, et l\'eau avant le grain.'],
+['Soins','En posant une bande, chaque tour doit recouvrir…','Les trois quarts du tour précédent',['La moitié du tour précédent','Rien, les tours se suivent','Un quart du tour précédent'],'Chaque tour de bande doit recouvrir les trois quarts du tour précédent.'],
+['Soins','À quelle allure les boiteries se voient-elles le mieux ?','Au trot',['Au pas','Au galop','À l\'arrêt'],'C\'est au trot que les boiteries se décèlent le mieux, car elles rendent toujours l\'allure dissymétrique.'],
+['Soins','Au trot, un cheval boiteux d\'un antérieur…','Lève la tête quand le membre douloureux touche le sol',['Baisse la tête quand le membre douloureux touche le sol','Ne bouge pas la tête','Secoue la queue'],'Il lève la tête quand le membre souffrant touche le sol, et la baisse quand le membre sain se pose.'],
+['Soins','Une boiterie du 4e degré, c\'est…','Quand il n\'y a pas d\'appui',['Une boiterie à peine visible','Une boiterie visible seulement au galop','Une boiterie évidente au pas'],'3e degré : évidente au pas ; 4e degré : quand il n\'y a pas d\'appui.'],
+['Soins','Pour voir une boiterie d\'un postérieur, tu te places…','Derrière le cheval, et tu observes ses hanches',['Devant le cheval','Sur le cheval','À côté de la tête'],'Placez-vous derrière lui : il soulève plus la hanche du postérieur souffrant.'],
+['Soins','Premier geste sur une blessure ?','Laver à l\'eau propre et au savon, puis désinfecter',['Mettre de la graisse','Laisser à l\'air sans rien faire','Faire galoper le cheval'],'Laver à l\'eau propre et savon, désinfecter (alcool, Bétadine…), pansement compressif si ça saigne beaucoup.'],
+['Soins','Pour embarquer un cheval, que faut-il éviter ?','Lui faire face ou le taper',['Marcher face au van','L\'encourager à la voix','Être calme et franc'],'Embarquez avec franchise mais sans brusquerie ; évitez de faire face au cheval ou de le taper.'],
+['Soins','Au débarquement, quand enlever la barre de queue ?','Seulement quand le cheval est détaché',['Avant de détacher le cheval','Pendant le trajet','Jamais'],'N\'enlevez pas la barre de queue avant que le cheval soit détaché.'],
+['Soins','Que protègent les cloches ?','La couronne, les glomes et le pied',['Les tendons du canon','Les genoux','Le garrot'],'Les cloches protègent la couronne, les glomes et le pied en général.'],
+['Saut','Le galop de référence en CSO se situe entre…','300 et 450 m/mn',['100 et 200 m/mn','600 et 800 m/mn','1000 et 1200 m/mn'],'Il n\'est ni trop rapide ni trop lent, proche du galop en épreuve (entre 300 et 450 m/mn).'],
+['Saut','Par quoi commence la reconnaissance d\'un parcours ?','Un tour à pied, généralement seul',['Un tour au galop','Le saut du dernier obstacle','La détente sur le plat'],'Elle commence par un tour à pied, généralement seul, pour avoir une vision d\'ensemble du parcours.'],
+['Saut','Pour aborder une pointe à gauche en cross, il vaut mieux…','Galoper sur le pied droit',['Galoper sur le pied gauche','Arriver au trot','Arriver au pas'],'Pour aborder une pointe à gauche, il vaut mieux galoper sur le pied droit.'],
+['Saut','Ton cheval fait un saut en cloche sur le 1er élément d\'une ligne. Que fais-tu ?','Je ferme les jambes pour qu\'il prenne de l\'amplitude',['Je tire sur les rênes','Je me penche en arrière','Je ne fais rien'],'Il se réceptionne près de l\'obstacle, la distance devient plus longue : fermez vos jambes pour prendre de l\'amplitude.'],
+['Saut','Le 1er saut est rasant et plat. Que fais-tu avant le 2e ?','Je me rapproche de la selle et me redresse pour réduire l\'amplitude',['Je ferme fort les jambes','Je rends complètement les rênes','Je me couche sur l\'encolure'],'Le cheval se réceptionne loin, la distance est plus courte : rapprochez-vous de la selle et redressez-vous.'],
+['Saut','Qu\'est-ce que la rectitude ?','Garder le cheval droit, les épaules devant les hanches, entre jambes et mains',['Sauter le plus haut possible','Galoper le plus vite possible','Garder la tête du cheval basse'],'La rectitude consiste à conserver en permanence son cheval droit dans ses aides, les épaules devant les hanches.'],
+['Programme','Hauteur des parcours de CSO au Faris 4 ?','Environ 1 m',['50 cm','1,40 m','30 cm'],'Programme : enchaîner des parcours à 1 m comportant des distances et des combinaisons variées.'],
+['Programme','Hauteur des obstacles de cross au Faris 4 ?','Environ 90 cm',['50 cm','1,30 m','2 m'],'Enchaîner des obstacles de cross de tout type, de 90 cm environ, en terrain varié.'],
+['Programme','Quel mouvement latéral est au programme dressage du Faris 4 ?','La cession à la jambe',['Le piaffer','Le passage','La pirouette au galop'],'Programme dressage : déplacer sa monture latéralement (cession à la jambe), galoper à faux, inverser des courbes au galop.']
+];
+
 
 /* ---------- session ---------- */
 let S=null; // {id,key,data}
@@ -435,7 +508,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 /* ---------- app shell ---------- */
 let tab='accueil',sub=null,stopAll=()=>{};
 function enter(id,key,data){
-  S={id,key,data};data.settings=data.settings||{lockMin:5};lastAct=Date.now();
+  S={id,key,data};data.settings=data.settings||{lockMin:5};data.stats.best.theorie=data.stats.best.theorie||0;if(data.reprise.sample&&!data.migMon){data.reprise=monitorReprise();data.migMon=1;save()}lastAct=Date.now();
   $('#lock').classList.add('hide');$('#app').classList.remove('hide');
   $('#hAv').textContent=(data.name[0]||'?').toUpperCase();
   const h=location.hash.slice(1);go(['accueil','jouer','reprise','profil'].includes(h)?h:'accueil');
@@ -453,17 +526,18 @@ function go(t,s=null){
   scrollTo(0,0);
 }
 const moves=()=>S.data.reprise.moves;
-const sampleBanner=()=>S.data.reprise.sample?`<div class="banner"><span class="grow"><b>Reprise d'exemple.</b> Remplace-la par ta reprise officielle Faris 4 pour t'entraîner sur la vraie.</span><button class="btn ghost" style="background:#fff3;color:inherit;min-height:40px" data-go="reprise">La remplacer</button></div>`:'';
+const sampleBanner=()=>S.data.reprise.partial?`<div class="banner"><span class="grow"><b>Parcours d'après tes souvenirs.</b> Le cercle de 12 m et la cession vers A viennent de toi ; l'entrée, la lettre du cercle et la fin sont à vérifier avec ton moniteur.</span><button class="btn ghost" style="background:#fff3;color:inherit;min-height:40px" data-go="reprise">Compléter</button></div>`:S.data.reprise.sample?`<div class="banner"><span class="grow"><b>Reprise d'exemple.</b> Remplace-la par ta reprise officielle Faris 4 pour t'entraîner sur la vraie.</span><button class="btn ghost" style="background:#fff3;color:inherit;min-height:40px" data-go="reprise">La remplacer</button></div>`:'';
 const bindGo=root=>root.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
 
 function streak(){const days=new Set(S.data.stats.days);let n=0;const d=new Date();if(!days.has(today()))d.setDate(d.getDate()-1);
   for(;;){const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(days.has(k)){n++;d.setDate(d.getDate()-1)}else break}return n}
 function finishGame(mode,pct,xp){const st=S.data.stats;st.best[mode]=Math.max(st.best[mode]||0,pct);st.xp+=xp;st.plays++;if(!st.days.includes(today()))st.days.push(today());if(st.days.length>400)st.days=st.days.slice(-400);save()}
-const mastery=()=>{const b=S.data.stats.best;return Math.round(((b.arena||0)+(b.ordre||0)+(b.quiz||0))/3)};
+const mastery=()=>{const b=S.data.stats.best;return Math.round(((b.arena||0)+(b.ordre||0)+(b.quiz||0)+(b.theorie||0))/4)};
 
 const MODES=[
  {id:'arena',name:'Manège',desc:'Touche les lettres du parcours, le cheval avance.',col:'#2f4fd8',ic:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="1"/><path d="M12 6v12" stroke-dasharray="2 2"/><circle cx="12" cy="12" r="2" fill="#fff"/></svg>'},
  {id:'ordre',name:'Ordre',desc:'Remets tous les mouvements dans le bon ordre.',col:'#b2461f',ic:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 5l1-1v4M3.5 11.5c.5-1 2.5-1 2.5.3 0 1-2.5 1.7-2.5 2.7H6M3.5 17h2.5l-1.3 1.3c1 0 1.5.4 1.5 1s-.7 1.2-2.5.7"/></svg>'},
+ {id:'theorie',name:'Théorie Faris 4',desc:'Questions du manuel officiel FRMSE, avec explications.',col:'#1f6b52',ic:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z"/><path d="M12 6v14"/></svg>'},
  {id:'quiz',name:'Quiz',desc:"Dix questions : ce qui suit, où, à quelle allure.",col:'#7a4f2a',ic:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><circle cx="12" cy="17.2" r=".6" fill="#fff"/></svg>'}
 ];
 const modeCards=()=>MODES.map(m=>`<button class="mode" data-mode="${m.id}"><span class="ic" style="background:${m.col}">${m.ic}</span><span><h3>${m.name}</h3><p>${m.desc}</p><span class="bar"><i style="width:${S.data.stats.best[m.id]||0}%"></i></span></span></button>`).join('');
@@ -502,7 +576,7 @@ function vHome(){
 /* ---------- PLAY ---------- */
 function vPlay(){
   if(!moves().length){$('#view').innerHTML=`<div class="card stack"><h2>Aucun mouvement</h2><p class="mut">Ajoute ta reprise pour commencer.</p><button class="btn" data-go="reprise">Ma reprise</button></div>`;bindGo($('#view'));return}
-  if(sub==='arena')return gArena();if(sub==='ordre')return gOrdre();if(sub==='quiz')return gQuiz();
+  if(sub==='arena')return gArena();if(sub==='ordre')return gOrdre();if(sub==='quiz')return gQuiz();if(sub==='theorie')return gTheorie();
   $('#view').innerHTML=`<div class="stack" style="gap:18px"><div><h1>Jouer</h1><p class="mut" style="margin-top:6px">Trois façons de graver la reprise dans ta tête. Fais-en une par jour pour garder ta série.</p></div>${sampleBanner()}<div class="modes">${modeCards()}</div>
   <div class="card stack"><h3>Tes meilleurs scores</h3>${MODES.map(m=>`<div><div class="row"><span class="grow">${m.name}</span><b>${S.data.stats.best[m.id]||0}%</b></div><div class="bar"><i style="width:${S.data.stats.best[m.id]||0}%"></i></div></div>`).join('')}</div></div>`;
   bindGo($('#view'));bindModes($('#view'));
@@ -585,17 +659,42 @@ function gQuiz(){
   show();
 }
 
+
+/* Théorie */
+function gTheorie(cat){
+  const cats=[...new Set(THEORY.map(q=>q[0]))];
+  if(!cat){
+    $('#view').innerHTML=`<div class="stack">${topBar('Théorie Faris 4','')}<p class="mut">Questions tirées du Manuel officiel de préparation à l'examen fédéral Faris 4 Cheval (FRMSE, 2015). Choisis un chapitre.</p>
+    <div class="list"><button class="opt" data-c="*"><b>Tout le programme</b><br><span class="mut small">${THEORY.length} questions, 10 au hasard</span></button>${cats.map(c=>`<button class="opt" data-c="${esc(c)}"><b>${esc(c)}</b><br><span class="mut small">${THEORY.filter(q=>q[0]===c).length} questions</span></button>`).join('')}</div></div>`;
+    $('#gBack').onclick=()=>go('jouer');
+    document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>gTheorie(b.dataset.c));return;
+  }
+  const pool=shuffle(THEORY.filter(q=>cat==='*'||q[0]===cat)).slice(0,10);
+  let i=0,good=0;
+  $('#view').innerHTML=`<div class="stack">${topBar(cat==='*'?'Théorie':esc(cat),'')}<div class="dots" id="tDots"></div><div class="card stack"><span class="pill" id="tCat" style="justify-self:start"></span><h3 id="tQ"></h3><div class="list" id="tO"></div><div id="tEx" class="hide stack" style="gap:10px"><p id="tExT"></p><p class="mut small">Source : Manuel officiel Faris 4 Cheval, FRMSE 2015.</p><button class="btn" id="tNext">Suivant</button></div></div></div>`;
+  $('#gBack').onclick=()=>gTheorie();
+  const show=()=>{const q=pool[i],opts=shuffle([q[2],...q[3]]);$('#gScore').textContent=`${i+1} / ${pool.length}`;
+    $('#tDots').innerHTML=pool.map((_,k)=>`<i class="${k<i?'on':''}"></i>`).join('');$('#tCat').textContent=q[0];$('#tQ').textContent=q[1];$('#tEx').classList.add('hide');
+    $('#tO').innerHTML=opts.map((o,k)=>`<button class="opt" data-k="${k}">${esc(o)}</button>`).join('');let locked=false;
+    $('#tO').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(locked)return;locked=true;const ok=opts[+b.dataset.k]===q[2];if(ok)good++;
+      b.classList.add(ok?'ok':'bad');if(!ok)$('#tO').querySelectorAll('.opt').forEach(x=>{if(opts[+x.dataset.k]===q[2])x.classList.add('ok')});
+      $('#tExT').textContent=(ok?'Bonne réponse. ':'La bonne réponse : '+q[2]+'. ')+q[4];$('#tEx').classList.remove('hide');$('#tNext').focus()})};
+  $('#tNext').onclick=()=>{i++;if(i>=pool.length){const pct=Math.round(good/pool.length*100);doneScreen('theorie',pct===100?'Sans faute !':'Théorie terminée',pct,pool.length-good,5+good*2)}else show()};
+  show();
+}
+
 /* ---------- REPRISE ---------- */
 let undoStack=[];
 function vReprise(edit){
   const r=S.data.reprise,ms=r.moves;
   if(!edit){
-    $('#view').innerHTML=`<div class="stack" style="gap:16px"><div class="row"><div style="flex:1 1 260px"><h1>${esc(r.title)}</h1><p class="mut" style="margin-top:6px">${ms.length} mouvements${r.sample?' · exemple':''}</p></div><button class="btn" id="rEdit">Modifier</button><button class="btn ghost" id="rImp">Coller une reprise</button></div>
+    $('#view').innerHTML=`<div class="stack" style="gap:16px"><div class="row"><div style="flex:1 1 260px"><h1>${esc(r.title)}</h1><p class="mut" style="margin-top:6px">${ms.length} mouvements${r.sample?' · exemple':''}</p></div><button class="btn" id="rEdit">Modifier</button><button class="btn ghost" id="rImp">Coller une reprise</button><button class="btn ghost" id="rMon">Parcours du moniteur</button></div>
     ${sampleBanner().replace('data-go="reprise"','id="rEdit2"')}
     <div class="moves">${ms.map((m,k)=>`<div class="mv"><span class="n">${k+1}</span><div class="stack" style="gap:4px"><div class="row"><span class="l">${esc(parseTokens(m.t).map(tokLabel).join(' – '))}</span><span class="pill ${esc(m.g)}">${esc(m.g)}</span></div><p>${esc(m.d)}</p></div></div>`).join('')}</div>
     <div class="row">${undoStack.length?'<button class="btn ghost" id="rUndo">Annuler la dernière modification</button>':''}<button class="btn ghost" id="rCopy">Copier le texte</button></div></div>`;
     $('#rEdit').onclick=()=>vReprise(true);const e2=$('#rEdit2');if(e2)e2.onclick=()=>vReprise(true);
     $('#rImp').onclick=importDlg;
+    $('#rMon').onclick=async()=>{if(await confirmBox('Charger le parcours du moniteur ?','Ta reprise actuelle sera remplacée (tu pourras annuler).','Charger')){undoStack.push(JSON.parse(JSON.stringify(S.data.reprise)));S.data.reprise=monitorReprise();save();toast('Parcours du moniteur chargé');vReprise()}};
     const u=$('#rUndo');if(u)u.onclick=()=>{S.data.reprise=undoStack.pop();save();toast('Modification annulée');vReprise()};
     $('#rCopy').onclick=async()=>{const txt=ms.map((m,k)=>`${k+1}. ${m.t} | ${m.g} | ${m.d}`).join('\n');try{await navigator.clipboard.writeText(txt);toast('Reprise copiée')}catch(e){toast('Copie refusée par le navigateur')}};
     return;
@@ -621,7 +720,7 @@ function vReprise(edit){
       if(bad>=0){$('#eErr').textContent=`Mouvement ${bad+1} : vérifie les lettres (A K E H C M B F X, cercle O6 à O20) et le texte.`;document.querySelectorAll('#eRows .ed')[bad].classList.add('badrow');document.querySelectorAll('#eRows .ed')[bad].scrollIntoView({block:'center'});return}
       if(!draft.moves.length){$('#eErr').textContent='Ajoute au moins un mouvement.';return}
       undoStack.push(JSON.parse(JSON.stringify(S.data.reprise)));if(undoStack.length>20)undoStack.shift();
-      if(JSON.stringify(draft.moves)!==JSON.stringify(SAMPLE))draft.sample=false;
+      if(JSON.stringify(draft.moves)!==JSON.stringify(SAMPLE))draft.sample=false;if(JSON.stringify(draft.moves)!==JSON.stringify(MONITEUR))draft.partial=false;
       draft.title=draft.title.trim()||'Reprise Faris 4';S.data.reprise=draft;save();toast('Reprise enregistrée');vReprise()}};
   render();
 }
@@ -633,7 +732,7 @@ function importDlg(){
         const t=parseTokens(parts[0]),g=GAITS.find(x=>x.toLowerCase()===parts[1].toLowerCase().replace('arret','arrêt'))||'Trot';
         if(!t.length||!t.every(tokOk)){b.querySelector('#impE').textContent=`Ligne ${k+1} : lettres non reconnues.`;return}out.push({t:t.join(' '),g,d:parts.slice(2).join(' | ')})}
       if(!out.length){b.querySelector('#impE').textContent='Rien à importer.';return}
-      undoStack.push(JSON.parse(JSON.stringify(S.data.reprise)));S.data.reprise={...S.data.reprise,sample:false,moves:out};save();closeModal();toast(out.length+' mouvements importés');vReprise()}});
+      undoStack.push(JSON.parse(JSON.stringify(S.data.reprise)));S.data.reprise={...S.data.reprise,sample:false,partial:false,moves:out};save();closeModal();toast(out.length+' mouvements importés');vReprise()}});
 }
 
 /* ---------- PROFIL ---------- */
