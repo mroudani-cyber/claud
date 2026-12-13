@@ -33,8 +33,9 @@ BANDS = [
 ]
 # grouping used for the exploded view (one render per group)
 LAYER_GROUPS = {
-    "l0": (0.00, 0.22), "l1": (0.22, 0.37), "l2": (0.37, 0.49), "l3": (0.49, 0.63),
-    "l4": (0.63, 0.76), "l5": (0.76, 1.00),
+    # each phosphate group ends on its phosphate bed, so the slab's top face shows the ore itself
+    "l0": (0.00, 0.22), "l1": (0.22, 0.33), "l2": (0.33, 0.47), "l3": (0.47, 0.60),
+    "l4": (0.60, 0.74), "l5": (0.74, 1.00),
 }
 BX, BY, BZ = 4.0, 2.8, 1.25   # block size (Blender units)
 

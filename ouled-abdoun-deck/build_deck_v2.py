@@ -497,8 +497,14 @@ fossil(s, "mosa_tooth", "mosa_tooth.jpg", 4.2, 1.85, 2.75, 2.75, "Dent de mosasa
        "Khouribga", credit_of("mosa_tooth"), src)
 fossil(s, "mosa_beaugei", "mosa_beaugei.jpg", 7.15, 1.85, 2.75, 2.75, "Mosasaurus beaugei", "≈ 67 Ma",
        "spécimens de Khouribga", credit_of("mosa_beaugei"), src)
-fossil(s, "haino", "hainosaurus.png", 10.1, 1.85, 2.65, 2.75, "Hainosaurus", "reconstitution",
-       "mosasaure géant des Ouled Abdoun", credit_of("hainosaurus"), src)
+for key_, f_, nm_, age_, d_ in [
+        ("hainosaurus", "hainosaurus.png", "Hainosaurus", "reconstitution", "mosasaure géant des Ouled Abdoun"),
+        ("zarafasaura", "zarafasaura.jpg", "Zarafasaura oceanis", "Maastrichtien", "plésiosaure de Khouribga"),
+        ("chenanisaurus", "chenanisaurus.jpg", "Chenanisaurus", "Maastrichtien", "dinosaure abélisauridé, Sidi Chennane")]:
+    if (PH / f_).exists() and key_ in CREDITS:
+        THIRD = key_
+        fossil(s, "haino", f_, 10.1, 1.85, 2.65, 2.75, nm_, age_, d_, credit_of(key_), src)
+        break
 D.anim(s, "kpg_lbl", 700, 500)
 
 # 12 — Paleogene fossils emerge from layer l3/l4 --------------------------------------------------
@@ -673,7 +679,7 @@ SRC = [
 ]
 D.text(s, "src_list", M, 1.85, 6.0, 4.8, [[(t, {})] for t in SRC], size=12, color=PAPER, spacing=1.05,
        space_after=6)
-PHOTOS = ["terril", "train", "jorf_port", "mosa_tooth", "mosa_beaugei", "hainosaurus", "eritherium", "phosphatherium",
+PHOTOS = ["terril", "train", "jorf_port", "mosa_tooth", "mosa_beaugei", THIRD, "eritherium", "phosphatherium",
           "otodus", "dragline", "school1337"]
 lines = [[("Photos (Wikimedia Commons) :", {"bold": True, "color": SAND})]]
 for k in PHOTOS:
