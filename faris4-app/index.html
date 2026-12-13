@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Faris 4 dressage</title>
+<meta name="claude:search" content="Application d'entraînement pour mémoriser une reprise de dressage équestre de niveau Faris 4. On joue dans un manège vu de dessus en touchant les lettres du parcours, on remet les mouvements dans l'ordre et on répond à un quiz, avec un profil protégé par un code. Style application mobile aux couleurs sable de carrière, cuir et bleu, avec un cheval animé qui suit la reprise.">
+<meta name="theme-color" content="#2b1a10">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2e6cc,#15100b);--ink:light-dark(#24170e,#f3e8d6);--card:light-dark(#fffaf0,#22180f);--line:light-dark(#e0cfac,#3a2a1c);--mut:light-dark(#6b5641,#bba68d);--lea:#2b1a10;--lea2:#3d2617;--blue:light-dark(#2f4fd8,#8197ff);--blueink:#fff;--red:light-dark(#c2272d,#ff7a7a);--gold:#e3ac17;--soft:light-dark(#e9dbbd,#2c2015)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,6vw,46px);font-weight:700}
+h2{font-size:clamp(24px,4vw,32px);font-weight:700}
+h3{font-size:19px;font-weight:600}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;width:100%}
+textarea{resize:vertical;min-height:64px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button{cursor:pointer;border:0;background:none}
+.btn{min-height:48px;padding:0 20px;border-radius:999px;background:var(--blue);color:var(--blueink);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.btn.danger{background:var(--red);color:#fff}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.45;cursor:default}
+.link{color:var(--blue);font-weight:600;min-height:44px;padding:0 4px}
+label{display:grid;gap:6px;font-weight:500;font-size:15px}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:999px;font-size:13px;font-weight:600;background:var(--soft)}
+.pill.Pas{background:#d9ead3;color:#1e3d14}.pill.Trot{background:#d7defc;color:#1d2f86}.pill.Galop{background:#fbd9cf;color:#7a2210}.pill.Arrêt{background:#eee1c6;color:#4a3520}
+.card{background:var(--card);border-radius:22px;padding:18px;box-shadow:0 1px 0 var(--line),0 10px 30px -18px rgba(43,26,16,.35)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+.stack{display:grid;gap:14px}
+.hide{display:none!important}
+
+/* lock */
+#lock{min-height:100%;display:grid;grid-template-columns:minmax(0,1fr);background:var(--lea);color:#f6ead6}
+#lock .in{width:min(440px,100%);margin:auto;padding:max(28px,env(safe-area-inset-top)) 20px 32px;display:grid;gap:20px}
+#lock .hero{display:grid;grid-template-columns:110px minmax(0,1fr);gap:18px;align-items:center}
+#lock .hero svg{width:110px;height:auto}
+#lock h1{color:#f6ead6}
+#lock .card{background:#3a2416;box-shadow:none;color:#f6ead6}
+#lock input,#lock select{background:#24160d;border-color:#5a3c27;color:#f6ead6}
+#lock .mut{color:#cdb79b}
+#lock .btn.ghost{background:#4b3020;color:#f6ead6}
+#lock .link{color:#a9b8ff}
+.err{color:#ff9b9b;font-weight:500;min-height:1.2em}
+.sec{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:#cdb79b}
+.sec svg{flex:none;margin-top:2px}
+
+/* app shell */
+#app{min-height:100%;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+header{background:var(--lea);color:#f6ead6;padding:calc(12px + env(safe-area-inset-top)) max(16px,4vw) 12px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+header .brand{font-family:Outfit;font-weight:700;font-size:20px;display:flex;gap:10px;align-items:center}
+header .av{margin-left:auto;width:38px;height:38px;border-radius:50%;background:var(--gold);color:var(--lea);display:grid;place-items:center;font-weight:700;font-family:Outfit}
+main{max-width:1100px;margin:0 auto;padding:18px max(16px,4vw)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--lea);padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+nav.tabs button{color:#cdb79b;display:grid;justify-items:center;gap:3px;font-size:12.5px;font-weight:600;min-height:56px;border-radius:16px;padding-top:6px}
+nav.tabs button svg{width:24px;height:24px}
+nav.tabs button[aria-current=page]{color:#fff;background:#4a2f1d}
+nav.tabs button[aria-current=page] svg{color:var(--gold)}
+@media(min-width:760px){nav.tabs{left:50%;right:auto;transform:translateX(-50%);bottom:14px;width:520px;border-radius:24px;padding:8px;box-shadow:0 14px 40px -12px rgba(0,0,0,.5)}#app{padding-bottom:110px}}
+
+.banner{background:var(--gold);color:var(--lea);border-radius:16px;padding:12px 14px;font-size:14.5px;font-weight:500;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.banner b{font-weight:700}
+
+/* home */
+.home{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.home{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}}
+.arenawrap{background:#3b5a2e;background:linear-gradient(#41633a,#2f4a26);border-radius:26px;padding:14px;display:grid;place-items:center}
+.arena{display:block;width:100%;max-height:62vh;height:auto}
+.arena .lt{cursor:default}
+.arena .horse,.arena .trail{pointer-events:none}
+.play .arena .lt{cursor:pointer}
+.game .arenawrap{padding:8px}
+.game .arena{max-height:min(46vh,520px)}
+@media(min-width:860px){.game .arena{max-height:72vh}}
+.game .caption .txt{font-size:17px;min-height:2.4em}
+.arena .lt rect{transition:fill .2s}
+.arena .lt.ok rect{fill:#2f4fd8}.arena .lt.ok text{fill:#fff}
+.arena .lt.bad rect{fill:#c2272d}.arena .lt.bad text{fill:#fff}
+.arena .lt.hint rect{animation:pulse 1s infinite}
+@keyframes pulse{50%{fill:#e3ac17}}
+.caption{display:grid;gap:8px}
+.caption .num{font-family:Outfit;font-weight:700;font-size:15px;color:var(--mut)}
+.caption .txt{font-size:19px;font-weight:500;min-height:2.6em}
+.ctrls{display:flex;gap:8px}
+.ctrls .btn{flex:1;padding:0 10px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{background:var(--card);border-radius:18px;padding:14px}
+.stat b{display:block;font-family:Outfit;font-size:30px;line-height:1.1}
+.stat span{font-size:13.5px;color:var(--mut)}
+.modes{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.mode{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;align-items:center;text-align:left;background:var(--card);border-radius:20px;padding:14px;min-height:84px;box-shadow:0 1px 0 var(--line)}
+.mode .ic{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;color:#fff}
+.mode h3{font-size:18px}
+.mode p{font-size:14px;color:var(--mut)}
+.bar{height:8px;border-radius:9px;background:var(--soft);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--blue);border-radius:9px}
+
+/* game */
+.game{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.game{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dots i{width:28px;height:8px;border-radius:9px;background:var(--soft)}
+.dots i.on{background:var(--blue)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:44px;padding:0 16px;border-radius:999px;background:var(--soft);font-weight:600}
+.chip.ok{background:var(--blue);color:#fff}.chip.bad{background:var(--red);color:#fff}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.hidden-txt{color:var(--mut);font-style:italic}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top .back{width:44px;height:44px;border-radius:50%;background:var(--soft);display:grid;place-items:center}
+.score{font-family:Outfit;font-weight:700}
+.list{display:grid;gap:10px}
+.opt{text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;min-height:52px;font-weight:500}
+.opt.ok{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 14%,var(--card))}
+.opt.bad{border-color:var(--red);background:color-mix(in srgb,var(--red) 14%,var(--card))}
+.placed{display:grid;gap:6px;counter-reset:n}
+.placed div{background:var(--blue);color:#fff;border-radius:12px;padding:8px 12px;font-size:14.5px}
+.done{text-align:center;display:grid;gap:14px;justify-items:center;padding:28px 18px}
+.stars{display:flex;gap:6px}
+.stars svg{width:44px;height:44px}
+
+/* reprise */
+.moves{display:grid;gap:8px;counter-reset:m}
+.mv{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;background:var(--card);border-radius:16px;padding:12px 14px;align-items:start}
+.mv .n{width:36px;height:36px;border-radius:50%;background:var(--lea);color:#f6ead6;display:grid;place-items:center;font-family:Outfit;font-weight:700}
+.mv .l{font-family:Outfit;font-weight:700;font-size:17px;letter-spacing:.04em}
+.ed{display:grid;gap:8px;background:var(--card);border-radius:16px;padding:12px}
+.ed .g{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:8px}
+.ed .acts{display:flex;gap:6px;justify-content:flex-end}
+.ed .acts button{width:44px;height:44px;border-radius:12px;background:var(--soft);display:grid;place-items:center}
+.ed.badrow{outline:2px solid var(--red)}
+
+/* modal + toast */
+#modal{position:fixed;inset:0;background:rgba(20,12,6,.55);display:grid;place-items:center;padding:20px;z-index:20}
+#modal .card{width:min(420px,100%);display:grid;gap:14px}
+#toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:500;z-index:30;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ LOCK SCREEN ============ -->
+<section id="lock">
+  <div class="in">
+    <div class="hero">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="56" fill="#e3ac17"/>
+        <circle cx="60" cy="60" r="44" fill="#2f4fd8"/>
+        <path d="M60 18 l8 14 -8 -4 -8 4z M60 102 l8 -14 -8 4 -8 -4z" fill="#e3ac17"/>
+        <g transform="translate(60 62) scale(2.4)">
+          <ellipse cx="1" cy="3" rx="6" ry="11" fill="rgba(0,0,0,.25)"/>
+          <ellipse rx="5.5" ry="10" fill="#9a6440"/>
+          <ellipse cy="-12" rx="3" ry="5" fill="#86522f"/>
+          <path d="M-2 -16l-1 -3M2 -16l1 -3" stroke="#4d2f1b" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M0 9q-1 5 1 8" stroke="#3a2414" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <ellipse cy="-1" rx="4.2" ry="3.4" fill="#14110f"/>
+          <circle cy="-1.5" r="2.1" fill="#f6ead6"/>
+        </g>
+      </svg>
+      <div class="stack" style="gap:8px">
+        <h1>Faris 4</h1>
+        <p class="mut">Apprends ta reprise de dressage par cœur, lettre par lettre.</p>
+      </div>
+    </div>
+
+    <form id="fCreate" class="card stack hide" autocomplete="off">
+      <h3>Créer ton profil</h3>
+      <label for="cName">Prénom<input id="cName" maxlength="24" required></label>
+      <label for="cCode">Code secret (4 chiffres ou plus)<input id="cCode" type="password" inputmode="numeric" autocomplete="new-password" minlength="4" maxlength="32" required></label>
+      <label for="cCode2">Confirme le code<input id="cCode2" type="password" inputmode="numeric" autocomplete="new-password" minlength="4" maxlength="32" required></label>
+      <p class="err" id="cErr" role="alert"></p>
+      <button class="btn wide" id="cGo">Créer et entrer</button>
+      <button type="button" class="link" id="toUnlock">J'ai déjà un profil</button>
+    </form>
+
+    <form id="fUnlock" class="card stack hide" autocomplete="off">
+      <h3>Bon retour</h3>
+      <label for="uUser">Profil<select id="uUser"></select></label>
+      <label for="uCode">Code secret<input id="uCode" type="password" inputmode="numeric" autocomplete="current-password" maxlength="32" required></label>
+      <p class="err" id="uErr" role="alert"></p>
+      <button class="btn wide" id="uGo">Déverrouiller</button>
+      <button type="button" class="link" id="toCreate">Nouveau profil</button>
+    </form>
+
+    <div class="sec">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      <p>Tes données restent sur ce téléphone, chiffrées en AES-256 avec une clé tirée de ton code. Sans le code, personne ne peut les lire, et le code ne peut pas être récupéré.</p>
+    </div>
+    <p class="err" id="noCrypto"></p>
+  </div>
+</section>
+
+<!-- ============ APP ============ -->
+<section id="app" class="hide">
+  <header>
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="#e3ac17"/><circle cx="60" cy="60" r="42" fill="#2f4fd8"/><text x="60" y="78" text-anchor="middle" font-family="Outfit" font-weight="700" font-size="52" fill="#fff">4</text></svg>
+      <span id="hTitle">Accueil</span>
+    </div>
+    <button class="av" id="hAv" aria-label="Profil"></button>
+  </header>
+  <main id="view"></main>
+  <nav class="tabs" aria-label="Navigation">
+    <button data-tab="accueil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</button>
+    <button data-tab="jouer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="7" width="18" height="12" rx="5"/><path d="M8 11v4M6 13h4"/><circle cx="16" cy="12" r="1" fill="currentColor"/><circle cx="18" cy="14.5" r="1" fill="currentColor"/></svg>Jouer</button>
+    <button data-tab="reprise"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>Reprise</button>
+    <button data-tab="profil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Profil</button>
+  </nav>
+</section>
+
+<div id="modal" class="hide" role="dialog" aria-modal="true"><div class="card" id="mBody"></div></div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let toastT;
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2200)};
+const modal=(html,bind)=>{$('#mBody').innerHTML=html;$('#modal').classList.remove('hide');bind&&bind($('#mBody'));const f=$('#mBody').querySelector('button,input');f&&f.focus()};
+const closeModal=()=>$('#modal').classList.add('hide');
+const confirmBox=(title,text,okLabel,danger)=>new Promise(res=>modal(`<h3>${esc(title)}</h3><p class="mut">${esc(text)}</p><div class="row"><button class="btn ghost grow" data-v="0">Annuler</button><button class="btn grow ${danger?'danger':''}" data-v="1">${esc(okLabel)}</button></div>`,b=>b.querySelectorAll('[data-v]').forEach(x=>x.onclick=()=>{closeModal();res(x.dataset.v==='1')})));
+
+/* ---------- storage ---------- */
+const KEY='faris4.v1';
+let store=null;try{store=window.localStorage;store.getItem(KEY)}catch(e){store=null}
+const mem={};
+const sget=()=>{try{return JSON.parse((store?store.getItem(KEY):mem[KEY])||'{"users":{}}')}catch(e){return{users:{}}}};
+const sset=v=>{const s=JSON.stringify(v);try{if(store)store.setItem(KEY,s);else mem[KEY]=s}catch(e){mem[KEY]=s}};
+
+/* ---------- crypto: PBKDF2-SHA256 -> AES-256-GCM ---------- */
+const te=new TextEncoder(),td=new TextDecoder();
+const b64=u=>{u=new Uint8Array(u);let s='';for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const ITER=310000;
+const hasCrypto=!!(window.crypto&&crypto.subtle);
+async function derive(code,salt,iter){const base=await crypto.subtle.importKey('raw',te.encode(code),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function seal(key,obj){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,te.encode(JSON.stringify(obj)));return{iv:b64(iv),ct:b64(ct)}}
+async function unseal(key,rec){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(rec.iv)},key,unb64(rec.ct));return JSON.parse(td.decode(pt))}
+
+/* ---------- arena geometry (metres; A at bottom) ---------- */
+const P={A:[10,0],K:[0,6],E:[0,20],H:[0,34],C:[10,40],M:[20,34],B:[20,20],F:[20,6],X:[10,20]};
+const LETTERS=Object.keys(P);
+const GAITS=['Pas','Trot','Galop','Arrêt'];
+const SPEED={Pas:4.5,Trot:7.5,Galop:11,'Arrêt':7.5};
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const side=p=>p[1]<=.01&&p[1]>=-.01?'S':p[1]>=39.99?'N':p[0]<=.01?'W':p[0]>=19.99?'E':null;
+const opp=(a,b)=>(a+b).match(/^(NS|SN|EW|WE)$/);
+const parseTokens=s=>String(s).toUpperCase().replace(/[–—-]/g,' ').split(/[\s,]+/).filter(Boolean);
+const tokOk=t=>!!P[t]||/^O(10|15|20)$/.test(t);
+const tokLabel=t=>P[t]?t:'cercle '+t.slice(1)+' m';
+
+function build(tokens,start,dir){
+  const pts=[start.slice()];let d=dir.slice();
+  for(const tk of tokens){
+    const last=pts[pts.length-1];
+    if(P[tk]){
+      const p=P[tk];if(dist(last,p)<.01)continue;
+      const sa=side(last),sb=side(p);
+      if(sa&&sb&&sa!==sb&&!opp(sa,sb)){
+        const c=[sa==='W'||sb==='W'?0:20,sa==='S'||sb==='S'?0:40];
+        const toward=(from,to,k)=>{const l=dist(from,to)||1;return[from[0]+(to[0]-from[0])/l*k,from[1]+(to[1]-from[1])/l*k]};
+        const a=toward(c,last,3),b=toward(c,p,3);pts.push(a);
+        for(let i=1;i<=6;i++){const t=i/6,u=1-t;pts.push([u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+2*u*t*c[1]+t*t*b[1]])}
+      }
+      pts.push(p.slice());
+    }else if(/^O\d+$/.test(tk)){
+      const r=+tk.slice(1)/2,n1=[-d[1],d[0]],n2=[d[1],-d[0]];
+      const c1=[last[0]+n1[0]*r,last[1]+n1[1]*r],c2=[last[0]+n2[0]*r,last[1]+n2[1]*r];
+      const c=dist(c1,[10,20])<=dist(c2,[10,20])?c1:c2;
+      const th=Math.atan2(last[1]-c[1],last[0]-c[0]);
+      const s=(-Math.sin(th)*d[0]+Math.cos(th)*d[1])>=0?1:-1;
+      for(let i=1;i<=48;i++){const a=th+s*i/48*Math.PI*2;pts.push([c[0]+r*Math.cos(a),c[1]+r*Math.sin(a)])}
+    }
+    const n=pts.length;
+    if(n>1){const a=pts[n-2],b=pts[n-1],l=dist(a,b);if(l>.01)d=[(b[0]-a[0])/l,(b[1]-a[1])/l]}
+  }
+  return{pts,end:pts[pts.length-1],dir:d};
+}
+const START=[10,-3.8],SDIR=[0,1];
+function chain(moves){let pos=START,dir=SDIR;return moves.map(m=>{const r=build(parseTokens(m.t),pos,dir);const o={from:pos,dir,...r};pos=r.end;dir=r.dir;return o})}
+
+const SX=x=>26+(1.3+x*.87)*10,SY=y=>26+(1.3+(40-y)*.935)*10;
+function arenaSVG(){
+  const board=(l,x,y)=>`<g class="lt" data-l="${l}" role="button" aria-label="Lettre ${l}"><rect x="${x-11}" y="${y-10}" width="22" height="20" rx="4" fill="#fffaf0" stroke="#2b1a10" stroke-width="1.2"/><text x="${x}" y="${y+5}" text-anchor="middle" font-family="Outfit" font-weight="700" font-size="14" fill="#2b1a10">${l}</text></g>`;
+  const pos={A:[126,442],C:[126,11],K:[11,SY(6)],E:[11,SY(20)],H:[11,SY(34)],F:[241,SY(6)],B:[241,SY(20)],M:[241,SY(34)]};
+  return `<svg class="arena" viewBox="0 0 252 484" role="img" aria-label="Carrière de dressage vue de dessus">
+  <defs><linearGradient id="sand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ecd3a1"/><stop offset="1" stop-color="#d9b77d"/></linearGradient></defs>
+  <rect x="20" y="20" width="212" height="412" rx="6" fill="#2b1a10" opacity=".25"/>
+  <rect x="26" y="26" width="200" height="400" fill="url(#sand)"/>
+  <g stroke="#c59f63" stroke-width="1" opacity=".55">${[...Array(13)].map((_,i)=>`<path d="M${30+i*16} 30 q4 196 -2 392" fill="none"/>`).join('')}</g>
+  <line x1="126" y1="30" x2="126" y2="422" stroke="#fff" stroke-opacity=".45" stroke-width="1.2" stroke-dasharray="5 7"/>
+  <line x1="30" y1="226" x2="222" y2="226" stroke="#fff" stroke-opacity=".3" stroke-width="1" stroke-dasharray="3 8"/>
+  <rect x="26" y="26" width="200" height="400" fill="none" stroke="#fffaf0" stroke-width="3.5"/>
+  <rect x="112" y="424" width="28" height="6" fill="url(#sand)"/>
+  <polyline class="trail" fill="none" stroke="#7a5532" stroke-opacity=".55" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 4"/>
+  <g class="lt" data-l="X" role="button" aria-label="Lettre X"><circle cx="126" cy="226" r="12" fill="#fffaf0" fill-opacity=".85" stroke="#2b1a10" stroke-width="1.2"/><text x="126" y="231" text-anchor="middle" font-family="Outfit" font-weight="700" font-size="13" fill="#2b1a10">X</text></g>
+  ${Object.entries(pos).map(([l,[x,y]])=>board(l,x,y)).join('')}
+  <g class="horse" transform="translate(126 464)">
+    <g class="hb">
+      <ellipse cx="1.5" cy="3" rx="6" ry="11" fill="rgba(43,26,16,.28)"/>
+      <ellipse rx="5.5" ry="10" fill="#9a6440"/>
+      <ellipse cx="-1.8" cy="-2" rx="2" ry="5" fill="#b07a52" opacity=".7"/>
+      <ellipse cy="-12" rx="3" ry="5" fill="#86522f"/>
+      <ellipse cy="-15.5" rx="1.6" ry="1.4" fill="#f6ead6" opacity=".8"/>
+      <path d="M-2 -16l-1 -3M2 -16l1 -3" stroke="#4d2f1b" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M0 -8v-4" stroke="#3a2414" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M0 9q-1.5 5 1 8.5" stroke="#3a2414" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      <ellipse cy="-1" rx="4.4" ry="3.5" fill="#14110f"/>
+      <path d="M-3.6 -2.5q3.6 -3 7.2 0" stroke="#f6ead6" stroke-width=".9" fill="none"/>
+      <circle cy="-1.4" r="2.2" fill="#1c1a19"/><circle cx="-.6" cy="-2" r=".7" fill="#fff" opacity=".5"/>
+    </g>
+  </g></svg>`;
+}
+function runner(svg){
+  const horse=svg.querySelector('.horse'),trail=svg.querySelector('.trail');
+  let raf=0,tp=[],gen=0;
+  const place=(p,dir)=>{const ang=Math.atan2(dir[0],dir[1])*180/Math.PI;horse.setAttribute('transform',`translate(${SX(p[0]).toFixed(1)} ${SY(p[1]).toFixed(1)}) rotate(${ang.toFixed(1)})`)};
+  const draw=()=>trail.setAttribute('points',tp.map(p=>SX(p[0]).toFixed(1)+','+SY(p[1]).toFixed(1)).join(' '));
+  return{
+    place,
+    clear(){tp=[];draw()},
+    stop(){gen++;cancelAnimationFrame(raf)},
+    run(path,gait,done){
+      cancelAnimationFrame(raf);const my=++gen;
+      const pts=path.pts,cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+dist(pts[i-1],pts[i]));
+      const L=cum[cum.length-1],v=SPEED[gait]||7;
+      if(reduce||L<.01){tp.push(...pts);draw();place(path.end,path.dir);done&&done();return}
+      let t0=null,k=1;
+      const step=t=>{if(my!==gen)return;if(t0===null)t0=t;const d=Math.min(L,(t-t0)/1000*v);
+        while(k<cum.length-1&&cum[k]<d)k++;
+        const a=pts[k-1],b=pts[k],seg=(cum[k]-cum[k-1])||1,f=(d-cum[k-1])/seg,p=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
+        const dl=dist(a,b)||1;place(p,[(b[0]-a[0])/dl,(b[1]-a[1])/dl]);
+        const lastT=tp[tp.length-1];if(!lastT||dist(lastT,p)>.4){tp.push(p);if(tp.length>900)tp.shift();draw()}
+        if(d<L)raf=requestAnimationFrame(step);else{done&&done()}};
+      raf=requestAnimationFrame(step);
+    }
+  };
+}
+
+/* ---------- sample reprise (example, to be replaced) ---------- */
+const SAMPLE=[
+ {t:'A X',g:'Trot',d:'Entrée au trot de travail. Arrêt en X, immobilité, salut.'},
+ {t:'X C',g:'Trot',d:'Départ au trot de travail.'},
+ {t:'C M B',g:'Trot',d:'En C, piste à main droite.'},
+ {t:'B O20',g:'Trot',d:'En B, cercle de 20 m.'},
+ {t:'B F A K X M',g:'Trot',d:'Changement de main de K à M par X.'},
+ {t:'M C H',g:'Trot',d:'Piste à main gauche.'},
+ {t:'H E',g:'Trot',d:'Épaule en dedans de H à E.'},
+ {t:'E K A',g:'Galop',d:'Entre K et A, départ au galop de travail à gauche.'},
+ {t:'A O20',g:'Galop',d:'En A, cercle de 20 m au galop.'},
+ {t:'A F B M C',g:'Galop',d:'Galop de travail sur la piste.'},
+ {t:'C H',g:'Trot',d:'Entre C et H, trot de travail.'},
+ {t:'H X F',g:'Pas',d:'Changement de main de H à F au pas libre, rênes longues.'},
+ {t:'F A K E',g:'Trot',d:'En F, trot de travail, piste à main droite.'},
+ {t:'E H C',g:'Galop',d:'En E, départ au galop de travail à droite.'},
+ {t:'C O20',g:'Galop',d:'En C, cercle de 20 m au galop.'},
+ {t:'C M B',g:'Trot',d:'Entre M et B, trot de travail.'},
+ {t:'B F A X',g:'Arrêt',d:'En A, doubler dans la longueur. Arrêt en X, immobilité, salut.'}
+];
+const freshData=name=>({v:1,name,reprise:{title:'Reprise Faris 4',sample:true,moves:SAMPLE.map(m=>({...m}))},stats:{xp:0,days:[],best:{arena:0,ordre:0,quiz:0},plays:0},settings:{lockMin:5}});
+
+/* ---------- session ---------- */
+let S=null; // {id,key,data}
+let saveT;
+const save=()=>{clearTimeout(saveT);saveT=setTimeout(async()=>{if(!S)return;const db=sget();const u=db.users[S.id];if(!u)return;Object.assign(u,await seal(S.key,S.data));sset(db)},150)};
+const uid=n=>n.trim().toLowerCase().replace(/\s+/g,' ');
+
+/* ---------- lock screen ---------- */
+function showLock(mode){
+  $('#app').classList.add('hide');$('#lock').classList.remove('hide');closeModal();
+  const users=sget().users,ids=Object.keys(users);
+  if(!mode)mode=ids.length?'unlock':'create';
+  $('#fCreate').classList.toggle('hide',mode!=='create');
+  $('#fUnlock').classList.toggle('hide',mode!=='unlock');
+  $('#toUnlock').classList.toggle('hide',!ids.length);
+  $('#uUser').innerHTML=ids.map(i=>`<option value="${esc(i)}">${esc(users[i].name)}</option>`).join('');
+  $('#cErr').textContent=$('#uErr').textContent='';
+  $('#uCode').value=$('#cCode').value=$('#cCode2').value='';
+  if(!hasCrypto)$('#noCrypto').textContent="Ce navigateur ne permet pas le chiffrement. Ouvre l'application dans Chrome à jour.";
+  if(!store)$('#noCrypto').textContent="Le stockage est bloqué ici : ton profil ne sera gardé que jusqu'à la fermeture de la page.";
+}
+$('#toUnlock').onclick=()=>showLock('unlock');
+$('#toCreate').onclick=()=>showLock('create');
+
+$('#fCreate').onsubmit=async e=>{
+  e.preventDefault();const name=$('#cName').value.trim(),c1=$('#cCode').value,c2=$('#cCode2').value,err=$('#cErr');
+  if(!hasCrypto)return;
+  if(!name)return err.textContent='Écris ton prénom.';
+  if(c1.length<4)return err.textContent='Le code doit faire au moins 4 caractères.';
+  if(c1!==c2)return err.textContent='Les deux codes ne sont pas identiques.';
+  const db=sget(),id=uid(name);if(db.users[id])return err.textContent='Ce profil existe déjà.';
+  $('#cGo').disabled=true;err.textContent='Sécurisation…';
+  const salt=crypto.getRandomValues(new Uint8Array(16)),key=await derive(c1,salt,ITER),data=freshData(name);
+  db.users[id]={name,salt:b64(salt),iter:ITER,fails:0,until:0,...await seal(key,data)};sset(db);
+  $('#cGo').disabled=false;enter(id,key,data);
+};
+$('#fUnlock').onsubmit=async e=>{
+  e.preventDefault();const id=$('#uUser').value,code=$('#uCode').value,err=$('#uErr');
+  const db=sget(),u=db.users[id];if(!u||!hasCrypto)return;
+  const wait=Math.ceil((u.until-Date.now())/1000);if(wait>0)return err.textContent=`Trop d'essais. Réessaie dans ${wait} s.`;
+  $('#uGo').disabled=true;err.textContent='Vérification…';
+  try{const key=await derive(code,unb64(u.salt),u.iter);const data=await unseal(key,u);u.fails=0;u.until=0;sset(db);$('#uGo').disabled=false;enter(id,key,data)}
+  catch(x){u.fails=(u.fails||0)+1;if(u.fails>=5)u.until=Date.now()+30000*2**Math.min(u.fails-5,6);sset(db);$('#uGo').disabled=false;$('#uCode').value='';
+    err.textContent=u.fails>=5?`Code incorrect. Bloqué ${Math.round(30*2**Math.min(u.fails-5,6))} s.`:`Code incorrect (${u.fails}/5).`}
+};
+
+/* auto-lock */
+let lastAct=Date.now();
+['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>lastAct=Date.now(),{passive:true}));
+const lockNow=()=>{if(!S)return;clearTimeout(saveT);const s=S;seal(s.key,s.data).then(r=>{const db=sget();if(db.users[s.id]){Object.assign(db.users[s.id],r);sset(db)}});stopAll();S=null;showLock('unlock')};
+setInterval(()=>{if(S&&S.data.settings.lockMin&&Date.now()-lastAct>S.data.settings.lockMin*60000)lockNow()},5000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S&&S.data.settings.lockMin&&Date.now()-lastAct>S.data.settings.lockMin*60000)lockNow()});
+
+/* ---------- app shell ---------- */
+let tab='accueil',sub=null,stopAll=()=>{};
+function enter(id,key,data){
+  S={id,key,data};data.settings=data.settings||{lockMin:5};lastAct=Date.now();
+  $('#lock').classList.add('hide');$('#app').classList.remove('hide');
+  $('#hAv').textContent=(data.name[0]||'?').toUpperCase();
+  const h=location.hash.slice(1);go(['accueil','jouer','reprise','profil'].includes(h)?h:'accueil');
+}
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
+$('#hAv').onclick=()=>go('profil');
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(S&&h&&h!==tab&&['accueil','jouer','reprise','profil'].includes(h))go(h)});
+const TITLES={accueil:'Accueil',jouer:'Jouer',reprise:'Ma reprise',profil:'Profil'};
+function go(t,s=null){
+  stopAll();stopAll=()=>{};tab=t;sub=s;
+  try{if(location.hash.slice(1)!==t)history.replaceState(null,'','#'+t)}catch(e){}
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.dataset.tab===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  $('#hTitle').textContent=TITLES[t];
+  ({accueil:vHome,jouer:vPlay,reprise:vReprise,profil:vProfil})[t]();
+  scrollTo(0,0);
+}
+const moves=()=>S.data.reprise.moves;
+const sampleBanner=()=>S.data.reprise.sample?`<div class="banner"><span class="grow"><b>Reprise d'exemple.</b> Remplace-la par ta reprise officielle Faris 4 pour t'entraîner sur la vraie.</span><button class="btn ghost" style="background:#fff3;color:inherit;min-height:40px" data-go="reprise">La remplacer</button></div>`:'';
+const bindGo=root=>root.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+
+function streak(){const days=new Set(S.data.stats.days);let n=0;const d=new Date();if(!days.has(today()))d.setDate(d.getDate()-1);
+  for(;;){const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(days.has(k)){n++;d.setDate(d.getDate()-1)}else break}return n}
+function finishGame(mode,pct,xp){const st=S.data.stats;st.best[mode]=Math.max(st.best[mode]||0,pct);st.xp+=xp;st.plays++;if(!st.days.includes(today()))st.days.push(today());if(st.days.length>400)st.days=st.days.slice(-400);save()}
+const mastery=()=>{const b=S.data.stats.best;return Math.round(((b.arena||0)+(b.ordre||0)+(b.quiz||0))/3)};
+
+const MODES=[
+ {id:'arena',name:'Manège',desc:'Touche les lettres du parcours, le cheval avance.',col:'#2f4fd8',ic:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="1"/><path d="M12 6v12" stroke-dasharray="2 2"/><circle cx="12" cy="12" r="2" fill="#fff"/></svg>'},
+ {id:'ordre',name:'Ordre',desc:'Remets tous les mouvements dans le bon ordre.',col:'#b2461f',ic:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 5l1-1v4M3.5 11.5c.5-1 2.5-1 2.5.3 0 1-2.5 1.7-2.5 2.7H6M3.5 17h2.5l-1.3 1.3c1 0 1.5.4 1.5 1s-.7 1.2-2.5.7"/></svg>'},
+ {id:'quiz',name:'Quiz',desc:"Dix questions : ce qui suit, où, à quelle allure.",col:'#7a4f2a',ic:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><circle cx="12" cy="17.2" r=".6" fill="#fff"/></svg>'}
+];
+const modeCards=()=>MODES.map(m=>`<button class="mode" data-mode="${m.id}"><span class="ic" style="background:${m.col}">${m.ic}</span><span><h3>${m.name}</h3><p>${m.desc}</p><span class="bar"><i style="width:${S.data.stats.best[m.id]||0}%"></i></span></span></button>`).join('');
+const bindModes=root=>root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>go('jouer',b.dataset.mode));
+
+/* ---------- HOME ---------- */
+function vHome(){
+  const st=S.data.stats,ms=moves();
+  $('#view').innerHTML=`<div class="stack" style="gap:18px">
+   <div><h1>Salut ${esc(S.data.name)}</h1><p class="mut" style="margin-top:6px">${esc(S.data.reprise.title)} · ${ms.length} mouvements</p></div>
+   ${sampleBanner()}
+   <div class="home">
+    <div class="arenawrap">${arenaSVG()}</div>
+    <div class="stack">
+      <div class="card caption"><div class="row"><span class="num" id="wNum"></span><span id="wG"></span></div><p class="txt" id="wTxt"></p><p class="mut small" id="wL"></p>
+        <div class="ctrls"><button class="btn ghost" id="wPrev" aria-label="Mouvement précédent">Précédent</button><button class="btn" id="wPlay">Pause</button><button class="btn ghost" id="wNext" aria-label="Mouvement suivant">Suivant</button></div></div>
+      <div class="stats"><div class="stat"><b>${streak()}</b><span>jours de suite</span></div><div class="stat"><b>${st.xp}</b><span>points</span></div><div class="stat"><b>${mastery()}%</b><span>maîtrise</span></div></div>
+      <h3>S'entraîner</h3>
+      <div class="modes">${modeCards()}</div>
+    </div>
+   </div></div>`;
+  bindGo($('#view'));bindModes($('#view'));
+  const svg=$('#view .arena'),R=runner(svg),paths=chain(ms);let i=0,playing=true;
+  const show=k=>{const m=ms[k];$('#wNum').textContent=`Mouvement ${k+1} / ${ms.length}`;$('#wG').innerHTML=`<span class="pill ${esc(m.g)}">${esc(m.g)}</span>`;$('#wTxt').textContent=m.d;$('#wL').textContent=parseTokens(m.t).map(tokLabel).join(' → ')};
+  let pauseT;
+  const play=k=>{i=k;show(i);if(i===0)R.clear();R.place(paths[i].from,paths[i].dir);R.run(paths[i],ms[i].g,()=>{if(!playing)return;pauseT=setTimeout(()=>play((i+1)%ms.length),i===ms.length-1?2200:700)})};
+  const jump=k=>{clearTimeout(pauseT);R.stop();R.clear();i=(k+ms.length)%ms.length;
+    if(playing)play(i);else{show(i);R.place(paths[i].end,paths[i].dir)}};
+  $('#wPlay').onclick=()=>{playing=!playing;$('#wPlay').textContent=playing?'Pause':'Lecture';clearTimeout(pauseT);if(playing)play(i);else R.stop()};
+  $('#wPrev').onclick=()=>jump(i-1);$('#wNext').onclick=()=>jump(i+1);
+  if(!ms.length){$('#wTxt').textContent='Ta reprise est vide.';return}
+  play(0);
+  stopAll=()=>{clearTimeout(pauseT);R.stop()};
+}
+
+/* ---------- PLAY ---------- */
+function vPlay(){
+  if(!moves().length){$('#view').innerHTML=`<div class="card stack"><h2>Aucun mouvement</h2><p class="mut">Ajoute ta reprise pour commencer.</p><button class="btn" data-go="reprise">Ma reprise</button></div>`;bindGo($('#view'));return}
+  if(sub==='arena')return gArena();if(sub==='ordre')return gOrdre();if(sub==='quiz')return gQuiz();
+  $('#view').innerHTML=`<div class="stack" style="gap:18px"><div><h1>Jouer</h1><p class="mut" style="margin-top:6px">Trois façons de graver la reprise dans ta tête. Fais-en une par jour pour garder ta série.</p></div>${sampleBanner()}<div class="modes">${modeCards()}</div>
+  <div class="card stack"><h3>Tes meilleurs scores</h3>${MODES.map(m=>`<div><div class="row"><span class="grow">${m.name}</span><b>${S.data.stats.best[m.id]||0}%</b></div><div class="bar"><i style="width:${S.data.stats.best[m.id]||0}%"></i></div></div>`).join('')}</div></div>`;
+  bindGo($('#view'));bindModes($('#view'));
+}
+const topBar=(name,right)=>`<div class="top"><button class="back" id="gBack" aria-label="Retour"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="grow">${name}</h2><span class="score" id="gScore">${right||''}</span></div>`;
+const starSVG=on=>`<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="${on?'#e3ac17':'var(--soft)'}"/></svg>`;
+function doneScreen(mode,title,pct,errors,xp){
+  finishGame(mode,pct,xp);const stars=pct>=95?3:pct>=70?2:1;
+  $('#view').innerHTML=`<div class="card done"><div class="stars">${[1,2,3].map(k=>starSVG(k<=stars)).join('')}</div><h2>${esc(title)}</h2><p class="mut">${pct}% de réussite · ${errors} erreur${errors>1?'s':''} · +${xp} points</p>
+  <div class="row" style="justify-content:center"><button class="btn" id="again">Rejouer</button><button class="btn ghost" data-go="jouer">Autres jeux</button></div></div>`;
+  bindGo($('#view'));$('#again').onclick=()=>go('jouer',mode);
+}
+
+/* Manège */
+function gArena(){
+  const ms=moves(),paths=chain(ms);let i=0,step=0,errors=0,miss=0,busy=false,exp=[];
+  $('#view').innerHTML=`<div class="stack">${topBar('Manège','0 faute')}<div class="game play"><div class="arenawrap">${arenaSVG()}</div>
+   <div class="stack"><div class="card caption"><div class="row"><span class="num" id="aNum"></span><span id="aG"></span></div><p class="txt" id="aTxt"></p>
+   <div class="dots" id="aDots"></div><p class="mut small">Touche les lettres dans l'ordre du mouvement. Pour un cercle, touche le bouton du cercle.</p>
+   <div class="chips">${['O10','O15','O20'].map(c=>`<button class="chip" data-tok="${c}">Cercle ${c.slice(1)} m</button>`).join('')}<button class="chip" id="aHint">Indice</button></div></div></div></div></div>`;
+  $('#gBack').onclick=()=>go('jouer');
+  const svg=$('#view .arena'),R=runner(svg);R.place(START,SDIR);
+  const setup=()=>{const m=ms[i],toks=parseTokens(m.t);let pos=paths[i].from;exp=[];let skipping=true;
+    for(const t of toks){if(skipping&&P[t]&&dist(P[t],pos)<.01)continue;skipping=false;exp.push(t)}
+    if(!exp.length)exp=toks.slice(-1);step=0;miss=0;
+    $('#aNum').textContent=`Mouvement ${i+1} / ${ms.length}`;$('#aG').innerHTML=`<span class="pill ${esc(m.g)}">${esc(m.g)}</span>`;
+    $('#aTxt').innerHTML='<span class="hidden-txt">Où va le cheval ?</span>';dots();};
+  const dots=()=>$('#aDots').innerHTML=exp.map((_,k)=>`<i class="${k<step?'on':''}"></i>`).join('');
+  const flash=(el,c)=>{if(!el)return;el.classList.add(c);setTimeout(()=>el.classList.remove(c),500)};
+  const clearHint=()=>svg.querySelectorAll('.hint').forEach(x=>x.classList.remove('hint'));
+  const hint=()=>{const t=exp[step];clearHint();if(P[t])svg.querySelector(`.lt[data-l="${t}"]`).classList.add('hint');else{const c=$(`[data-tok="${t}"]`);flash(c,'ok')}};
+  const tap=(tok,el)=>{if(busy)return;
+    if(tok===exp[step]){flash(el,'ok');clearHint();step++;dots();
+      if(step>=exp.length){busy=true;$('#aTxt').textContent=ms[i].d;R.run(paths[i],ms[i].g,()=>setTimeout(()=>{busy=false;i++;if(i>=ms.length){const total=ms.reduce((n,m,k)=>n+Math.max(1,parseTokens(m.t).length),0);const pct=Math.max(0,Math.round(100-errors/Math.max(total,1)*100));doneScreen('arena','Reprise terminée !',pct,errors,10+ms.length*2+Math.round(pct/10))}else setup()},reduce?300:650))}}
+    else{errors++;miss++;flash(el,'bad');el&&el.classList.add('shake');setTimeout(()=>el&&el.classList.remove('shake'),400);$('#gScore').textContent=errors+' faute'+(errors>1?'s':'');if(miss>=2)hint()}};
+  svg.querySelectorAll('.lt').forEach(g=>g.onclick=()=>tap(g.dataset.l,g));
+  document.querySelectorAll('[data-tok]').forEach(b=>b.onclick=()=>tap(b.dataset.tok,b));
+  $('#aHint').onclick=()=>{if(busy)return;errors++;$('#gScore').textContent=errors+' faute'+(errors>1?'s':'');hint()};
+  setup();stopAll=()=>R.stop();
+}
+
+/* Ordre */
+function gOrdre(){
+  const ms=moves();let next=0,errors=0;const deck=shuffle(ms.map((m,k)=>k));
+  $('#view').innerHTML=`<div class="stack">${topBar('Ordre','0 faute')}<p class="mut">Touche le mouvement qui vient maintenant. Commence par le premier.</p>
+   <div class="game"><div class="card stack"><h3>Ta reprise</h3><div class="placed" id="oPl"><p class="mut small">Rien encore.</p></div></div><div class="list" id="oDeck"></div></div></div>`;
+  $('#gBack').onclick=()=>go('jouer');
+  const render=()=>{$('#oDeck').innerHTML=deck.filter(k=>k>=next).map(k=>`<button class="opt" data-k="${k}"><span class="pill ${esc(ms[k].g)}">${esc(ms[k].g)}</span> <b>${esc(parseTokens(ms[k].t).map(tokLabel).join(' – '))}</b><br>${esc(ms[k].d)}</button>`).join('');
+    $('#oPl').innerHTML=next?ms.slice(0,next).map((m,k)=>`<div>${k+1}. ${esc(m.d)}</div>`).join(''):'<p class="mut small">Rien encore.</p>';
+    $('#oDeck').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;
+      if(k===next||ms[k].d===ms[next].d&&ms[k].t===ms[next].t){if(k!==next){const a=deck.indexOf(k),c=deck.indexOf(next);[deck[a],deck[c]]=[deck[c],deck[a]]}next++;if(next>=ms.length){const pct=Math.max(0,Math.round(100-errors/ms.length*100));doneScreen('ordre','Bien rangé !',pct,errors,8+ms.length+Math.round(pct/10))}else render()}
+      else{errors++;b.classList.add('bad','shake');setTimeout(()=>b.classList.remove('bad','shake'),450);$('#gScore').textContent=errors+' faute'+(errors>1?'s':'')}})};
+  render();
+}
+
+/* Quiz */
+function gQuiz(){
+  const ms=moves();const N=Math.min(10,Math.max(3,ms.length));const Qs=[];
+  const pick=(arr,n,not)=>shuffle(arr.filter(x=>!not.includes(x))).slice(0,n);
+  const uniq=a=>[...new Set(a)];
+  for(let tries=0;Qs.length<N&&tries<200;tries++){
+    const k=Math.floor(Math.random()*ms.length),m=ms[k],type=Math.floor(Math.random()*4);
+    let q=null;
+    if(type===0&&k<ms.length-1){const right=ms[k+1].d;const opts=uniq(ms.map(x=>x.d));if(opts.length<3)continue;q={q:`Après « ${m.d} », que fais-tu ?`,a:right,o:shuffle([right,...pick(opts,3,[right,m.d])])}}
+    if(type===1){const right=parseTokens(m.t).map(tokLabel).join(' – ');const opts=uniq(ms.map(x=>parseTokens(x.t).map(tokLabel).join(' – ')));if(opts.length<3)continue;q={q:`Quel est le tracé de : « ${m.d} » ?`,a:right,o:shuffle([right,...pick(opts,3,[right])])}}
+    if(type===2){const gs=uniq(ms.map(x=>x.g));if(gs.length<2)continue;q={q:`À quelle allure : « ${m.d} » ?`,a:m.g,o:GAITS.slice()}}
+    if(type===3){const right=m.d;const opts=uniq(ms.map(x=>x.d));if(opts.length<3)continue;q={q:`Quel est le mouvement n° ${k+1} ?`,a:right,o:shuffle([right,...pick(opts,3,[right])])}}
+    if(q&&!Qs.some(x=>x.q===q.q))Qs.push(q);
+  }
+  let i=0,good=0,errors=0;
+  $('#view').innerHTML=`<div class="stack">${topBar('Quiz','')}<div class="dots" id="qDots"></div><div class="card stack"><h3 id="qQ"></h3><div class="list" id="qO"></div></div></div>`;
+  $('#gBack').onclick=()=>go('jouer');
+  const show=()=>{const q=Qs[i];$('#gScore').textContent=`${i+1} / ${Qs.length}`;$('#qDots').innerHTML=Qs.map((_,k)=>`<i class="${k<i?'on':''}"></i>`).join('');$('#qQ').textContent=q.q;
+    $('#qO').innerHTML=q.o.map((o,k)=>`<button class="opt" data-k="${k}">${esc(o)}</button>`).join('');let locked=false;
+    $('#qO').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(locked)return;locked=true;const o=q.o[+b.dataset.k];
+      if(o===q.a){good++;b.classList.add('ok')}else{errors++;b.classList.add('bad');$('#qO').querySelectorAll('.opt').forEach(x=>{if(q.o[+x.dataset.k]===q.a)x.classList.add('ok')})}
+      setTimeout(()=>{i++;if(i>=Qs.length){const pct=Math.round(good/Qs.length*100);doneScreen('quiz',pct===100?'Sans faute !':'Quiz terminé',pct,errors,5+good*2)}else show()},o===q.a?650:1500)})};
+  if(!Qs.length){$('#qQ').textContent='Ajoute au moins 3 mouvements différents pour jouer au quiz.';return}
+  show();
+}
+
+/* ---------- REPRISE ---------- */
+let undoStack=[];
+function vReprise(edit){
+  const r=S.data.reprise,ms=r.moves;
+  if(!edit){
+    $('#view').innerHTML=`<div class="stack" style="gap:16px"><div class="row"><div style="flex:1 1 260px"><h1>${esc(r.title)}</h1><p class="mut" style="margin-top:6px">${ms.length} mouvements${r.sample?' · exemple':''}</p></div><button class="btn" id="rEdit">Modifier</button><button class="btn ghost" id="rImp">Coller une reprise</button></div>
+    ${sampleBanner().replace('data-go="reprise"','id="rEdit2"')}
+    <div class="moves">${ms.map((m,k)=>`<div class="mv"><span class="n">${k+1}</span><div class="stack" style="gap:4px"><div class="row"><span class="l">${esc(parseTokens(m.t).map(tokLabel).join(' – '))}</span><span class="pill ${esc(m.g)}">${esc(m.g)}</span></div><p>${esc(m.d)}</p></div></div>`).join('')}</div>
+    <div class="row">${undoStack.length?'<button class="btn ghost" id="rUndo">Annuler la dernière modification</button>':''}<button class="btn ghost" id="rCopy">Copier le texte</button></div></div>`;
+    $('#rEdit').onclick=()=>vReprise(true);const e2=$('#rEdit2');if(e2)e2.onclick=()=>vReprise(true);
+    $('#rImp').onclick=importDlg;
+    const u=$('#rUndo');if(u)u.onclick=()=>{S.data.reprise=undoStack.pop();save();toast('Modification annulée');vReprise()};
+    $('#rCopy').onclick=async()=>{const txt=ms.map((m,k)=>`${k+1}. ${m.t} | ${m.g} | ${m.d}`).join('\n');try{await navigator.clipboard.writeText(txt);toast('Reprise copiée')}catch(e){toast('Copie refusée par le navigateur')}};
+    return;
+  }
+  const draft=JSON.parse(JSON.stringify(r));
+  const rowHTML=(m,k)=>`<div class="ed" data-k="${k}"><div class="row"><span class="mv" style="padding:0;background:none"><span class="n">${k+1}</span></span><span class="grow"></span><div class="acts"><button data-a="up" aria-label="Monter">↑</button><button data-a="down" aria-label="Descendre">↓</button><button data-a="del" aria-label="Supprimer">✕</button></div></div>
+    <div class="g"><label for="t${k}">Lettres<input id="t${k}" data-f="t" value="${esc(m.t)}" placeholder="ex. A X C ou B O20"></label><label for="g${k}">Allure<select id="g${k}" data-f="g">${GAITS.map(g=>`<option${g===m.g?' selected':''}>${g}</option>`).join('')}</select></label></div>
+    <label for="d${k}">Mouvement<textarea id="d${k}" data-f="d" rows="2">${esc(m.d)}</textarea></label></div>`;
+  const render=()=>{$('#view').innerHTML=`<div class="stack" style="gap:14px"><div class="row"><h2 class="grow">Modifier</h2><button class="btn ghost" id="eCancel">Annuler</button><button class="btn" id="eSave">Enregistrer</button></div>
+    <label for="eTitle">Nom de la reprise<input id="eTitle" value="${esc(draft.title)}" maxlength="60"></label>
+    <p class="mut small">Lettres possibles : A K E H C M B F X. Pour un cercle, écris O10, O15 ou O20 après la lettre où il commence (ex. « E O20 »). Écris les lettres dans l'ordre où le cheval passe.</p>
+    <div class="stack" id="eRows" style="gap:10px">${draft.moves.map(rowHTML).join('')}</div>
+    <div class="row"><button class="btn ghost" id="eAdd">Ajouter un mouvement</button><button class="btn ghost" id="eSample">Remettre l'exemple</button></div><p class="err" id="eErr" style="color:var(--red)"></p></div>`;
+    $('#eTitle').oninput=e=>draft.title=e.target.value;
+    $('#eRows').querySelectorAll('.ed').forEach(row=>{const k=+row.dataset.k;
+      row.querySelectorAll('[data-f]').forEach(inp=>inp.oninput=inp.onchange=()=>draft.moves[k][inp.dataset.f]=inp.value);
+      row.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a,M=draft.moves;
+        if(a==='up'&&k>0)[M[k-1],M[k]]=[M[k],M[k-1]];if(a==='down'&&k<M.length-1)[M[k+1],M[k]]=[M[k],M[k+1]];if(a==='del')M.splice(k,1);render()})});
+    $('#eAdd').onclick=()=>{draft.moves.push({t:'',g:'Trot',d:''});render();const l=document.querySelectorAll('#eRows .ed');l[l.length-1].querySelector('input').focus()};
+    $('#eSample').onclick=async()=>{if(await confirmBox("Remettre l'exemple ?","Ta liste actuelle sera remplacée par la reprise d'exemple.",'Remplacer')){draft.moves=SAMPLE.map(m=>({...m}));draft.sample=true;render()}};
+    $('#eCancel').onclick=()=>vReprise();
+    $('#eSave').onclick=()=>{let bad=-1;draft.moves.forEach((m,k)=>{m.t=parseTokens(m.t).join(' ');m.d=m.d.trim();if(bad<0&&(!m.t||!parseTokens(m.t).every(tokOk)||!m.d))bad=k});
+      if(bad>=0){$('#eErr').textContent=`Mouvement ${bad+1} : vérifie les lettres (A K E H C M B F X, O10/O15/O20) et le texte.`;document.querySelectorAll('#eRows .ed')[bad].classList.add('badrow');document.querySelectorAll('#eRows .ed')[bad].scrollIntoView({block:'center'});return}
+      if(!draft.moves.length){$('#eErr').textContent='Ajoute au moins un mouvement.';return}
+      undoStack.push(JSON.parse(JSON.stringify(S.data.reprise)));if(undoStack.length>20)undoStack.shift();
+      if(JSON.stringify(draft.moves)!==JSON.stringify(SAMPLE))draft.sample=false;
+      draft.title=draft.title.trim()||'Reprise Faris 4';S.data.reprise=draft;save();toast('Reprise enregistrée');vReprise()}};
+  render();
+}
+function importDlg(){
+  modal(`<h3>Coller une reprise</h3><p class="mut small">Une ligne par mouvement : lettres | allure | texte.<br>Exemple : <b>C M B | Trot | En C, piste à main droite.</b></p><label for="impT">Texte<textarea id="impT" rows="8"></textarea></label><p class="err" id="impE" style="color:var(--red)"></p><div class="row"><button class="btn ghost grow" id="impC">Annuler</button><button class="btn grow" id="impG">Importer</button></div>`,b=>{
+    b.querySelector('#impC').onclick=closeModal;
+    b.querySelector('#impG').onclick=()=>{const lines=b.querySelector('#impT').value.split('\n').map(l=>l.trim()).filter(Boolean);const out=[];
+      for(const [k,l] of lines.entries()){const parts=l.replace(/^\d+[.)]\s*/,'').split('|').map(s=>s.trim());if(parts.length<3){b.querySelector('#impE').textContent=`Ligne ${k+1} : il faut 3 parties séparées par |.`;return}
+        const t=parseTokens(parts[0]),g=GAITS.find(x=>x.toLowerCase()===parts[1].toLowerCase().replace('arret','arrêt'))||'Trot';
+        if(!t.length||!t.every(tokOk)){b.querySelector('#impE').textContent=`Ligne ${k+1} : lettres non reconnues.`;return}out.push({t:t.join(' '),g,d:parts.slice(2).join(' | ')})}
+      if(!out.length){b.querySelector('#impE').textContent='Rien à importer.';return}
+      undoStack.push(JSON.parse(JSON.stringify(S.data.reprise)));S.data.reprise={...S.data.reprise,sample:false,moves:out};save();closeModal();toast(out.length+' mouvements importés');vReprise()}});
+}
+
+/* ---------- PROFIL ---------- */
+function vProfil(){
+  const st=S.data.stats;
+  $('#view').innerHTML=`<div class="stack" style="gap:16px">
+   <div class="row"><span class="av" style="width:64px;height:64px;border-radius:50%;background:var(--gold);color:var(--lea);display:grid;place-items:center;font:700 28px Outfit">${esc((S.data.name[0]||'?').toUpperCase())}</span><div><h1>${esc(S.data.name)}</h1><p class="mut">${st.plays} parties · ${st.xp} points · série de ${streak()} jour${streak()>1?'s':''}</p></div></div>
+   <div class="card stack"><h3>Progression</h3>${MODES.map(m=>`<div><div class="row"><span class="grow">${m.name}</span><b>${st.best[m.id]||0}%</b></div><div class="bar"><i style="width:${st.best[m.id]||0}%"></i></div></div>`).join('')}
+     <div><p class="mut small" style="margin-bottom:6px">28 derniers jours</p><div style="display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px">${[...Array(28)].map((_,k)=>{const d=new Date();d.setDate(d.getDate()-27+k);const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return`<i title="${key}" style="aspect-ratio:1;border-radius:5px;background:${st.days.includes(key)?'var(--blue)':'var(--soft)'}"></i>`}).join('')}</div></div></div>
+   <div class="card stack"><h3>Sécurité</h3>
+     <label for="pLock">Verrouillage automatique<select id="pLock">${[[1,'Après 1 minute'],[5,'Après 5 minutes'],[15,'Après 15 minutes'],[30,'Après 30 minutes']].map(([v,l])=>`<option value="${v}"${S.data.settings.lockMin==v?' selected':''}>${l}</option>`).join('')}</select></label>
+     <div class="row"><button class="btn ghost grow" id="pCode">Changer le code</button><button class="btn grow" id="pLockNow">Verrouiller maintenant</button></div>
+     <p class="mut small">Chiffrement AES-256-GCM, clé dérivée de ton code par PBKDF2 (310 000 tours). Après 5 codes faux, le profil se bloque de plus en plus longtemps.</p></div>
+   <div class="card stack"><h3>Zone sensible</h3><p class="mut small">Supprimer le profil efface ta reprise et tes scores sur ce téléphone. C'est définitif.</p><button class="btn danger" id="pDel">Supprimer mon profil</button></div>
+  </div>`;
+  $('#pLock').onchange=e=>{S.data.settings.lockMin=+e.target.value;save();toast('Réglage enregistré')};
+  $('#pLockNow').onclick=lockNow;
+  $('#pDel').onclick=async()=>{if(await confirmBox('Supprimer le profil ?',`Le profil de ${S.data.name} et toutes ses données seront effacés.`,'Supprimer',true)){const db=sget();delete db.users[S.id];sset(db);S=null;showLock()}};
+  $('#pCode').onclick=()=>modal(`<h3>Changer le code</h3><label for="o1">Code actuel<input id="o1" type="password" inputmode="numeric"></label><label for="n1">Nouveau code<input id="n1" type="password" inputmode="numeric" autocomplete="new-password"></label><label for="n2">Confirme<input id="n2" type="password" inputmode="numeric" autocomplete="new-password"></label><p class="err" id="ce" style="color:var(--red)"></p><div class="row"><button class="btn ghost grow" id="cc">Annuler</button><button class="btn grow" id="cg">Changer</button></div>`,b=>{
+    b.querySelector('#cc').onclick=closeModal;
+    b.querySelector('#cg').onclick=async()=>{const o=b.querySelector('#o1').value,n=b.querySelector('#n1').value,n2=b.querySelector('#n2').value,er=b.querySelector('#ce');
+      if(n.length<4)return er.textContent='Au moins 4 caractères.';if(n!==n2)return er.textContent='Les codes ne correspondent pas.';
+      er.textContent='Vérification…';const db=sget(),u=db.users[S.id];
+      try{const k=await derive(o,unb64(u.salt),u.iter);await unseal(k,u)}catch(e){return er.textContent='Code actuel incorrect.'}
+      const salt=crypto.getRandomValues(new Uint8Array(16)),key=await derive(n,salt,ITER);S.key=key;Object.assign(u,{salt:b64(salt),iter:ITER},await seal(key,S.data));sset(db);closeModal();toast('Code changé')}});
+}
+
+/* ---------- boot ---------- */
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+showLock();
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===window)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
