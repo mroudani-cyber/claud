@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import tickets  # noqa: E402
 import welcomer  # noqa: E402
 import status  # noqa: E402
+import chat  # noqa: E402
 
 GUILD_ID = 1574852051366707240
 LOG_CHANNEL = 1579588954855047198
@@ -141,6 +142,8 @@ async def setup_hook():
     welcomer.setup(client, tree, dict(welcome=welcome.WELCOME_CHANNEL, member_role=MEMBER_ROLE, staff_logs=STAFF_LOGS,
                                       rules=welcome.CH["rules"], roles=welcome.CH["roles"], tickets=TICKETS_CHANNEL))
     status.setup(client, tree)
+    chat.setup(client, tree, dict(staff_logs=STAFF_LOGS, rules=welcome.CH['rules'], tickets=TICKETS_CHANNEL,
+                                  ranking=welcome.CH['ranking']))
     guild = discord.Object(id=GUILD_ID)
     tree.copy_global_to(guild=guild)
     await tree.sync(guild=guild)
@@ -198,6 +201,7 @@ async def on_invite_create(invite):
 @client.event
 async def on_message(msg: discord.Message):
     await tickets.on_message(msg)
+    await chat.on_message(msg)
     if msg.channel.id == LOG_CHANNEL:
         await handle_log(msg)
 
