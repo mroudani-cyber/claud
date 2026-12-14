@@ -17,6 +17,8 @@ import asyncio
 import datetime as dt
 import html
 import io
+import json
+import os
 import re
 
 import discord
@@ -25,6 +27,16 @@ from discord import app_commands, ui
 import store
 
 RED, WHITE, GREY = 0xE3172B, 0xF4F4F5, 0x2B2D31
+try:  # black and red icon emojis uploaded to the server (assets/icons, Lucide, ISC licence)
+    IC = json.load(open(os.path.join(os.path.dirname(__file__), "assets", "icons", "ids.json")))
+except OSError:
+    IC = {}
+
+
+def ic(key, fallback):
+    return IC.get(key, fallback)
+
+
 ICON = "https://cdn.discordapp.com/icons/1574852051366707240/5c6bfc12a42f832548570bd1d18a027d.png?size=128"
 CATEGORY = "🎫 Tickets"
 STAFF_APPS_AT = 100
@@ -35,32 +47,32 @@ PRIORITY = {"low": ("🟢", "Low"), "normal": ("⚪", "Normal"), "high": ("🟠"
 
 # key: (label, emoji, short description, staff roles, form questions [(label, placeholder, long?, required)])
 TYPES = {
-    "general": ("General help", "❓", "Questions about the server, ranks or kits", SUPPORT, [
+    "general": ("General help", ic("general", "❓"), "Questions about the server, ranks or kits", SUPPORT, [
         ("What do you need help with?", "Tell us as much as you can", True, True)]),
-    "report": ("Report a player", "🚨", "Cheating, abuse or unfair play", SUPPORT, [
+    "report": ("Report a player", ic("report", "🚨"), "Cheating, abuse or unfair play", SUPPORT, [
         ("Player's in-game name", "Exact name", False, True),
         ("What did they do?", "Cheating, abuse, bug abuse...", True, True),
         ("Proof (clip or screenshot link)", "YouTube, Medal, imgur...", False, False),
         ("When did it happen?", "Date and time, roughly", False, False)]),
-    "appeal": ("Appeal", "⚖️", "Bans, mutes and timeouts", SUPPORT, [
+    "appeal": ("Appeal", ic("appeal", "⚖️"), "Bans, mutes and timeouts", SUPPORT, [
         ("Punishment and where", "Ban, mute or timeout, in game or on Discord", False, True),
         ("When were you punished?", "Date, roughly", False, False),
         ("Why should it be lifted?", "Be honest, it helps", True, True)]),
-    "partner": ("Partnership", "🤝", "Servers and creators", MANAGEMENT, [
+    "partner": ("Partnership", ic("partner", "🤝"), "Servers and creators", MANAGEMENT, [
         ("Server or channel name", "Name", False, True),
         ("Members or followers", "Numbers and links", False, True),
         ("What are you offering?", "What we both get out of it", True, True)]),
-    "bug": ("Bug report", "🐛", "Something broken in game or on Discord", SUPPORT, [
+    "bug": ("Bug report", ic("bug", "🐛"), "Something broken in game or on Discord", SUPPORT, [
         ("Where is the bug?", "Kit, arena, menu, command...", False, True),
         ("What happens?", "And what should happen instead", True, True),
         ("How do we make it happen?", "Steps, if you know them", True, False)]),
-    "staff": ("Staff application", "👑", "Join the team", MANAGEMENT, [
+    "staff": ("Staff application", ic("staff", "👑"), "Join the team", MANAGEMENT, [
         ("Position", "Helper / Trial Moderator / Tier Tester / Builder / Media", False, True),
         ("Minecraft name and age", "Name, age", False, True),
         ("Region, timezone, hours a week", "EU, GMT+1, about 10 hours", False, True),
         ("Staff experience", "Servers, roles, how long", True, True),
         ("Why you, and why CMCPVP", "", True, True)]),
-    "other": ("Other", "📩", "Anything else", SUPPORT, [
+    "other": ("Other", ic("other", "📩"), "Anything else", SUPPORT, [
         ("Subject", "One line", False, True),
         ("Details", "", True, True)]),
 }
@@ -406,7 +418,7 @@ class Controls(ui.View):
         super().__init__(timeout=None)
         self.add_item(ToolSelect())
 
-    @ui.button(label="Claim", emoji="🙋", style=discord.ButtonStyle.secondary, custom_id="tk:claim")
+    @ui.button(label="Claim", emoji=ic("claim", "🙋"), style=discord.ButtonStyle.secondary, custom_id="tk:claim")
     async def claim(self, inter, _):
         t = ticket_of(inter.channel)
         if not await staff_guard(inter, t):
@@ -422,7 +434,7 @@ class Controls(ui.View):
         await inter.response.send_message(embed=base_embed("Claimed", f"{inter.user.mention} is handling this ticket.", WHITE))
         await update_info(inter.channel, "Claimed by", inter.user.mention)
 
-    @ui.button(label="Close", emoji="🔒", style=discord.ButtonStyle.danger, custom_id="tk:close")
+    @ui.button(label="Close", emoji=ic("close", "🔒"), style=discord.ButtonStyle.danger, custom_id="tk:close")
     async def close(self, inter, _):
         t = ticket_of(inter.channel)
         if not t or t["status"] != "open":
@@ -431,7 +443,7 @@ class Controls(ui.View):
             return await inter.response.send_message("You can't close this ticket.", ephemeral=True)
         await inter.response.send_message("Close this ticket?", view=ConfirmClose(), ephemeral=True)
 
-    @ui.button(label="Close with reason", emoji="📝", style=discord.ButtonStyle.secondary, custom_id="tk:closer")
+    @ui.button(label="Close with reason", emoji=ic("reason", "📝"), style=discord.ButtonStyle.secondary, custom_id="tk:closer")
     async def close_reason(self, inter, _):
         t = ticket_of(inter.channel)
         if not await staff_guard(inter, t):
@@ -579,7 +591,7 @@ class CloseRequest(ui.View):
     def __init__(self):
         super().__init__(timeout=None)
 
-    @ui.button(label="Close it", emoji="✅", style=discord.ButtonStyle.success, custom_id="tk:cr_yes")
+    @ui.button(label="Close it", emoji=ic("yes", "✅"), style=discord.ButtonStyle.success, custom_id="tk:cr_yes")
     async def yes(self, inter, _):
         t = ticket_of(inter.channel)
         if not t or not (inter.user.id == t["user_id"] or is_staff(inter.user, t["kind"])):
@@ -587,7 +599,7 @@ class CloseRequest(ui.View):
         await inter.response.edit_message(view=None)
         await close_ticket(inter.channel, inter.user, "Solved (the member agreed to close)")
 
-    @ui.button(label="I still need help", emoji="🙋", style=discord.ButtonStyle.secondary, custom_id="tk:cr_no")
+    @ui.button(label="I still need help", emoji=ic("help", "🙋"), style=discord.ButtonStyle.secondary, custom_id="tk:cr_no")
     async def no(self, inter, _):
         t = ticket_of(inter.channel)
         if not t or inter.user.id != t["user_id"]:
@@ -600,7 +612,7 @@ class Closed(ui.View):
     def __init__(self):
         super().__init__(timeout=None)
 
-    @ui.button(label="Reopen", emoji="🔓", style=discord.ButtonStyle.success, custom_id="tk:reopen")
+    @ui.button(label="Reopen", emoji=ic("reopen", "🔓"), style=discord.ButtonStyle.success, custom_id="tk:reopen")
     async def reopen(self, inter, _):
         t = ticket_of(inter.channel)
         if not await staff_guard(inter, t):
@@ -615,7 +627,7 @@ class Closed(ui.View):
                                  embed=base_embed("Reopened", f"{inter.user.mention} reopened this ticket.", WHITE),
                                  view=Controls())
 
-    @ui.button(label="Transcript", emoji="📄", style=discord.ButtonStyle.secondary, custom_id="tk:tx")
+    @ui.button(label="Transcript", emoji=ic("transcript", "📄"), style=discord.ButtonStyle.secondary, custom_id="tk:tx")
     async def tx(self, inter, _):
         t = ticket_of(inter.channel)
         if not await staff_guard(inter, t):
@@ -623,7 +635,7 @@ class Closed(ui.View):
         await inter.response.defer(ephemeral=True, thinking=True)
         await inter.followup.send(file=await transcript(inter.channel, t), ephemeral=True)
 
-    @ui.button(label="Delete", emoji="🗑️", style=discord.ButtonStyle.danger, custom_id="tk:delete")
+    @ui.button(label="Delete", emoji=ic("delete", "🗑️"), style=discord.ButtonStyle.danger, custom_id="tk:delete")
     async def delete(self, inter, _):
         t = ticket_of(inter.channel)
         if not await staff_guard(inter, t):
