@@ -138,28 +138,28 @@ def build(guild, results=None):
     total = sum(r.get("players", 0) for r in results if r.get("online"))
     up = sum(1 for r in results if r.get("online"))
     color = GREEN if up == len(SERVERS) else RED if up == 0 else 0xF5B400
-    e = discord.Embed(color=color, title="CMCPVP · Server status",
-                      description=f"**{total}** playing right now on **{up}/{len(SERVERS)}** servers.\n"
-                                  "Join either address, you're sent to the closest server.\n​")
+    # full-width fields and short lines, so nothing wraps on phones
+    e = discord.Embed(color=color, title="Server status",
+                      description=f"**{total}** online · **{up}/{len(SERVERS)}** servers up\n"
+                                  "-# You're sent to the closest server")
     if guild and guild.icon:
-        e.set_thumbnail(url=guild.icon.url)
         e.set_author(name="CMCPVP NETWORK", icon_url=guild.icon.url)
     for (name, fl, host, port), r in zip(SERVERS, results):
         if r.get("online"):
-            who = ", ".join(r.get("names", [])) or ("Nobody yet" if not r.get("players") else "Hidden")
-            if r.get("players", 0) > len(r.get("names", [])) and r.get("names"):
-                who += f" +{r['players'] - len(r['names'])}"
-            lines = [f"🟢 **Online** · **{r['players']}**/{r['max']} players",
+            info = [r.get("version") or "", f"{uptime(name):.0f}% uptime", f"peak {peak(name)}"]
+            if r.get("ping"):
+                info.insert(1, f"{r['ping']} ms")
+            lines = [f"🟢 **Online** · **{r['players']}**/{r['max']}",
                      f"`{JOIN.get(name, host)}`",
-                     f"Version **{r.get('version') or '?'}**" + (f" · Ping **{r['ping']} ms**" if r.get("ping") else ""),
-                     f"Uptime 24h **{uptime(name):.0f}%** · Peak today **{peak(name)}**",
-                     f"-# {who[:200]}"]
+                     "-# " + " · ".join(x for x in info if x)]
+            names = r.get("names", [])
+            if names:
+                extra = r.get("players", 0) - len(names)
+                lines.append("-# 👤 " + ", ".join(names)[:150] + (f" +{extra}" if extra > 0 else ""))
         else:
-            lines = ["🔴 **Offline**", f"`{JOIN.get(name, host)}`", f"Uptime 24h **{uptime(name):.0f}%**",
-                     "-# We're on it. Check announcements for news."]
-        e.add_field(name=f"{flag(guild, fl)}  {name}", value="\n".join(lines), inline=True)
-    e.add_field(name="​", value=f"-# Updated {discord.utils.format_dt(discord.utils.utcnow(), 'R')} · every minute",
-                inline=False)
+            lines = ["🔴 **Offline**", f"`{JOIN.get(name, host)}`", f"-# {uptime(name):.0f}% uptime · we're on it"]
+        e.add_field(name=f"{flag(guild, fl)}  {name}", value="\n".join(lines), inline=False)
+    e.add_field(name="\u200b", value=f"-# Updated {discord.utils.format_dt(discord.utils.utcnow(), 'R')}", inline=False)
     e.set_footer(text="CMCPVP · Practice PvP")
     return e
 
