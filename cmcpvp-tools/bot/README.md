@@ -22,6 +22,11 @@ Runs 24/7. It does three things: tier results, tickets and welcomes.
   invite tracking, new-account alerts in #staff-logs and milestones.
   - `/welcome design · test · message · toggle · settings`, `/invites check · top`, `/growth`.
 
+- **Server status** (`status.py`). One message that updates itself every minute: online or offline for Europe and
+  Asia, players now / max, who's on, version, ping, uptime over 24 hours and today's peak, with Refresh and Show IPs
+  buttons. The bot's activity shows the total online. `/status setup` posts it (optionally with a channel whose name
+  shows the player count), `/status now` shows it only to you. Server addresses are at the top of `status.py`.
+
 Settings, tickets and invites are kept in `bot/data.db` (made on first start, not in git).
 
 ## Setup (once)

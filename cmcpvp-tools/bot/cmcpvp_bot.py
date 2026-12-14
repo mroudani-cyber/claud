@@ -26,6 +26,7 @@ from discord import app_commands  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import tickets  # noqa: E402
 import welcomer  # noqa: E402
+import status  # noqa: E402
 
 GUILD_ID = 1574852051366707240
 LOG_CHANNEL = 1579588954855047198
@@ -139,6 +140,7 @@ async def setup_hook():
     tickets.setup(client, tree, STAFF_LOGS)
     welcomer.setup(client, tree, dict(welcome=welcome.WELCOME_CHANNEL, member_role=MEMBER_ROLE, staff_logs=STAFF_LOGS,
                                       rules=welcome.CH["rules"], roles=welcome.CH["roles"], tickets=TICKETS_CHANNEL))
+    status.setup(client, tree)
     guild = discord.Object(id=GUILD_ID)
     tree.copy_global_to(guild=guild)
     await tree.sync(guild=guild)
