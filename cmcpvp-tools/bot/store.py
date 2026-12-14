@@ -26,7 +26,7 @@ DEFAULTS = {
     "goodbye_text": "**{name}** left. We're now **{count}** members.",
     "dm_text": "Welcome to **{server}**, {name}! Read the rules, pick your kits and find a fight. Need help? Open a ticket.",
     "milestone_every": 50, "new_account_days": 7,
-    "ticket_max_open": 2, "ticket_cooldown_min": 2, "autoclose_hours": 48, "ping_staff": True,
+    "ticket_max_open": 2, "ticket_cooldown_min": 2, "autoclose_hours": 48, "delete_after_min": 0, "ping_staff": True,
     "support_hours": "", "transcript_dm": True,
 }
 

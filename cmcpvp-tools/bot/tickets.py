@@ -10,7 +10,7 @@ Features
 - HTML transcript on close: posted in staff logs and sent to the member with a 1-5 star rating and feedback.
 - Limits: open tickets per member, cooldown after closing, blacklist, staff applications gated by member count.
 - Auto-close: a member who stops answering gets a reminder, then the ticket closes itself.
-- Closed tickets delete themselves after 24 hours (transcript kept).
+- Closed tickets delete themselves 10 seconds after closing, or after /ticket settings delete_after_minutes (transcript kept).
 - Saved replies (/tag), statistics (/ticket stats), support hours note, staff ping on open.
 """
 import asyncio
@@ -709,6 +709,21 @@ async def close_ticket(channel, by, reason):
             await member.send(embed=de, file=discord.File(io.BytesIO(raw), filename=f.filename), view=Rate(t["num"]))
         except discord.HTTPException:
             pass  # DMs closed
+    if not int(store.get("delete_after_min") or 0):
+        asyncio.create_task(delete_soon(channel, t["num"]))
+
+
+async def delete_soon(channel, num, wait=10):
+    try:
+        await channel.send(embed=base_embed("Deleting this ticket", f"This channel is deleted in {wait} seconds. "
+                                            "The transcript is saved in the logs.", GREY))
+        await asyncio.sleep(wait)
+        t = store.one("SELECT status FROM tickets WHERE num=?", num)
+        if t and t["status"] == "closed":
+            store.run("UPDATE tickets SET status='deleted' WHERE num=?", num)
+            await channel.delete(reason="Ticket closed (transcript is in the logs)")
+    except discord.HTTPException as ex:
+        print("ticket delete:", ex)
 
 
 class RateButton(ui.DynamicItem[ui.Button], template=r"tk:rate:(?P<num>\d+):(?P<n>\d)"):
@@ -796,11 +811,12 @@ async def sweep():
                     await ch.send(f"<@{t['user_id']}>", embed=base_embed(
                         "Still there?", f"This ticket closes on its own in about {int(hours / 2)} hours if you don't reply.", WHITE),
                         allowed_mentions=discord.AllowedMentions(users=True))
-            for t in store.q("SELECT * FROM tickets WHERE status='closed' AND closed < ?", store.now() - 86400):
+            keep = int(store.get("delete_after_min") or 0) * 60 or 60  # 0 = right away; this catches any missed
+            for t in store.q("SELECT * FROM tickets WHERE status='closed' AND closed < ?", store.now() - keep):
                 ch = client.get_channel(t["channel_id"])
                 store.run("UPDATE tickets SET status='deleted' WHERE num=?", t["num"])
                 if ch:
-                    await ch.delete(reason="Closed ticket older than 24 hours (transcript is in the logs)")
+                    await ch.delete(reason="Closed ticket (transcript is in the logs)")
         except Exception as ex:
             print("ticket sweep:", ex)
         await asyncio.sleep(600)
@@ -898,12 +914,14 @@ async def cmd_blacklist(inter: discord.Interaction, action: app_commands.Choice[
 async def cmd_settings(inter: discord.Interaction, max_open: app_commands.Range[int, 1, 5] = None,
                        cooldown_minutes: app_commands.Range[int, 0, 1440] = None,
                        autoclose_hours: app_commands.Range[int, 0, 720] = None, ping_staff: bool = None,
-                       support_hours: str = None, transcript_dm: bool = None):
+                       support_hours: str = None, transcript_dm: bool = None,
+                       delete_after_minutes: app_commands.Range[int, 0, 1440] = None):
     for k, v in (("ticket_max_open", max_open), ("ticket_cooldown_min", cooldown_minutes), ("autoclose_hours", autoclose_hours),
-                 ("ping_staff", ping_staff), ("support_hours", support_hours), ("transcript_dm", transcript_dm)):
+                 ("ping_staff", ping_staff), ("support_hours", support_hours), ("transcript_dm", transcript_dm),
+                 ("delete_after_min", delete_after_minutes)):
         if v is not None:
             store.put(k, "" if v == "-" else v)
-    keys = ["ticket_max_open", "ticket_cooldown_min", "autoclose_hours", "ping_staff", "support_hours", "transcript_dm"]
+    keys = ["ticket_max_open", "ticket_cooldown_min", "autoclose_hours", "ping_staff", "support_hours", "transcript_dm", "delete_after_min"]
     await inter.response.send_message("\n".join(f"**{k}**: {store.get(k)!r}" for k in keys)
                                       + "\n-# Set support_hours to `-` to remove it. autoclose 0 turns it off.", ephemeral=True)
 
