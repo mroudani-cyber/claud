@@ -95,24 +95,79 @@ async def log(guild, embed, file=None):
         await ch.send(embed=embed, file=file, allowed_mentions=discord.AllowedMentions.none())
 
 
-def base_embed(title, desc=None, color=RED):
-    e = discord.Embed(title=title, description=desc, color=color, timestamp=dt.datetime.now(dt.timezone.utc))
-    e.set_footer(text="CMCPVP Support", icon_url=ICON)
+# ---------------------------------------------------------------- look and feel (/ticket style)
+PRESETS = {"red": 0xE3172B, "crimson": 0x9B0F1F, "white": 0xF4F4F5, "black": 0x111113, "blue": 0x3B82F6,
+           "cyan": 0x22D3EE, "green": 0x22C55E, "lime": 0xA3E635, "gold": 0xF5B400, "orange": 0xF97316,
+           "pink": 0xEC4899, "purple": 0x8B5CF6, "blurple": 0x5865F2}
+CYCLE = [0xE3172B, 0xF97316, 0xF5B400, 0x22C55E, 0x22D3EE, 0x3B82F6, 0x8B5CF6, 0xEC4899]
+EMOJI_PACKS = {  # server emoji names per ticket type; missing ones fall back to the default emoji
+    "animated": {"general": "sparkles", "report": "warning", "appeal": "pray", "partner": "heartfire",
+                 "bug": "boom", "staff": "crown_a", "other": "megaphone_a"},
+    "minecraft": {"general": "mc_compass", "report": "mc_fire", "appeal": "mc_clock", "partner": "mc_chest",
+                  "bug": "mc_zombie", "staff": "diamond_a", "other": "mc_portal"},
+}
+BUTTONS = {"red": discord.ButtonStyle.danger, "grey": discord.ButtonStyle.secondary,
+           "green": discord.ButtonStyle.success, "blue": discord.ButtonStyle.primary}
+_cycle = [0]
+
+
+def parse_color(text):
+    t = text.strip().lower().replace(" ", "")
+    if t in PRESETS:
+        return PRESETS[t]
+    if re.fullmatch(r"#?[0-9a-f]{6}", t):
+        return int(t.lstrip("#"), 16)
+    m = re.fullmatch(r"(?:rgb\()?(\d{1,3}),(\d{1,3}),(\d{1,3})\)?", t)
+    if m and all(int(x) < 256 for x in m.groups()):
+        r, g, b = map(int, m.groups())
+        return r << 16 | g << 8 | b
+    raise ValueError("use a name (red, blue, gold...), a hex code like #e3172b, or RGB like 227,23,43")
+
+
+def color():
+    if store.get("tk_rainbow"):
+        _cycle[0] += 1
+        return CYCLE[_cycle[0] % len(CYCLE)]
+    c = store.get("tk_color")
+    return RED if c is None else int(c)
+
+
+def emoji(kind):
+    return (store.get("tk_emojis") or {}).get(kind) or TYPES[kind][1]
+
+
+def pemoji(kind):
+    try:
+        return discord.PartialEmoji.from_str(emoji(kind))
+    except Exception:
+        return TYPES[kind][1]
+
+
+def base_embed(title, desc=None, col=None):
+    e = discord.Embed(title=title, description=desc, color=color() if col is None else col,
+                      timestamp=dt.datetime.now(dt.timezone.utc))
+    e.set_footer(text=store.get("tk_footer") or "CMCPVP Support", icon_url=ICON)
     return e
 
 
 # ---------------------------------------------------------------- panel and forms
-def panel_embed(guild):
-    e = discord.Embed(color=RED, title="Support",
-                      description="Pick what you need from the menu below. A short form pops up, then a private "
-                                  "channel opens with our team. Please open one ticket per problem.")
+def panel_embed(guild, col=None):
+    how = "menu" if store.get("tk_layout") != "buttons" else "buttons"
+    e = discord.Embed(color=col if col is not None else color(), title=store.get("tk_title") or "Support",
+                      description=store.get("tk_desc") or (
+                          f"Pick what you need from the {how} below. A short form pops up, then a private "
+                          "channel opens with our team. Please open one ticket per problem."))
     e.set_author(name="CMCPVP · SUPPORT", icon_url=ICON)
     e.add_field(name="What we help with", inline=False, value="\n".join(
-        f"{v[1]} **{v[0]}** · {v[2]}" for k, v in TYPES.items()))
+        f"{emoji(k)} **{v[0]}** · {v[2]}" for k, v in TYPES.items()))
     hours = store.get("support_hours")
     if hours:
         e.add_field(name="Support hours", value=hours, inline=False)
-    e.set_footer(text="Don't DM staff, open a ticket instead.", icon_url=ICON)
+    if store.get("tk_banner"):
+        e.set_image(url=store.get("tk_banner"))
+    if store.get("tk_thumb"):
+        e.set_thumbnail(url=store.get("tk_thumb"))
+    e.set_footer(text=store.get("tk_footer") or "Don't DM staff, open a ticket instead.", icon_url=ICON)
     return e
 
 
@@ -161,29 +216,102 @@ def can_open(member, kind):
     return None
 
 
+async def start(inter, kind):
+    why = can_open(inter.user, kind)
+    if why:
+        await inter.response.send_message(why, ephemeral=True)
+    else:
+        await inter.response.send_modal(TicketForm(kind))
+
+
 class PanelSelect(ui.Select):
     def __init__(self):
-        super().__init__(custom_id="tk:select", placeholder="Choose a ticket type…", min_values=1, max_values=1,
-                         options=[discord.SelectOption(label=v[0], value=k, emoji=v[1], description=v[2][:100])
+        super().__init__(custom_id="tk:select", placeholder=store.get("tk_placeholder") or "Choose a ticket type…",
+                         min_values=1, max_values=1,
+                         options=[discord.SelectOption(label=v[0], value=k, emoji=pemoji(k), description=v[2][:100])
                                   for k, v in TYPES.items()])
 
     async def callback(self, inter):
-        kind = self.values[0]
-        why = can_open(inter.user, kind)
-        if why:
-            await inter.response.send_message(why, ephemeral=True)
-        else:
-            await inter.response.send_modal(TicketForm(kind))
+        await start(inter, self.values[0])
         try:  # reset the dropdown so the same option can be picked again
             await inter.message.edit(view=Panel())
         except discord.HTTPException:
             pass
 
 
+class PanelButton(ui.Button):
+    def __init__(self, kind):
+        style = BUTTONS.get(store.get("tk_button") or "grey", discord.ButtonStyle.secondary)
+        if kind == "general" and (store.get("tk_button") or "grey") == "grey":
+            style = discord.ButtonStyle.danger  # the main one stands out in the brand red
+        super().__init__(label=TYPES[kind][0], emoji=pemoji(kind), style=style, custom_id=f"tk:btn:{kind}")
+        self.kind = kind
+
+    async def callback(self, inter):
+        await start(inter, self.kind)
+
+
 class Panel(ui.View):
-    def __init__(self):
+    def __init__(self, layout=None):
         super().__init__(timeout=None)
-        self.add_item(PanelSelect())
+        layout = layout or store.get("tk_layout") or "dropdown"
+        if layout == "buttons":
+            for k in TYPES:
+                self.add_item(PanelButton(k))
+        else:
+            self.add_item(PanelSelect())
+
+
+BANNER_DIR = __import__("pathlib").Path(__file__).resolve().parent / "assets"
+
+
+def panel_files():
+    b = store.get("tk_banner") or ""
+    if b.startswith("attachment://") and (BANNER_DIR / b[13:]).exists():
+        return [discord.File(BANNER_DIR / b[13:], filename=b[13:])]
+    return []
+
+
+def remember_panel(msg):
+    panels = [p for p in (store.get("tk_panels") or []) if p[1] != msg.id]
+    store.put("tk_panels", panels + [[msg.channel.id, msg.id]])
+
+
+async def refresh_panels(col=None, upload=True):
+    """Re-draw every ticket panel with the current style. Returns how many were updated."""
+    done, keep = 0, []
+    for ch_id, msg_id in store.get("tk_panels") or []:
+        ch = client.get_channel(ch_id)
+        try:
+            msg = await ch.fetch_message(msg_id)
+        except Exception:
+            continue
+        keep.append([ch_id, msg_id])
+        e = panel_embed(msg.guild, col)
+        if not store.get("tk_banner") and msg.embeds and msg.embeds[0].image:
+            e.set_image(url=msg.embeds[0].image.url)  # keep a banner that was there before
+        files = panel_files() if upload else []
+        if files:
+            await msg.edit(embed=e, view=Panel(), attachments=files)
+        else:  # leave the files already on the message alone
+            await msg.edit(embed=e, view=Panel())
+        done += 1
+    store.put("tk_panels", keep)
+    return done
+
+
+async def cycle_panels():
+    """'Animated' panel: the colour slowly moves through the rainbow while tk_cycle is on."""
+    await client.wait_until_ready()
+    i = 0
+    while not client.is_closed():
+        if store.get("tk_cycle"):
+            i += 1
+            try:
+                await refresh_panels(CYCLE[i % len(CYCLE)], upload=False)
+            except Exception as ex:
+                print("panel cycle:", ex)
+        await asyncio.sleep(90)
 
 
 async def category(guild):
@@ -203,7 +331,8 @@ async def open_ticket(guild, member, kind, answers):
     why = can_open(member, kind)
     if why:
         raise RuntimeError(why)
-    label, emo, _, staff_names, _ = TYPES[kind]
+    label, _, _, staff_names, _ = TYPES[kind]
+    emo = emoji(kind)
     num = store.run("INSERT INTO tickets(user_id,kind,created,last_user,subject) VALUES(?,?,?,?,?)",
                     member.id, kind, store.now(), store.now(), (answers[0][1] if answers else label)[:100])
     staff = roles_named(guild, staff_names)
@@ -562,7 +691,7 @@ async def close_ticket(channel, by, reason):
     raw = f.fp.getvalue()
     await log(guild, le, discord.File(io.BytesIO(raw), filename=f.filename))
     if member and store.get("transcript_dm"):
-        de = base_embed(f"Your ticket was closed · {kind}", f"**Reason:** {reason}\n\nHow did we do? Rate your support below.", RED)
+        de = base_embed(f"Your ticket was closed · {kind}", f"**Reason:** {reason}\n\nHow did we do? Rate your support below.")
         de.set_author(name="CMCPVP SUPPORT", icon_url=ICON)
         try:
             await member.send(embed=de, file=discord.File(io.BytesIO(raw), filename=f.filename), view=Rate(t["num"]))
@@ -603,7 +732,7 @@ class Feedback(ui.Modal, title="Anything to add? (optional)"):
         t = store.one("SELECT * FROM tickets WHERE num=?", self.num)
         g = client.guilds[0] if client.guilds else None
         if g:
-            e = base_embed(f"Rating for ticket #{self.num:04d}", f"{'★' * self.n}{'☆' * (5 - self.n)}", RED)
+            e = base_embed(f"Rating for ticket #{self.num:04d}", f"{'★' * self.n}{'☆' * (5 - self.n)}")
             e.add_field(name="Member", value=f"<@{t['user_id']}>")
             e.add_field(name="Handled by", value=f"<@{t['claimed_by']}>" if t["claimed_by"] else "Nobody claimed it")
             if self.text.value:
@@ -679,7 +808,7 @@ def in_ticket(inter):
 @app_commands.default_permissions(manage_guild=True)
 async def cmd_panel(inter: discord.Interaction, channel: discord.TextChannel = None):
     channel = channel or inter.channel
-    await channel.send(embed=panel_embed(inter.guild), view=Panel())
+    remember_panel(await channel.send(embed=panel_embed(inter.guild), view=Panel(), files=panel_files()))
     await inter.response.send_message(f"Panel posted in {channel.mention}.", ephemeral=True)
 
 
@@ -767,6 +896,86 @@ async def cmd_settings(inter: discord.Interaction, max_open: app_commands.Range[
                                       + "\n-# Set support_hours to `-` to remove it. autoclose 0 turns it off.", ephemeral=True)
 
 
+@ticket.command(name="style", description="Colours, layout, emojis, banner and text of the ticket panel and tickets")
+@app_commands.default_permissions(manage_guild=True)
+@app_commands.describe(
+    color="A name (red, blue, gold, purple...), hex like #e3172b, or RGB like 227,23,43",
+    rainbow="Every ticket gets the next colour of the rainbow", cycle="The panel slowly cycles through colours (animated)",
+    layout="Dropdown menu or a row of buttons", buttons="Button colour when the layout is buttons",
+    emojis="Emoji pack for the ticket types", banner="Image or GIF under the panel (upload one)",
+    banner_url="Or a link to an image / GIF", thumbnail_url="Small image in the corner of the panel",
+    title="Panel title", description="Panel text", footer="Footer text", placeholder="Text in the empty dropdown",
+    reset="Back to the CMCPVP defaults")
+@app_commands.choices(
+    layout=[app_commands.Choice(name="Dropdown menu", value="dropdown"), app_commands.Choice(name="Buttons", value="buttons")],
+    buttons=[app_commands.Choice(name=n.title(), value=n) for n in BUTTONS],
+    emojis=[app_commands.Choice(name="Default", value="default"), app_commands.Choice(name="Animated", value="animated"),
+            app_commands.Choice(name="Minecraft (animated)", value="minecraft")])
+async def cmd_style(inter: discord.Interaction, color: str = None, rainbow: bool = None, cycle: bool = None,
+                    layout: app_commands.Choice[str] = None, buttons: app_commands.Choice[str] = None,
+                    emojis: app_commands.Choice[str] = None, banner: discord.Attachment = None, banner_url: str = None,
+                    thumbnail_url: str = None, title: str = None, description: str = None, footer: str = None,
+                    placeholder: str = None, reset: bool = False):
+    if reset:
+        for k in ("tk_color", "tk_rainbow", "tk_cycle", "tk_layout", "tk_button", "tk_emojis", "tk_banner", "tk_thumb",
+                  "tk_title", "tk_desc", "tk_footer", "tk_placeholder"):
+            store.put(k, None)
+    try:
+        if color:
+            store.put("tk_color", parse_color(color))
+    except ValueError as ex:
+        return await inter.response.send_message(f"Colour not understood: {ex}.", ephemeral=True)
+    for key, val in (("tk_rainbow", rainbow), ("tk_cycle", cycle), ("tk_title", title), ("tk_desc", description),
+                     ("tk_footer", footer), ("tk_placeholder", placeholder), ("tk_thumb", thumbnail_url)):
+        if val is not None:
+            store.put(key, None if val in ("-", "") else (val.replace("\\n", "\n") if isinstance(val, str) else val))
+    if layout:
+        store.put("tk_layout", layout.value)
+    if buttons:
+        store.put("tk_button", buttons.value)
+    if banner or banner_url:
+        if banner:  # keep the file next to the bot, it's attached to every panel
+            ext = (banner.filename.rsplit(".", 1)[-1] or "png").lower()[:4]
+            for old in BANNER_DIR.glob("panel-banner.*"):
+                old.unlink()
+            (BANNER_DIR / f"panel-banner.{ext}").write_bytes(await banner.read())
+            store.put("tk_banner", f"attachment://panel-banner.{ext}")
+        else:
+            store.put("tk_banner", None if banner_url == "-" else banner_url)
+    if emojis:
+        if emojis.value == "default":
+            store.put("tk_emojis", None)
+        else:
+            names = {e.name: str(e) for e in inter.guild.emojis}
+            store.put("tk_emojis", {k: names[n] for k, n in EMOJI_PACKS[emojis.value].items() if n in names})
+    await inter.response.defer(ephemeral=True, thinking=True)
+    n = await refresh_panels()
+    await inter.followup.send(f"Saved. {n} panel(s) updated. This is how it looks now:",
+                              embed=panel_embed(inter.guild), view=Panel(), files=panel_files(), ephemeral=True)
+
+
+@ticket.command(name="emoji", description="Use any emoji (animated ones too) for one ticket type")
+@app_commands.default_permissions(manage_guild=True)
+@app_commands.choices(kind=[app_commands.Choice(name=v[0], value=k) for k, v in TYPES.items()])
+async def cmd_emoji(inter: discord.Interaction, kind: app_commands.Choice[str], emoji_text: str):
+    try:
+        discord.PartialEmoji.from_str(emoji_text.strip())
+    except Exception:
+        return await inter.response.send_message("That isn't an emoji.", ephemeral=True)
+    m = dict(store.get("tk_emojis") or {})
+    m[kind.value] = emoji_text.strip()
+    store.put("tk_emojis", m)
+    await inter.response.defer(ephemeral=True, thinking=True)
+    await refresh_panels()
+    await inter.followup.send(f"{kind.name} now uses {emoji_text.strip()}.", ephemeral=True)
+
+
+@ticket.command(name="preview", description="See the ticket panel with the current style (only you)")
+@app_commands.default_permissions(manage_guild=True)
+async def cmd_preview(inter: discord.Interaction):
+    await inter.response.send_message(embed=panel_embed(inter.guild), view=Panel(), files=panel_files(), ephemeral=True)
+
+
 @tag.command(name="use", description="Send a saved reply")
 async def tag_use(inter: discord.Interaction, name: str):
     r = store.one("SELECT body FROM tags WHERE name=?", name.lower())
@@ -814,7 +1023,8 @@ def setup(bot: discord.Client, tree: app_commands.CommandTree, staff_logs: int):
     client, STAFF_LOGS = bot, staff_logs
     for k, v in DEFAULT_TAGS.items():
         store.run("INSERT OR IGNORE INTO tags VALUES(?,?,0)", k, v)
-    bot.add_view(Panel())
+    bot.add_view(Panel("dropdown"))
+    bot.add_view(Panel("buttons"))
     bot.add_view(Controls())
     bot.add_view(Closed())
     bot.add_view(CloseRequest())

@@ -143,20 +143,20 @@ async def setup_hook():
     tree.copy_global_to(guild=guild)
     await tree.sync(guild=guild)
     client.loop.create_task(tickets.sweep())
+    client.loop.create_task(tickets.cycle_panels())
 
 
 @client.event
 async def on_ready():
     print(f"Logged in as {client.user}")
     channel = client.get_channel(TICKETS_CHANNEL)
-    embed = tickets.panel_embed(channel.guild)
     try:
         msg = await channel.fetch_message(PANEL_MESSAGE)
-        if msg.embeds and msg.embeds[0].image:  # keep the banner set by server_posts.py
-            embed.set_image(url=msg.embeds[0].image.url)
-        await msg.edit(embed=embed, view=tickets.Panel())
+        tickets.remember_panel(msg)
     except discord.NotFound:
-        await channel.send(embed=embed, view=tickets.Panel())
+        tickets.remember_panel(await channel.send(embed=tickets.panel_embed(channel.guild), view=tickets.Panel(),
+                                                  files=tickets.panel_files()))
+    await tickets.refresh_panels()  # keeps the banner set by server_posts.py
     for g in client.guilds:
         await welcomer.cache_invites(g)
     # anyone who joined while the bot was offline still gets Member

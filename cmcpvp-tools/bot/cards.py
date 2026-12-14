@@ -18,7 +18,7 @@ RED = (227, 23, 43)
 DARK_RED = (120, 8, 20)
 WHITE = (244, 244, 245)
 GREY = (201, 201, 201)
-BLACK = (10, 10, 12)
+BLACK = (0, 0, 0)
 DESIGNS = {1: "Arena", 2: "Minimal", 3: "Split", 4: "Neon", 5: "Pixel"}
 TITLES = {"welcome": "WELCOME", "goodbye": "GOODBYE", "boost": "THANK YOU"}
 
@@ -88,7 +88,7 @@ def arena(kind, name, raw, count):
     img = Image.new("RGBA", (W, H), BLACK)
     d = ImageDraw.Draw(img)
     for i in range(0, W + H, 22):  # faint diagonal hatching
-        d.line([(i, 0), (i - H, H)], fill=(22, 22, 26), width=2)
+        d.line([(i, 0), (i - H, H)], fill=(12, 12, 13), width=2)
     d.polygon([(W - 210, 0), (W, 0), (W, H), (W - 360, H)], fill=RED)
     d.polygon([(W - 236, 0), (W - 214, 0), (W - 364, H), (W - 386, H)], fill=WHITE)
     av = avatar(raw, 230)
@@ -98,7 +98,7 @@ def arena(kind, name, raw, count):
     img.alpha_composite(av, (70, 85))
     ring(img, (185, 200), 122, 8, WHITE)
     sub, foot = lines(kind, count)
-    d.text((360, 70), TITLES[kind], font=font("Teko-700", 120), fill=WHITE)
+    d.text((360, 78), TITLES[kind], font=fit(d, TITLES[kind], "Teko-700", 112, 330), fill=WHITE)
     d.text((364, 192), clean(name), font=fit(d, clean(name), "Inter-800", 54, 330), fill=RED)
     d.text((366, 262), sub, font=font("Inter-500", 30), fill=GREY)
     d.text((366, 310), foot.upper(), font=font("Teko-600", 38), fill=WHITE)
@@ -108,7 +108,7 @@ def arena(kind, name, raw, count):
 
 
 def minimal(kind, name, raw, count):
-    img = Image.new("RGBA", (W, H), (14, 14, 16))
+    img = Image.new("RGBA", (W, H), BLACK)
     d = ImageDraw.Draw(img)
     d.rectangle((0, 0, W, 6), fill=RED)
     av = avatar(raw, 170)
@@ -124,7 +124,7 @@ def minimal(kind, name, raw, count):
 
 
 def split(kind, name, raw, count):
-    img = Image.new("RGBA", (W, H), (16, 16, 19))
+    img = Image.new("RGBA", (W, H), BLACK)
     d = ImageDraw.Draw(img)
     d.rectangle((0, 0, 400, H), fill=RED)
     for y in range(0, H, 8):  # subtle stripes on the red side
@@ -144,7 +144,7 @@ def split(kind, name, raw, count):
 
 
 def neon(kind, name, raw, count):
-    img = Image.new("RGBA", (W, H), (6, 4, 8))
+    img = Image.new("RGBA", (W, H), BLACK)
     glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     g = ImageDraw.Draw(glow)
     g.rounded_rectangle((24, 24, W - 24, H - 24), radius=36, outline=RED + (255,), width=10)
@@ -172,7 +172,7 @@ def pixel(kind, name, raw, count):
     s = 20  # stone-like block grid, like a Minecraft wall
     for y in range(0, H, s):
         for x in range(0, W, s):
-            v = rnd.randint(28, 46)
+            v = rnd.randint(4, 16)
             d.rectangle((x, y, x + s - 1, y + s - 1), fill=(v, v, v + 2))
     d.rectangle((0, H - 60, W, H), fill=(78, 8, 16))
     for x in range(0, W, s):  # netherrack-like strip with a red top edge

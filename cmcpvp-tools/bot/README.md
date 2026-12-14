@@ -13,6 +13,10 @@ Runs 24/7. It does three things: tier results, tickets and welcomes.
     Closed tickets can be reopened; they delete themselves after 24 hours.
   - Limits (2 open, 2-minute cooldown), blacklist, auto-close when the member stops answering (48h, with a reminder).
   - `/ticket panel · add · remove · close · stats · blacklist · settings`, saved replies with `/tag use · add · remove · list`.
+  - `/ticket style`: colour (name, hex or RGB), rainbow colours per ticket, a panel that cycles through colours,
+    dropdown or buttons (and their colour), emoji packs (default, animated, animated Minecraft), banner image or GIF,
+    thumbnail, title, text, footer, dropdown text, reset. `/ticket emoji` sets any emoji for one type,
+    `/ticket preview` shows the panel only to you. Every panel updates itself when the style changes.
 - **Welcomer** (`welcomer.py`, cards in `cards.py`). Image card in #welcome with 5 designs (Arena, Minimal, Split, Neon,
   Pixel), a Wave button and links to rules, roles and support. Welcome DM, Member role, goodbye card, boost card,
   invite tracking, new-account alerts in #staff-logs and milestones.
