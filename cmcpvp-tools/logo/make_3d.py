@@ -59,16 +59,26 @@ def paint(m, base, spec=1.0):
     return col
 
 
-chrome = ramp(cmc, [(0, (255, 255, 255)), (0.42, (226, 229, 235)), (0.5, (120, 126, 138)),
-                    (0.56, (172, 177, 188)), (0.85, (236, 238, 242)), (1, (190, 194, 204))])
-yy, xx = np.mgrid[0:H, 0:W]
-streak = np.exp(-(((xx * 0.35 + yy) - (W * 0.35 * 0.45 + 120 * S)) / (18 * S)) ** 2)[:, :, None]  # diagonal glint
-chrome = chrome + (255 - chrome) * streak * 0.6
-red = ramp(pvp, [(0, (255, 92, 100)), (0.18, (236, 28, 40)), (0.62, (170, 8, 22)), (1, (52, 0, 6))])
-sred = ramp(sws, [(0, (255, 70, 80)), (1, (120, 4, 14))])
+def steel_rim(m, face, width=6):
+    """Flat letter face, with a chrome bevel only around the edges."""
+    d = ndimage.distance_transform_edt(m > 0.5) / S
+    k = np.clip((d - width) / 1.2, 0, 1)[:, :, None]          # 0 on the rim, 1 on the face
+    t = np.clip(d / width, 0, 1)
+    sh = bevel(m, 3)                                            # light from the top left
+    band = 0.5 + 0.5 * np.cos(t * np.pi * 2.2)                  # light/dark bands across the bevel
+    v = np.clip(150 + 95 * band + 110 * sh * 3, 40, 255)
+    steel = np.stack([v * 0.97, v * 0.98, v], -1)
+    inner = ((d - width > 0) & (d - width < 1.2))[:, :, None] * 0.35  # thin dark line between rim and face
+    face = face * (1 - inner)
+    return steel * (1 - k) + face * k
 
-layers = [(cmc, paint(cmc, chrome, 1.0), (40, 44, 52)), (pvp, paint(pvp, red, 0.7), (40, 2, 6)),
-          (sws, paint(sws, sred, 0.6), (40, 2, 6)), (swd, a[:, :, :3], (40, 2, 6))]
+
+white_face = ramp(cmc, [(0, (255, 255, 255)), (0.6, (244, 244, 247)), (1, (214, 216, 222))])
+red_face = ramp(pvp, [(0, (240, 36, 48)), (0.55, (214, 20, 34)), (1, (150, 6, 20))])
+sred = ramp(sws, [(0, (240, 40, 52)), (1, (150, 6, 20))])
+
+layers = [(cmc, steel_rim(cmc, white_face), (40, 44, 52)), (pvp, steel_rim(pvp, red_face), (40, 2, 6)),
+          (sws, steel_rim(sws, sred, 3), (40, 2, 6)), (swd, a[:, :, :3], (40, 2, 6))]
 
 out = np.zeros((H + 40 * S, W + 40 * S, 4))
 P = 16 * S
