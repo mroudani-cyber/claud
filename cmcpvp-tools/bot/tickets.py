@@ -146,7 +146,7 @@ def pemoji(kind):
 def base_embed(title, desc=None, col=None):
     e = discord.Embed(title=title, description=desc, color=color() if col is None else col,
                       timestamp=dt.datetime.now(dt.timezone.utc))
-    e.set_footer(text=store.get("tk_footer") or "CMCPVP Support", icon_url=ICON)
+    e.set_footer(text=store.get("tk_footer") or "CMCPVP Support")
     return e
 
 
@@ -167,7 +167,7 @@ def panel_embed(guild, col=None):
         e.set_image(url=store.get("tk_banner"))
     if store.get("tk_thumb"):
         e.set_thumbnail(url=store.get("tk_thumb"))
-    e.set_footer(text=store.get("tk_footer") or "Don't DM staff, open a ticket instead.", icon_url=ICON)
+    e.set_footer(text=store.get("tk_footer") or "Don't DM staff, open a ticket instead.")
     return e
 
 
