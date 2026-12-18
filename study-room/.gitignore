@@ -1,0 +1,6 @@
+assets/raw/
+build/
+node_modules/
+*.blend1
+assets/processed/
+__pycache__/

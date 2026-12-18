@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Study</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="overlay"></div>
+
+<!-- loading -->
+<section id="loading" class="screen">
+	<div class="card center">
+		<h1>The Study</h1>
+		<p id="load-stage">Loading…</p>
+		<div class="bar"><i id="load-bar"></i></div>
+	</div>
+</section>
+
+<!-- main menu -->
+<section id="menu" class="screen hidden">
+	<div class="title-block">
+		<h1>The Study</h1>
+		<p class="sub">A path-traced Victorian study. Sit down and play chess against the computer.</p>
+	</div>
+	<nav class="menu-list">
+		<button data-act="play">Play</button>
+		<button data-act="new">New chess game</button>
+		<button data-act="settings">Settings</button>
+		<button data-act="quit" id="quit-btn">Quit</button>
+	</nav>
+	<p class="foot">WASD move · Mouse look · E sit or stand · V camera · G moves · Shift run · Click a piece, then a square · Shift+R new game · P photo mode · Esc menu</p>
+</section>
+
+<!-- settings -->
+<section id="settings" class="screen hidden">
+	<div class="card wide">
+		<header class="row spread"><h2>Settings</h2>
+			<label class="preset">Preset <select id="preset">
+				<option value="low">Low</option><option value="medium">Medium</option>
+				<option value="high">High</option><option value="ultra">Ultra</option><option value="custom">Custom</option>
+			</select></label></header>
+		<div class="tabs">
+			<button class="tab on" data-tab="display">Display</button>
+			<button class="tab" data-tab="graphics">Graphics</button>
+			<button class="tab" data-tab="pathtracing">Path tracing</button>
+			<button class="tab" data-tab="controls">Controls</button>
+		</div>
+		<div class="tab-body" id="tab-display"></div>
+		<div class="tab-body hidden" id="tab-graphics"></div>
+		<div class="tab-body hidden" id="tab-pathtracing"></div>
+		<div class="tab-body hidden" id="tab-controls"></div>
+		<footer class="row spread"><span id="gpu-info" class="hint"></span>
+			<span><button id="settings-reset" class="ghost">Defaults</button><button id="settings-close">Done</button></span></footer>
+	</div>
+</section>
+
+<!-- in-game -->
+<div id="hud" class="hidden">
+	<div id="crosshair"></div>
+	<div id="prompt"></div>
+	<div id="chess-status"></div>
+	<div id="stats"></div>
+	<div id="promo" class="card hidden">Promote to
+		<button data-p="q">Queen</button><button data-p="r">Rook</button><button data-p="b">Bishop</button><button data-p="n">Knight</button>
+	</div>
+	<div id="emotes" class="card hidden"><h3>Moves <small>motion capture · G to close · 1–9 quick keys</small></h3><div class="list"></div></div>
+	<div id="photo-badge" class="hidden">PHOTO MODE · path tracing <span id="spp"></span></div>
+</div>
+<div id="fatal" class="screen hidden"><div class="card center"><h2>Can't start</h2><p id="fatal-msg"></p></div></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+# Builds the Windows desktop game (The Study) and attaches it as a download.
+# The 3D assets are built offline with Blender (study-room/tools) and committed
+# in study-room/game/public/assets, so CI only bundles and packages.
+name: The Study - Windows build
+
+on:
+  push:
+    paths: [ 'study-room/game/**', '.github/workflows/the-study-windows.yml' ]
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: study-room/game
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --legacy-peer-deps
+      - run: npm test
+      - run: npm run package:win
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path dist/TheStudy-win32-x64/* -DestinationPath dist/TheStudy-win64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TheStudy-win64
+          path: study-room/game/dist/TheStudy-win64.zip
+          if-no-files-found: error

@@ -1,0 +1,31 @@
+{
+  "name": "the-study",
+  "productName": "The Study",
+  "version": "0.1.0",
+  "description": "A path-traced Victorian study: walk around, and play chess against the computer.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "npm run build && electron .",
+    "package:win": "npm run build && electron-packager . TheStudy --platform=win32 --arch=x64 --out=dist --overwrite --asar --prune=true --ignore=\"^/src\" --ignore=\"^/dist\" --ignore=\"^/build.mjs\" --ignore=\"^/test\" --ignore=\"\\\\.map$\"",
+    "test": "node --test test/*.test.js",
+    "serve": "npm run build && node server/static.js"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "@pmndrs/upscaler": "0.6.2",
+    "electron": "45.8.2",
+    "esbuild": "^0.25.0",
+    "oidn-webgpu": "0.7.1",
+    "oidn-weights": "2.3.0-1",
+    "three": "0.187.0",
+    "three-gpu-pathtracer": "0.0.31",
+    "three-mesh-bvh": "0.10.1"
+  }
+}
