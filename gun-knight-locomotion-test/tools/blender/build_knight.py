@@ -187,8 +187,9 @@ def main():
 	arm.parts = [ p for p in arm.parts if p not in drop ]
 	# a leather glove under the right gauntlet
 	B0 = arm.body
-	hb = [ f'{f}_{i:02d}_r' for f in ( 'thumb', 'index', 'middle', 'ring', 'pinky' ) for i in ( 1, 2, 3 ) ] + [ 'hand_r' ]
-	arm.cloth( 'glove_r', B0.w( *hb ) > 0.3, 0.005, 'leather', smooth=2 )
+	for sd in ( 'r', ):
+		hb = [ f'{f}_{i:02d}_{sd}' for f in ( 'thumb', 'index', 'middle', 'ring', 'pinky' ) for i in ( 1, 2, 3 ) ] + [ f'hand_{sd}' ]
+		arm.cloth( f'glove_{sd}', B0.w( *hb ) > 0.3, 0.005, 'leather', smooth=2 )
 	shell, _ = T.dress( arm )
 	T.helm( arm, shell )
 	T.conform( arm, shell, [ 'mail_hauberk', 'mail_standard', 'mail_skirt' ] )
@@ -222,6 +223,10 @@ def main():
 		meta[ 'weapons' ][ 'shield' ][ 'parts' ] = []
 		meta[ 'mounts' ][ 'shield' ] = { 'bone': 'hand_l', 'sculpt': True }
 		T.remount( arm, meta, shell )
+		T.enarmes( arm, shell )
+		# the cape comes off the shell last: the baldric and the sword were laid on it
+		cape = T.cape_split( arm, shell )
+		meta[ 'capsules' ] = T.capsules( arm, cape )
 	clips = json.load( open( os.path.join( BUILD, 'clips.json' ) ) )
 	meta.update( clips )
 	# the body itself is never seen: it stays only as the skin the layers are weighted to

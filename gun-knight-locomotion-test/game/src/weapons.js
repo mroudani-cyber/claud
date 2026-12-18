@@ -588,13 +588,29 @@ export class WeaponSystem {
 		const hold = 1 - THREE.MathUtils.smoothstep( this.sling, 0.55, 0.9 );
 		if ( hold > 0 ) {
 
-			const grip = new THREE.Vector3( 0, - 0.005, - 0.045 ).applyMatrix4( g );
-			const palm = gx.clone().multiplyScalar( 1 ).addScaledVector( gy, 0.25 ).normalize(); // toward the gun (its +x is his left)
-			const fingers = gy.clone().multiplyScalar( - 0.85 ).addScaledVector( gz, 0.45 ).addScaledVector( gx, 0.25 ).normalize();
-			const q = this.handQuat( 'r', fingers, palm );
-			const wrist = grip.clone().addScaledVector( palm, - 0.04 ).addScaledVector( fingers, - this.hand.r.len * 0.75 );
-			const pole = new THREE.Vector3( 0, - 1, 0 ).addScaledVector( left, - 0.6 ).addScaledVector( fwd, - 0.3 ).normalize();
-			twoBoneIK( B.upperarm_r, B.lowerarm_r, B.hand_r, wrist, pole, q, hold );
+			// a real firing grip: the palm on the right side of the stock's wrist, thumb over the top,
+			// fingers round under it, and the wrist straight: the hand carries on the line of the
+			// forearm. Solve twice: once with a guessed forearm, then with the forearm the arm took.
+			const grip = new THREE.Vector3( 0, - 0.012, - 0.05 ).applyMatrix4( g );
+			const sh = B.upperarm_r.getWorldPosition( new THREE.Vector3() );
+			const pole = new THREE.Vector3( 0, - 1, 0 ).addScaledVector( left, - 0.7 ).addScaledVector( fwd, - 0.15 ).normalize();
+			const elbow0 = sh.clone().addScaledVector( pole, 0.26 );
+			let f = grip.clone().sub( elbow0 ).normalize();
+			for ( let pass = 0; pass < 3; pass ++ ) {
+
+				// the palm faces the gun, square to the hand's line; the hand's line leans a little
+				// along the barrel (the index finger reaches forward for the trigger)
+				const fh = f.clone().addScaledVector( gz, 0.2 ).normalize();
+				const palm = gx.clone().addScaledVector( fh, - gx.dot( fh ) ).normalize();
+				const q = this.handQuat( 'r', fh, palm );
+				const wrist = grip.clone().addScaledVector( palm, - 0.032 ).addScaledVector( fh, - this.hand.r.len * 0.62 );
+				twoBoneIK( B.upperarm_r, B.lowerarm_r, B.hand_r, wrist, pole, q, hold );
+				const e = B.lowerarm_r.getWorldPosition( new THREE.Vector3() );
+				const h = B.hand_r.getWorldPosition( new THREE.Vector3() );
+				f = h.sub( e ).normalize();
+
+			}
+
 			this.curl( 'r', 0.95 * hold );
 
 		}
@@ -623,19 +639,41 @@ export class WeaponSystem {
 		if ( this.shield ) {
 
 			const want = left.clone().multiplyScalar( 1 - raise ).addScaledVector( fwd, raise + 0.35 ).normalize();
-			const el = B.lowerarm_l.getWorldPosition( new THREE.Vector3() );
-			const wr = B.hand_l.getWorldPosition( new THREE.Vector3() );
-			const axis = wr.clone().sub( el ).normalize();
-			const face = new THREE.Vector3( 0, 0, 1 ).applyQuaternion( this.shield.getWorldQuaternion( new THREE.Quaternion() ) );
-			const a = face.clone().sub( axis.clone().multiplyScalar( face.dot( axis ) ) ).normalize();
-			const b = want.clone().sub( axis.clone().multiplyScalar( want.dot( axis ) ) ).normalize();
-			let ang = Math.atan2( axis.dot( a.clone().cross( b ) ), a.dot( b ) );
-			ang = THREE.MathUtils.clamp( ang, - 1.4, 1.4 ); // the forearm only pronates so far
+			const sh = B.upperarm_l.getWorldPosition( new THREE.Vector3() );
+			const rollTo = () => {
+
+				const el = B.lowerarm_l.getWorldPosition( new THREE.Vector3() );
+				const wr = B.hand_l.getWorldPosition( new THREE.Vector3() );
+				const axis = wr.clone().sub( el ).normalize();
+				const face = new THREE.Vector3( 0, 0, 1 ).applyQuaternion( this.shield.getWorldQuaternion( new THREE.Quaternion() ) );
+				const a = face.clone().sub( axis.clone().multiplyScalar( face.dot( axis ) ) ).normalize();
+				const b = want.clone().sub( axis.clone().multiplyScalar( want.dot( axis ) ) ).normalize();
+				return { axis, wr, ang: Math.atan2( axis.dot( a.clone().cross( b ) ), a.dot( b ) ) };
+
+			};
+
+			// a real arm turns a shield with the forearm (pronation, ~80 degrees) and the rest with the
+			// shoulder: the elbow swings round the shoulder-wrist line, the hand stays where it is
+			let r = rollTo();
+			this.shieldRollWant = r.ang;
+			const pro = THREE.MathUtils.clamp( r.ang, - 1.4, 1.4 );
+			const rest = THREE.MathUtils.clamp( r.ang - pro, - 1.3, 1.3 );
+			if ( Math.abs( rest ) > 0.01 ) {
+
+				const line = r.wr.clone().sub( sh ).normalize();
+				const uq = B.upperarm_l.getWorldQuaternion( new THREE.Quaternion() );
+				setWorldQuat( B.upperarm_l, new THREE.Quaternion().setFromAxisAngle( line, rest ).multiply( uq ) );
+				B.upperarm_l.updateMatrixWorld( true );
+				r = rollTo();
+
+			}
+
+			const ang = THREE.MathUtils.clamp( r.ang, - 1.4, 1.4 );
 			const lq = B.lowerarm_l.getWorldQuaternion( new THREE.Quaternion() );
-			setWorldQuat( B.lowerarm_l, new THREE.Quaternion().setFromAxisAngle( axis, ang ).multiply( lq ) );
+			setWorldQuat( B.lowerarm_l, new THREE.Quaternion().setFromAxisAngle( r.axis, ang ).multiply( lq ) );
 			B.hand_l.quaternion.copy( this.restQ.hand_l );
 			B.hand_l.updateMatrixWorld( true );
-			this.shieldRoll = ang;
+			this.shieldRoll = ang + rest;
 
 		}
 

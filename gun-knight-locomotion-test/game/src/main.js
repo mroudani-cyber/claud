@@ -17,6 +17,7 @@ import { WeaponSystem } from './weapons.js';
 import { Foley } from './foley.js';
 import { Hair } from './hair.js';
 import { Helm } from './helm.js';
+import { BodyCapsules, Cape } from './cloth.js';
 import { makeMaterials, applyMaterials } from './materials.js';
 
 const params = new URLSearchParams( location.search );
@@ -75,10 +76,16 @@ async function main() {
 	const hair = meta.hair && opt( 'hair', true ) ? new Hair( knight.model, meta.hair, { strands: +( new URLSearchParams( location.search ).get( 'strands' ) || 6000 ), length: 0.13, color: 0x231710 } ) : null;
 	if ( hair ) scene.add( hair.mesh );
 	const helm = new Helm( knight, meta, weapons, scene );
+	// the body the gear lies on, and the cape that swings round it
+	const body = new BodyCapsules( knight.model, meta.capsules );
+	const cape = new Cape( knight.model, body, weather );
+	weapons.body = body;
+	helm.body = body;
 	applyMaterials( helm.root, mats );
 	knight.teleport( 0, - 3, 0 );
 	gear.reset();
 	hair?.reset();
+	cape.reset();
 
 	// ---------------------------------------------------------------- post: GTAO on indirect light, bloom, AgX
 	let pipeline = null;
@@ -263,6 +270,8 @@ async function main() {
 		}
 		armor.update( dt );
 		gear.update( dt );
+		body.ground = knight.modelY;
+		cape.update( dt );
 		world.timestep = Math.min( dt, 1 / 30 );
 		world.step();
 		arena.update( dt, knight.position );
@@ -308,7 +317,7 @@ async function main() {
 
 	}
 
-	Object.assign( globalThis.__knight, { frameOnce, getPipeline: () => pipeline, setPipeline: ( p ) => ( pipeline = p ), renderer, scene, camera, world, RAPIER, knight, armor, gear, weapons, helm, hair, weather, arena, foley, cam, keys, input, step, updateCamera } );
+	Object.assign( globalThis.__knight, { frameOnce, getPipeline: () => pipeline, setPipeline: ( p ) => ( pipeline = p ), renderer, scene, camera, world, RAPIER, knight, armor, gear, weapons, helm, body, cape, hair, weather, arena, foley, cam, keys, input, step, updateCamera } );
 	renderer.setAnimationLoop( frame );
 	$( 'loading' ).classList.add( 'hidden' );
 	state.screen = 'play';

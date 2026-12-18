@@ -405,7 +405,7 @@ def dress( arm ):
 	bmesh.ops.delete( bm, geom=[ bm.verts[ i ] for i in np.where( guard )[ 0 ] ], context='VERTS' )
 	bm.to_mesh( me )
 	bm.free()
-	print( 'right hand and sword guard cut', int( guard.sum() ) )
+	print( 'hands and sword guard cut', int( guard.sum() ) )
 	arm.parts.append( { 'name': ob.name, 'skinned': True, 'mat': 'sculpt' } )
 	return ob, pose
 
@@ -750,6 +750,182 @@ def clean_hem( ob, below, band=0.05 ):
 	bm.free()
 	print( 'hem', ob.name, n )
 
+
+
+def enarmes( arm, shell ):
+	"""The shield's leather straps round the left forearm (the enarmes): rings laid on the
+	vambrace's outer surface, held with the shield (rigid on the hand, the wrist stays straight)."""
+	from mathutils.bvhtree import BVHTree
+	rig = arm.rig
+	M = rig.matrix_world
+	wr = M @ rig.data.bones[ 'hand_l' ].head_local
+	el = M @ rig.data.bones[ 'lowerarm_l' ].head_local
+	u = ( el - wr ).normalized()
+	a = u.cross( Vector( ( 0, 0, 1 ) ) )
+	if a.length < 1e-3:
+		a = u.cross( Vector( ( 0, 1, 0 ) ) )
+	a.normalize()
+	b = u.cross( a ).normalized()
+	V = [ Vector( p ) for p in np_co( shell ) ]
+	bvh = BVHTree.FromPolygons( V, [ list( p.vertices ) for p in shell.data.polygons ] )
+	N = 96
+	ph = np.linspace( 0, 2 * math.pi, N, endpoint=False )
+	made = []
+	for k, t in enumerate( ( 0.28, 0.7 ) ):
+		C = wr + ( el - wr ) * t
+		R = np.zeros( N )
+		for i, f in enumerate( ph ):
+			d = a * math.cos( f ) + b * math.sin( f )
+			hit = bvh.ray_cast( C, d, 0.12 )[ 0 ]
+			R[ i ] = ( hit - C ).length if hit else np.nan
+		ok = ~np.isnan( R )
+		if ok.sum() < N * 0.5:
+			print( 'enarme', k, 'no forearm surface found' )
+			continue
+		R[ ~ok ] = np.interp( ph[ ~ok ], ph[ ok ], R[ ok ], period=2 * math.pi )
+		R = circ( circ( np.minimum( R, np.median( R ) * 1.35 ), 3, np.max ), 3, np.mean ) + 0.004
+		half, th = 0.017, 0.004
+		bm = bmesh.new()
+		rows = []
+		for i, ( f, r ) in enumerate( zip( ph, R ) ):
+			d = a * math.cos( f ) + b * math.sin( f )
+			p = C + d * r
+			rows.append( [ bm.verts.new( p + u * half ), bm.verts.new( p - u * half ), bm.verts.new( p - u * half + d * th ), bm.verts.new( p + u * half + d * th ) ] )
+		for i in range( N ):
+			r0, r1 = rows[ i ], rows[ ( i + 1 ) % N ]
+			for j in range( 4 ):
+				bm.faces.new( ( r0[ j ], r0[ ( j + 1 ) % 4 ], r1[ ( j + 1 ) % 4 ], r1[ j ] ) )
+		# the buckle: a small steel frame on the outside of the ring
+		name = f'enarme_{k + 1}'
+		me = bpy.data.meshes.new( name )
+		bm.to_mesh( me )
+		bm.free()
+		ob = bpy.data.objects.new( name, me )
+		arm.coll.objects.link( ob )
+		me.materials.append( arm.mats[ 'leather' ] )
+		for f in me.polygons:
+			f.use_smooth = True
+		A_parent( ob, rig, 'hand_l' )
+		arm.parts.append( { 'name': name, 'bone': 'hand_l' } )
+		made.append( ( name, float( np.median( R ) ) ) )
+	print( 'enarmes', made )
+
+
+def cape_split( arm, shell ):
+	"""Lift the cape off the shell into its own skinned mesh, for the runtime cloth.
+	Its colour alpha keeps the wool mask (> 0.65) and carries how far each point may
+	swing from its skinned place: A = 0.7 + 0.3 * freedom; the seams it hangs from
+	(shoulders, the sides where it meets the steel) are held, the hem is free."""
+	me = shell.data
+	n = len( me.vertices )
+	c = np.zeros( n * 4 )
+	me.attributes[ 'Col' ].data.foreach_get( 'color', c )
+	A = c.reshape( -1, 4 )[ :, 3 ]
+	cape = split( shell, A > 0.5, 'cape' )
+	cape.parent = shell.parent
+	cape.matrix_parent_inverse = shell.matrix_parent_inverse.copy()
+	for g in shell.vertex_groups:
+		cape.vertex_groups.new( name=g.name )
+	mod = cape.modifiers.new( 'arm', 'ARMATURE' )
+	mod.object = arm.rig
+	for p in cape.data.polygons:
+		p.use_smooth = True
+	cm = cape.data
+	m = len( cm.vertices )
+	P = np_co( cape )
+	# the seam: cape vertices on an open edge whose shell counterpart stayed on the shell
+	bm = bmesh.new()
+	bm.from_mesh( cm )
+	seam = np.array( [ v.is_boundary for v in bm.verts ] )
+	bm.free()
+	S = np_co( shell )
+	from mathutils.kdtree import KDTree
+	kd = KDTree( len( S ) )
+	for i, q in enumerate( S ):
+		kd.insert( q, i )
+	kd.balance()
+	near = np.array( [ kd.find( P[ i ] )[ 2 ] < 1e-4 for i in range( m ) ] ) & seam
+	kd2 = KDTree( int( near.sum() ) )
+	for k, i in enumerate( np.where( near )[ 0 ] ):
+		kd2.insert( P[ i ], k )
+	kd2.balance()
+	ds = np.array( [ kd2.find( P[ i ] )[ 2 ] for i in range( m ) ] )
+	z = P[ :, 2 ]
+	free = np.clip( ( ds - 0.03 ) / 0.22, 0, 1 ) * np.clip( ( 1.18 - z ) / 0.4, 0, 1 ) ** 0.8
+	cc = np.zeros( m * 4 )
+	cm.attributes[ 'Col' ].data.foreach_get( 'color', cc )
+	cc = cc.reshape( -1, 4 )
+	cc[ :, 3 ] = 0.7 + 0.3 * free
+	cm.attributes[ 'Col' ].data.foreach_set( 'color', cc.ravel() )
+	cm.update()
+	arm.parts.append( { 'name': 'cape', 'skinned': True, 'mat': 'sculpt', 'cloth': True } )
+	print( 'cape', m, 'verts; seam', int( near.sum() ), '; free > 0.5:', int( ( free > 0.5 ).sum() ) )
+	return cape
+
+
+def capsules( arm, cape ):
+	"""The body's collision capsules, measured off the body under the steel: each is a
+	segment between two bone heads (twinned left and right across the trunk), with a
+	radius at each end at the body's girth there plus what it wears, and never so fat
+	that the cape's own rest drape would sit inside it."""
+	B = arm.body
+	rig = arm.rig
+	M = rig.matrix_world
+	H = lambda b: np.array( M @ rig.data.bones[ b ].head_local )
+	T_ = lambda b: np.array( M @ rig.data.bones[ b ].tail_local )
+	P = B.P
+	C = np_co( cape )
+	out = []
+
+	def make( ra, rb, a, b, sel, add, off=( 0, 0, 0 ), side=0 ):
+		pa, pb = a + np.array( off ), b + np.array( off )
+		d = pb - pa
+		L2 = d @ d
+		Q = P[ sel ]
+		if side:
+			Q = Q[ np.sign( Q[ :, 0 ] ) == side ]
+		t = np.clip( ( Q - pa ) @ d / L2, 0, 1 )
+		dist = np.linalg.norm( Q - ( pa + t[ :, None ] * d ), axis=1 )
+		inner = ( t > 0.02 ) & ( t < 0.98 )
+		r0 = np.percentile( dist[ inner & ( t < 0.5 ) ], 70 ) + add
+		r1 = np.percentile( dist[ inner & ( t >= 0.5 ) ], 70 ) + add
+		tc = np.clip( ( C - pa ) @ d / L2, 0, 1 )
+		dc = np.linalg.norm( C - ( pa + tc[ :, None ] * d ), axis=1 )
+		rt = r0 + ( r1 - r0 ) * tc
+		over = rt - ( dc - 0.008 )
+		if ( over > 0 ).any():
+			k = np.clip( 1 - over.max() / max( r0, r1 ), 0.5, 1 )
+			r0, r1 = r0 * k, r1 * k
+		out.append( { 'a': ra, 'b': rb, 'pa': to_gl( pa ), 'pb': to_gl( pb ), 'r0': round( float( r0 ), 4 ), 'r1': round( float( r1 ), 4 ) } )
+
+	w = B.w
+	for s, sg in ( ( 'l', 1 ), ( 'r', - 1 ) ):
+		make( f'thigh_{s}', f'calf_{s}', H( f'thigh_{s}' ), H( f'calf_{s}' ), w( f'thigh_{s}' ) > 0.5, 0.016 )
+		make( f'calf_{s}', f'foot_{s}', H( f'calf_{s}' ), H( f'foot_{s}' ), w( f'calf_{s}' ) > 0.5, 0.014 )
+		make( f'upperarm_{s}', f'lowerarm_{s}', H( f'upperarm_{s}' ), H( f'lowerarm_{s}' ), w( f'upperarm_{s}' ) > 0.5, 0.03 )
+		make( f'lowerarm_{s}', f'hand_{s}', H( f'lowerarm_{s}' ), H( f'hand_{s}' ), w( f'lowerarm_{s}' ) > 0.5, 0.022 )
+		make( 'pelvis', 'spine_02', H( 'pelvis' ), H( 'spine_02' ), w( 'pelvis', 'spine_01' ) > 0.5, 0.012, ( 0.07 * sg, 0, 0 ), sg )
+		make( 'spine_02', 'neck_01', H( 'spine_02' ), H( 'neck_01' ), w( 'spine_02', 'spine_03' ) > 0.5, 0.012, ( 0.075 * sg, 0, 0 ), sg )
+	# the helm: a short upright capsule through its middle, inside its steel
+	hm = np_co( bpy.data.objects[ 'helm' ] )
+	hc = ( hm.min( 0 ) + hm.max( 0 ) ) / 2
+	rh = float( np.percentile( np.linalg.norm( ( hm - hc )[ :, :2 ], axis=1 ), 40 ) )
+	out.append( { 'a': 'head', 'b': 'head', 'pa': to_gl( hc - ( 0, 0, 0.05 ) ), 'pb': to_gl( hc + ( 0, 0, 0.04 ) ), 'r0': round( rh, 4 ), 'r1': round( rh, 4 ) } )
+	# the scabbard over the cape: the cloth swings under it, never through it (cape only)
+	sc = next( ( o for o in bpy.data.objects if o.type == 'MESH' and '05_scabbard_body' in o.name ), None )
+	if sc:
+		V = np.array( [ sc.matrix_world @ v.co for v in sc.data.vertices ] )
+		c0 = V.mean( 0 )
+		u = np.linalg.svd( V - c0 )[ 2 ][ 0 ]
+		t = ( V - c0 ) @ u
+		out.append( { 'a': 'spine_03', 'b': 'spine_03', 'cape': True, 'pa': to_gl( c0 + u * t.min() ), 'pb': to_gl( c0 + u * t.max() ), 'r0': 0.022, 'r1': 0.016 } )
+	for c in out:
+		print( 'capsule', c[ 'a' ], c[ 'b' ], c[ 'r0' ], c[ 'r1' ] )
+	return out
+
+
+def to_gl( v ):
+	return [ round( float( v[ 0 ] ), 5 ), round( float( v[ 2 ] ), 5 ), round( float( - v[ 1 ] ), 5 ) ]
 
 if __name__ == '__main__':
 	argv = sys.argv[ sys.argv.index( '--' ) + 1: ] if '--' in sys.argv else []
