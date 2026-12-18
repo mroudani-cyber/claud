@@ -1,10 +1,12 @@
 // Bundles the client and copies runtime files (Draco decoder, OIDN weights).
 import { build, context } from 'esbuild';
 import { cpSync, mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const watch = process.argv.includes( '--watch' );
-const nm = new URL( './node_modules/', import.meta.url ).pathname;
-const pub = new URL( './public/', import.meta.url ).pathname;
+// fileURLToPath, not URL.pathname: on Windows that gives '/D:/…'
+const nm = fileURLToPath( new URL( './node_modules/', import.meta.url ) );
+const pub = fileURLToPath( new URL( './public/', import.meta.url ) );
 
 mkdirSync( `${ pub }draco`, { recursive: true } );
 for ( const f of [ 'draco_decoder.js', 'draco_decoder.wasm', 'draco_wasm_wrapper.js' ] ) cpSync( `${ nm }three/examples/jsm/libs/draco/${ f }`, `${ pub }draco/${ f }` );
