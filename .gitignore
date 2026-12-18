@@ -3,3 +3,7 @@ tools/shots/
 tools/*.png
 tools/*.log
 package-lock.json
+*.zip
+gun-knight-locomotion-test/build/
+gun-knight-locomotion-test/game/dist/
+gun-knight-locomotion-test/game/public/app.js

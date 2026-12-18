@@ -1,0 +1,24 @@
+{
+  "name": "gun-knight-locomotion-test",
+  "version": "0.1.0",
+  "description": "Standalone test build: an armored gun-knight walking a flat test arena, with armor, gear and weapon physics.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "serve": "npm run build && node server/static.js",
+    "test": "node --test test/*.test.js",
+    "start": "npm run build && electron .",
+    "package:win": "npm run build && electron-packager . GunKnightTest --platform=win32 --arch=x64 --out=dist --overwrite --asar --prune=true --ignore=\"^/src\" --ignore=\"^/dist\" --ignore=\"^/build.mjs\" --ignore=\"^/test\" --ignore=\"\\\\.map$\""
+  },
+  "devDependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "esbuild": "^0.25.0",
+    "three": "0.187.0",
+    "electron": "45.8.2",
+    "@electron/packager": "20.3.1"
+  },
+  "productName": "GunKnightTest",
+  "main": "electron/main.cjs"
+}
