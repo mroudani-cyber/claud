@@ -45,10 +45,7 @@ button.ghost { background: transparent; color: var(--ink); border: 1px solid var
 #hud { position: fixed; inset: 0; pointer-events: none; }
 #crosshair { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: rgba(255,245,225,.85); box-shadow: 0 0 3px #000; }
 #prompt { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); font-size: 17px; text-shadow: 0 1px 3px #000; }
-#chess-status { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); font-size: 18px; text-shadow: 0 1px 4px #000; white-space: nowrap; }
-#chess-status.your-turn { color: var(--gold); }
 #stats { position: absolute; top: 12px; right: 14px; font: 12px ui-monospace, monospace; color: var(--dim); text-align: right; white-space: pre; text-shadow: 0 1px 2px #000; }
-#promo { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); pointer-events: auto; display: flex; gap: 8px; align-items: center; }
 #photo-badge { position: absolute; bottom: 16px; right: 18px; font-size: 13px; letter-spacing: .08em; color: var(--gold); }
 .tag { position: absolute; transform: translate(-50%, -100%); font-size: 13px; padding: 2px 7px; background: rgba(0,0,0,.45); border-radius: 3px; white-space: nowrap; }
 .dot { position: absolute; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: rgba(240, 210, 140, .55); box-shadow: 0 0 6px rgba(0,0,0,.6); }

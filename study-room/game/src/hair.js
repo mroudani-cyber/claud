@@ -2,12 +2,15 @@
 //
 // Guide strands grow from the scalp roots exported with the character. They
 // are simulated every frame in world space (Verlet integration, inextensible
-// segments, a per-segment shape constraint that holds the hairstyle, gravity,
-// inertia from the head, a soft draught from the window) and they collide
-// with the head and with capsules around the neck, chest, collarbones and
-// upper arms. Thousands of child strands are interpolated between
-// neighbouring guides, clumped towards the tips, and drawn as camera-facing
-// ribbons a pixel or so wide.
+// segments, a per-segment shape constraint and a softer pull to the styled
+// position that hold the hairstyle, gravity, inertia from the head and air
+// drag; indoors there is no wind) and they collide with the head and with
+// capsules around the neck, chest, collarbones and upper arms. The face is
+// kept clear: hair in front of it parts to the sides. Thousands of child
+// strands are interpolated between neighbouring guides, kept on the outside
+// of the scalp, clumped towards the tips, and drawn as ribbons a pixel or so
+// wide with normals from the head's volume and an anisotropic highlight
+// along the strand (a Kajiya-Kay-style band).
 import * as THREE from 'three/webgpu';
 
 const NSEG = 16;
@@ -31,7 +34,7 @@ export class Hair {
 		this.color = new THREE.Color( opts.color ?? 0x3a2416 );
 		this.enabled = true;
 		this.time = 0;
-		this.wind = new THREE.Vector3( 0.35, 0, 0.1 ); // from the window, m/s²-ish
+		this.wind = new THREE.Vector3( ...( opts.wind || [ 0, 0, 0 ] ) ); // indoors: still air
 		let skinned = null;
 		root.traverse( ( o ) => {
 
@@ -47,6 +50,11 @@ export class Hair {
 		};
 
 		this.head = bone( 'head' );
+		this.bindHead = this.head.inv.clone().invert(); // head local -> model (bind) space
+		this.toModel = new THREE.Matrix4();
+		this.fromModel = new THREE.Matrix4();
+		this.C = new THREE.Vector3( ...data.ellipsoid.centre );
+		this.Rr = new THREE.Vector3( ...data.ellipsoid.radii );
 		// collision shapes, re-expressed in their bones' bind space
 		const E = new THREE.Matrix4().compose(
 			new THREE.Vector3( ...data.ellipsoid.centre ), new THREE.Quaternion(), new THREE.Vector3( ...data.ellipsoid.radii ) );
@@ -129,7 +137,8 @@ export class Hair {
 
 					const o = ( g * ( NSEG + 1 ) + i ) * 3;
 					const t = i / NSEG;
-					const comb = it < 160 ? ( 1 - t ) * 2.5 : 0;
+					// comb all the way through, gentler at the end, so the fringe never falls forward
+					const comb = ( it < 160 ? 2.5 : 1.2 ) * ( 1 - t * 0.7 );
 					const ax = side * comb * ( 0.25 + 0.6 * front );
 					const ay = - 9.8;
 					const az = - comb * ( 1 + 2 * front );
@@ -147,6 +156,7 @@ export class Hair {
 
 					collideEllipsoid( p, ellM, ellInv );
 					for ( const c of caps ) collideCapsule( p, c.wa, c.wb, c.r );
+					this.clearFace( p, this.rootModel[ g * 3 ] >= 0 ? 1 : - 1 );
 
 				}, null );
 
@@ -174,6 +184,23 @@ export class Hair {
 
 		this.pos = new Float32Array( rest.length );
 		this.prev = new Float32Array( rest.length );
+		this.front = new Uint8Array( G );
+		for ( let g = 0; g < G; g ++ ) this.front[ g ] = this.rootModel[ g * 3 + 2 ] > C.z - 0.03 ? 1 : 0;
+
+	}
+
+	/** In model space: hair may not hang in front of the eyes, nose and mouth; it parts to the sides. */
+	clearFace( p, side ) {
+
+		const C = this.C, R = this.Rr;
+		const top = C.y + 0.05, bottom = C.y - 0.17;
+		if ( p.y > top || p.y < bottom || p.z < C.z - 0.01 ) return;
+		// the clear zone is the width of the face, narrowing toward the chin
+		const f = ( top - p.y ) / ( top - bottom );
+		const half = R.x * ( 0.92 - 0.25 * f ) + 0.015;
+		// a strand keeps to its own side of the parting (deciding per point
+		// would throw segments straight across the face)
+		if ( p.x * side < half ) p.x = side * half;
 
 	}
 
@@ -222,6 +249,7 @@ export class Hair {
 
 			d.sort( ( a, b ) => a[ 0 ] - b[ 0 ] );
 			near.push( d.slice( 0, 4 ).map( ( x ) => x[ 1 ] ) );
+			this.near = near;
 
 		}
 
@@ -231,6 +259,7 @@ export class Hair {
 		this.tint = new Float32Array( N );
 		this.width = new Float32Array( N );
 		this.lenScale = new Float32Array( N );
+		this.lift = new Float32Array( N );
 		for ( let c = 0; c < N; c ++ ) {
 
 			const a = Math.floor( rnd() * G );
@@ -247,10 +276,11 @@ export class Hair {
 
 			this.cg.set( [ a, b, d ], c * 3 );
 			this.cw.set( [ 1 - u - v, u, v ], c * 3 );
-			this.clump[ c ] = 0.35 + 0.5 * rnd();
+			this.clump[ c ] = 0.55 + 0.4 * rnd();
 			this.tint[ c ] = 0.75 + 0.5 * rnd();
-			this.width[ c ] = 0.00011 + 0.00007 * rnd();
+			this.width[ c ] = 0.00012 + 0.0001 * rnd();
 			this.lenScale[ c ] = 0.82 + 0.18 * rnd();
+			this.lift[ c ] = 1.0 + 0.004 / 0.1 * rnd(); // layered: 0–4 mm of loft above the scalp
 
 		}
 
@@ -263,6 +293,7 @@ export class Hair {
 		const geo = new THREE.BufferGeometry();
 		this.aPos = new THREE.BufferAttribute( new Float32Array( N * V * 3 ), 3 ).setUsage( THREE.DynamicDrawUsage );
 		this.aNor = new THREE.BufferAttribute( new Float32Array( N * V * 3 ), 3 ).setUsage( THREE.DynamicDrawUsage );
+		this.aTan = new THREE.BufferAttribute( new Float32Array( N * V * 4 ), 4 ).setUsage( THREE.DynamicDrawUsage );
 		const col = new Float32Array( N * V * 3 );
 		const idx = new Uint32Array( N * NSEG * 6 );
 		let k = 0;
@@ -297,13 +328,17 @@ export class Hair {
 
 		geo.setAttribute( 'position', this.aPos );
 		geo.setAttribute( 'normal', this.aNor );
+		geo.setAttribute( 'tangent', this.aTan );
 		geo.setAttribute( 'color', new THREE.BufferAttribute( col, 3 ) );
 		geo.setIndex( new THREE.BufferAttribute( idx, 1 ) );
 		geo.boundingSphere = new THREE.Sphere( new THREE.Vector3(), 1e3 );
+		// anisotropic GGX along the strand: the bright band across the hair that
+		// Kajiya-Kay shading gives, plus a warm sheen for the second (coloured) lobe
 		const mat = new THREE.MeshPhysicalMaterial( {
-			color: 0xffffff, vertexColors: true, roughness: 0.42, metalness: 0,
-			sheen: 0.7, sheenRoughness: 0.35, sheenColor: new THREE.Color( 0x8a6040 ),
-			specularIntensity: 0.6, side: THREE.DoubleSide,
+			color: 0xffffff, vertexColors: true, roughness: 0.38, metalness: 0,
+			anisotropy: 0.85, anisotropyRotation: 0,
+			sheen: 0.45, sheenRoughness: 0.4, sheenColor: new THREE.Color( 0x7a4e30 ),
+			specularIntensity: 0.7, side: THREE.DoubleSide,
 		} );
 		const mesh = new THREE.Mesh( geo, mat );
 		mesh.name = 'hair_strands';
@@ -321,6 +356,8 @@ export class Hair {
 		this.headWorld = this.head.bone.matrixWorld;
 		this.headRot = new THREE.Matrix3().setFromMatrix4( this.headWorld );
 		this.ellWorld.multiplyMatrices( this.headWorld, this.ellLocal );
+		this.fromModel.multiplyMatrices( this.headWorld, this.head.inv ); // model (bind) -> world
+		this.toModel.copy( this.fromModel ).invert();
 		this.ellInv.copy( this.ellWorld ).invert();
 		for ( const c of this.capsules ) {
 
@@ -361,7 +398,7 @@ export class Hair {
 
 		this.lastRoot.copy( headPos );
 		this.time += dt;
-		const steps = 2;
+		const steps = Math.max( 2, Math.ceil( Math.min( dt, 1 / 30 ) * 120 ) );
 		const h = Math.min( dt, 1 / 30 ) / steps;
 		for ( let s = 0; s < steps; s ++ ) this.step( h );
 		this.writeMesh();
@@ -378,10 +415,18 @@ export class Hair {
 		const caps = this.capsules;
 		const ell = this.ellWorld, ellInv = this.ellInv;
 		const gust = 0.6 + 0.4 * Math.sin( t * 0.7 ) * Math.sin( t * 1.9 + 1 );
+		const toM = this.toModel, fromM = this.fromModel;
 		const collide = ( i, p ) => {
 
 			collideEllipsoid( p, ell, ellInv );
 			for ( let c = 0; c < caps.length; c ++ ) collideCapsule( p, caps[ c ].wa, caps[ c ].wb, caps[ c ].r );
+			if ( this.front[ this._g ] ) {
+
+				p.applyMatrix4( toM );
+				this.clearFace( p, this.rootModel[ this._g * 3 ] >= 0 ? 1 : - 1 );
+				p.applyMatrix4( fromM );
+
+			}
 
 		};
 
@@ -401,6 +446,7 @@ export class Hair {
 			}
 
 			const L = this.segLen[ g ];
+			this._g = g;
 			for ( let i = 2; i <= NSEG; i ++ ) {
 
 				const o = base + i * 3;
@@ -408,7 +454,7 @@ export class Hair {
 				const ph = g * 0.37 + i * 0.2;
 				const wx = this.wind.x * gust * ( 0.6 + 0.4 * Math.sin( t * 3.1 + ph ) ) * tt;
 				const wz = this.wind.z * gust * Math.sin( t * 2.3 + ph ) * tt;
-				const damp = 0.035;
+				const damp = 0.075; // air drag on a mass of hair
 				const x = P[ o ], y = P[ o + 1 ], z = P[ o + 2 ];
 				P[ o ] += ( x - Q[ o ] ) * ( 1 - damp ) + wx * h * h;
 				P[ o + 1 ] += ( y - Q[ o + 1 ] ) * ( 1 - damp ) - 9.8 * h * h;
@@ -417,7 +463,7 @@ export class Hair {
 				Q[ o + 1 ] = y;
 				Q[ o + 2 ] = z;
 				// shape: pull towards the styled direction from the previous particle
-				const k = 0.32 * ( 1 - tt ) ** 1.6 + 0.012;
+				const k = 0.42 * ( 1 - tt ) ** 1.3 + 0.06;
 				const d0 = this.restDir[ o ], d1 = this.restDir[ o + 1 ], d2 = this.restDir[ o + 2 ];
 				const tx = P[ o - 3 ] + ( R[ 0 ] * d0 + R[ 3 ] * d1 + R[ 6 ] * d2 ) * L;
 				const ty = P[ o - 2 ] + ( R[ 1 ] * d0 + R[ 4 ] * d1 + R[ 7 ] * d2 ) * L;
@@ -425,6 +471,16 @@ export class Hair {
 				P[ o ] += ( tx - P[ o ] ) * k;
 				P[ o + 1 ] += ( ty - P[ o + 1 ] ) * k;
 				P[ o + 2 ] += ( tz - P[ o + 2 ] ) * k;
+				// volume: near the scalp, a soft pull to where the style puts this point
+				const kg = 0.08 * ( 1 - tt ) ** 1.5;
+				if ( kg > 0.002 ) {
+
+					_v.fromArray( this.restLocal, o ).applyMatrix4( hm );
+					P[ o ] += ( _v.x - P[ o ] ) * kg;
+					P[ o + 1 ] += ( _v.y - P[ o + 1 ] ) * kg;
+					P[ o + 2 ] += ( _v.z - P[ o + 2 ] ) * kg;
+
+				}
 
 			}
 
@@ -438,6 +494,39 @@ export class Hair {
 					const v = P[ o + j ] - Q[ o + j ];
 					if ( v > 0.05 ) Q[ o + j ] = P[ o + j ] - 0.05;
 					else if ( v < - 0.05 ) Q[ o + j ] = P[ o + j ] + 0.05;
+
+				}
+
+			}
+
+		}
+
+		// cohesion: hair moves in locks, not as separate strands. Each guide is
+		// drawn a little toward its two nearest neighbours (keeping the offset
+		// between their roots, so the style's volume stays), which stops the guides drifting
+		// apart and the blended strands between them frizzing out
+		const near = this.near;
+		if ( near ) {
+
+			const kc = 0.12;
+			for ( let g = 0; g < G; g ++ ) {
+
+				const base = g * ( NSEG + 1 ) * 3;
+				for ( const n of [ near[ g ][ 0 ], near[ g ][ 1 ] ] ) {
+
+					const nbase = n * ( NSEG + 1 ) * 3;
+					for ( let i = 2; i <= NSEG; i ++ ) {
+
+						const o = base + i * 3, on = nbase + i * 3;
+						for ( let j = 0; j < 3; j ++ ) {
+
+							// where this point would be if it kept its rest offset from the neighbour
+							const want = P[ on + j ] + ( P[ base + j ] - P[ nbase + j ] );
+							P[ o + j ] += ( want - P[ o + j ] ) * kc * 0.5 * ( i / NSEG );
+
+						}
+
+					}
 
 				}
 
@@ -463,6 +552,11 @@ export class Hair {
 		const eye = this.eye || _w.set( 0, 1.6, 3 );
 		const pa = this.pixelAngle || 0.001;
 		const pts = new Float32Array( ( NSEG + 1 ) * 3 );
+		const tan = this.aTan.array;
+		const ell = this.ellWorld, ellInv = this.ellInv;
+		const hc = _m.copy( ell ); // head centre, world
+		const hcx = hc.elements[ 12 ], hcy = hc.elements[ 13 ], hcz = hc.elements[ 14 ];
+		const q = new THREE.Vector3();
 		for ( let c = 0; c < N; c ++ ) {
 
 			const ga = this.cg[ c * 3 ], gb = this.cg[ c * 3 + 1 ], gc = this.cg[ c * 3 + 2 ];
@@ -470,13 +564,14 @@ export class Hair {
 			const oa = ga * ( NSEG + 1 ) * 3, ob = gb * ( NSEG + 1 ) * 3, oc = gc * ( NSEG + 1 ) * 3;
 			const cl = this.clump[ c ];
 			const ls = this.lenScale[ c ];
+			let side = 1;
 			for ( let i = 0; i <= NSEG; i ++ ) {
 
 				// a shorter strand samples its guides only up to its length
 				const s = i * ls;
 				const i0 = Math.min( NSEG - 1, Math.floor( s ) ), f = s - i0;
 				const t = i / NSEG;
-				const toward = cl * t * t; // clump onto the main guide near the tips
+				const toward = cl * Math.pow( t, 1.4 ); // clump onto the main guide toward the tips
 				for ( let j = 0; j < 3; j ++ ) {
 
 					const A = P[ oa + i0 * 3 + j ] * ( 1 - f ) + P[ oa + i0 * 3 + 3 + j ] * f;
@@ -487,13 +582,35 @@ export class Hair {
 
 				}
 
+				// a blend of guides cuts across the curve of the skull: keep it outside, with some loft
+				q.set( pts[ i * 3 ], pts[ i * 3 + 1 ], pts[ i * 3 + 2 ] );
+				if ( i <= NSEG * 0.6 ) collideEllipsoidLift( q, ell, ellInv, this.lift[ c ] );
+				// and a blend of a fringe guide and a side guide can still fall across
+				// the eyes: every child strand parts around the face too
+				if ( i === 0 ) {
+
+					_v.copy( q ).applyMatrix4( this.toModel );
+					side = _v.x >= 0 ? 1 : - 1;
+
+				} else {
+
+					q.applyMatrix4( this.toModel );
+					this.clearFace( q, side );
+					q.applyMatrix4( this.fromModel );
+
+				}
+
+				pts[ i * 3 ] = q.x;
+				pts[ i * 3 + 1 ] = q.y;
+				pts[ i * 3 + 2 ] = q.z;
+
 			}
 
 			const base = c * ( NSEG + 1 ) * 2 * 3;
 			const ex = eye.x - pts[ 0 ], ey = eye.y - pts[ 1 ], ez = eye.z - pts[ 2 ];
 			const dist = Math.hypot( ex, ey, ez );
-			// never thinner than ~0.7 px, so the hair reads as a mass at a distance
-			const w0 = Math.max( this.width[ c ], dist * pa * 0.7 );
+			// never thinner than about a pixel, so the hair reads as a mass at a distance
+			const w0 = Math.max( this.width[ c ], dist * pa * 1.05 );
 			for ( let i = 0; i <= NSEG; i ++ ) {
 
 				const o = i * 3;
@@ -511,12 +628,26 @@ export class Hair {
 				sx *= w;
 				sy *= w;
 				sz *= w;
-				// normal: across the strand, facing the eye (side x tangent)
-				let nx = sy * tz - sz * ty, ny = sz * tx - sx * tz, nz = sx * ty - sy * tx;
+				// normal: outward from the head's volume, square to the strand (how a mass of
+				// hair is lit), with a little of the view-facing ribbon normal
+				let ox = pts[ o ] - hcx, oy = pts[ o + 1 ] - hcy, oz = pts[ o + 2 ] - hcz;
+				const od = ox * tx + oy * ty + oz * tz;
+				ox -= od * tx;
+				oy -= od * ty;
+				oz -= od * tz;
+				const ol = Math.hypot( ox, oy, oz ) || 1;
+				let fx = sy * tz - sz * ty, fy = sz * tx - sx * tz, fz = sx * ty - sy * tx;
+				const fl = Math.hypot( fx, fy, fz ) || 1;
+				let nx = ox / ol * 0.8 + fx / fl * 0.2, ny = oy / ol * 0.8 + fy / fl * 0.2, nz = oz / ol * 0.8 + fz / fl * 0.2;
 				const nl = Math.hypot( nx, ny, nz ) || 1;
 				nx /= nl;
 				ny /= nl;
 				nz /= nl;
+				const tv = ( c * ( NSEG + 1 ) * 2 + i * 2 ) * 4;
+				tan[ tv ] = tan[ tv + 4 ] = tx;
+				tan[ tv + 1 ] = tan[ tv + 5 ] = ty;
+				tan[ tv + 2 ] = tan[ tv + 6 ] = tz;
+				tan[ tv + 3 ] = tan[ tv + 7 ] = 1;
 				const v = base + i * 6;
 				pos[ v ] = pts[ o ] - sx;
 				pos[ v + 1 ] = pts[ o + 1 ] - sy;
@@ -534,6 +665,7 @@ export class Hair {
 
 		this.aPos.needsUpdate = true;
 		this.aNor.needsUpdate = true;
+		this.aTan.needsUpdate = true;
 
 	}
 
@@ -558,6 +690,24 @@ function collideEllipsoid( p, M, Minv ) {
 	if ( d >= 1 || d === 0 ) return;
 	const m = M.elements;
 	const ux = lx / d, uy = ly / d, uz = lz / d;
+	p.x = m[ 0 ] * ux + m[ 4 ] * uy + m[ 8 ] * uz + m[ 12 ];
+	p.y = m[ 1 ] * ux + m[ 5 ] * uy + m[ 9 ] * uz + m[ 13 ];
+	p.z = m[ 2 ] * ux + m[ 6 ] * uy + m[ 10 ] * uz + m[ 14 ];
+
+}
+
+// keep a point at least `lift` (a scale on the ellipsoid) outside the head
+function collideEllipsoidLift( p, M, Minv, lift ) {
+
+	const x = p.x, y = p.y, z = p.z;
+	const e = Minv.elements;
+	const lx = e[ 0 ] * x + e[ 4 ] * y + e[ 8 ] * z + e[ 12 ];
+	const ly = e[ 1 ] * x + e[ 5 ] * y + e[ 9 ] * z + e[ 13 ];
+	const lz = e[ 2 ] * x + e[ 6 ] * y + e[ 10 ] * z + e[ 14 ];
+	const d = Math.hypot( lx, ly, lz );
+	if ( d >= lift || d === 0 ) return;
+	const m = M.elements;
+	const ux = lx / d * lift, uy = ly / d * lift, uz = lz / d * lift;
 	p.x = m[ 0 ] * ux + m[ 4 ] * uy + m[ 8 ] * uz + m[ 12 ];
 	p.y = m[ 1 ] * ux + m[ 5 ] * uy + m[ 9 ] * uz + m[ 13 ];
 	p.z = m[ 2 ] * ux + m[ 6 ] * uy + m[ 10 ] * uz + m[ 14 ];

@@ -19,10 +19,10 @@ export const SCHEMA = [
 	{ key: 'upscaler', tab: 'graphics', label: 'Upscaling', hint: 'AMD FSR 1 is vendor-neutral and runs on NVIDIA', type: 'select', options: [ [ 'fsr', 'AMD FSR 1 (edge adaptive + sharpen)' ], [ 'bilinear', 'Bilinear' ] ], def: 'fsr', preset: true },
 	{ key: 'sharpness', tab: 'graphics', label: 'Upscaler sharpness', type: 'range', min: 0, max: 1, step: 0.05, def: 0.6 },
 	{ key: 'dlss', tab: 'graphics', label: 'NVIDIA DLSS', hint: 'Needs a native DirectX/Vulkan build; not available to WebGPU apps', type: 'select', options: [ [ 'off', 'Unavailable' ] ], def: 'off', disabled: true },
-	{ key: 'aa', tab: 'graphics', label: 'Anti-aliasing', type: 'select', options: [ [ 'traa', 'TRAA (temporal)' ], [ 'smaa', 'SMAA' ], [ 'fxaa', 'FXAA' ], [ 'off', 'Off' ] ], def: 'traa', preset: true },
+	{ key: 'aa', tab: 'graphics', label: 'Anti-aliasing', hint: 'Temporal AA is smoothest but can trail behind moving hair', type: 'select', options: [ [ 'smaa', 'SMAA' ], [ 'traa', 'TRAA (temporal)' ], [ 'fxaa', 'FXAA' ], [ 'off', 'Off' ] ], def: 'smaa', preset: true },
 	{ key: 'shadows', tab: 'graphics', label: 'Shadow quality', type: 'select', options: [ [ 0, 'Off' ], [ 1024, 'Low' ], [ 2048, 'Medium' ], [ 4096, 'High' ], [ 8192, 'Ultra' ] ], def: 4096, preset: true },
 	{ key: 'ssr', tab: 'graphics', label: 'Screen-space reflections', hint: 'Varnished parquet, glass, brass', type: 'toggle', def: true, preset: true },
-	{ key: 'ssgi', tab: 'graphics', label: 'Screen-space global illumination', type: 'toggle', def: true, preset: true },
+	{ key: 'ssgi', tab: 'graphics', label: 'Screen-space global illumination', hint: 'Expensive; best with TRAA', type: 'toggle', def: false, preset: true },
 	{ key: 'ao', tab: 'graphics', label: 'Ambient occlusion (GTAO)', type: 'toggle', def: true, preset: true },
 	{ key: 'godrays', tab: 'graphics', label: 'Volumetric sun shafts', type: 'toggle', def: true, preset: true },
 	{ key: 'bloom', tab: 'graphics', label: 'Bloom', type: 'toggle', def: true },
@@ -44,18 +44,17 @@ export const SCHEMA = [
 	{ key: 'invertY', tab: 'controls', label: 'Invert Y', type: 'toggle', def: false },
 	{ key: 'walkSpeed', tab: 'controls', label: 'Walk speed', type: 'range', min: 0.8, max: 3, step: 0.1, def: 1.6, fmt: ( v ) => `${ v.toFixed( 1 ) } m/s` },
 	{ key: 'headBob', tab: 'controls', label: 'Head bob', type: 'toggle', def: true },
-	{ key: 'aiLevel', tab: 'controls', label: 'Opponent strength', hint: 'The computer you play chess against', type: 'select', options: [ [ 'easy', 'Easy' ], [ 'medium', 'Medium' ], [ 'hard', 'Hard' ] ], def: 'medium' },
-	{ key: 'view', tab: 'controls', label: 'Camera', hint: 'V switches in game', type: 'select', options: [ [ 'third', 'Third person' ], [ 'first', 'First person' ] ], def: 'third' },
+	{ key: 'view', tab: 'controls', label: 'Camera', hint: 'V switches in game', type: 'select', options: [ [ 'first', 'First person' ], [ 'third', 'Third person' ] ], def: 'first' },
 ];
 
 export const PRESETS = {
 	low: { hairStrands: 1500, renderer: 'raster', renderScale: 0.67, upscaler: 'fsr', aa: 'fxaa', shadows: 1024, ssr: false, ssgi: false, ao: false, godrays: false, textureQuality: 4, ptBounces: 3, ptSamples: 64, ptDenoise: true, ptScale: 0.4, ptFog: false },
 	medium: { hairStrands: 3000, renderer: 'hybrid', renderScale: 0.8, upscaler: 'fsr', aa: 'smaa', shadows: 2048, ssr: true, ssgi: false, ao: true, godrays: false, textureQuality: 8, ptBounces: 5, ptSamples: 128, ptDenoise: true, ptScale: 0.5, ptFog: false },
-	high: { hairStrands: 6000, renderer: 'hybrid', renderScale: 1.0, upscaler: 'fsr', aa: 'traa', shadows: 4096, ssr: true, ssgi: true, ao: true, godrays: true, textureQuality: 16, ptBounces: 8, ptSamples: 256, ptDenoise: true, ptScale: 0.75, ptFog: true },
+	high: { hairStrands: 6000, renderer: 'hybrid', renderScale: 1.0, upscaler: 'fsr', aa: 'smaa', shadows: 4096, ssr: true, ssgi: false, ao: true, godrays: true, textureQuality: 16, ptBounces: 8, ptSamples: 256, ptDenoise: true, ptScale: 0.75, ptFog: true },
 	ultra: { hairStrands: 16000, renderer: 'hybrid', renderScale: 1.0, upscaler: 'fsr', aa: 'traa', shadows: 8192, ssr: true, ssgi: true, ao: true, godrays: true, textureQuality: 16, ptBounces: 12, ptSamples: 1024, ptDenoise: true, ptScale: 1.0, ptFog: true },
 };
 
-const STORE = 'the-study-settings-v1';
+const STORE = 'the-study-settings-v2'; // v2: new defaults after the SSR/AO fixes
 
 export class Settings extends EventTarget {
 

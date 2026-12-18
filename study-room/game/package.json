@@ -2,7 +2,7 @@
   "name": "the-study",
   "productName": "The Study",
   "version": "0.1.0",
-  "description": "A path-traced Victorian study: walk around, and play chess against the computer.",
+  "description": "A path-traced Victorian study you walk around in, where everything moves physically.",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -14,10 +14,8 @@
     "test": "node --test test/*.test.js",
     "serve": "npm run build && node server/static.js"
   },
-  "dependencies": {
-    "chess.js": "^1.4.0"
-  },
   "devDependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
     "@electron/packager": "20.3.1",
     "@pmndrs/upscaler": "0.6.2",
     "electron": "45.8.2",

@@ -1,6 +1,6 @@
 # The Study
 
-A single-player game: a Victorian study, built from real scanned assets and lit physically, with a playable chess board. You walk around the room as a motion-captured character with simulated strand hair. You sit down at the board and play chess against the computer.
+A single-player game: a Victorian study, built from real scanned assets and lit physically. You walk around it in first person (or third), as a motion-captured woman with simulated strand hair, flesh and skirt. Everything light enough to move is a physics object: you can knock over the books, the candelabra and the tea set, shove the chairs and the coffee table, and brush the plants aside. Walk into furniture and your body reacts to the knock; elbows and knees are pushed off edges instead of passing through.
 
 ## Download (Windows)
 
@@ -16,15 +16,11 @@ It needs a GPU with WebGPU support (Direct3D 12). Any recent NVIDIA, AMD or Inte
 | Key | Action |
 | --- | --- |
 | WASD + mouse | Walk and look (Shift runs, Ctrl creeps) |
-| E | Sit at the board / stand up. Sitting in a chair takes that colour, and the computer plays the other |
-| Click | Pick up a piece, then click a square |
-| Shift+R | New chess game |
-| V | Third-person / first-person camera |
+| E | Sit in the nearest chair / stand up |
+| V | First-person / third-person camera (mouse wheel zooms in third person) |
 | G, 1–9 | Motion-captured moves (wave, dance, stretch, jump…) |
 | P | Photo mode (path traced) |
 | Esc | Menu and settings |
-
-The game in progress is saved automatically. Set the opponent's strength (easy, medium or hard) in Settings → Controls.
 
 ## Graphics settings
 
@@ -64,7 +60,7 @@ npm run serve          # or play in a WebGPU browser at http://127.0.0.1:7777/
 
 ## Credits
 
-- Furniture, chess set, textures and HDRI: [Poly Haven](https://polyhaven.com) (CC0).
+- Furniture, textures and HDRI: [Poly Haven](https://polyhaven.com) (CC0).
 - Character body: [MakeHuman / MPFB2](https://static.makehumancommunity.org/mpfb.html) system assets (CC0).
 - Motion capture: [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), from the "CMU Ecstasy Motion BVH Poser Friendly" release (free for commercial use).
-- Rendering: three.js WebGPU, three-gpu-pathtracer, Intel Open Image Denoise (oidn-webgpu). Chess rules: chess.js.
+- Rendering: three.js WebGPU, three-gpu-pathtracer, Intel Open Image Denoise (oidn-webgpu). Physics: Rapier.

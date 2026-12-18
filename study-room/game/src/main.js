@@ -1,40 +1,41 @@
-// The Study: game entry.
+// The Study: game entry. A single-player walk through a lived-in study, as a
+// motion-captured person whose body, hair and clothes move physically, in a
+// room where everything light enough to move can be knocked, pushed and
+// brushed against.
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { Settings } from './settings.js';
 import { StudyRenderer } from './render.js';
-import { ChessBoard } from './board.js';
 import { Character, loadCharacterAsset, EMOTE_KEYS } from './character.js';
+import { Physics } from './physics.js';
 
 const $ = ( s ) => document.querySelector( s );
+// the loader drops the dots from Blender's names ('Ottoman_01.001' is 'Ottoman_01001'); prefer the parent node
+const find = ( n ) => scene.getObjectByName( n.replace( /\./g, '' ) + ( /\.\d{3}$/.test( n ) ? '' : '001' ) ) || scene.getObjectByName( n.replace( /\./g, '' ) );
 const native = globalThis.studyNative || null; // present in the desktop app
 const settings = new Settings();
 const canvas = $( '#view' );
-const overlay = $( '#overlay' );
 
 const state = {
 	screen: 'loading', // loading | menu | settings | game
 	inGame: false,
-	seated: null, // 'w' | 'b'
-	selected: null,
+	seated: null, // a seat from seatInfo
 	yaw: 0, pitch: 0,
 	pos: new THREE.Vector3(),
 	vel: new THREE.Vector3(),
 	keys: new Set(),
-	bob: 0,
 	photo: false,
-	rivalSeat: 'b', // the computer waits in this chair while you walk about
-	thinking: false,
 	frameTimes: [],
 	samples: 0,
-	view: 'third', // third | first
+	view: 'first', // first | third
 	bodyYaw: 0,
 	camDist: 2.1,
+	bob: 0,
 };
 
-let renderer, scene, camera, meta, studio, board, seatInfo, charAsset, me, rival, engine;
+let renderer, scene, camera, meta, studio, physics, seatInfo, charAsset, me;
 
 // ============================================================== boot
 async function boot() {
@@ -90,10 +91,25 @@ async function boot() {
 		if ( o.userData.visibleToShadowRays === false || glass ) o.visibleToShadowRays = false;
 		if ( glass ) {
 
+			// window panes: thin clear float glass. Almost no body colour; what
+			// you see of it is its reflection, strongest at grazing angles
 			const m = o.material;
 			m.transparent = true;
-			m.opacity = 0.12;
+			m.opacity = 0.06;
 			m.depthWrite = false;
+			m.roughness = 0.02;
+			if ( 'ior' in m ) m.ior = 1.52;
+			if ( 'specularIntensity' in m ) m.specularIntensity = 1;
+			if ( 'transmission' in m ) m.transmission = 0; // the screen-space refraction pass cuts the panes into blocks
+
+		}
+
+		// a waxed oak floor: a satin sheen, not a wet mirror
+		if ( o.material?.name === 'parquet' ) {
+
+			o.material.clearcoat = 0.12;
+			o.material.clearcoatRoughness = 0.35;
+			o.material.roughness = Math.max( o.material.roughness, 1.15 ); // scales the worn-wax roughness map up
 
 		}
 
@@ -122,6 +138,7 @@ async function boot() {
 
 		const l = new THREE.PointLight( new THREE.Color( ...p.color ), p.intensity * ( /chand/.test( p.name ) ? SHADE : 1 ), 0, 2 );
 		l.position.set( ...p.position );
+		l.name = p.name;
 		l.userData.ptIntensity = p.intensity;
 		l.radius = p.radius;
 		scene.add( l );
@@ -131,9 +148,11 @@ async function boot() {
 
 	// raster stand-ins for the bounce light Cycles computes: the sunlit patch
 	// on the rug glowing back into the room, and the sky through the window
-	const bounce = new THREE.PointLight( 0xffb08a, 3.0, 0, 2 );
-	bounce.position.set( - 0.3, 0.5, - 0.1 );
-	const skyFill = new THREE.PointLight( 0xd8e4ff, 2.4, 0, 2 );
+	// (a hemisphere light: diffuse only, so it puts no false highlight on the
+	// glass, the varnish or the floor the way point-light fills did)
+	const bounce = new THREE.HemisphereLight( 0xcfdcf5, 0x9a6a4c, 0.55 );
+	bounce.position.set( 0, 1, 0 );
+	const skyFill = new THREE.PointLight( 0xd8e4ff, 0, 0, 2 ); // kept for the renderer's light list, off
 	skyFill.position.set( - 1.8, 1.7, - 0.3 );
 	bounce.userData.rasterOnly = skyFill.userData.rasterOnly = true;
 	scene.add( bounce, skyFill );
@@ -141,57 +160,55 @@ async function boot() {
 	studio = new StudyRenderer( renderer, scene, camera, settings, { sun, points, fill: [ bounce, skyFill ] } );
 	studio.baseExposure = meta.exposure;
 
-	// chess
-	const chessRoot = scene.getObjectByName( 'chess_set' ) || scene;
-	board = new ChessBoard( chessRoot );
-	board.onTransforms = () => studio.transformsChanged();
-	board.onStructureChange = () => studio.structureChanged();
+	// a few things were not where a person would put them
+	arrange( points );
+
+	// physics: everything light enough to move, moves
+	stage( 'Setting things down…', 0.86 );
+	physics = await Physics.create( scene, meta );
+	const plant = find( 'anthurium_botany_01' );
+	if ( plant ) physics.addPlant( plant, { stiffness: 1.1, damping: 0.16 } );
+	for ( const n of [ 'fern_02', 'fern_02001', 'fern_02002' ] ) {
+
+		const f = scene.getObjectByName( n );
+		if ( f ) physics.addPlant( f, { stiffness: 1.6, damping: 0.2 } );
+
+	}
+
 	seatInfo = meta.seats.map( ( s ) => {
 
+		const obj = find( s.name );
 		const p = new THREE.Vector3( ...s.position );
-		const side = p.clone().sub( board.centre ).dot( board.forward ) < 0 ? 'w' : 'b';
-		return { ...s, pos: p, color: side };
+		// chairs face the low table; remember the facing relative to the chair, so a pushed chair still works
+		const table = find( 'gothic_coffee_table' );
+		const to = ( table ? table.getWorldPosition( new THREE.Vector3() ) : new THREE.Vector3() ).sub( p ).setY( 0 ).normalize();
+		const inv = obj ? obj.getWorldQuaternion( new THREE.Quaternion() ).invert() : new THREE.Quaternion();
+		const local = obj ? p.clone().applyMatrix4( obj.matrixWorld.clone().invert() ) : p.clone();
+		return { name: s.name, obj, local, facingLocal: to.applyQuaternion( inv ) };
 
 	} );
 
-	// the player: a motion-captured person with simulated hair
-	stage( 'Dressing the players…', 0.88 );
+	// the player: a motion-captured person with simulated hair, flesh and cloth
+	stage( 'Waking her up…', 0.9 );
 	charAsset = await loadCharacterAsset( globalThis.__gltfLoader );
 	me = new Character( charAsset, { name: 'me', hairStrands: settings.get( 'hairStrands' ) } );
 	scene.add( me.group );
 	if ( me.hairMesh ) scene.add( me.hairMesh );
 	me.onRootMotion = ( dx, dz, dyaw ) => {
 
-		state.pos.x += dx;
-		state.pos.z += dz;
+		const r = physics.movePlayer( state.pos, { x: dx, z: dz }, 1 / 60 );
+		state.pos.x += r.x;
+		state.pos.z += r.z;
 		state.bodyYaw += dyaw;
-		collideBody();
 
 	};
 	state.view = settings.get( 'view' );
-	// your opponent, already at the board: darker, longer hair
-	rival = new Character( charAsset, { name: 'opponent', hairStrands: Math.min( 6000, settings.get( 'hairStrands' ) ), hairColor: 0x1c130d, hairLength: 0.5 } );
-	scene.add( rival.group );
-	if ( rival.hairMesh ) scene.add( rival.hairMesh );
-	rival.sitNow();
 	studio.beforeTrace = () => {
 
-		for ( const ch of [ me, rival ] ) ch.hairMesh?.geometry.boundsTree?.refit();
+		me.hairMesh?.geometry.boundsTree?.refit();
 		studio.structureChanged();
 
 	};
-
-	// the computer's chess, thinking in its own thread
-	engine = new Worker( 'engine.js', { type: 'module' } );
-	engine.onmessage = onEngineMove;
-	engine.onerror = ( e ) => {
-
-		console.error( e );
-		state.thinking = false;
-		flash( 'The computer could not move.' );
-
-	};
-	restoreGame();
 
 	// spawn where the Blender camera stood
 	state.pos.set( meta.camera.position[ 0 ], 0, meta.camera.position[ 2 ] );
@@ -199,11 +216,13 @@ async function boot() {
 	state.yaw = Math.atan2( - ( tgt.x - meta.camera.position[ 0 ] ), - ( tgt.z - meta.camera.position[ 2 ] ) );
 	state.pitch = - 0.12;
 	state.bodyYaw = state.yaw;
-	placeCharacter( me, 0 );
+	physics.createPlayer( state.pos );
+	placeCharacter( 0 );
+	me.update( 0 );
 	applyFov();
-	updateCamera( 0 );
+	updateCamera( 0, true );
 
-	stage( 'Compiling shaders…', 0.92 );
+	stage( 'Compiling shaders…', 0.93 );
 	studio.buildPipeline();
 	await renderer.compileAsync( scene, camera );
 
@@ -211,8 +230,10 @@ async function boot() {
 	settings.addEventListener( 'change', ( e ) => {
 
 		if ( e.detail.key === 'fov' ) applyFov();
+		if ( e.detail.key === 'view' ) setView( e.detail.value );
 
 	} );
+	setView( state.view );
 	wireMenu();
 	wireInput();
 	addEventListener( 'resize', onResize );
@@ -222,6 +243,121 @@ async function boot() {
 
 	// build the path tracer in the background so photo mode is ready when wanted
 	if ( settings.get( 'renderer' ) !== 'raster' ) startTracer();
+
+}
+
+// ============================================================== the room, tidied
+// Placement fixes made at load (the room file is built offline): the books
+// stood on the floor inside the cabinet, the anthurium was the size of a
+// shrub and went through two walls, and the oil lamp hung off the edge of
+// the nightstand.
+function arrange( points ) {
+
+	// no chess: the set is put away
+	scene.getObjectByName( 'chess_set' )?.removeFromParent();
+	scene.updateMatrixWorld( true );
+	const box = ( o ) => new THREE.Box3().setFromObject( o );
+	// rotate an object about its own centre (world), then put its bottom at y and its centre at x, z
+	const put = ( o, q, x, y, z ) => {
+
+		const c = box( o ).getCenter( new THREE.Vector3() );
+		const M = new THREE.Matrix4().makeTranslation( - c.x, - c.y, - c.z ).premultiply( new THREE.Matrix4().makeRotationFromQuaternion( q ) );
+		const W = o.matrixWorld.clone().premultiply( M );
+		const parentInv = o.parent.matrixWorld.clone().invert();
+		W.premultiply( parentInv ).decompose( o.position, o.quaternion, o.scale );
+		o.updateMatrixWorld( true );
+		const b = box( o );
+		const bc = b.getCenter( new THREE.Vector3() );
+		const d = new THREE.Vector3( x - bc.x, y - b.min.y, z - bc.z );
+		o.position.add( d.applyQuaternion( o.parent.getWorldQuaternion( new THREE.Quaternion() ).invert() ) );
+		o.updateMatrixWorld( true );
+
+	};
+
+	const Y90 = new THREE.Quaternion().setFromAxisAngle( new THREE.Vector3( 0, 1, 0 ), Math.PI / 2 );
+	const FLAT = new THREE.Quaternion().setFromAxisAngle( new THREE.Vector3( 1, 0, 0 ), Math.PI / 2 );
+	const books = [];
+	scene.getObjectByName( 'book_encyclopedia_set_01' )?.traverse( ( o ) => {
+
+		if ( /_book\d+$/.test( o.name ) ) books.push( o );
+
+	} );
+	const console_ = find( 'ClassicConsole_01' );
+	const night = find( 'ClassicNightstand_01' );
+	const ottoman = find( 'Ottoman_01' );
+	if ( books.length && console_ && night && ottoman ) {
+
+		const top = box( console_ ).max.y;
+		// a row of spines on the console, between the candlesticks and the clock
+		let x = 0.07;
+		let i = 0;
+		for ( ; i < books.length && x < 0.4; i ++ ) {
+
+			const b = books[ i ];
+			put( b, Y90, 0, top + 0.001, - 1.96 );
+			const t = box( b ).getSize( new THREE.Vector3() ).x;
+			put( b, new THREE.Quaternion(), x + t / 2, top + 0.001, - 1.96 );
+			x += t + 0.002;
+
+		}
+
+		// a stack on the nightstand, beside the lamp
+		const nt = box( night ).max.y;
+		let y = nt + 0.001;
+		for ( let k = 0; k < 3 && i < books.length; k ++, i ++ ) {
+
+			const b = books[ i ];
+			const turn = new THREE.Quaternion().setFromAxisAngle( new THREE.Vector3( 0, 1, 0 ), ( k - 1 ) * 0.12 ).multiply( FLAT );
+			put( b, turn, - 2.2, y, - 0.6 );
+			y = box( b ).max.y + 0.001;
+
+		}
+
+		// two left open on the ottoman
+		const ot = box( ottoman ).max.y;
+		for ( let k = 0; k < 2 && i < books.length; k ++, i ++ ) {
+
+			const b = books[ i ];
+			put( b, new THREE.Quaternion().setFromAxisAngle( new THREE.Vector3( 0, 1, 0 ), 0.5 + k * 0.9 ).multiply( FLAT ), - 0.55 + k * 0.22, ot + 0.001, 1.45 - k * 0.12 );
+
+		}
+
+		for ( ; i < books.length; i ++ ) books[ i ].removeFromParent(); // the rest are away on a shelf
+
+	}
+
+	// the anthurium: a real house plant's size, standing in its pot
+	const plant = find( 'anthurium_botany_01' );
+	const vase = find( 'ceramic_vase_03' );
+	if ( plant && vase ) {
+
+		const vb = box( vase );
+		const shift = new THREE.Vector3( 0, 0, 0.08 ); // off the back wall
+		vase.position.add( shift );
+		vase.updateMatrixWorld( true );
+		const pb = box( plant );
+		const anchor = new THREE.Vector3( ( vb.min.x + vb.max.x ) / 2 + shift.x, pb.min.y, ( vb.min.z + vb.max.z ) / 2 + shift.z );
+		const k = 0.5;
+		plant.scale.multiplyScalar( k );
+		plant.updateMatrixWorld( true );
+		const nb = box( plant );
+		plant.position.add( new THREE.Vector3( anchor.x - ( nb.min.x + nb.max.x ) / 2, vb.max.y - 0.07 - nb.min.y, anchor.z - ( nb.min.z + nb.max.z ) / 2 ) );
+		plant.updateMatrixWorld( true );
+
+	}
+
+	// the oil lamp: back on the nightstand, with its flame
+	const lamp = find( 'vintage_oil_lamp' );
+	if ( lamp && night ) {
+
+		const lb = box( lamp ).getCenter( new THREE.Vector3() );
+		const nb = box( night );
+		const d = new THREE.Vector3( ( nb.min.x + nb.max.x ) / 2 + 0.02 - lb.x, 0, nb.min.z + 0.17 - lb.z );
+		lamp.position.add( d );
+		lamp.updateMatrixWorld( true );
+		for ( const l of points ) if ( l.name === 'lamp_flame' ) l.position.add( d );
+
+	}
 
 }
 
@@ -258,6 +394,7 @@ function show( name ) {
 
 }
 
+
 // ============================================================== menu
 function wireMenu() {
 
@@ -276,228 +413,26 @@ function wireMenu() {
 
 		}
 
-		if ( act === 'new' ) {
-
-			newGame();
-			state.inGame = true;
-			resume();
-
-		}
-
 	} );
 	$( '#settings-close' ).addEventListener( 'click', () => show( state.inGame ? 'game' : 'menu' ) );
-	$( '#promo' ).addEventListener( 'click', ( e ) => {
-
-		if ( e.target.dataset.p && state.pendingPromo ) {
-
-			const p = state.pendingPromo;
-			const mv = board.legalTargets( p.from ).find( ( m ) => m.to === p.to && m.promotion === e.target.dataset.p );
-			deselect();
-			if ( mv ) playMove( mv );
-
-		}
-
-	} );
-	settings.addEventListener( 'change', ( e ) => {
-
-		if ( e.detail.key === 'aiLevel' ) {
-
-			updateStatus();
-			maybeComputerMove();
-
-		}
-
-	} );
 
 }
 
 function resume() {
 
 	show( 'game' );
-	if ( ! state.seated ) canvas.requestPointerLock?.();
+	canvas.requestPointerLock?.();
 
 }
-
-// ============================================================== the opponent
-const other = ( c ) => ( c === 'w' ? 'b' : 'w' );
-const rivalColor = () => ( state.seated ? other( state.seated ) : state.rivalSeat );
-
-function updateRival( dt ) {
-
-	const color = rivalColor();
-	const seat = seatInfo.find( ( s ) => s.color === color );
-	const g = rival.group;
-	if ( rival.chair !== color ) {
-
-		// change chairs between frames: you never see the walk round the table
-		rival.chair = color;
-		state.rivalSeat = color;
-		const toBoard = board.centre.clone().sub( seat.pos ).setY( 0 ).normalize();
-		g.position.copy( seat.pos ).addScaledVector( toBoard, - 0.06 ).setY( SEAT_DROP );
-		g.rotation.y = Math.atan2( toBoard.x, toBoard.z );
-		g.updateMatrixWorld( true );
-		rival.sitNow();
-		rival.hair?.reset();
-
-	}
-
-	seatPose( rival, seat, dt );
-	const t = performance.now() / 1000;
-	if ( state.thinking ) {
-
-		// studies the board, eyes moving over it
-		rival.lookAt( Math.sin( t * 0.7 ) * 0.25, - 0.5 + Math.sin( t * 0.43 ) * 0.06 );
-
-	} else if ( state.inGame && ! state.photo ) {
-
-		// otherwise watches you, now and then glancing back at the board
-		const head = g.position.clone().setY( 1.25 );
-		const d = camera.position.clone().sub( head );
-		const glance = Math.sin( t * 0.21 ) > 0.55;
-		const yaw = angleDelta( g.rotation.y - Math.PI, Math.atan2( - d.x, - d.z ) );
-		const pitch = Math.atan2( d.y, Math.hypot( d.x, d.z ) );
-		if ( glance || Math.abs( yaw ) > 1.3 ) rival.lookAt( 0, - 0.45 );
-		else rival.lookAt( yaw, pitch );
-
-	}
-
-	const pa = THREE.MathUtils.degToRad( camera.fov ) / innerHeight;
-	rival.hair?.setViewer( camera, pa );
-	rival.update( studio.mode === 'path' ? 0 : dt );
-
-}
-
-// ---- the game itself
-const SAVE = 'the-study-game-v1';
-
-function saveGame() {
-
-	try {
-
-		localStorage.setItem( SAVE, JSON.stringify( board.chess.history( { verbose: true } ).map( ( m ) => ( { from: m.from, to: m.to, promotion: m.promotion, flags: m.flags } ) ) ) );
-
-	} catch { /* private mode */ }
-
-}
-
-function restoreGame() {
-
-	try {
-
-		const h = JSON.parse( localStorage.getItem( SAVE ) || 'null' );
-		if ( Array.isArray( h ) && h.length ) board.loadHistory( h );
-
-	} catch {
-
-		board.reset( false );
-
-	}
-
-	updateStatus();
-
-}
-
-function newGame() {
-
-	deselect();
-	state.thinking = false;
-	state.engineId = ( state.engineId || 0 ) + 1; // drop any answer still coming
-	board.reset( true );
-	saveGame();
-	updateStatus();
-	flash( 'New game.' );
-	maybeComputerMove();
-
-}
-
-function playMove( mv ) {
-
-	deselect();
-	board.applyMove( mv );
-	saveGame();
-	updateStatus();
-	if ( board.chess.isGameOver() ) gameOver();
-	else maybeComputerMove();
-
-}
-
-function gameOver() {
-
-	const c = board.chess;
-	let text = board.status();
-	if ( c.isCheckmate() ) text = c.turn() === state.seated ? 'Checkmate. The computer wins.' : state.seated ? 'Checkmate. You win!' : text;
-	flash( `${ text }  Shift+R for a new game.`, 6000 );
-
-}
-
-// the computer moves when it is its turn and you are sitting across from it
-function maybeComputerMove() {
-
-	if ( ! state.seated || state.thinking ) return;
-	const c = board.chess;
-	if ( c.isGameOver() || c.turn() !== rivalColor() ) return;
-	state.thinking = true;
-	state.engineId = ( state.engineId || 0 ) + 1;
-	state.thinkStart = performance.now();
-	updateStatus();
-	engine.postMessage( { id: state.engineId, fen: c.fen(), level: settings.get( 'aiLevel' ) } );
-
-}
-
-function onEngineMove( e ) {
-
-	const { id, move, error } = e.data;
-	if ( id !== state.engineId ) return;
-	if ( error || ! move ) {
-
-		state.thinking = false;
-		if ( error ) flash( `The computer could not move: ${ error }` );
-		return;
-
-	}
-
-	// a person takes a moment, even when the answer is obvious
-	const wait = Math.max( 0, 900 - ( performance.now() - state.thinkStart ) );
-	setTimeout( () => {
-
-		if ( id !== state.engineId ) return;
-		state.thinking = false;
-		const c = board.chess;
-		if ( c.turn() !== rivalColor() ) return updateStatus();
-		const mv = board.legalTargets( move.from ).find( ( m ) => m.to === move.to && ( ! m.promotion || m.promotion === ( move.promotion || 'q' ) ) );
-		if ( mv ) playMove( mv );
-		else updateStatus();
-
-	}, wait );
-
-}
-
-// stand a character on the floor at the player's spot, facing its body yaw
-function placeCharacter( ch, dt ) {
-
-	ch.group.position.set( state.pos.x, 0, state.pos.z );
-	ch.group.rotation.y = state.bodyYaw + Math.PI;
-
-}
-
-// sit a character in a chair, facing the board
-function seatPose( ch, seat, dt ) {
-
-	const g = ch.group;
-	const toBoard = board.centre.clone().sub( seat.pos ).setY( 0 ).normalize();
-	const want = seat.pos.clone().addScaledVector( toBoard, - 0.06 );
-	want.y = SEAT_DROP;
-	g.position.lerp( want, 1 - Math.exp( - dt * 6 ) );
-	const ry = Math.atan2( toBoard.x, toBoard.z );
-	g.rotation.y += angleDelta( g.rotation.y, ry ) * ( 1 - Math.exp( - dt * 6 ) );
-	ch.lookAt( 0, - 0.45 );
-
-}
-
-// the seated mocap was taken on a higher chair than these
-const SEAT_DROP = - 0.07;
 
 const angleDelta = ( a, b ) => Math.atan2( Math.sin( b - a ), Math.cos( b - a ) );
+
+function setView( v ) {
+
+	state.view = v === 'third' ? 'third' : 'first';
+	me.setFirstPerson( state.view === 'first' );
+
+}
 
 // ============================================================== input & movement
 function wireInput() {
@@ -521,52 +456,44 @@ function wireInput() {
 		}
 
 		if ( e.code === 'KeyE' ) toggleSeat();
-		if ( e.code === 'KeyV' ) {
-
-			state.view = state.view === 'third' ? 'first' : 'third';
-			settings.set?.( 'view', state.view );
-
-		}
-
+		if ( e.code === 'KeyV' ) settings.set( 'view', state.view === 'third' ? 'first' : 'third' );
 		if ( e.code === 'KeyG' ) toggleEmotes();
 		const digit = /^Digit([1-9])$/.exec( e.code );
 		if ( digit && ! state.seated ) emote( EMOTE_KEYS[ Number( digit[ 1 ] ) - 1 ] );
 		if ( e.code === 'KeyP' ) togglePhoto();
-		if ( e.code === 'KeyR' && e.shiftKey && ( state.seated || nearestSeat() ) ) newGame();
 
 	} );
 	addEventListener( 'keyup', ( e ) => state.keys.delete( e.code ) );
 	addEventListener( 'blur', () => state.keys.clear() );
-	canvas.addEventListener( 'click', ( e ) => {
+	canvas.addEventListener( 'click', () => {
 
-		if ( state.screen !== 'game' ) return;
-		if ( state.seated ) return pickSquare( e );
-		if ( ! document.pointerLockElement ) canvas.requestPointerLock?.();
+		if ( state.screen === 'game' && ! document.pointerLockElement ) canvas.requestPointerLock?.();
 
 	} );
 	addEventListener( 'mousemove', ( e ) => {
 
-		if ( document.pointerLockElement !== canvas ) {
-
-			if ( state.seated ) state.mouse = [ e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5 ];
-			return;
-
-		}
-
+		if ( document.pointerLockElement !== canvas ) return;
 		const k = 0.0022 * settings.get( 'sensitivity' );
 		state.yaw -= e.movementX * k;
 		state.pitch -= e.movementY * k * ( settings.get( 'invertY' ) ? - 1 : 1 );
-		state.pitch = Math.max( - 1.45, Math.min( 1.45, state.pitch ) );
+		state.pitch = Math.max( - 1.5, Math.min( 1.4, state.pitch ) );
+
+	} );
+	addEventListener( 'wheel', ( e ) => {
+
+		if ( state.screen === 'game' && state.view === 'third' ) state.camDist = Math.max( 0.9, Math.min( 3.5, state.camDist * ( 1 + Math.sign( e.deltaY ) * 0.1 ) ) );
 
 	} );
 
 }
 
+const _hitDir = new THREE.Vector3();
 function move( dt ) {
 
 	if ( state.seated || state.photo ) {
 
 		me.setSpeed( 0 );
+		state.vel.set( 0, 0, 0 );
 		return false;
 
 	}
@@ -574,106 +501,140 @@ function move( dt ) {
 	const k = state.keys;
 	const f = ( k.has( 'KeyW' ) || k.has( 'ArrowUp' ) ? 1 : 0 ) - ( k.has( 'KeyS' ) || k.has( 'ArrowDown' ) ? 1 : 0 );
 	const s = ( k.has( 'KeyD' ) || k.has( 'ArrowRight' ) ? 1 : 0 ) - ( k.has( 'KeyA' ) || k.has( 'ArrowLeft' ) ? 1 : 0 );
-	// Shift runs, Ctrl or Alt creeps
-	const run = k.has( 'ShiftLeft' ) || k.has( 'ShiftRight' );
+	// Shift runs (forwards only, as people do), Ctrl or Alt creeps
+	const run = ( k.has( 'ShiftLeft' ) || k.has( 'ShiftRight' ) ) && f > 0;
 	const creep = k.has( 'ControlLeft' ) || k.has( 'AltLeft' );
-	const speed = settings.get( 'walkSpeed' ) * ( run ? 2.3 : creep ? 0.45 : 1 );
+	let speed = settings.get( 'walkSpeed' ) * ( run ? 2.3 : creep ? 0.45 : 1 );
+	if ( f < 0 ) speed *= 0.6; // stepping backwards is slower
 	if ( ( f || s ) && me.busy ) me.stopOverlay( 0.25 );
 	const fwd = new THREE.Vector3( - Math.sin( state.yaw ), 0, - Math.cos( state.yaw ) );
 	const right = new THREE.Vector3( - fwd.z, 0, fwd.x );
 	const wish = fwd.multiplyScalar( f ).add( right.multiplyScalar( s ) );
 	if ( wish.lengthSq() > 0 ) wish.normalize().multiplyScalar( speed );
-	// a body accelerates and stops over a step or two, not instantly
-	state.vel.lerp( wish, 1 - Math.exp( - dt * ( wish.lengthSq() > 0 ? 7 : 9 ) ) );
-	const step = state.vel.clone().multiplyScalar( dt );
-	for ( const axis of [ 'x', 'z' ] ) {
+	// a body speeds up over a couple of steps and stops within one
+	state.vel.lerp( wish, 1 - Math.exp( - dt * ( wish.lengthSq() > 0 ? 5 : 8 ) ) );
 
-		state.pos[ axis ] += step[ axis ];
-		if ( collideBody() ) state.vel[ axis ] *= 0.2;
+	const r = physics.movePlayer( state.pos, { x: state.vel.x * dt, z: state.vel.z * dt }, dt );
+	state.pos.x += r.x;
+	state.pos.z += r.z;
+	// what we walked into, and how hard
+	for ( const h of r.hits ) {
+
+		const into = h.speed;
+		if ( into > 0.25 ) {
+
+			// a low edge (the coffee table at the shins) trips the body forward over
+			// it; a tall thing (a cabinet, a wall) stops the chest and rocks it back
+			const low = h.point.y < 0.8;
+			_hitDir.copy( h.normal ).multiplyScalar( low ? - 1 : 1 );
+			const light = h.mass < 30 ? Math.min( 1, h.mass / 30 ) : 1; // a light thing gives way
+			me.body.hit( _hitDir, into * ( 0.35 + 0.65 * light ) );
+
+		}
+
+		// stop the part of our velocity that went into it (a heavy thing does not move)
+		const vn = state.vel.x * h.normal.x + state.vel.z * h.normal.z;
+		if ( vn < 0 ) {
+
+			// a body leans into what it shoves: a chair gives, a table barely does
+			const keep = h.mass < Infinity ? Math.min( 0.6, 4 / h.mass ) : 0;
+			state.vel.x -= h.normal.x * vn * ( 1 - keep );
+			state.vel.z -= h.normal.z * vn * ( 1 - keep );
+
+		}
 
 	}
 
 	const v = state.vel.length();
 	const moving = v > 0.05;
 	if ( moving ) state.bob += dt * v * 5.2;
-	// the body turns toward where it walks (third person) or where you look (first)
-	if ( state.view === 'first' ) state.bodyYaw = state.yaw;
+	// which way the body faces: the view in first person (hips twist into a
+	// sidestep); in third person it turns toward the walk, at a human rate
+	if ( state.view === 'first' ) state.bodyYaw += angleDelta( state.bodyYaw, state.yaw ) * ( 1 - Math.exp( - dt * 14 ) );
 	else if ( v > 0.2 ) {
 
 		const face = Math.atan2( - state.vel.x, - state.vel.z );
-		state.bodyYaw += angleDelta( state.bodyYaw, face ) * ( 1 - Math.exp( - dt * 10 ) );
+		const d = angleDelta( state.bodyYaw, face );
+		state.bodyYaw += Math.sign( d ) * Math.min( Math.abs( d ), dt * 5.5, Math.abs( d ) * ( 1 - Math.exp( - dt * 9 ) ) );
 
 	}
 
-	me.setSpeed( v );
+	// direction of travel relative to the body, for the hip twist / backward gait
+	const dir = v > 0.05 ? angleDelta( state.bodyYaw, Math.atan2( - state.vel.x, - state.vel.z ) ) : 0;
+	me.setSpeed( v, dir );
 	return moving;
 
 }
 
-// keep the player's 24 cm body inside the room and out of the furniture
-function collideBody() {
+// limbs against what they cannot move: elbows off the table edge, knees off the
+// chair, hands off the cabinet doors. Pushes go to the body, which bends the
+// joint above (shoulder for the elbow, elbow for the hand, hip for the knee).
+const LIMBS = [ [ 'lowerarm_l', 0.05 ], [ 'lowerarm_r', 0.05 ], [ 'hand_l', 0.05 ], [ 'hand_r', 0.05 ], [ 'calf_l', 0.06 ], [ 'calf_r', 0.06 ] ];
+const _lp = new THREE.Vector3();
+function limbContacts() {
 
-	const R = 0.24;
-	const b = meta.walkBounds;
-	let hit = false;
-	const cx = Math.max( b.min[ 0 ] + R - 0.15, Math.min( b.max[ 0 ] - R + 0.15, state.pos.x ) );
-	const cz = Math.max( b.min[ 2 ] + R - 0.15, Math.min( b.max[ 2 ] - R + 0.15, state.pos.z ) );
-	if ( cx !== state.pos.x || cz !== state.pos.z ) hit = true;
-	state.pos.x = cx;
-	state.pos.z = cz;
-	for ( const c of meta.colliders ) {
+	if ( state.seated ) return;
+	for ( const [ name, r ] of LIMBS ) {
 
-		if ( c.min[ 1 ] > 1.2 ) continue;
-		const x0 = c.min[ 0 ] - R, x1 = c.max[ 0 ] + R, z0 = c.min[ 2 ] - R, z1 = c.max[ 2 ] + R;
-		if ( state.pos.x > x0 && state.pos.x < x1 && state.pos.z > z0 && state.pos.z < z1 ) {
-
-			// push out along the shallowest side
-			const d = [ state.pos.x - x0, x1 - state.pos.x, state.pos.z - z0, z1 - state.pos.z ];
-			const m = d.indexOf( Math.min( ...d ) );
-			if ( m === 0 ) state.pos.x = x0;
-			else if ( m === 1 ) state.pos.x = x1;
-			else if ( m === 2 ) state.pos.z = z0;
-			else state.pos.z = z1;
-			hit = true;
-
-		}
+		const b = me.bones[ name ];
+		if ( ! b ) continue;
+		b.getWorldPosition( _lp );
+		const push = physics.pushOut( _lp, r );
+		if ( push ) me.body.contact( name, push );
 
 	}
-
-	return hit;
 
 }
 
-function updateCamera( dt ) {
+// who brushes the plants: the body (three spheres up the capsule) and the hands
+const touch = { last: {}, list: [] };
+function touchers( dt ) {
 
-	if ( state.seated && state.view === 'first' || state.seated && state.chessView !== false ) {
+	const L = touch.list;
+	L.length = 0;
+	const add = ( key, p, r ) => {
 
-		const seat = seatInfo.find( ( s ) => s.color === state.seated );
-		const toBoard = board.centre.clone().sub( seat.pos ).setY( 0 ).normalize();
-		// the chairs are deep and the table low: lean in over it, as a player does
-		const eye = seat.pos.clone().addScaledVector( toBoard, 0.45 ).setY( board.surfaceY + 0.78 );
-		camera.position.lerp( eye, 1 - Math.exp( - dt * 8 ) );
-		const m = state.mouse || [ 0, 0 ];
-		const look = board.centre.clone().add( new THREE.Vector3( 0, 0.02, 0 ) );
-		const side = new THREE.Vector3( - toBoard.z, 0, toBoard.x );
-		look.addScaledVector( side, m[ 0 ] * 0.35 ).addScaledVector( toBoard, - m[ 1 ] * 0.25 );
-		const q = new THREE.Quaternion().setFromRotationMatrix( new THREE.Matrix4().lookAt( camera.position, look, camera.up ) );
-		camera.quaternion.slerp( q, 1 - Math.exp( - dt * 8 ) );
-		return;
+		const prev = touch.last[ key ] || p.clone();
+		const v = dt > 0 ? p.clone().sub( prev ).divideScalar( dt ) : new THREE.Vector3();
+		touch.last[ key ] = p.clone();
+		L.push( { p: p.clone(), r, v } );
 
-	}
+	};
 
+	if ( ! me.group.visible && state.view === 'third' ) return L;
+	for ( const [ i, y ] of [ 0.35, 0.95, 1.4 ].entries() ) add( 'c' + i, new THREE.Vector3( state.pos.x, y, state.pos.z ), 0.2 );
+	for ( const n of [ 'hand_l', 'hand_r', 'foot_l', 'foot_r' ] ) if ( me.bones[ n ] ) add( n, me.bones[ n ].getWorldPosition( new THREE.Vector3() ), 0.06 );
+	return L;
+
+}
+
+function updateCamera( dt, snap = false ) {
+
+	const k = snap ? 1 : 1 - Math.exp( - dt * 18 );
 	if ( state.view === 'first' ) {
 
-		const bob = settings.get( 'headBob' ) ? Math.sin( state.bob ) * 0.018 * Math.min( 1, state.vel.length() ) : 0;
-		camera.position.set( state.pos.x, 1.62 + bob, state.pos.z );
+		// your eyes, where your head really is: you see your own body, arms and
+		// legs; the head itself is folded away so it does not fill the view
+		const eye = me.eyePosition( new THREE.Vector3() );
+		// over the chest, not wherever the head has nodded to: eyes sit about
+		// 13 cm ahead of the breastbone, so looking down you see your own body
+		const chest = ( me.bones.spine_03 || me.bones.pelvis ).getWorldPosition( new THREE.Vector3() );
+		const bf = new THREE.Vector3( - Math.sin( state.bodyYaw ), 0, - Math.cos( state.bodyYaw ) );
+		const over = new THREE.Vector3( chest.x, 0, chest.z ).addScaledVector( bf, 0.13 );
+		const lean = Math.min( 1, Math.max( 0, state.pitch * - 1.2 ) ); // looking down: fully over the chest
+		eye.x += ( over.x - eye.x ) * ( 0.5 + 0.5 * lean );
+		eye.z += ( over.z - eye.z ) * ( 0.5 + 0.5 * lean );
+		if ( snap || ! updateCamera.init ) camera.position.copy( eye );
+		else camera.position.lerp( eye, k ); // mocap heads shake; the eyes stabilise the image, as ours do
+		updateCamera.init = true;
 		camera.rotation.set( state.pitch, state.yaw, 0, 'YXZ' );
 		return;
 
 	}
 
 	// third person: orbit behind the shoulder, pulled in by the walls
-	const head = new THREE.Vector3( state.pos.x, 1.52, state.pos.z );
+	const head = new THREE.Vector3( state.pos.x, state.seated ? 1.1 : 1.52, state.pos.z );
+	if ( state.seated ) head.copy( me.group.position ).setY( 1.1 );
 	const dir = new THREE.Vector3( 0, 0, 1 ).applyEuler( new THREE.Euler( state.pitch, state.yaw, 0, 'YXZ' ) );
 	const shoulder = new THREE.Vector3( Math.cos( state.yaw ), 0, - Math.sin( state.yaw ) ).multiplyScalar( 0.32 );
 	let dist = state.camDist;
@@ -688,7 +649,8 @@ function updateCamera( dt ) {
 	}
 
 	const want = head.clone().add( shoulder ).addScaledVector( dir, dist );
-	camera.position.lerp( want, 1 - Math.exp( - dt * 14 ) );
+	if ( snap ) camera.position.copy( want );
+	else camera.position.lerp( want, 1 - Math.exp( - dt * 14 ) );
 	camera.rotation.set( state.pitch, state.yaw, 0, 'YXZ' );
 
 }
@@ -698,6 +660,7 @@ function applyFov() {
 	const h = THREE.MathUtils.degToRad( settings.get( 'fov' ) );
 	camera.aspect = innerWidth / innerHeight;
 	camera.fov = THREE.MathUtils.radToDeg( 2 * Math.atan( Math.tan( h / 2 ) / camera.aspect ) );
+	camera.near = 0.03;
 	camera.updateProjectionMatrix();
 
 }
@@ -710,18 +673,27 @@ function onResize() {
 
 }
 
-// ============================================================== seats & chess
+// ============================================================== chairs
+function seatWorld( s ) {
+
+	const pos = s.obj ? s.local.clone().applyMatrix4( s.obj.matrixWorld ) : s.local.clone();
+	const facing = s.obj ? s.facingLocal.clone().applyQuaternion( s.obj.getWorldQuaternion( new THREE.Quaternion() ) ).setY( 0 ).normalize() : s.facingLocal.clone();
+	return { pos: pos.setY( 0 ), facing };
+
+}
+
 function nearestSeat() {
 
 	let best = null;
 	for ( const s of seatInfo ) {
 
-		const d = s.pos.distanceTo( new THREE.Vector3( state.pos.x, 0, state.pos.z ) );
-		if ( d < 1.4 && ( ! best || d < best.d ) ) best = { ...s, d };
+		const w = seatWorld( s );
+		const d = w.pos.distanceTo( new THREE.Vector3( state.pos.x, 0, state.pos.z ) );
+		if ( d < 1.3 && ( ! best || d < best.d ) ) best = { s, d };
 
 	}
 
-	return best;
+	return best?.s || null;
 
 }
 
@@ -730,124 +702,36 @@ function toggleSeat() {
 	if ( state.seated ) return standUp();
 	const s = nearestSeat();
 	if ( ! s ) return;
-	state.seated = s.color;
+	state.seated = s;
+	state.vel.set( 0, 0, 0 );
 	me.sit();
-	document.exitPointerLock?.();
-	updateStatus();
-	// sitting down takes a second; then the computer plays if it is White
-	setTimeout( maybeComputerMove, 1200 );
 
 }
 
 function standUp() {
 
-	const seat = seatInfo.find( ( s ) => s.color === state.seated );
+	const w = seatWorld( state.seated );
 	state.seated = null;
-	deselect();
 	me.stand();
-	if ( seat ) {
-
-		// rise where the chair is, then step clear of it
-		const away = seat.pos.clone().sub( board.centre ).setY( 0 ).normalize();
-		state.pos.copy( seat.pos ).addScaledVector( away, 0.3 );
-		collideBody();
-		const d = board.centre.clone().sub( state.pos );
-		state.yaw = Math.atan2( - d.x, - d.z );
-		state.bodyYaw = state.yaw;
-		state.pitch = - 0.35;
-
-	}
-
-	updateStatus();
-	if ( state.screen === 'game' ) canvas.requestPointerLock?.();
+	// rise where the chair is, then step clear of it
+	state.pos.copy( w.pos ).addScaledVector( w.facing, 0.45 );
+	physics.placePlayer( state.pos );
+	state.bodyYaw = Math.atan2( - w.facing.x, - w.facing.z );
 
 }
 
-function pickSquare( e ) {
+// the seated mocap was taken on a higher chair than these
+const SEAT_DROP = - 0.07;
+function seatPose( dt ) {
 
-	const ray = new THREE.Raycaster();
-	ray.setFromCamera( new THREE.Vector2( e.clientX / innerWidth * 2 - 1, - e.clientY / innerHeight * 2 + 1 ), camera );
-	const plane = new THREE.Plane( new THREE.Vector3( 0, 1, 0 ), - board.surfaceY );
-	const hit = ray.ray.intersectPlane( plane, new THREE.Vector3() );
-	const sq = hit && board.squareAt( hit );
-	if ( ! sq ) return deselect();
-	const turn = board.chess.turn();
-	const mine = turn === state.seated && ! state.thinking;
-	const piece = board.pieceOn( sq );
-	if ( state.selected ) {
-
-		const mv = board.legalTargets( state.selected ).find( ( m ) => m.to === sq );
-		if ( mv ) {
-
-			if ( mv.flags.includes( 'p' ) ) {
-
-				state.pendingPromo = { from: mv.from, to: mv.to };
-				$( '#promo' ).classList.remove( 'hidden' );
-
-			} else playMove( mv );
-			return;
-
-		}
-
-	}
-
-	if ( piece && piece.color === turn && mine ) select( sq );
-	else deselect();
-
-}
-
-function select( sq ) {
-
-	deselect();
-	state.selected = sq;
-	board.lift( board.pieceOn( sq ), true );
-
-}
-
-function deselect() {
-
-	if ( state.selected ) board.lift( board.pieceOn( state.selected ), false );
-	state.selected = null;
-	state.pendingPromo = null;
-	$( '#promo' ).classList.add( 'hidden' );
-
-}
-
-function drawHints() {
-
-	overlay.querySelectorAll( '.dot' ).forEach( ( d ) => d.remove() );
-	if ( ! state.selected || state.screen !== 'game' || state.photo ) return;
-	const put = ( sq, cls ) => {
-
-		const v = board.squarePos( sq ).project( camera );
-		const d = document.createElement( 'div' );
-		d.className = `dot ${ cls }`;
-		d.style.left = `${ ( v.x * 0.5 + 0.5 ) * innerWidth }px`;
-		d.style.top = `${ ( - v.y * 0.5 + 0.5 ) * innerHeight }px`;
-		overlay.appendChild( d );
-
-	};
-
-	put( state.selected, 'sel' );
-	for ( const m of board.legalTargets( state.selected ) ) put( m.to, m.captured ? 'capture' : '' );
-
-}
-
-function updateStatus( text ) {
-
-	const level = { easy: 'easy', medium: 'medium', hard: 'hard' }[ settings.get( 'aiLevel' ) ] || 'medium';
-	const who = ( c ) => {
-
-		if ( c === state.seated ) return 'you';
-		if ( c === rivalColor() ) return state.seated ? `computer (${ level })` : 'computer, waiting';
-		return 'empty chair';
-
-	};
-
-	const turn = board.chess.turn();
-	const thinking = state.thinking ? '   ·   thinking…' : '';
-	$( '#chess-status' ).textContent = `${ text || board.status() }${ thinking }   ·   White: ${ who( 'w' ) }   Black: ${ who( 'b' ) }`;
-	$( '#chess-status' ).classList.toggle( 'your-turn', !! state.seated && turn === state.seated && ! board.chess.isGameOver() );
+	const w = seatWorld( state.seated );
+	const g = me.group;
+	const want = w.pos.clone().addScaledVector( w.facing, - 0.06 );
+	want.y = SEAT_DROP;
+	g.position.lerp( want, 1 - Math.exp( - dt * 6 ) );
+	const ry = Math.atan2( w.facing.x, w.facing.z );
+	g.rotation.y += angleDelta( g.rotation.y, ry ) * ( 1 - Math.exp( - dt * 6 ) );
+	state.bodyYaw = g.rotation.y - Math.PI;
 
 }
 
@@ -904,7 +788,7 @@ function toggleEmotes() {
 
 	const open = panel.classList.toggle( 'hidden' ) === false;
 	if ( open ) document.exitPointerLock?.();
-	else if ( ! state.seated ) canvas.requestPointerLock?.();
+	else canvas.requestPointerLock?.();
 
 }
 
@@ -914,21 +798,28 @@ function togglePhoto() {
 	studio.photoMode = state.photo;
 	if ( state.photo && ! studio.tracer ) startTracer();
 	$( '#photo-badge' ).classList.toggle( 'hidden', ! state.photo );
-	for ( const id of [ '#crosshair', '#chess-status', '#stats' ] ) $( id ).style.visibility = state.photo ? 'hidden' : '';
+	for ( const id of [ '#crosshair', '#stats', '#prompt' ] ) $( id ).style.visibility = state.photo ? 'hidden' : '';
 
 }
 
 // ============================================================== frame
+function placeCharacter( dt ) {
+
+	if ( state.seated ) return seatPose( dt );
+	me.group.position.set( state.pos.x, 0, state.pos.z );
+	me.group.rotation.y = state.bodyYaw + Math.PI;
+
+}
+
 function updateMe( dt ) {
 
-	const seat = state.seated && seatInfo.find( ( s ) => s.color === state.seated );
-	if ( seat ) seatPose( me, seat, dt );
-	else placeCharacter( me, dt );
-	// hidden when the camera is inside the head
-	me.setVisible( state.view === 'third' && ! seat );
-	if ( ! seat ) me.lookAt( angleDelta( state.bodyYaw, state.yaw ), state.pitch * 0.8 );
+	placeCharacter( dt );
+	me.setVisible( true );
+	// head and eyes follow the view; in first person the whole view is the head
+	me.lookAt( angleDelta( state.bodyYaw, state.yaw ), state.pitch * 0.8 );
 	const pa = THREE.MathUtils.degToRad( camera.fov ) / innerHeight;
 	me.hair?.setViewer( camera, pa );
+	limbContacts();
 	// time stops for the path tracer: it is tracing a still of this pose
 	me.update( studio.mode === 'path' ? 0 : dt );
 
@@ -936,7 +827,7 @@ function updateMe( dt ) {
 
 let last = performance.now();
 let lastDrawn = 0;
-const hooks = { frames: globalThis.__studyFrames ?? - 1 }; // test harness: >= 0 renders that many frames then holds
+const hooks = { frames: globalThis.__studyFrames ?? - 1, dt: 0 }; // test harness: >= 0 renders that many frames then holds; dt > 0 fixes the step
 function frame() {
 
 	if ( hooks.frames === 0 ) return;
@@ -945,44 +836,45 @@ function frame() {
 	const cap = settings.get( 'fpsCap' );
 	if ( cap && now - lastDrawn < 1000 / cap - 1 ) return;
 	lastDrawn = now;
-	const dt = Math.min( 0.05, ( now - last ) / 1000 );
+	const dt = hooks.dt || Math.min( 0.05, ( now - last ) / 1000 );
 	last = now;
 
 	let moving = false;
 	if ( state.screen === 'game' ) {
 
 		moving = move( dt );
-		const prevQ = camera.quaternion.clone();
-		const prevP = camera.position.clone();
-		updateCamera( dt );
-		moving = moving || prevQ.angleTo( camera.quaternion ) > 1e-4 || prevP.distanceToSquared( camera.position ) > 1e-8;
-		// prompts
-		if ( ! state.seated && ! state.photo ) {
+		if ( ! state.photo ) {
 
-			const s = nearestSeat();
+			const s = state.seated ? null : nearestSeat();
 			const p = $( '#prompt' );
-			if ( ! p.dataset.flash ) p.textContent = s ? `E  Sit and play ${ s.color === 'w' ? 'White' : 'Black' } against the computer` : '';
-
-		} else if ( state.seated && ! $( '#prompt' ).dataset.flash ) {
-
-			const yours = board.chess.turn() === state.seated;
-			$( '#prompt' ).textContent = state.selected ? '' : state.thinking ? 'The computer is thinking…' : yours ? 'Your move: click a piece · E to stand · Shift+R new game' : 'E to stand · Shift+R new game';
+			if ( ! p.dataset.flash ) p.textContent = state.seated ? 'E  Stand up' : s ? 'E  Sit down' : '';
 
 		}
 
-	} else if ( state.screen === 'menu' ) {
+	} else if ( state.screen === 'menu' && ! state.inGame ) {
 
 		// slow drift behind the menu
-		camera.rotation.y += Math.sin( now / 9000 ) * 0.00025;
+		state.yaw += Math.sin( now / 9000 ) * 0.00025;
 		moving = true;
 
 	}
 
-	if ( board.update( dt ) ) moving = true;
 	updateMe( dt );
-	updateRival( dt );
+	physics.driveLimbs( me.bones );
+	if ( physics.update( studio.mode === 'path' ? 0 : dt, touchers( dt ) ) ) {
+
+		moving = true;
+		studio.transformsChanged();
+
+	}
+
+	// something knocked hard enough to hear: if it was near you, you flinch
+	for ( const e of physics.events ) if ( e.strength > 0.6 && e.at.distanceTo( camera.position ) < 1.6 ) me.body.hit( new THREE.Vector3(), 1 + e.strength );
+	const prevQ = camera.quaternion.clone();
+	const prevP = camera.position.clone();
+	if ( ! hooks.freeCam ) updateCamera( dt );
+	moving = moving || prevQ.angleTo( camera.quaternion ) > 1e-4 || prevP.distanceToSquared( camera.position ) > 1e-8;
 	studio.render( dt, moving );
-	drawHints();
 
 	// stats
 	state.frameTimes.push( dt );
@@ -1008,19 +900,23 @@ globalThis.__study = { hooks, state, settings, get studio() {
 
 	return studio;
 
-}, get board() {
-
-	return board;
-
 }, get camera() {
 
 	return camera;
 
-}, get rival() {
+}, get physics() {
 
-	return rival;
+	return physics;
 
-}, show, togglePhoto, resume, newGame, playMove, toggleSeat };
+}, get me() {
+
+	return me;
+
+}, get scene() {
+
+	return scene;
+
+}, show, togglePhoto, resume, toggleSeat, setView, updateCamera };
 
 boot().catch( ( err ) => {
 

@@ -23,15 +23,14 @@
 <section id="menu" class="screen hidden">
 	<div class="title-block">
 		<h1>The Study</h1>
-		<p class="sub">A path-traced Victorian study. Sit down and play chess against the computer.</p>
+		<p class="sub">A path-traced Victorian study. Walk in, sit down, touch everything.</p>
 	</div>
 	<nav class="menu-list">
 		<button data-act="play">Play</button>
-		<button data-act="new">New chess game</button>
 		<button data-act="settings">Settings</button>
 		<button data-act="quit" id="quit-btn">Quit</button>
 	</nav>
-	<p class="foot">WASD move · Mouse look · E sit or stand · V camera · G moves · Shift run · Click a piece, then a square · Shift+R new game · P photo mode · Esc menu</p>
+	<p class="foot">WASD move · Mouse look · Shift run · Ctrl creep · E sit or stand · V first / third person · G moves, 1–9 quick moves · P photo mode · Esc menu</p>
 </section>
 
 <!-- settings -->
@@ -61,11 +60,7 @@
 <div id="hud" class="hidden">
 	<div id="crosshair"></div>
 	<div id="prompt"></div>
-	<div id="chess-status"></div>
 	<div id="stats"></div>
-	<div id="promo" class="card hidden">Promote to
-		<button data-p="q">Queen</button><button data-p="r">Rook</button><button data-p="b">Bishop</button><button data-p="n">Knight</button>
-	</div>
 	<div id="emotes" class="card hidden"><h3>Moves <small>motion capture · G to close · 1–9 quick keys</small></h3><div class="list"></div></div>
 	<div id="photo-badge" class="hidden">PHOTO MODE · path tracing <span id="spp"></span></div>
 </div>

@@ -6,7 +6,8 @@
 import * as THREE from 'three/webgpu';
 import {
 	pass, mrt, output, diffuseColor, normalView, packNormalToRGB, unpackRGBToNormal, sample, velocity,
-	metalness, roughness, vec2, vec3, vec4, blendColor, uniform, convertToTexture,
+	metalness, roughness, vec2, vec3, vec4, uniform, convertToTexture, screenUV, builtinAOContext,
+	smoothstep, mix, float, pow, abs, clamp, max,
 } from 'three/tsl';
 import { ssr } from 'three/addons/tsl/display/SSRNode.js';
 import { ssgi } from 'three/addons/tsl/display/SSGINode.js';
@@ -115,13 +116,28 @@ export class StudyRenderer {
 			const useFsr = scale < 0.999 && s.get( 'upscaler' ) === 'fsr';
 			if ( scale < 0.999 ) scenePass.setResolutionScale( scale );
 
-			const needsMRT = s.get( 'ssr' ) || s.get( 'ssgi' ) || s.get( 'ao' ) || s.get( 'aa' ) === 'traa';
+			const needsMRT = s.get( 'ssr' ) || s.get( 'ssgi' ) || s.get( 'aa' ) === 'traa';
 			if ( needsMRT ) {
 
 				scenePass.setMRT( mrt( {
 					output, diffuseColor, normal: packNormalToRGB( normalView ),
 					metalrough: vec2( metalness, roughness ), velocity,
 				} ) );
+
+			}
+
+			// ambient occlusion darkens only indirect light: a sunlit wall stays sunlit
+			// (multiplying the whole image by AO is what painted grey smudges on the walls)
+			if ( s.get( 'ao' ) && ! s.get( 'ssgi' ) ) {
+
+				const pre = pass( this.scene, camera );
+				if ( scale < 0.999 ) pre.setResolutionScale( scale );
+				pre.setMRT( mrt( { output: normalView } ) );
+				const ao = gtao( pre.getTextureNode( 'depth' ), pre.getTextureNode(), camera );
+				ao.radius.value = 0.35;
+				ao.distanceExponent.value = 1.5;
+				ao.thickness.value = 0.6;
+				scenePass.contextNode = builtinAOContext( ao.getTextureNode().sample( screenUV ).r );
 
 			}
 
@@ -137,27 +153,53 @@ export class StudyRenderer {
 
 			if ( s.get( 'ssgi' ) ) {
 
-				// screen-space GI: bounce light from the sunlit rug onto the walls
+				// screen-space GI: bounce light from the sunlit rug onto the walls. Its
+				// occlusion term is applied gently: it would otherwise also darken
+				// direct light, the shadow-like smudges seen on walls
 				const diffuse = scenePass.getTextureNode( 'diffuseColor' );
 				const gi = ssgi( color, depth, normal, camera );
 				gi.sliceCount.value = 2;
-				gi.stepCount.value = 10;
-				color = vec4( color.rgb.mul( gi.a ).add( diffuse.rgb.mul( gi.rgb ) ), color.a );
-
-			} else if ( s.get( 'ao' ) ) {
-
-				const ao = gtao( depth, normal, camera );
-				color = vec4( color.rgb.mul( ao.r ), color.a );
+				gi.stepCount.value = 12;
+				gi.radius.value = 2.5;
+				gi.thickness.value = 0.25;
+				gi.aoIntensity.value = 0.6;
+				gi.giIntensity.value = 4;
+				color = vec4( color.rgb.mul( mix( float( 1 ), gi.a, 0.35 ) ).add( diffuse.rgb.mul( gi.rgb ) ), color.a );
 
 			}
 
 			if ( s.get( 'ssr' ) ) {
 
+				// reflections only where a real surface would show them: glossy materials
+				// (varnished floor, glass, brass, polished wood), weighted by Fresnel.
+				// Rough plaster, fabric and paper reflect nothing.
 				const mr = scenePass.getTextureNode( 'metalrough' );
 				const refl = ssr( convertToTexture( color ), depth, normal, {
-					metalnessNode: mr.r, roughnessNode: mr.g, reflectNonMetals: true, camera,
+					metalnessNode: mr.r, roughnessNode: max( mr.g, mix( float( 0.3 ), float( 0 ), mr.r ) ), reflectNonMetals: true, camera, // blur: wax and varnish are never mirror-sharp
 				} );
-				color = blendColor( color, refl );
+				refl.maxDistance.value = 2.5;
+				refl.thickness.value = 0.015; // thin: thick hit tests smear false reflections
+				refl.quality.value = 0.6;
+				refl.screenEdgeFade.value = 0.25;
+				refl.blurQuality = 2;
+				const rough = mr.g;
+				const metal = mr.r;
+				const n = normal.sample( screenUV );
+				const cosT = clamp( abs( n.z ), 0, 1 ); // view-space normal facing the camera
+				// Fresnel with roughness (Schlick, Lagarde): rough surfaces never go
+				// mirror-like at grazing angles, which is what made the floor read as water
+				const f0 = mix( float( 0.04 ), float( 0.7 ), metal );
+				const fmax = max( float( 1 ).sub( rough ), f0 );
+				const fresnel = f0.add( fmax.sub( f0 ).mul( pow( float( 1 ).sub( cosT ), 5 ) ) );
+				// per material: glass and polished brass fully, varnished wood a soft
+				// sheen, plaster, fabric, paper and the rug nothing at all
+				const gloss = pow( float( 1 ).sub( smoothstep( 0.04, 0.38, rough ) ), 2 );
+				// the reflection is light added on top of the surface's own colour
+				// (the raster's sky reflection is dim indoors); dielectrics are capped
+				// so the wood grain always shows through
+				const cap = mix( float( 0.15 ), float( 0.85 ), metal );
+				const k = clamp( refl.a.mul( gloss ).mul( max( fresnel, metal.mul( 0.6 ) ) ), 0, cap );
+				color = vec4( color.rgb.add( refl.rgb.mul( k ) ).sub( color.rgb.mul( k ).mul( metal ) ), color.a );
 
 			}
 

@@ -166,7 +166,7 @@ def build_human():
 	ph.update( { 'gender': 0.0, 'age': 0.5, 'muscle': 0.5, 'weight': 0.48, 'height': 0.55, 'proportions': 0.75, 'cupsize': 0.5, 'firmness': 0.5 } )
 	if 'race' in ph:
 		ph[ 'race' ].update( { 'african': 0.15, 'asian': 0.15, 'caucasian': 0.7 } )
-	info[ 'rig' ] = 'game_engine'
+	info[ 'rig' ] = 'game_engine_with_breast'
 	info[ 'eyes' ] = 'high-poly.mhclo'
 	info[ 'eyebrows' ] = 'eyebrow001.mhclo'
 	info[ 'eyelashes' ] = 'eyelashes01.mhclo'
@@ -177,7 +177,7 @@ def build_human():
 	info[ 'eyes_material_type' ] = 'MAKESKIN'
 	info[ 'clothes' ] = [ 'female_elegantsuit01/female_elegantsuit01.mhclo', 'shoes04/shoes04.mhclo' ]
 	settings = HumanService.get_default_deserialization_settings()
-	settings.update( { 'subdiv_levels': 0, 'override_skin_model': 'MAKESKIN', 'override_rig': 'game_engine', 'scale': 0.1 } )
+	settings.update( { 'subdiv_levels': 0, 'override_skin_model': 'MAKESKIN', 'override_rig': 'game_engine_with_breast', 'scale': 0.1 } )
 	return HumanService.deserialize_from_dict( info, settings )
 
 
@@ -528,6 +528,205 @@ def hair_data( rig, body ):
 	}
 
 
+
+# ---------------------------------------------------------------- face & secondary motion
+# FACS-style expression units shipped with MPFB (CC0), loaded as morph targets
+EXPRESSIONS = [
+	'eye-left-closure', 'eye-right-closure', 'eye-left-slit', 'eye-right-slit', 'eye-left-opened-up', 'eye-right-opened-up',
+	'eyebrows-left-up', 'eyebrows-right-up', 'eyebrows-left-down', 'eyebrows-right-down', 'eyebrows-left-inner-up', 'eyebrows-right-inner-up',
+	'mouth-corner-puller', 'mouth-open', 'mouth-compression', 'mouth-depression', 'mouth-pursing', 'nose-left-elevation', 'nose-right-elevation',
+]
+
+
+def face_targets( bm ):
+	"""Bake the body shape, then add the expression units as shape keys."""
+	from bl_ext.user_default.mpfb.services.targetservice import TargetService
+	import bl_ext.user_default.mpfb as mpfb
+	TargetService.bake_targets( bm )
+	base = os.path.join( os.path.dirname( mpfb.__file__ ), 'data', 'targets', 'expression', 'units', 'caucasian' )
+	bm.shape_key_add( name='Basis', from_mix=False )
+	for n in EXPRESSIONS:
+		TargetService.load_target( bm, os.path.join( base, n + '.target.gz' ), weight=0.0, name=n )
+	return EXPRESSIONS
+
+
+def strip_hidden( bm ):
+	"""Delete what the mask modifiers hide (helpers, skin under clothes), keeping shape keys."""
+	import bmesh
+	mesh = bm.data
+	keep = set( range( len( mesh.vertices ) ) )
+	for m in [ m for m in bm.modifiers if m.type == 'MASK' ]:
+		g = bm.vertex_groups.get( m.vertex_group )
+		inset = set()
+		if g:
+			for v in mesh.vertices:
+				for gr in v.groups:
+					if gr.group == g.index and gr.weight > 0.5:
+						inset.add( v.index )
+		keep = keep - inset if m.invert_vertex_group else keep & inset
+		bm.modifiers.remove( m )
+	b = bmesh.new()
+	b.from_mesh( mesh )
+	b.verts.ensure_lookup_table()
+	bmesh.ops.delete( b, geom=[ v for v in b.verts if v.index not in keep ], context='VERTS' )
+	b.to_mesh( mesh )
+	b.free()
+	print( 'body verts after strip', len( mesh.vertices ) )
+
+
+def transfer_keys( rig, src, dst, names ):
+	"""Carry the body's expression shape keys onto a fitted proxy (brows, lashes)."""
+	rig.data.pose_position = 'REST'
+	keys = src.data.shape_keys.key_blocks
+	for kb in keys:
+		kb.value = 0
+	mod = dst.modifiers.new( 'sd', 'SURFACE_DEFORM' )
+	mod.target = src
+	with bpy.context.temp_override( object=dst, active_object=dst ):
+		bpy.ops.object.surfacedeform_bind( modifier='sd' )
+	def coords():
+		dg = bpy.context.evaluated_depsgraph_get()
+		ev = dst.evaluated_get( dg )
+		return np.array( [ list( v.co ) for v in ev.data.vertices ] )
+	base = coords()
+	if not dst.data.shape_keys:
+		dst.shape_key_add( name='Basis', from_mix=False )
+	rest = np.array( [ list( v.co ) for v in dst.data.vertices ] )
+	for n in names:
+		keys[ n ].value = 1
+		d = coords() - base
+		keys[ n ].value = 0
+		k = dst.shape_key_add( name=n, from_mix=False )
+		k.data.foreach_set( 'co', ( rest + d ).ravel() )
+	dst.modifiers.remove( mod )
+	rig.data.pose_position = 'POSE'
+
+
+def vgroups( ob ):
+	vg = { g.index: g.name for g in ob.vertex_groups }
+	return [ { vg[ g.group ]: g.weight for g in v.groups if g.group in vg } for v in ob.data.vertices ]
+
+
+def reweight( ob, plan ):
+	"""plan: {vertex index: [(target bone, share, from-bones or None=all)]} -> rewrite deform weights."""
+	ws = vgroups( ob )
+	for vi, moves in plan.items():
+		w = dict( ws[ vi ] )
+		for to, share, frm in moves:
+			src = [ k for k in w if ( k in frm if frm is not None else not k.startswith( 'skirt_' ) ) and k != to and not k.startswith( ( 'Delete', 'body', 'helper', 'joint' ) ) ]
+			tot = sum( w[ k ] for k in src )
+			if tot <= 0 or share <= 0:
+				continue
+			moved = 0
+			for k in src:
+				d = w[ k ] * share
+				w[ k ] -= d
+				moved += d
+			w[ to ] = w.get( to, 0 ) + moved
+		for k, val in w.items():
+			g = ob.vertex_groups.get( k ) or ob.vertex_groups.new( name=k )
+			g.add( [ vi ], val, 'REPLACE' )
+
+
+def secondary_bones( rig, body, suit, eyes ):
+	"""Spring bones for flesh and cloth (glutes, skirt), and eye bones for gaze.
+	The breast bones come with MPFB's game_engine_with_breast rig."""
+	mw = lambda ob: [ v.co.copy() for v in ob.data.vertices ]
+	arm = { b.name: ( b.head_local.copy(), b.tail_local.copy() ) for b in rig.data.bones }
+	thigh_z = ( arm[ 'thigh_l' ][ 0 ].z + arm[ 'thigh_r' ][ 0 ].z ) / 2
+	pelvis = arm[ 'pelvis' ][ 0 ]
+	bones = []  # ( name, head, tail, parent )
+
+	# ---- glutes: the fullest point of the seat on each side (+Y is back). The skin
+	# there is hidden under the skirt and deleted, so the cloth gives the shape
+	S = mw( suit )
+	B = mw( body )
+	glute = {}
+	for side, sx in ( ( 'l', 1 ), ( 'r', - 1 ) ):
+		cand = [ v for v in S if 0.03 < v.x * sx < 0.16 and thigh_z - 0.16 < v.z < thigh_z - 0.02 and v.y > pelvis.y ]
+		ys = sorted( v.y for v in cand )
+		back = [ v for v in cand if v.y >= ys[ int( len( ys ) * 0.7 ) ] ]
+		c = sum( back, Vector() ) / len( back )
+		head = Vector( ( c.x * 0.85, c.y - 0.09, c.z ) )
+		glute[ side ] = head
+		bones.append( ( 'glute_' + side, head, head + Vector( ( 0, 0.09, 0 ) ), 'pelvis' ) )
+
+	# ---- skirt: six panels hinged at the hips, reaching the hem
+	zs = [ v.z for v in S ]
+	hem = min( zs )
+	top = thigh_z + 0.02
+	skirt = [ i for i, v in enumerate( S ) if v.z < top ]
+	cx, cy = pelvis.x, pelvis.y
+	angles = [ math.radians( a ) for a in ( 30, 90, 150, 210, 270, 330 ) ]  # 0 = front (-Y), 90 = left (+X)
+	ang = lambda v: math.atan2( v.x - cx, - ( v.y - cy ) )
+	for k, a in enumerate( angles ):
+		near = [ S[ i ] for i in skirt if abs( math.atan2( math.sin( ang( S[ i ] ) - a ), math.cos( ang( S[ i ] ) - a ) ) ) < 0.35 ]
+		hi = [ v for v in near if v.z > top - 0.06 ] or near
+		lo = [ v for v in near if v.z < hem + 0.06 ] or near
+		h = sum( hi, Vector() ) / len( hi )
+		t = sum( lo, Vector() ) / len( lo )
+		h = Vector( ( cx + ( h.x - cx ) * 0.75, cy + ( h.y - cy ) * 0.75, top ) )  # hinge a little inside the cloth
+		bones.append( ( f'skirt_{k}', h, t, 'pelvis' ) )
+
+	# ---- eyes
+	E = mw( eyes )
+	eye = {}
+	for side, sx in ( ( 'l', 1 ), ( 'r', - 1 ) ):
+		pts = [ v for v in E if v.x * sx > 0 ]
+		c = sum( pts, Vector() ) / len( pts )
+		eye[ side ] = c
+		bones.append( ( 'eye_' + side, c, c + Vector( ( 0, - 0.025, 0 ) ), 'head' ) )
+
+	bpy.context.view_layer.objects.active = rig
+	bpy.ops.object.mode_set( mode='EDIT' )
+	eb = rig.data.edit_bones
+	for name, h, t, par in bones:
+		b = eb.new( name )
+		b.head, b.tail = h, t
+		b.roll = 0
+		b.parent = eb[ par ]
+		b.use_deform = True
+	bpy.ops.object.mode_set( mode='OBJECT' )
+
+	# ---- weights
+	def glute_plan( ob, P, plan ):
+		for i, v in enumerate( P ):
+			for side, c in glute.items():
+				d = v - ( c + Vector( ( 0, 0.06, 0 ) ) )
+				r = math.sqrt( ( d.x / 0.10 ) ** 2 + ( d.y / 0.12 ) ** 2 + ( d.z / 0.12 ) ** 2 )
+				if r < 1 and d.y > - 0.06:
+					f = ( 1 - r ) ** 1.5
+					plan.setdefault( i, [] ).append( ( 'glute_' + side, 0.7 * f, { 'pelvis', 'thigh_' + side, 'spine_01' } ) )
+	plan = {}
+	glute_plan( body, B, plan )
+	reweight( body, plan )
+	plan = {}
+	glute_plan( suit, S, plan )
+	for i in skirt:
+		v = S[ i ]
+		h = max( 0.0, min( 1.0, ( top - v.z ) / ( top - hem ) ) )
+		share = 0.92 * ( h * h * ( 3 - 2 * h ) ) ** 0.8
+		wts = [ math.exp( - ( math.atan2( math.sin( ang( v ) - a ), math.cos( ang( v ) - a ) ) / 0.55 ) ** 2 ) for a in angles ]
+		tot = sum( wts )
+		left = 1.0
+		for k, wk in enumerate( wts ):
+			s_k = share * wk / tot
+			# shares apply in sequence to what is left, so scale each to the remainder
+			plan.setdefault( i, [] ).append( ( f'skirt_{k}', min( 1.0, s_k / max( left, 1e-6 ) ), None ) )
+			left -= s_k
+	reweight( suit, plan )
+	for g in list( eyes.vertex_groups ):
+		eyes.vertex_groups.remove( g )
+	for side in ( 'l', 'r' ):
+		g = eyes.vertex_groups.new( name='eye_' + side )
+		g.add( [ i for i, v in enumerate( E ) if ( v.x > 0 ) == ( side == 'l' ) ], 1.0, 'REPLACE' )
+	return {
+		'breast': [ 'breast_l', 'breast_r' ],
+		'glute': [ 'glute_l', 'glute_r' ],
+		'skirt': [ f'skirt_{k}' for k in range( 6 ) ],
+		'eyes': [ 'eye_l', 'eye_r' ],
+	}
+
 # ---------------------------------------------------------------- main
 def main():
 	which = arg( '--clips', 'all' )
@@ -536,12 +735,18 @@ def main():
 	rig = bm.parent if bm.parent and bm.parent.type == 'ARMATURE' else next( o for o in bpy.data.objects if o.type == 'ARMATURE' )
 	rig.name = 'character_rig'
 	gltf_materials()
+	part = lambda key: next( o for o in bpy.data.objects if o.type == 'MESH' and key in o.name )
+	exprs = face_targets( bm )
+	strip_hidden( bm )
+	for proxy in ( part( 'eyebrow' ), part( 'eyelashes' ) ):
+		transfer_keys( rig, bm, proxy, exprs )
+	secondary = secondary_bones( rig, bm, part( 'elegantsuit' ), part( 'high-poly' ) )
 	bones, order = rest_info( rig )
 	for pb in rig.pose.bones:
 		pb.rotation_mode = 'QUATERNION'
 	sel, hair = hair_data( rig, bm )
 	hair_cap( rig, bm, sel )
-	meta = { 'clips': {}, 'hair': hair, 'height': max( ( rig.matrix_world @ Vector( c ) ).z for o in bpy.data.objects if o.type == 'MESH' for c in o.bound_box ) }
+	meta = { 'clips': {}, 'hair': hair, 'expressions': exprs, 'secondary': secondary, 'height': max( ( rig.matrix_world @ Vector( c ) ).z for o in bpy.data.objects if o.type == 'MESH' for c in o.bound_box ) }
 	print( 'scalp roots', len( hair[ 'roots' ] ) )
 	rig.animation_data_create()
 	first = None
@@ -600,7 +805,7 @@ def main():
 			filepath=OUT_GLB, export_format='GLB', use_selection=True,
 			export_animation_mode='ACTIONS', export_anim_single_armature=True,
 			export_force_sampling=True, export_optimize_animation_size=True,
-			export_skins=True, export_morph=False, export_apply=True,
+			export_skins=True, export_morph=True, export_morph_normal=True, export_apply=False,
 			export_image_format='JPEG', export_image_quality=90,
 			export_draco_mesh_compression_enable=False, export_extras=True,
 		)

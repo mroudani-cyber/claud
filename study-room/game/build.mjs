@@ -15,7 +15,7 @@ cpSync( `${ nm }oidn-weights/rt_hdr_alb_nrm.tza`, `${ pub }oidn/rt_hdr_alb_nrm.t
 
 const options = {
 	// the game, and the chess engine that runs in its own worker thread
-	entryPoints: { app: 'src/main.js', engine: 'src/engine.worker.js' },
+	entryPoints: { app: 'src/main.js' },
 	bundle: true,
 	format: 'esm',
 	target: 'es2022',
