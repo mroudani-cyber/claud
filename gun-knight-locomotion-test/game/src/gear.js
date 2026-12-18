@@ -371,7 +371,8 @@ export class Gear {
 		this.buildRope();
 		this.buildSatchel();
 		this.buildPouch();
-		this.buildTabard();
+		// no tabard: the sculpted armour has its own skirt of lames and its cape
+		if ( ! this.knight.model.getObjectByName( 'armour' ) ) this.buildTabard();
 
 	}
 

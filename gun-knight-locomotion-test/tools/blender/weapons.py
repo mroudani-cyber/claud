@@ -357,7 +357,7 @@ def bm_patch( surf, x0, x1, u0, u1, off, thick, nx=10, nu=10, width=None ):
 
 
 def gun_shield( mats, coll ):
-	"""A heater shield, 600 x 780 mm, curved across its width, worn on the left forearm.
+	"""A plain heater shield (no gun), 600 x 780 mm, curved across its width, worn on the left forearm.
 	Origin: the centre of the inner face at the enarme height; fwd is the way the face looks."""
 	k = Kit( 'shield', mats, coll )
 	W, TOP, BOT, R, T = 0.3, 0.33, - 0.45, 0.75, 0.01
@@ -372,7 +372,7 @@ def gun_shield( mats, coll ):
 	def surf( x ):
 		return - ( x * x ) / ( 2 * R )
 
-	port = ( 0.075, 0.155, 0.115, 0.185 )  # x0, x1, u0, u1: the firing port, upper right of the face
+	port = ( 9, 9, 9, 9 )  # no opening in the face
 	cols, rows = 36, 48
 	bm = bmesh.new()
 	G = {}
@@ -423,30 +423,11 @@ def gun_shield( mats, coll ):
 	k.parts.append( { 'part': '02_rim', 'node': rim.name, 'mat': 'brass', 'pivot': [ 0, 0, 0 ] } )
 	# a brass cross on the face and a domed boss where its arms meet
 	k.add( '03_cross', bm_join( bm_patch( surf, - 0.024, 0.024, BOT + 0.06, TOP - 0.02, T, 0.003, 4, 24, width ),
-		bm_patch( surf, - W + 0.02, port[ 0 ] - 0.025, 0.04, 0.088, T, 0.003, 24, 4, width ),
-		bm_patch( surf, port[ 1 ] + 0.025, W - 0.02, 0.04, 0.088, T, 0.003, 4, 4, width ) ), 'brass' )
+		bm_patch( surf, - W + 0.02, W - 0.02, 0.04, 0.088, T, 0.003, 36, 4, width ) ), 'brass' )
 	boss = bmesh.new()
 	bmesh.ops.create_uvsphere( boss, u_segments=24, v_segments=12, radius=1, matrix=Matrix.Translation( V( 0, 0.064, T + 0.003 ) ) @ Matrix.Diagonal( Vector( ( 0.05, 0.022, 0.05, 1 ) ) ) )
 	bmesh.ops.delete( boss, geom=[ v for v in boss.verts if v.co.y > - T ], context='VERTS' )
 	k.add( '04_boss', boss, 'brass' )
-	px, pu = ( port[ 0 ] + port[ 1 ] ) / 2, ( port[ 2 ] + port[ 3 ] ) / 2
-	pw, ph = port[ 1 ] - port[ 0 ], port[ 3 ] - port[ 2 ]
-	pf = surf( px ) + T
-	k.add( '05_port_frame', bm_join( bm_patch( surf, port[ 0 ] - 0.012, port[ 1 ] + 0.012, port[ 3 ], port[ 3 ] + 0.012, T, 0.004, 8, 2 ),
-		bm_patch( surf, port[ 0 ] - 0.012, port[ 1 ] + 0.012, port[ 2 ] - 0.012, port[ 2 ], T, 0.004, 8, 2 ),
-		bm_patch( surf, port[ 0 ] - 0.012, port[ 0 ], port[ 2 ], port[ 3 ], T, 0.004, 2, 4 ),
-		bm_patch( surf, port[ 1 ], port[ 1 ] + 0.012, port[ 2 ], port[ 3 ], T, 0.004, 2, 4 ) ), 'gunmetal' )
-	# the shutter slides up out of the way before a shot and drops back after
-	k.add( '06_port_shutter', bm_patch( surf, port[ 0 ] - 0.004, port[ 1 ] + 0.004, port[ 2 ] - 0.004, port[ 3 ] + 0.004, T + 0.004, 0.003, 6, 4 ),
-		'gunmetal', pivot=( px, pu, pf + 0.005 ), moves={ 'type': 'slide', 'axis': [ 0, 1, 0 ], 'travel': 0.085 } )
-	# behind the face: receiver mount, the short barrel aimed out through the port, breech, recoil spring
-	k.add( '07_receiver_mount', bm_join( bm_box( ( 0.06, 0.06, 0.05 ), ( px, pu, surf( px ) - 0.026 ) ), bm_box( ( 0.1, 0.012, 0.008 ), ( px, pu + 0.036, surf( px ) - 0.004 ) ),
-		bm_box( ( 0.1, 0.012, 0.008 ), ( px, pu - 0.036, surf( px ) - 0.004 ) ) ), 'gunmetal', bevel=0.002 )
-	k.add( '08_short_barrel', bm_pipe( 0.0105, 0.0062, surf( px ) - 0.11, pf - 0.002, ( px, pu ) ), 'gunmetal' )
-	k.add( '08b_bore', bm_lathe( [ ( surf( px ) - 0.1, 0.006 ), ( pf - 0.003, 0.006 ) ], ( px, pu, 0 ), 16 ), 'bore' )
-	k.add( '09_breech_block', bm_box( ( 0.034, 0.034, 0.03 ), ( px, pu, surf( px ) - 0.125 ) ), 'steel_bright', pivot=( px, pu, surf( px ) - 0.125 ),
-		moves={ 'type': 'slide', 'axis': [ 0, 0, - 1 ], 'travel': 0.014 }, bevel=0.002 )
-	k.add( '10_recoil_spring', bm_join( *[ bm_torus( 0.013, 0.0018, ( px, pu, surf( px ) - 0.06 - i * 0.008 ), 'fwd', 14, 6 ) for i in range( 6 ) ] ), 'steel_bright' )
 	# on the inside: the forearm lies across the shield (elbow at +x, fist at -x) through a padded
 	# elbow strap and closes on an upright hand grip; the guige strap carries it on the back
 	k.add( '11_enarmes', bm_join( bm_box( ( 0.04, 0.09, 0.012 ), ( 0.17, 0.0, - 0.022 ) ), bm_box( ( 0.034, 0.006, 0.06 ), ( 0.17, 0.042, - 0.06 ) ),
@@ -454,9 +435,6 @@ def gun_shield( mats, coll ):
 		bm_box( ( 0.024, 0.012, 0.04 ), ( - 0.17, 0.055, - 0.035 ) ), bm_box( ( 0.024, 0.012, 0.04 ), ( - 0.17, - 0.055, - 0.03 ) ),
 		bm_box( ( 0.026, 0.11, 0.026 ), ( - 0.17, 0.0, - 0.058 ) ) ), 'leather', bevel=0.003 )
 	k.add( '12_guige_strap', bm_torus( 0.2, 0.004, ( 0, 0.08, - 0.07 ), 'fwd', 30, 6, math.pi ), 'leather' )
-	# the shield gun's trigger: a lever under the fingers of the grip hand, a cable to the breech
-	k.add( '14_grip_trigger', bm_box( ( 0.006, 0.05, 0.008 ), ( - 0.15, 0.0, - 0.085 ) ), 'steel_bright', pivot=( - 0.15, 0.025, - 0.085 ),
-		moves={ 'type': 'rotate', 'axis': [ 1, 0, 0 ], 'angle': 0.3 }, bevel=0.001 )
 	rv = bmesh.new()
 	for i in range( 22 ):
 		u = TOP - 0.03 - ( TOP - BOT - 0.09 ) * abs( ( i % 11 ) / 10 )
@@ -464,7 +442,7 @@ def gun_shield( mats, coll ):
 		bmesh.ops.create_uvsphere( rv, u_segments=8, v_segments=5, radius=1,
 			matrix=Matrix.Translation( V( x, u, surf( x ) + T ) ) @ Matrix.Diagonal( Vector( ( 0.0055, 0.003, 0.0055, 1 ) ) ) )
 	k.add( '13_rivets', rv, 'brass' )
-	return k, { 'muzzle': [ px, pu, pf ], 'port': [ px, pu, pf ], 'size': [ 0.6, 0.78 ], 'mass': 5.5 }
+	return k, { 'size': [ 0.6, 0.78 ], 'mass': 5.0 }
 
 
 # ------------------------------------------------------------------ holster

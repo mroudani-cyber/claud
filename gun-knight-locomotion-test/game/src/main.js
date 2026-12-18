@@ -15,6 +15,8 @@ import { ArmorPhysics } from './armor.js';
 import { Gear } from './gear.js';
 import { WeaponSystem } from './weapons.js';
 import { Foley } from './foley.js';
+import { Hair } from './hair.js';
+import { Helm } from './helm.js';
 import { makeMaterials, applyMaterials } from './materials.js';
 
 const params = new URLSearchParams( location.search );
@@ -69,8 +71,14 @@ async function main() {
 	const weapons = new WeaponSystem( knight, meta, scene, world, RAPIER, weather, foley );
 	applyMaterials( weapons.gun, mats );
 	const gear = new Gear( knight, meta, scene, weather, mats );
+	// his own hair under the helm (short, dark), and the helm that comes off
+	const hair = meta.hair && opt( 'hair', true ) ? new Hair( knight.model, meta.hair, { strands: +( new URLSearchParams( location.search ).get( 'strands' ) || 6000 ), length: 0.13, color: 0x231710 } ) : null;
+	if ( hair ) scene.add( hair.mesh );
+	const helm = new Helm( knight, meta, weapons, scene );
+	applyMaterials( helm.root, mats );
 	knight.teleport( 0, - 3, 0 );
 	gear.reset();
+	hair?.reset();
 
 	// ---------------------------------------------------------------- post: GTAO on indirect light, bloom, AgX
 	let pipeline = null;
@@ -91,7 +99,7 @@ async function main() {
 		}
 
 		let color = scenePass.getTextureNode( 'output' );
-		if ( opt( 'bloom', true ) ) color = color.add( bloom( color, 0.18, 0.35, 0.9 ) );
+		if ( opt( 'bloom', true ) ) color = color.add( bloom( color, 0.08, 0.3, 3.0 ) ); // only what is really bright: the flash, the sun on wet steel
 		pipeline.outputNode = color;
 
 	} catch ( e ) {
@@ -111,7 +119,7 @@ async function main() {
 		keys.add( e.code );
 		foley.start();
 		if ( e.code === 'KeyR' ) weapons.reload();
-		if ( e.code === 'KeyF' ) weapons.fireShield();
+		if ( e.code === 'KeyE' ) helm.toggle();
 		if ( e.code === 'KeyG' ) weather.blast( 2.6, 2.4 );
 		if ( e.code === 'KeyT' ) weather.raining = ! weather.raining;
 		if ( e.code === 'Digit1' ) weather.speed = Math.max( 0, weather.speed - 2 );
@@ -205,7 +213,7 @@ async function main() {
 			`speed ${ knight.speed.toFixed( 2 ) } m/s  (${ knight.walkOnly ? 'walk' : keys.has( 'ShiftLeft' ) ? 'sprint' : 'jog' })`,
 			`state ${ knight.state }  bank ${ ( knight.bank * 57.3 ).toFixed( 1 ) }°  exertion ${ ( knight.exertion * 100 ).toFixed( 0 ) }%`,
 			`wind ${ ( knight.windSpeed || 0 ).toFixed( 1 ) } m/s  gust ${ ( w.gust * 100 ).toFixed( 0 ) }%  ${ w.raining ? 'rain' : 'dry' }  wet ${ ( w.wetness.value * 100 ).toFixed( 0 ) }%`,
-			`shotgun ${ weapons.chambered ? '1+' : '0+' }${ weapons.shells }  hold ${ weapons.mode }`,
+			`shotgun ${ weapons.chambered ? '1+' : '0+' }${ weapons.shells }  hold ${ weapons.sling > 0.5 ? 'slung' : weapons.mode }  helm ${ helm.state }`,
 			`foot slide ${ ( Math.max( knight.slide.l, knight.slide.r ) * 1000 ).toFixed( 0 ) } mm`,
 		].join( '\n' );
 		$( 'log' ).textContent = knight.events.slice( - 5 ).map( ( [ t, s ] ) => `${ t.toFixed( 1 ) }s  ${ s }` ).join( '\n' );
@@ -241,7 +249,18 @@ async function main() {
 		const sh = knight.bones.upperarm_r.getWorldPosition( new THREE.Vector3() );
 		weapons.aimDir.copy( hooks.aimDir || aimPoint.sub( sh ).normalize() );
 		weapons.update( dt, camera );
+		helm.update( dt, hair );
 		knight.root.updateMatrixWorld( true );
+		if ( hair ) {
+
+			// the wind on the hair: the air's speed at the head as a pull (drag on a light strand)
+			const hp = knight.bones.head.getWorldPosition( new THREE.Vector3() );
+			const wv = weather.at( hp );
+			hair.wind.set( wv.x * 1.6, 0, wv.z * 1.6 );
+			hair.setViewer( camera, ( camera.fov * Math.PI / 180 ) / innerHeight );
+			hair.update( dt );
+
+		}
 		armor.update( dt );
 		gear.update( dt );
 		world.timestep = Math.min( dt, 1 / 30 );
@@ -289,7 +308,7 @@ async function main() {
 
 	}
 
-	Object.assign( globalThis.__knight, { frameOnce, getPipeline: () => pipeline, setPipeline: ( p ) => ( pipeline = p ), renderer, scene, camera, world, RAPIER, knight, armor, gear, weapons, weather, arena, foley, cam, keys, input, step, updateCamera } );
+	Object.assign( globalThis.__knight, { frameOnce, getPipeline: () => pipeline, setPipeline: ( p ) => ( pipeline = p ), renderer, scene, camera, world, RAPIER, knight, armor, gear, weapons, helm, hair, weather, arena, foley, cam, keys, input, step, updateCamera } );
 	renderer.setAnimationLoop( frame );
 	$( 'loading' ).classList.add( 'hidden' );
 	state.screen = 'play';

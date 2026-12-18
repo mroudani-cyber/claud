@@ -45,8 +45,13 @@ def build_human():
 	info[ 'skin_mhmat' ] = 'middleage_caucasian_male/middleage_caucasian_male.mhmat'
 	info[ 'skin_material_type' ] = 'MAKESKIN'
 	info[ 'clothes' ] = []
-	for k in ( 'eyes', 'eyebrows', 'eyelashes', 'teeth', 'tongue' ):
-		info[ k ] = ''  # the helm is closed
+	# a face for when the helm comes off
+	info[ 'eyes' ] = 'high-poly.mhclo'
+	info[ 'eyebrows' ] = 'eyebrow009.mhclo'
+	info[ 'eyelashes' ] = 'eyelashes01.mhclo'
+	info[ 'teeth' ] = ''
+	info[ 'tongue' ] = ''
+	info[ 'eyes_material_type' ] = 'MAKESKIN'
 	settings = HumanService.get_default_deserialization_settings()
 	settings.update( { 'subdiv_levels': 0, 'override_skin_model': 'MAKESKIN', 'override_rig': 'game_engine', 'scale': 0.1 } )
 	return HumanService.deserialize_from_dict( info, settings )
@@ -59,6 +64,7 @@ def main():
 	rig = body.parent if body.parent and body.parent.type == 'ARMATURE' else next( o for o in bpy.data.objects if o.type == 'ARMATURE' )
 	rig.name = 'knight_rig'
 	body.name = 'knight_body'
+	BC.gltf_materials()  # skin, eyes, brows and lashes as glTF-friendly materials
 	# bake the shape so the mesh is plain geometry with weights
 	from bl_ext.user_default.mpfb.services.targetservice import TargetService
 	TargetService.bake_targets( body )

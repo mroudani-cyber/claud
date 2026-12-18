@@ -12,14 +12,16 @@ import {
 	Fn, float, vec2, vec3, vec4, mix, clamp, smoothstep, abs, max, min, sin, fract, floor, dot, pow,
 	positionLocal, positionWorld, positionView, normalView, vertexColor, faceDirection,
 	mx_noise_float, mx_fractal_noise_float, mx_worley_noise_float, uniform, attribute,
+	texture, normalize, transformNormalToView,
 } from 'three/tsl';
 
-/** Normal perturbed by a procedural height field (Mikkelsen's surface-gradient bump). */
+/** Normal perturbed by a procedural height field (Mikkelsen's surface-gradient bump); scale: metres of relief. */
 export const bumpNormal = Fn( ( [ h, scale ] ) => {
 
 	const dHdxy = vec2( h.dFdx(), h.dFdy() ).mul( scale );
-	const sx = positionView.dFdx().normalize();
-	const sy = positionView.dFdy().normalize();
+	// unnormalised: the height is in metres and the pixel footprint must stay in metres too
+	const sx = positionView.dFdx();
+	const sy = positionView.dFdy();
 	const n = normalView;
 	const r1 = sy.cross( n );
 	const r2 = n.cross( sx );
@@ -28,6 +30,80 @@ export const bumpNormal = Fn( ( [ h, scale ] ) => {
 	return det.abs().mul( n ).sub( grad ).normalize();
 
 } );
+
+/** The same, on top of a given view-space normal. */
+export const bumpOn = Fn( ( [ h, scale, n ] ) => {
+
+	const dHdxy = vec2( h.dFdx(), h.dFdy() ).mul( scale );
+	// unnormalised: the height is in metres and the pixel footprint must stay in metres too
+	const sx = positionView.dFdx();
+	const sy = positionView.dFdy();
+	const r1 = sy.cross( n );
+	const r2 = n.cross( sx );
+	const det = sx.dot( r1 ).mul( faceDirection );
+	const grad = det.sign().mul( dHdxy.x.mul( r1 ).add( dHdxy.y.mul( r2 ) ) );
+	return det.abs().mul( n ).sub( grad ).normalize();
+
+} );
+
+// ---------------------------------------------------------------- scanned steel
+// CC0 scans from ambientCG, packed by tools/pack_textures.py:
+//   steel_albedo  R Metal055A (worn steel: polishing swirls and scratches), G Metal046A
+//                 (forged steel darkened by heat and oil, mottled), B rust from Metal053C
+//   steel_rough   the same three roughness scans
+//   normals       Metal055A, Metal046A (OpenGL convention)
+// No UVs on forged plate: everything is projected on three axes in the part's own
+// space and blended by the normal, so the pattern rides on the plate as it moves.
+const loader = new THREE.TextureLoader();
+const tex = {};
+function scan( name ) {
+
+	if ( ! tex[ name ] ) {
+
+		const t = loader.load( `assets/tex/${ name }.jpg` );
+		t.wrapS = t.wrapT = THREE.RepeatWrapping;
+		t.colorSpace = THREE.NoColorSpace;
+		t.anisotropy = 8;
+		tex[ name ] = t;
+
+	}
+
+	return tex[ name ];
+
+}
+
+const triWeights = ( N ) => {
+
+	const w = N.abs().pow( 4 );
+	return w.div( w.x.add( w.y ).add( w.z ) );
+
+};
+
+/** Triplanar sample of a data texture (P, N in the part's space; scale in tiles per metre). */
+const tri = ( t, P, N, scale ) => {
+
+	const w = triWeights( N );
+	const a = texture( t, P.zy.mul( scale ) );
+	const b = texture( t, P.xz.mul( scale ) );
+	const c = texture( t, P.xy.mul( scale ) );
+	return a.mul( w.x ).add( b.mul( w.y ) ).add( c.mul( w.z ) );
+
+};
+
+/** Triplanar normal map, whiteout blend (Golus): returns the normal in the part's space. */
+const triNormal = ( t, P, N, scale, strength ) => {
+
+	const w = triWeights( N );
+	const un = ( v ) => vec3( v.x.mul( 2 ).sub( 1 ).mul( strength ), v.y.mul( 2 ).sub( 1 ).mul( strength ), v.z.mul( 2 ).sub( 1 ) );
+	const tx = un( texture( t, P.zy.mul( scale ) ) );
+	const ty = un( texture( t, P.xz.mul( scale ) ) );
+	const tz = un( texture( t, P.xy.mul( scale ) ) );
+	const nx = vec3( tx.xy.add( N.zy ), tx.z.abs().mul( N.x ) );
+	const ny = vec3( ty.xy.add( N.xz ), ty.z.abs().mul( N.y ) );
+	const nz = vec3( tz.xy.add( N.xy ), tz.z.abs().mul( N.z ) );
+	return normalize( nx.zyx.mul( w.x ).add( ny.xzy.mul( w.y ) ).add( nz.xyz.mul( w.z ) ) );
+
+};
 
 const lin = ( hex ) => new THREE.Color( hex ); // three converts sRGB hex to linear working space
 
@@ -52,25 +128,46 @@ export function makeMaterials( wetness ) {
 
 	} );
 
-	const steel = ( { base, rough, aniso = 0.45, blue = 0 } ) => {
+	const N0 = attribute( 'normal', 'vec3' );
+	const steel = ( { base, rough, dark = 0, scale = 6 } ) => {
 
+		// Forged plate:
+		//   - the scanned surface (polishing swirls and scratches on bright steel, the
+		//     mottled heat-and-oil darkening on blackened steel);
+		//   - shallow hammer dimples from the forging;
+		//   - bright steel rubbed through on edges and ridges, grime and rust only in
+		//     the seams;
+		//   - a water film in the rain.
 		const m = new THREE.MeshPhysicalNodeMaterial();
-		const broad = mx_fractal_noise_float( P.mul( 7 ).add( seed.mul( 13 ) ), 3, 2, 0.5 ).mul( 0.5 ).add( 0.5 );
-		const pits = smoothstep( 0.72, 0.9, mx_noise_float( P.mul( 160 ).add( seed.mul( 7 ) ) ).mul( 0.5 ).add( 0.5 ) );
-		const scr = scratches( P, 900 );
-		// oil-rubbed steel: dark, a little warm in the hollows, bright where edges are worn
-		const c0 = vec3( base[ 0 ], base[ 1 ], base[ 2 ] ).mul( mix( float( 0.82 ), float( 1.12 ), broad ) );
-		let col = mix( c0, vec3( 0.42, 0.42, 0.43 ), edge.mul( 0.65 ).add( scr.mul( 0.08 ) ) );
-		col = mix( col, vec3( 0.05, 0.042, 0.035 ), cavity.mul( 0.75 ).add( pits.mul( 0.4 ) ) );
-		if ( blue ) col = mix( col, col.mul( vec3( 0.85, 0.95, 1.15 ) ), blue );
-		m.colorNode = col;
-		m.metalnessNode = mix( float( 1 ), float( 0.55 ), cavity.mul( 0.6 ) ); // grime in the seams is not metal
-		let r = float( rough[ 0 ] ).add( float( rough[ 1 ] - rough[ 0 ] ).mul( broad ) );
-		r = r.sub( edge.mul( 0.12 ) ).add( scr.mul( 0.1 ) ).add( cavity.mul( 0.3 ) );
-		// rain: a water film over the steel
-		m.roughnessNode = clamp( mix( r, float( 0.06 ), wet.mul( 0.92 ) ), 0.04, 1 );
-		void aniso; // anisotropy needs UV tangents, which the plates do not have: the brushed look is in the scratches
-		m.normalNode = bumpNormal( pits.mul( - 0.6 ).add( broad.mul( 0.3 ) ), 0.0018 );
+		const off = vec3( seed.mul( 3.7 ), seed.mul( 1.3 ), seed.mul( 5.1 ) ); // each plate its own patch of the scan
+		const Q = P.add( off );
+		const alb = tri( scan( 'steel_albedo' ), Q, N0, scale );
+		const rgh = tri( scan( 'steel_rough' ), Q, N0, scale );
+		const bright = alb.r, mott = alb.g;
+		const rustTex = tri( scan( 'steel_albedo' ), Q.mul( 0.6 ).add( 0.37 ), N0, scale ).b;
+		// hammer marks: overlapping shallow dimples a couple of centimetres across
+		const dim = mx_worley_noise_float( Q.mul( 42 ) );
+		const dim2 = mx_worley_noise_float( Q.mul( 97 ).add( 4.1 ) );
+		const hammer = dim.mul( 0.7 ).add( dim2.mul( 0.3 ) );
+		// rust: only where water and dirt sit (cavities, under rims), patchy
+		const rust = smoothstep( 0.62, 0.9, rustTex.mul( cavity.mul( 1.15 ).add( 0.12 ) ).add( mx_noise_float( Q.mul( 18 ) ).mul( 0.12 ) ) );
+		// steel colour: specular F0 of iron is about 0.53-0.58; heat and oil darken it (dark = 1)
+		const f0 = mix( float( base ), float( base * 0.55 ), mott.sub( 0.5 ).mul( dark * 1.2 ) ).mul( mix( float( 0.9 ), float( 1.08 ), bright ) );
+		let col = vec3( f0.mul( 0.98 ), f0, f0.mul( 1.02 ) );
+		// rubbed bright through the dark finish where hands, straps and blows wear it
+		col = mix( col, vec3( 0.52, 0.52, 0.53 ).mul( mix( float( 0.85 ), float( 1.1 ), bright ) ), edge.mul( dark ? 0.85 : 0.35 ) );
+		col = mix( col, col.mul( 0.35 ), cavity.mul( 0.7 ) ); // oil and dirt in the seams
+		m.colorNode = mix( col, vec3( 0.13, 0.06, 0.028 ).mul( mix( float( 0.7 ), float( 1.2 ), rustTex ) ), rust );
+		m.metalnessNode = mix( mix( float( 1 ), float( 0.7 ), cavity.mul( 0.6 ) ), float( 0 ), rust );
+		const rScan = mix( rgh.r, rgh.g, float( dark ) );
+		let r = float( rough[ 0 ] ).add( rScan.mul( rough[ 1 ] - rough[ 0 ] ).mul( 1.6 ) );
+		r = r.sub( edge.mul( 0.1 ) ).add( cavity.mul( 0.25 ) );
+		r = mix( r, float( 0.85 ), rust );
+		m.roughnessNode = clamp( mix( r, float( 0.07 ), wet.mul( 0.9 ).mul( rust.oneMinus() ) ), 0.05, 1 );
+		// normal: the scan's micro-relief in the part's space, then the hammer dimples on top
+		const nObj = triNormal( scan( dark ? 'Metal046A_normal' : 'Metal055A_normal' ), Q, N0, scale, 1.5 );
+		const nView = transformNormalToView( nObj ).normalize();
+		m.normalNode = bumpOn( hammer.mul( 0.9 ).add( rust.mul( 0.6 ) ), 0.0011, nView );
 		return m;
 
 	};
@@ -198,9 +295,9 @@ export function makeMaterials( wetness ) {
 	};
 
 	return {
-		gunmetal: steel( { base: [ 0.115, 0.118, 0.123 ], rough: [ 0.28, 0.45 ] } ),
-		steel_bright: steel( { base: [ 0.36, 0.365, 0.37 ], rough: [ 0.2, 0.3 ], aniso: 0.3 } ),
-		blade: steel( { base: [ 0.56, 0.565, 0.57 ], rough: [ 0.12, 0.2 ], aniso: 0.7 } ),
+		gunmetal: steel( { base: 0.36, rough: [ 0.3, 0.55 ], dark: 1 } ),
+		steel_bright: steel( { base: 0.55, rough: [ 0.2, 0.38 ] } ),
+		blade: steel( { base: 0.57, rough: [ 0.08, 0.18 ], scale: 5 } ),
 		mail: mail(),
 		brass: brass(),
 		leather: leather(),

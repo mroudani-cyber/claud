@@ -202,6 +202,10 @@ export class Arena {
 		s.sunPosition.value.copy( this.sunDir );
 		s.showSunDisc.value = 0;
 		envScene.add( s );
+		// the ground: steel facing down reflects sunlit stone, not more sky
+		const g = new THREE.Mesh( new THREE.CircleGeometry( 90, 48 ).rotateX( - Math.PI / 2 ), new THREE.MeshBasicMaterial( { color: new THREE.Color( this.groundRadiance ?? 0.2, ( this.groundRadiance ?? 0.2 ) * 0.95, ( this.groundRadiance ?? 0.2 ) * 0.88 ) } ) );
+		g.position.y = - 1.6;
+		envScene.add( g );
 		this.pmrem = this.pmrem || new THREE.PMREMGenerator( this.renderer );
 		const rt = this.pmrem.fromScene( envScene, 0.02, 0.1, 400 );
 		this.envRT?.dispose();

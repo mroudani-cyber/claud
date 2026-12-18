@@ -1,22 +1,29 @@
-// WeaponSystem: the trench shotgun in both hands, the gun in the shield.
+// WeaponSystem: the trench shotgun in his right hand, the shield on his left arm.
 //
 // The shotgun is not glued to a hand. It has its own frame carried by the
-// chest (low-ready while moving, shouldered when aiming, one-handed at the hip
-// behind the raised shield), a 6-DOF recoil spring, and both arms reach for it
-// with two-bone IK: right hand on the wrist of the stock, left hand on the
-// forend, which really slides when he works the pump.
+// chest:
+//   - carried in the right hand, muzzle low;
+//   - shouldered when aiming, the barrel over the raised shield;
+//   - at the hip beside the shield in guard;
+//   - slung on his back when the right hand is needed.
+// It has a 6-DOF recoil spring, and the right arm reaches for it with two-bone
+// IK.
 //
-// Firing the shotgun:   trigger pull, hammer fall, a 1-2 frame muzzle flash with
-//                       a 4000 K light, smoke that drifts with the wind, recoil
-//                       into gun, arms and body; then pump back, a spinning brass
-//                       and red shell flies out of the ejection port onto the
-//                       ground (Rapier rigid body), pump forward.
-// Firing the shield:    the port shutter slides up, the concealed barrel fires
-//                       through the port, smoke vents from the slot, the breech
-//                       kicks back, and the recoil drives his arm and body back.
+// The shield is strapped to the left forearm at the elbow (the enarme), and
+// the left fist is closed on its grip, wrist straight. It hangs at his side,
+// and comes up across the chest when he aims or guards.
+//
+// Firing the shotgun:
+//   - trigger pull, hammer fall;
+//   - a 1-2 frame muzzle flash with a 4000 K light;
+//   - smoke that drifts with the wind;
+//   - recoil into gun, arm and body;
+//   - then pump back: a spinning brass and red shell flies out of the ejection
+//     port onto the ground (Rapier rigid body);
+//   - pump forward.
 import * as THREE from 'three/webgpu';
 import { float, vec3, uv, smoothstep, length, mix, uniform } from 'three/tsl';
-import { twoBoneIK, setWorldQuat, basisQuat, Spring } from './ik.js';
+import { twoBoneIK, setWorldQuat, rotateWorld, basisQuat, Spring } from './ik.js';
 
 const UP = new THREE.Vector3( 0, 1, 0 );
 const K4000 = new THREE.Color( 1.0, 0.81, 0.65 ); // black body at about 4000 K
@@ -189,7 +196,9 @@ export class WeaponSystem {
 		if ( tmpl ) tmpl.visible = false;
 		this.shellTemplate = tmpl;
 		this.shield = get( meta.weapons.shield.root );
-		this.shieldPort = new THREE.Vector3( ...meta.weapons.shield.port );
+		// rest-pose local rotations (the wrist is straight on the shield grip)
+		this.restQ = {};
+		for ( const [ b, , q ] of knight.rest ) this.restQ[ b.name ] = q;
 
 		// --- hand frames at rest: finger direction and palm normal in each hand bone's space
 		model.updateMatrixWorld( true );
@@ -216,23 +225,23 @@ export class WeaponSystem {
 		this.gunQuat = new THREE.Quaternion();
 		this.recoil = { z: new Spring( 7, 0.32 ), pitch: new Spring( 6, 0.3 ), yaw: new Spring( 5, 0.4 ), roll: new Spring( 6, 0.4 ) };
 		this.shieldKick = new Spring( 5, 0.35 );
+		this.sling = 0;         // 0 in the right hand .. 1 slung on his back (right hand free)
+		this.slingWant = 0;
 		this.pump = 0;          // 0 forward .. 1 fully back
 		this.shells = 5;
 		this.chambered = true;
 		this.seq = null;        // the running action: { kind, t }
-		this.shieldSeq = null;
 		this.flash = new Flash( scene );
-		this.portFlash = new Flash( scene );
 		this.smoke = new Smoke( scene, weather );
 		this.spent = [];
-		this.stats = { shots: 0, shieldShots: 0, ejected: 0 };
+		this.stats = { shots: 0, ejected: 0 };
 
 	}
 
 	// ---------------------------------------------------------------- input
 	trigger() {
 
-		if ( this.seq ) return false;
+		if ( this.seq || this.sling > 0.05 ) return false;
 		if ( ! this.chambered ) {
 
 			this.foley?.dryClick();
@@ -246,18 +255,9 @@ export class WeaponSystem {
 
 	}
 
-	fireShield() {
-
-		if ( this.shieldSeq ) return false;
-		this.shieldSeq = { t: 0, fired: false };
-		this.guardHold = Math.max( this.guardHold || 0, 1.2 );
-		return true;
-
-	}
-
 	reload() {
 
-		if ( this.seq || this.shells >= 5 ) return;
+		if ( this.seq || this.shells >= 5 || this.sling > 0.05 ) return;
 		this.seq = { kind: 'reload', t: 0, n: 0 };
 
 	}
@@ -282,15 +282,21 @@ export class WeaponSystem {
 
 		} else if ( mode === 'guard' ) {
 
-			// one-handed at the hip behind the shield, muzzle forward and low
-			dir = fwd.clone().add( new THREE.Vector3( 0, - 0.12, 0 ) ).addScaledVector( left, 0.06 ).normalize();
-			p = chest.clone().addScaledVector( left, - 0.26 ).addScaledVector( fwd, 0.22 ).add( new THREE.Vector3( 0, - 0.36, 0 ) );
+			// one-handed at the hip beside the raised shield, muzzle forward and low
+			dir = fwd.clone().add( new THREE.Vector3( 0, - 0.12, 0 ) ).addScaledVector( left, 0.04 ).normalize();
+			p = chest.clone().addScaledVector( left, - 0.3 ).addScaledVector( fwd, 0.18 ).add( new THREE.Vector3( 0, - 0.34, 0 ) );
+
+		} else if ( mode === 'slung' ) {
+
+			// on its sling behind the right shoulder, muzzle down
+			dir = new THREE.Vector3( 0, - 1, 0 ).addScaledVector( fwd, - 0.12 ).addScaledVector( left, - 0.1 ).normalize();
+			p = chest.clone().addScaledVector( left, - 0.2 ).addScaledVector( fwd, - 0.19 ).add( new THREE.Vector3( 0, - 0.12, 0 ) );
 
 		} else {
 
-			// low ready: muzzle forward and down, across the body
-			dir = fwd.clone().add( new THREE.Vector3( 0, - 0.42, 0 ) ).addScaledVector( left, 0.22 ).normalize();
-			p = chest.clone().addScaledVector( left, - 0.2 ).addScaledVector( fwd, 0.3 ).add( new THREE.Vector3( 0, - 0.24, 0 ) );
+			// carried in the right hand: the stock along the forearm, muzzle forward and down
+			dir = fwd.clone().add( new THREE.Vector3( 0, - 0.55, 0 ) ).addScaledVector( left, 0.08 ).normalize();
+			p = chest.clone().addScaledVector( left, - 0.27 ).addScaledVector( fwd, 0.2 ).add( new THREE.Vector3( 0, - 0.33, 0 ) );
 
 		}
 
@@ -326,6 +332,19 @@ export class WeaponSystem {
 
 		}
 
+		// the sling: the gun swings round onto his back and back into the hand
+		this.sling += Math.sign( this.slingWant - this.sling ) * Math.min( Math.abs( this.slingWant - this.sling ), dt / 0.55 );
+		const sl = this.sling * this.sling * ( 3 - 2 * this.sling );
+		if ( sl > 0 ) {
+
+			const f = this.targetFrame( 'slung' );
+			// an arc, not a straight line: out to the side first
+			const side = new THREE.Vector3( - Math.cos( k.yaw ), 0, Math.sin( k.yaw ) ).multiplyScalar( 0.18 * Math.sin( sl * Math.PI ) );
+			p.lerp( f.p, sl ).add( side );
+			q.slerp( f.q, sl );
+
+		}
+
 		this.sequences( dt );
 		// recoil: spring offsets in the gun's own frame
 		const rz = this.recoil.z.step( dt ), rp = this.recoil.pitch.step( dt ), ry = this.recoil.yaw.step( dt ), rr = this.recoil.roll.step( dt );
@@ -340,7 +359,6 @@ export class WeaponSystem {
 		this.animateParts();
 		this.solveArms( dt );
 		this.flash.update( dt );
-		this.portFlash.update( dt );
 		this.smoke.update( dt, camera );
 		this.updateShells();
 
@@ -440,24 +458,6 @@ export class WeaponSystem {
 
 		}
 
-		const sh = this.shieldSeq;
-		if ( sh ) {
-
-			sh.t += dt;
-			this.guardHold = Math.max( this.guardHold, 0.3 );
-			if ( ! sh.fired && sh.t > 0.22 && this.blend.guard > 0.85 ) {
-
-				sh.fired = true;
-				sh.firedAt = sh.t;
-				this.shootShield();
-
-			}
-
-			if ( sh.fired && sh.t - sh.firedAt > 0.8 ) this.shieldSeq = null;
-			if ( ! sh.fired && sh.t > 2 ) this.shieldSeq = null;
-
-		}
-
 	}
 
 	animateParts() {
@@ -481,13 +481,6 @@ export class WeaponSystem {
 		set( 'shotgun/08_hammer', this.hammer );
 		set( 'shotgun/05_forend', this.pump );
 		set( 'shotgun/07_bolt', this.pump );
-		const sh = this.shieldSeq;
-		const t = sh ? sh.t : 0;
-		const shutter = sh ? Math.min( 1, t / 0.12 ) * ( sh.fired ? Math.max( 0, 1 - Math.max( 0, t - sh.firedAt - 0.45 ) / 0.2 ) : 1 ) : 0;
-		set( 'shield/06_port_shutter', shutter );
-		set( 'shield/14_grip_trigger', sh && sh.t > 0.18 && ( ! sh.fired || t - sh.firedAt < 0.2 ) ? 1 : 0 );
-		const breech = sh?.fired ? Math.max( 0, 1 - ( t - sh.firedAt ) / 0.25 ) : 0;
-		set( 'shield/09_breech_block', breech );
 
 	}
 
@@ -515,34 +508,6 @@ export class WeaponSystem {
 		this.knight.impulse( - 1.1, - 0.25, - 0.35 );
 		this.foley?.shotgun( mz );
 		this.knight.log( 'shotgun fired' );
-
-	}
-
-	shootShield() {
-
-		this.stats.shieldShots ++;
-		const sh = this.shield;
-		sh.updateMatrixWorld( true );
-		const port = this.shieldPort.clone().applyMatrix4( sh.matrixWorld );
-		const q = sh.getWorldQuaternion( new THREE.Quaternion() );
-		const dir = new THREE.Vector3( 0, 0, 1 ).applyQuaternion( q );
-		const up = new THREE.Vector3( 0, 1, 0 ).applyQuaternion( q );
-		const across = new THREE.Vector3( 1, 0, 0 ).applyQuaternion( q );
-		this.portFlash.fire( port.clone().addScaledVector( dir, 0.02 ), q, 0.7 );
-		// smoke venting from the port slot: a jet forward, then wisps curling off its edges
-		for ( let i = 0; i < 12; i ++ ) this.smoke.puff( port.clone().addScaledVector( dir, 0.04 + Math.random() * 0.2 ), dir.clone().multiplyScalar( 1 + Math.random() * 3.5 ).addScaledVector( across, ( Math.random() - 0.5 ) * 0.8 ), 0.05 + Math.random() * 0.04, 2.2 );
-		for ( let i = 0; i < 8; i ++ ) {
-
-			const e = across.clone().multiplyScalar( ( Math.random() - 0.5 ) * 0.08 ).addScaledVector( up, ( Math.random() > 0.5 ? 1 : - 1 ) * 0.04 );
-			this.smoke.puff( port.clone().add( e ), up.clone().multiplyScalar( e.dot( up ) > 0 ? 0.6 : - 0.2 ).addScaledVector( dir, 0.3 ), 0.035, 2.8, 0.9 );
-
-		}
-
-		// the shield gun kicks straight back into the forearm
-		this.shieldKick.v += 1.4;
-		this.knight.impulse( - 0.7, 0.5, 0.9 );
-		this.foley?.shieldGun( port );
-		this.knight.log( 'shield gun fired' );
 
 	}
 
@@ -619,7 +584,9 @@ export class WeaponSystem {
 		const fwd = new THREE.Vector3( Math.sin( yaw ), 0, Math.cos( yaw ) );
 		const left = new THREE.Vector3( Math.cos( yaw ), 0, - Math.sin( yaw ) );
 		// ---- right hand on the wrist of the stock, palm against its right side, fingers round under it
-		{
+		// (released while the gun swings onto the sling: the helm takes the hand then)
+		const hold = 1 - THREE.MathUtils.smoothstep( this.sling, 0.55, 0.9 );
+		if ( hold > 0 ) {
 
 			const grip = new THREE.Vector3( 0, - 0.005, - 0.045 ).applyMatrix4( g );
 			const palm = gx.clone().multiplyScalar( 1 ).addScaledVector( gy, 0.25 ).normalize(); // toward the gun (its +x is his left)
@@ -627,56 +594,88 @@ export class WeaponSystem {
 			const q = this.handQuat( 'r', fingers, palm );
 			const wrist = grip.clone().addScaledVector( palm, - 0.04 ).addScaledVector( fingers, - this.hand.r.len * 0.75 );
 			const pole = new THREE.Vector3( 0, - 1, 0 ).addScaledVector( left, - 0.6 ).addScaledVector( fwd, - 0.3 ).normalize();
-			twoBoneIK( B.upperarm_r, B.lowerarm_r, B.hand_r, wrist, pole, q );
+			twoBoneIK( B.upperarm_r, B.lowerarm_r, B.hand_r, wrist, pole, q, hold );
+			this.curl( 'r', 0.95 * hold );
 
 		}
 
-		// ---- left hand: on the forend, or holding the shield up across the chest
+		// ---- left hand: the fist on the shield's grip, always (the elbow strap holds it on the arm)
 		const guard = this.blend.guard;
+		const raise = Math.max( guard, this.blend.aim );
 		const kick = this.shieldKick.step( dt );
-		{
+		const chest = B.spine_03.getWorldPosition( new THREE.Vector3() );
+		// at his side: the forearm forward at the waist, the shield hanging along the left flank
+		const side = chest.clone().addScaledVector( left, 0.25 ).addScaledVector( fwd, 0.27 ).add( new THREE.Vector3( 0, - 0.36, 0 ) );
+		// raised: the forearm across the chest pointing to his right, the shield's top edge
+		// under the line of the barrel when he aims over it
+		const up = chest.clone().addScaledVector( fwd, 0.44 - 0.07 * kick ).addScaledVector( left, - 0.1 ).add( new THREE.Vector3( 0, - 0.12, 0 ) );
+		let wrist = side.lerp( up, raise );
+		let pole = new THREE.Vector3( 0, - 1, 0 ).addScaledVector( left, 0.5 ).addScaledVector( fwd, - 0.3 ).normalize()
+			.lerp( new THREE.Vector3( 0, - 0.3, 0 ).addScaledVector( left, 1 ), raise ).normalize();
+		// loading: the hand leaves the grip for the gun's loading port and comes back
+		const reach = this.reachPort || 0;
+		if ( reach > 0 ) wrist.lerp( new THREE.Vector3( 0, - 0.035, 0.07 ).applyMatrix4( g ).addScaledVector( fwd, - 0.08 ), reach );
+		twoBoneIK( B.upperarm_l, B.lowerarm_l, B.hand_l, wrist, pole );
+		// the wrist is straight in the grip: the hand keeps its rest pose on the forearm
+		B.hand_l.quaternion.copy( this.restQ.hand_l );
+		B.hand_l.updateMatrixWorld( true );
+		// forearm roll: the shield's face to his left side (at his side) or to the front (raised)
+		if ( this.shield ) {
 
-			const pump = new THREE.Vector3( 0, 0.001, 0.33 - 0.095 * this.pump ).applyMatrix4( g );
-			const port = new THREE.Vector3( 0, - 0.035, 0.07 ).applyMatrix4( g );
-			const reach = this.reachPort || 0;
-			const hold = pump.clone().lerp( port, reach );
-			const palmG = gy.clone().multiplyScalar( 0.75 ).addScaledVector( gx, - 0.65 ).normalize(); // under and from his left
-			const fingersG = gx.clone().multiplyScalar( - 0.55 ).addScaledVector( gz, 0.55 ).addScaledVector( gy, 0.35 ).normalize();
-			let wrist = hold.clone().addScaledVector( palmG, - 0.035 ).addScaledVector( fingersG, - this.hand.l.len * 0.7 );
-			let q = this.handQuat( 'l', fingersG, palmG );
-			let pole = new THREE.Vector3( 0, - 1, 0 ).addScaledVector( left, 0.4 ).normalize();
-			if ( guard > 0.01 ) {
+			const want = left.clone().multiplyScalar( 1 - raise ).addScaledVector( fwd, raise + 0.35 ).normalize();
+			const el = B.lowerarm_l.getWorldPosition( new THREE.Vector3() );
+			const wr = B.hand_l.getWorldPosition( new THREE.Vector3() );
+			const axis = wr.clone().sub( el ).normalize();
+			const face = new THREE.Vector3( 0, 0, 1 ).applyQuaternion( this.shield.getWorldQuaternion( new THREE.Quaternion() ) );
+			const a = face.clone().sub( axis.clone().multiplyScalar( face.dot( axis ) ) ).normalize();
+			const b = want.clone().sub( axis.clone().multiplyScalar( want.dot( axis ) ) ).normalize();
+			let ang = Math.atan2( axis.dot( a.clone().cross( b ) ), a.dot( b ) );
+			ang = THREE.MathUtils.clamp( ang, - 1.4, 1.4 ); // the forearm only pronates so far
+			const lq = B.lowerarm_l.getWorldQuaternion( new THREE.Quaternion() );
+			setWorldQuat( B.lowerarm_l, new THREE.Quaternion().setFromAxisAngle( axis, ang ).multiply( lq ) );
+			B.hand_l.quaternion.copy( this.restQ.hand_l );
+			B.hand_l.updateMatrixWorld( true );
+			this.shieldRoll = ang;
 
-				// guard: forearm across the chest pointing to his right, shield face forward
-				const chest = B.spine_03.getWorldPosition( new THREE.Vector3() );
-				const gw = chest.clone().addScaledVector( fwd, 0.42 - 0.07 * kick ).addScaledVector( left, - 0.12 ).add( new THREE.Vector3( 0, - 0.1, 0 ) );
-				const gqHand = this.handQuat( 'l', left.clone().negate().addScaledVector( fwd, 0.2 ).normalize(), fwd );
-				wrist = wrist.lerp( gw, guard );
-				q = q.slerp( gqHand, guard );
-				pole = pole.lerp( new THREE.Vector3( 0, - 0.3, 0 ).addScaledVector( left, 1 ), guard ).normalize();
+		}
+
+		this.curl( 'l', 1 - 0.6 * reach );
+
+	}
+
+	/** Close the fingers toward the palm (0 open .. 1 a fist round a grip). */
+	curl( s, amount ) {
+
+		if ( amount <= 0.001 ) return;
+		const B = this.B;
+		const hq = B[ `hand_${ s }` ].getWorldQuaternion( new THREE.Quaternion() );
+		const f = this.hand[ s ].f.clone().applyQuaternion( hq );
+		const palm = this.hand[ s ].palm.clone().applyQuaternion( hq );
+		const axis = f.clone().cross( palm ).normalize();
+		const per = [ 1.05, 1.25, 0.85 ];
+		for ( const fn of [ 'index', 'middle', 'ring', 'pinky' ] ) {
+
+			for ( let i = 1; i <= 3; i ++ ) {
+
+				const b = B[ `${ fn }_0${ i }_${ s }` ];
+				if ( ! b ) continue;
+				b.quaternion.copy( this.restQ[ b.name ] );
+				b.updateMatrixWorld( true );
+				rotateWorld( b, axis, per[ i - 1 ] * amount );
 
 			}
 
-			twoBoneIK( B.upperarm_l, B.lowerarm_l, B.hand_l, wrist, pole, q );
-			// forearm roll: turn the shield's face to his left side (carrying) or to the front (guard)
-			if ( this.shield ) {
+		}
 
-				const want = left.clone().multiplyScalar( 1 - guard ).addScaledVector( fwd, guard + 0.3 ).normalize();
-				const el = B.lowerarm_l.getWorldPosition( new THREE.Vector3() );
-				const wr = B.hand_l.getWorldPosition( new THREE.Vector3() );
-				const axis = wr.clone().sub( el ).normalize();
-				const face = new THREE.Vector3( 0, 0, 1 ).applyQuaternion( this.shield.getWorldQuaternion( new THREE.Quaternion() ) );
-				const a = face.clone().sub( axis.clone().multiplyScalar( face.dot( axis ) ) ).normalize();
-				const b = want.clone().sub( axis.clone().multiplyScalar( want.dot( axis ) ) ).normalize();
-				let ang = Math.atan2( axis.dot( a.clone().cross( b ) ), a.dot( b ) );
-				ang = THREE.MathUtils.clamp( ang, - 1.4, 1.4 ); // the forearm only pronates so far
-				const hq = B.hand_l.getWorldQuaternion( new THREE.Quaternion() );
-				const lq = B.lowerarm_l.getWorldQuaternion( new THREE.Quaternion() );
-				setWorldQuat( B.lowerarm_l, new THREE.Quaternion().setFromAxisAngle( axis, ang ).multiply( lq ) );
-				setWorldQuat( B.hand_l, hq );
-				this.shieldRoll = ang;
+		// the thumb closes across the fingers
+		for ( let i = 1; i <= 3; i ++ ) {
 
-			}
+			const b = B[ `thumb_0${ i }_${ s }` ];
+			if ( ! b ) continue;
+			b.quaternion.copy( this.restQ[ b.name ] );
+			b.updateMatrixWorld( true );
+			rotateWorld( b, f, ( s === 'l' ? - 1 : 1 ) * 0.35 * amount );
+			rotateWorld( b, axis, 0.4 * amount );
 
 		}
 
@@ -684,7 +683,7 @@ export class WeaponSystem {
 
 	report() {
 
-		return { mode: this.mode, shells: this.shells, chambered: this.chambered, pump: +this.pump.toFixed( 2 ), ...this.stats };
+		return { mode: this.mode, shells: this.shells, chambered: this.chambered, pump: +this.pump.toFixed( 2 ), sling: +this.sling.toFixed( 2 ), ...this.stats };
 
 	}
 
