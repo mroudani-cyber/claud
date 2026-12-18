@@ -25,6 +25,9 @@ BLADE = ( ( -0.64362, -0.21899, 0.7818 ), ( -0.39622, -0.76829, -0.50273 ), ( -0
 BLADE_CUT = ( -0.24, 0.1, 0.018 )            # from (along the length), half width, half thickness
 TRIS = 180000
 SHIELD_FRAME = None
+HELM_CUT = ( 1.552, 0.27 )     # z of the helm's rim plane at y = -0.10, and its rise per metre back
+HELM_AXIS_Y = -0.03
+HELM_R = 0.13
 
 
 def np_co( ob ):
@@ -174,6 +177,76 @@ def fit_arms( rig, body, bvh, Wb, names ):
 	return out
 
 
+def surface_colors( ob, S, bvh, ev, cape, dist, back, armw ):
+	"""Per-vertex wear colour, as every forged part has it: R convex edges (rubbed bright),
+	G occlusion (grime, rust), B a seed; and A the cloth mask (the cape), all measured on
+	the sculpt's own geometry: its baked colour map has the lighting in it and cannot be used."""
+	me = ob.data
+	n = len( S )
+	N = np.empty( n * 3 )
+	me.vertices.foreach_get( 'normal', N )
+	N = N.reshape( -1, 3 )
+	# occlusion: 14 rays over the hemisphere, 9 cm
+	rng = np.random.default_rng( 7 )
+	D = rng.normal( size=( 14, 3 ) )
+	D /= np.linalg.norm( D, axis=1, keepdims=True )
+	occ = np.zeros( n )
+	for i in range( n ):
+		nv = Vector( N[ i ] )
+		o = Vector( S[ i ] ) + nv * 0.0015
+		h = 0
+		for d in D:
+			dv = Vector( d )
+			if dv.dot( nv ) < 0:
+				dv = -dv
+			dv = ( dv + nv * 0.3 ).normalized()
+			if bvh.ray_cast( o, dv, 0.09 )[ 0 ] is not None:
+				h += 1
+		occ[ i ] = h / len( D )
+	# convexity: the neighbours' mean against the normal
+	acc = np.zeros( ( n, 3 ) )
+	cnt = np.zeros( n )
+	np.add.at( acc, ev[ :, 0 ], S[ ev[ :, 1 ] ] )
+	np.add.at( acc, ev[ :, 1 ], S[ ev[ :, 0 ] ] )
+	np.add.at( cnt, ev[ :, 0 ], 1 )
+	np.add.at( cnt, ev[ :, 1 ], 1 )
+	lap = ( acc / np.maximum( cnt, 1 )[ :, None ] - S )
+	conv = -( lap * N ).sum( 1 )
+
+	def smooth( a, k ):
+		for _ in range( k ):
+			b = np.zeros( n )
+			np.add.at( b, ev[ :, 0 ], a[ ev[ :, 1 ] ] )
+			np.add.at( b, ev[ :, 1 ], a[ ev[ :, 0 ] ] )
+			a = 0.5 * a + 0.5 * b / np.maximum( cnt, 1 )
+		return a
+
+	conv = smooth( conv, 2 )
+	edge = np.clip( conv / max( np.percentile( conv, 97 ), 1e-6 ), 0, 1 )
+	occ = smooth( occ, 2 )
+	cav = np.clip( ( occ - 0.25 ) / 0.6, 0, 1 )
+	# the cape: grow the sure core over the sheet it belongs to (off the body, facing back)
+	m = cape.copy()
+	ok = ( dist > 0.012 ) & ( back > -0.2 ) & ( S[ :, 2 ] < 1.46 ) & ( armw < 0.2 )
+	for _ in range( 60 ):
+		g = m.copy()
+		g[ ev[ :, 0 ] ] |= m[ ev[ :, 1 ] ]
+		g[ ev[ :, 1 ] ] |= m[ ev[ :, 0 ] ]
+		g &= ok
+		if ( g == m ).all():
+			break
+		m = g
+	cloth = smooth( m.astype( float ), 2 )
+	print( 'surface: cape verts', int( m.sum() ), 'mean occlusion', round( float( occ.mean() ), 3 ), 'edge>0.5', int( ( edge > 0.5 ).sum() ) )
+	col = np.stack( [ edge, cav, np.full( n, 0.37 ), cloth ], 1 ).astype( np.float32 )
+	for a in list( me.color_attributes ):
+		me.color_attributes.remove( a )
+	at = me.color_attributes.new( 'Col', 'FLOAT_COLOR', 'POINT' )
+	at.data.foreach_set( 'color', col.ravel() )
+	me.color_attributes.active_color = at
+	me.color_attributes.render_color_index = 0
+
+
 def skin_matrices( rig, names ):
 	"""World-space skinning matrix of every bone (pose @ rest^-1)."""
 	RW = rig.matrix_world
@@ -197,6 +270,13 @@ def dress( arm ):
 	S = np_co( ob )
 	polys = [ tuple( p.vertices ) for p in me.polygons ]
 	bvh = mesh_bvh( S, polys )
+	# the helm, by its rim: above a plane from under the chin (y -0.10, z 1.552) up to the
+	# nape (z 1.579 at y 0), and within its own radius (the pauldrons' standing collars are not it)
+	dy = S[ :, 1 ] - HELM_AXIS_Y
+	r = np.hypot( S[ :, 0 ], np.where( dy < 0, dy * 0.6, dy ) )   # the visor juts forward: reach further in front
+	hm = ( S[ :, 2 ] > HELM_CUT[ 0 ] + HELM_CUT[ 1 ] * ( S[ :, 1 ] + 0.10 ) ) & ( r < HELM_R )
+	g = ob.vertex_groups.new( name='HELM' )
+	g.add( np.where( hm )[ 0 ].tolist(), 1.0, 'REPLACE' )
 	# 1. his arms into the sculpt's arms
 	pose = fit_arms( rig, body, bvh, Wb, names )
 	# 2. his skin weights, from the nearest point of his posed body
@@ -226,7 +306,10 @@ def dress( arm ):
 				W[ :, j ] = 0
 	# the shield: whatever stands well off the left hand or forearm is held rigid in the fist
 	rigid = np.zeros( n, bool )
-	guard = ( dist > 0.03 ) & ( W[ :, idx[ 'hand_r' ] ] + W[ :, idx[ 'lowerarm_r' ] ] > 0.5 )
+	# the right hand goes: it was sculpted round the sword's grip, and without the sword it is
+	# torn; a plate gauntlet on the finger bones takes its place (and closes on the gun)
+	hr = W[ :, idx[ 'hand_r' ] ] + sum( W[ :, idx[ nm ] ] for nm in idx if nm.endswith( '_r' ) and nm.split( '_' )[ 0 ] in ( 'thumb', 'index', 'middle', 'ring', 'pinky' ) )
+	guard = ( hr > 0.35 ) | ( ( dist > 0.03 ) & ( hr > 0.15 ) )
 	for s in ( 'l', ):
 		hand = W[ :, idx[ f'hand_{s}' ] ] + W[ :, idx[ f'lowerarm_{s}' ] ]
 		m = ( dist > 0.045 ) & ( hand > 0.5 )
@@ -237,6 +320,9 @@ def dress( arm ):
 	z = S[ :, 2 ]
 	# the cape: off his back, it hangs from the upper back down to the pelvis
 	cape = ( dist > 0.035 ) & ( back > 0.3 ) & ( z < 1.42 )
+	armw0 = sum( W[ :, idx[ f'{b}_{sd}' ] ] for b in ( 'upperarm', 'lowerarm', 'hand' ) for sd in 'lr' )
+	cape_seed = cape & ( armw0 < 0.2 )
+	cape = cape_seed
 	t = np.clip( ( z - 0.8 ) / ( 1.4 - 0.8 ), 0, 1 )[ cape ]
 	W[ cape ] = 0
 	W[ cape, idx[ 'spine_03' ] ] = t
@@ -263,6 +349,7 @@ def dress( arm ):
 		np.add.at( cnt, ev[ :, 1 ], 1 )
 		Wn = 0.5 * W + 0.5 * acc / np.maximum( cnt, 1 )[ :, None ]
 		W = np.where( rigid[ :, None ], W, Wn )
+	surface_colors( ob, S, bvh, ev, cape_seed, dist, back, armw0 )
 	# four influences, normalised
 	top = np.argsort( -W, axis=1 )[ :, :4 ]
 	W4 = np.take_along_axis( W, top, 1 )
@@ -297,7 +384,9 @@ def dress( arm ):
 	me.vertices.foreach_set( 'co', ( R @ Mi[ :3, :3 ].T + Mi[ :3, 3 ] ).ravel() )
 	me.update()
 	# 4. groups and armature
-	ob.vertex_groups.clear()
+	for g in list( ob.vertex_groups ):
+		if g.name != 'HELM':
+			ob.vertex_groups.remove( g )
 	groups = [ ob.vertex_groups.new( name=nm ) for nm in names ]
 	for i in range( n ):
 		for k in range( 4 ):
@@ -316,7 +405,7 @@ def dress( arm ):
 	bmesh.ops.delete( bm, geom=[ bm.verts[ i ] for i in np.where( guard )[ 0 ] ], context='VERTS' )
 	bm.to_mesh( me )
 	bm.free()
-	print( 'guard verts cut', int( guard.sum() ) )
+	print( 'right hand and sword guard cut', int( guard.sum() ) )
 	arm.parts.append( { 'name': ob.name, 'skinned': True, 'mat': 'sculpt' } )
 	return ob, pose
 
@@ -343,6 +432,9 @@ def split( ob, mask, name ):
 	o2.matrix_world = ob.matrix_world.copy()
 	for mt in me.materials:
 		m2.materials.append( mt )
+	if m2.color_attributes:
+		m2.color_attributes.active_color = m2.color_attributes[ 0 ]
+		m2.color_attributes.render_color_index = 0
 	return o2
 
 
@@ -355,11 +447,10 @@ def helm( arm, ob ):
 	fit it round his skull, and hang it rigid on the head bone."""
 	B = arm.body
 	rig = arm.rig
-	gi = ob.vertex_groups[ 'head' ].index
-	hw = np.array( [ next( ( g.weight for g in v.groups if g.group == gi ), 0.0 ) for v in ob.data.vertices ] )
-	S = world_co( ob )
+	gi = ob.vertex_groups[ 'HELM' ].index
+	m = np.array( [ any( g.group == gi for g in v.groups ) for v in ob.data.vertices ] )
+	ob.vertex_groups.remove( ob.vertex_groups[ 'HELM' ] )
 	neck = B.head( 'head' )
-	m = ( hw > 0.5 ) & ( S[ :, 2 ] > neck[ 2 ] - 0.1 )
 	h = split( ob, m, 'helm' )
 	h.vertex_groups.clear()
 	print( 'helm faces', len( h.data.polygons ) )
@@ -378,15 +469,15 @@ def helm( arm, ob ):
 			loc, nr, _, d = bvh.find_nearest( Vector( p ) )
 			if loc is None:
 				continue
-			t += max( 0.0, ( Vector( p ) - loc ).dot( nr ) + 0.014 ) ** 2
+			t += max( 0.0, ( Vector( p ) - loc ).dot( nr ) + 0.008 ) ** 2
 		return t / len( q )
 
 	best = ( pen( 0, 0, 1 ), 0.0, 0.0, 1.0 )
 	print( 'helm pen start', round( best[ 0 ] * 1e4, 3 ) )
-	for dy in np.linspace( -0.02, 0.03, 6 ):
-		for dz in np.linspace( -0.01, 0.04, 6 ):
-			for k in ( 1.0, 1.05, 1.1, 1.15, 1.2 ):
-				e = pen( dy, dz, k ) + 0.002 * ( k - 1 ) ** 2 + 0.01 * ( dy * dy + dz * dz )
+	for dy in np.linspace( -0.01, 0.01, 5 ):
+		for dz in ( 0.0, 0.005, 0.01, 0.015 ):
+			for k in np.arange( 1.0, 1.23, 0.02 ):
+				e = pen( dy, dz, k ) + 2e-5 * ( k - 1 ) ** 2 + 2e-4 * ( dy * dy + dz * dz )
 				if e < best[ 0 ]:
 					best = ( e, dy, dz, k )
 	_, dy, dz, k = best
@@ -404,7 +495,49 @@ def helm( arm, ob ):
 		p.use_smooth = True
 	A_parent( h, rig, 'head' )
 	arm.parts.append( { 'name': 'helm', 'bone': 'head', 'helm': True, 'mat': 'sculpt' } )
+	liner( arm, h )
 	return h
+
+
+def liner( arm, h, gap=0.004 ):
+	"""The padded arming cap inside the helm: a closed quilted dome a few millimetres inside the
+	steel, so nothing of the head shows through the helm's pierced work. It comes off with it."""
+	P = world_co( h )
+	bvh = mesh_bvh( P, [ tuple( p.vertices ) for p in h.data.polygons ] )
+	c = Vector( ( P.min( 0 ) + P.max( 0 ) ) / 2 )
+	lo = P[ :, 2 ].min()
+	bm = bmesh.new()
+	bmesh.ops.create_icosphere( bm, subdivisions=5, radius=1.0 )
+	rad = []
+	for v in bm.verts:
+		d = v.co.normalized()
+		hit = bvh.ray_cast( c, d, 0.4 )[ 0 ]
+		rad.append( ( hit - c ).length - gap if hit else None )
+	ok = [ r for r in rad if r is not None ]
+	fill = float( np.median( ok ) )
+	R = np.array( [ r if r is not None else fill for r in rad ] )
+	# a padded cap is smooth: relax the radii over the sphere, never pushing out past the steel
+	nb = [ [ e.other_vert( v ).index for e in v.link_edges ] for v in bm.verts ]
+	R0 = R.copy()
+	for _ in range( 6 ):
+		R = np.minimum( R0, 0.5 * R + 0.5 * np.array( [ R[ n ].mean() for n in nb ] ) )
+	for v, r in zip( bm.verts, R ):
+		v.co = c + v.co.normalized() * float( r )
+	# open at the neck: nothing below the chin line of the helm
+	bmesh.ops.delete( bm, geom=[ f for f in bm.faces if min( v.co.z for v in f.verts ) < lo + 0.05 ], context='FACES' )
+	bmesh.ops.delete( bm, geom=[ v for v in bm.verts if not v.link_faces ], context='VERTS' )
+	me = bpy.data.meshes.new( 'helm_liner' )
+	bm.to_mesh( me )
+	bm.free()
+	ob = bpy.data.objects.new( 'helm_liner', me )
+	arm.coll.objects.link( ob )
+	me.materials.append( arm.mats[ 'gambeson' ] )
+	for f in me.polygons:
+		f.use_smooth = True
+	A_parent( ob, arm.rig, 'head' )
+	arm.parts.append( { 'name': 'helm_liner', 'bone': 'head', 'helm': True, 'mat': 'gambeson' } )
+	print( 'liner faces', len( me.polygons ), 'rays missed', len( rad ) - len( ok ) )
+	return ob
 
 
 def A_parent( ob, rig, bone ):
@@ -412,28 +545,210 @@ def A_parent( ob, rig, bone ):
 	A.parent_to_bone( ob, rig, bone )
 
 
-def conform( arm, shell, names, inset=0.003 ):
-	"""Pull the soft layers under the shell wherever they poke out through it."""
-	P = world_co( shell )
-	bvh = mesh_bvh( P, [ tuple( p.vertices ) for p in shell.data.polygons ] )
+def conform( arm, shell, names, inset=0.004 ):
+	"""Keep the soft layers under the shell(s): a vertex whose way out along its normal does not
+	meet the shell, but whose way in does, is outside it and goes back under the plate."""
+	verts, polys = [], []
+	for sh in ( shell if isinstance( shell, ( list, tuple ) ) else [ shell ] ):
+		base = len( verts )
+		verts += [ Vector( p ) for p in world_co( sh ) ]
+		polys += [ [ base + i for i in p.vertices ] for p in sh.data.polygons ]
+	bvh = BVHTree.FromPolygons( verts, polys )
 	for nm in names:
 		o = bpy.data.objects.get( nm )
 		if not o:
 			continue
 		Q = world_co( o )
+		o.data.update()
+		N = np.empty( len( o.data.vertices ) * 3 )
+		o.data.vertices.foreach_get( 'normal', N )
+		N = N.reshape( -1, 3 ) @ np.array( o.matrix_world )[ :3, :3 ].T
 		moved = 0
 		for i, p in enumerate( Q ):
-			loc, nr, _, d = bvh.find_nearest( Vector( p ), 0.06 )
-			if loc is None:
+			v, n = Vector( p ), Vector( N[ i ] ).normalized()
+			out_hit = bvh.ray_cast( v, n, 0.12 )[ 0 ]
+			if out_hit is not None and ( out_hit - v ).length > inset:
 				continue
-			sd = ( Vector( p ) - loc ).dot( nr )
-			if sd > -inset:
-				Q[ i ] = np.array( loc - nr * inset )
+			in_hit = bvh.ray_cast( v + n * 0.001, -n, 0.06 )[ 0 ]
+			if out_hit is not None:
+				Q[ i ] = np.array( out_hit - n * inset )
+				moved += 1
+			elif in_hit is not None:
+				Q[ i ] = np.array( in_hit - n * inset )
 				moved += 1
 		Mi = np.array( o.matrix_world.inverted() )
 		o.data.vertices.foreach_set( 'co', ( Q @ Mi[ :3, :3 ].T + Mi[ :3, 3 ] ).ravel() )
 		o.data.update()
 		print( 'conform', nm, moved, '/', len( Q ) )
+
+
+
+# ---------------------------------------------------------------- baldric, sword, holster
+def torso_bvh( shell ):
+	"""The shell without the arms and the held shield: what straps and kit lie on."""
+	names = [ g.name for g in shell.vertex_groups ]
+	arm = [ shell.vertex_groups[ n ].index for n in names if n.startswith( ( 'upperarm', 'lowerarm', 'hand' ) ) ]
+	me = shell.data
+	wa = np.zeros( len( me.vertices ) )
+	for v in me.vertices:
+		wa[ v.index ] = sum( g.weight for g in v.groups if g.group in arm )
+	P = world_co( shell )
+	polys = [ tuple( p.vertices ) for p in me.polygons if max( wa[ list( p.vertices ) ] ) < 0.3 ]
+	return mesh_bvh( P, polys ), P, wa
+
+
+def circ( a, k, fn ):
+	n = len( a )
+	return np.array( [ fn( a[ [ ( i + j ) % n for j in range( -k, k + 1 ) ] ] ) for i in range( n ) ] )
+
+
+def baldric( arm, shell ):
+	"""A leather baldric over the right shoulder, across the chest to the left hip and up the
+	back: laid on the shell's outer surface (an upper envelope, so it bridges the relief like a
+	strap pulled tight), skinned like the shell under it. Returns the line of its back run
+	(guard point, direction down the back, outward normal) for the sword."""
+	bvh, P, wa = torso_bvh( shell )
+	P1 = Vector( ( -0.11, 0.0, 1.6 ) )     # over the right shoulder, beside the neck
+	P2 = Vector( ( 0.23, 0.0, 0.98 ) )     # the left hip
+	C = ( P1 + P2 ) / 2 + Vector( ( 0, 0.02, 0 ) )
+	u = ( P2 - P1 ).normalized()
+	v = Vector( ( 0, 1, 0 ) )
+	n = u.cross( v ).normalized()
+	N = 160
+	ph = np.linspace( 0, 2 * math.pi, N, endpoint=False )
+	R = np.zeros( N )
+	for i, a in enumerate( ph ):
+		d = u * math.cos( a ) + v * math.sin( a )
+		hit = bvh.ray_cast( C + d * 0.8, -d, 0.8 )[ 0 ]
+		R[ i ] = ( hit - C ).length if hit else np.nan
+	ok = ~np.isnan( R )
+	R[ ~ok ] = np.interp( ph[ ~ok ], ph[ ok ], R[ ok ], period=2 * math.pi )
+	R = circ( circ( R, 4, np.max ), 4, np.mean ) + 0.006
+	pts = [ C + ( u * math.cos( a ) + v * math.sin( a ) ) * r for a, r in zip( ph, R ) ]
+	half, th = 0.024, 0.005
+	bm = bmesh.new()
+	rows = []
+	for k, p in enumerate( pts ):
+		t = ( pts[ ( k + 1 ) % N ] - pts[ k - 1 ] ).normalized()
+		out = ( p - C ).normalized()
+		w = t.cross( out ).normalized()
+		o2 = out * th
+		rows.append( [ bm.verts.new( p + w * half ), bm.verts.new( p - w * half ), bm.verts.new( p - w * half + o2 ), bm.verts.new( p + w * half + o2 ) ] )
+	for k in range( N ):
+		a, b = rows[ k ], rows[ ( k + 1 ) % N ]
+		for j in range( 4 ):
+			bm.faces.new( ( a[ j ], a[ ( j + 1 ) % 4 ], b[ ( j + 1 ) % 4 ], b[ j ] ) )
+	me = bpy.data.meshes.new( 'baldric' )
+	bm.to_mesh( me )
+	bm.free()
+	ob = bpy.data.objects.new( 'baldric', me )
+	arm.coll.objects.link( ob )
+	me.materials.append( arm.mats[ 'leather' ] )
+	for f in me.polygons:
+		f.use_smooth = True
+	# skin: the weights of the nearest torso vertex of the shell
+	from mathutils.kdtree import KDTree
+	torso = np.where( wa < 0.3 )[ 0 ]
+	kd = KDTree( len( torso ) )
+	for j, i in enumerate( torso ):
+		kd.insert( Vector( P[ i ] ), j )
+	kd.balance()
+	sv = shell.data.vertices
+	gname = { g.index: g.name for g in shell.vertex_groups }
+	groups = {}
+	for vtx in me.vertices:
+		_, j, _ = kd.find( vtx.co )
+		for g in sv[ torso[ j ] ].groups:
+			nm = gname[ g.group ]
+			if nm not in groups:
+				groups[ nm ] = ob.vertex_groups.new( name=nm )
+			groups[ nm ].add( [ vtx.index ], g.weight, 'REPLACE' )
+	ob.parent = arm.rig
+	ob.matrix_parent_inverse = arm.rig.matrix_world.inverted()
+	ob.modifiers.new( 'arm', 'ARMATURE' ).object = arm.rig
+	arm.parts.append( { 'name': 'baldric', 'skinned': True, 'mat': 'leather' } )
+	# its back run: the points behind him between the hip and the shoulder blade
+	back = np.array( [ list( p ) for p in pts if p.y > C.y + 0.05 and 1.0 < p.z < 1.48 ] )
+	c = back.mean( 0 )
+	_, _, Vt = np.linalg.svd( back - c )
+	dn = Vt[ 0 ] if Vt[ 0 ][ 2 ] < 0 else -Vt[ 0 ]
+	outw = np.cross( dn, n )
+	if outw[ 1 ] < 0:
+		outw = -outw
+	# the guard just below the shoulder blade line, on the strap
+	g = c + dn * ( ( 1.42 - c[ 2 ] ) / dn[ 2 ] )
+	print( 'baldric', N, 'pts; back run dir', np.round( dn, 3 ), 'guard', np.round( g, 3 ) )
+	return Vector( g ), Vector( dn ), Vector( outw ).normalized()
+
+
+def remount( arm, meta, shell ):
+	"""Hang the sword on the baldric and the holster on the right hip lames, clear of the shell."""
+	import mount as MT
+	rig = arm.rig
+	W = meta[ 'weapons' ]
+	g, dn, outw = baldric( arm, shell )
+	sw = bpy.data.objects[ W[ 'sword' ][ 'root' ] ]
+	sw.parent = None
+	sw.matrix_world = MT.frame_up( g, dn, outw )
+	bpy.context.view_layer.update()
+	skip = { arm.body.ob.name } | { o.name for k in W for o in bpy.data.objects[ W[ k ][ 'root' ] ].children_recursive }
+	bvh = MT.obstacle_bvh( skip )
+	moved, c = MT.settle( sw, bvh, outw, 0.004, start=0.15 )
+	MT.parent_keep( sw, rig, 'spine_03' )
+	meta[ 'mounts' ][ 'sword' ] = { 'bone': 'spine_03', 'pushed': moved, 'clearance': c }
+	print( 'sword on the baldric', moved, c )
+	# holster: on the right hip lames below the belt, a little behind the side seam
+	tb, P, wa = torso_bvh( shell )
+	a = math.radians( -85 )   # the hip side: further back the cape flares out over it
+	d = Vector( ( math.sin( a ), -math.cos( a ), 0 ) )   # bearing: 0 = front (-y), 90 = his left (+x)
+	z = 0.98
+	hit = tb.ray_cast( Vector( ( 0, 0.02, z ) ) + d * 0.6, -d, 0.6 )[ 0 ]
+	ho = bpy.data.objects[ W[ 'holster' ][ 'root' ] ]
+	ho.parent = None
+	at = ( hit if hit else Vector( ( -0.2, 0.05, z ) ) ) + d * 0.05
+	# as before: muzzle down and a little back, its face forward (the revolver rides in it)
+	ho.matrix_world = MT.frame_up( at, Vector( ( 0, 0.28, -1 ) ), Vector( ( 0, -1, 0.25 ) ) )
+	bpy.context.view_layer.update()
+	# against the hip only: at rest his forearm hangs where the holster goes, and would hold it off
+	verts, polys = [], []
+	for o in bpy.data.objects:
+		if o.type != 'MESH' or o.name in skip or o.name.startswith( 'floor' ) or o.name in ( 'armour', arm.body.ob.name ):
+			continue
+		mw = o.matrix_world
+		base = len( verts )
+		verts += [ mw @ v.co for v in o.data.vertices ]
+		polys += [ [ base + i for i in p.vertices ] for p in o.data.polygons ]
+	base = len( verts )
+	verts += [ Vector( p ) for p in P ]
+	keep = [ tuple( p.vertices ) for p in shell.data.polygons if max( wa[ list( p.vertices ) ] ) < 0.3 ]
+	polys += [ [ base + i for i in f ] for f in keep ]
+	hip = BVHTree.FromPolygons( verts, polys )
+	moved, c = MT.settle( ho, hip, d, 0.006, start=0.2 )
+	MT.parent_keep( ho, rig, 'pelvis' )
+	meta[ 'mounts' ][ 'holster' ] = { 'bone': 'pelvis', 'pushed': moved, 'clearance': c }
+	print( 'holster on the hip', moved, c )
+
+
+
+def clean_hem( ob, below, band=0.05 ):
+	"""A straight hem: the open edge of a skinned layer comes out stair-stepped from the faces of
+	the body it was cut from; every border vertex in the band above `below` goes down to it."""
+	bm = bmesh.new()
+	bm.from_mesh( ob.data )
+	M = ob.matrix_world
+	Mi = M.inverted()
+	n = 0
+	for v in bm.verts:
+		if not v.is_boundary:
+			continue
+		w = M @ v.co
+		if below - 0.005 < w.z < below + band:
+			w.z = below
+			v.co = Mi @ w
+			n += 1
+	bm.to_mesh( ob.data )
+	bm.free()
+	print( 'hem', ob.name, n )
 
 
 if __name__ == '__main__':

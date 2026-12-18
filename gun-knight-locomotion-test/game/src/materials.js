@@ -12,7 +12,7 @@ import {
 	Fn, float, vec2, vec3, vec4, mix, clamp, smoothstep, abs, max, min, sin, fract, floor, dot, pow,
 	positionLocal, positionWorld, positionView, normalView, vertexColor, faceDirection,
 	mx_noise_float, mx_fractal_noise_float, mx_worley_noise_float, uniform, attribute,
-	texture, normalize, transformNormalToView,
+	texture, normalize, transformNormalToView, normalMap,
 } from 'three/tsl';
 
 /** Normal perturbed by a procedural height field (Mikkelsen's surface-gradient bump); scale: metres of relief. */
@@ -107,11 +107,15 @@ const triNormal = ( t, P, N, scale, strength ) => {
 
 const lin = ( hex ) => new THREE.Color( hex ); // three converts sRGB hex to linear working space
 
+// the blackened, oil-finished steel of the whole harness, sculpt and leg plates alike
+const BLACKENED = { base: 0.17, rough: [ 0.42, 0.62 ], dark: 1 };
+
 export function makeMaterials( wetness ) {
 
 	const wear = vertexColor();
 	const edge = clamp( wear.r.mul( 1.4 ), 0, 1 );
-	const cavity = clamp( wear.g.mul( 1.6 ), 0, 1 );
+	const cavity0 = clamp( wear.g.mul( 1.6 ), 0, 1 );
+	const cavity = cavity0;
 	const seed = wear.b;
 	// the rest-pose position attribute, not positionLocal: skinning moves that, and the
 	// patterns would swim over the cloth as the limbs bend
@@ -129,7 +133,7 @@ export function makeMaterials( wetness ) {
 	} );
 
 	const N0 = attribute( 'normal', 'vec3' );
-	const steel = ( { base, rough, dark = 0, scale = 6 } ) => {
+	const steel = ( { base, rough, dark = 0, scale = 6, cav = null, nrm = null, orm = null, rub = 0.85 } ) => {
 
 		// Forged plate:
 		//   - the scanned surface (polishing swirls and scratches on bright steel, the
@@ -139,6 +143,7 @@ export function makeMaterials( wetness ) {
 		//     the seams;
 		//   - a water film in the rain.
 		const m = new THREE.MeshPhysicalNodeMaterial();
+		const cavity = cav || cavity0;
 		const off = vec3( seed.mul( 3.7 ), seed.mul( 1.3 ), seed.mul( 5.1 ) ); // each plate its own patch of the scan
 		const Q = P.add( off );
 		const alb = tri( scan( 'steel_albedo' ), Q, N0, scale );
@@ -155,16 +160,25 @@ export function makeMaterials( wetness ) {
 		const f0 = mix( float( base ), float( base * 0.55 ), mott.sub( 0.5 ).mul( dark * 1.2 ) ).mul( mix( float( 0.9 ), float( 1.08 ), bright ) );
 		let col = vec3( f0.mul( 0.98 ), f0, f0.mul( 1.02 ) );
 		// rubbed bright through the dark finish where hands, straps and blows wear it
-		col = mix( col, vec3( 0.52, 0.52, 0.53 ).mul( mix( float( 0.85 ), float( 1.1 ), bright ) ), edge.mul( dark ? 0.85 : 0.35 ) );
+		col = mix( col, vec3( 0.52, 0.52, 0.53 ).mul( mix( float( 0.85 ), float( 1.1 ), bright ) ), edge.mul( dark ? rub : 0.35 ) );
 		col = mix( col, col.mul( 0.35 ), cavity.mul( 0.7 ) ); // oil and dirt in the seams
 		m.colorNode = mix( col, vec3( 0.13, 0.06, 0.028 ).mul( mix( float( 0.7 ), float( 1.2 ), rustTex ) ), rust );
 		m.metalnessNode = mix( mix( float( 1 ), float( 0.7 ), cavity.mul( 0.6 ) ), float( 0 ), rust );
 		const rScan = mix( rgh.r, rgh.g, float( dark ) );
 		let r = float( rough[ 0 ] ).add( rScan.mul( rough[ 1 ] - rough[ 0 ] ).mul( 1.6 ) );
+		if ( orm ) r = mix( r, orm, 0.4 );
 		r = r.sub( edge.mul( 0.1 ) ).add( cavity.mul( 0.25 ) );
 		r = mix( r, float( 0.85 ), rust );
 		m.roughnessNode = clamp( mix( r, float( 0.07 ), wet.mul( 0.9 ).mul( rust.oneMinus() ) ), 0.05, 1 );
 		// normal: the scan's micro-relief in the part's space, then the hammer dimples on top
+		if ( nrm ) {
+
+			// a sculpted surface brings its own relief: the scan and the hammer only as fine grain on it
+			m.normalNode = bumpOn( hammer.mul( 0.35 ).add( bright.mul( 0.5 ) ).add( rust.mul( 0.6 ) ), 0.0005, nrm );
+			return m;
+
+		}
+
 		const nObj = triNormal( scan( dark ? 'Metal046A_normal' : 'Metal055A_normal' ), Q, N0, scale, 1.5 );
 		const nView = transformNormalToView( nObj ).normalize();
 		m.normalNode = bumpOn( hammer.mul( 0.9 ).add( rust.mul( 0.6 ) ), 0.0011, nView );
@@ -294,8 +308,27 @@ export function makeMaterials( wetness ) {
 
 	};
 
+	// the sculpted armour: the same blackened steel, with the sculpt's own engraving (its
+	// normal map), its baked occlusion as the grime in the recesses, and its roughness map
+	const sculpt = ( src ) => {
+
+		// its wear colour (edges, occlusion, seed, and the cloth mask in alpha) was measured on
+		// its geometry in Blender: its colour map has baked light in it and is not used
+		const nrm = src.normalMap ? normalMap( texture( src.normalMap ) ) : null;
+		const m = steel( { ...BLACKENED, scale: 5, nrm, rub: 0.45 } );
+		const cloth = smoothstep( 0.35, 0.65, wear.a );
+		const f = fabric( [ 0.03, 0.03, 0.033 ], 0.92, false, 650 );   // heavy charcoal wool
+		m.colorNode = mix( m.colorNode, f.colorNode, cloth );
+		m.metalnessNode = mix( m.metalnessNode, float( 0 ), cloth );
+		m.roughnessNode = mix( m.roughnessNode, f.roughnessNode, cloth );
+		m.name = 'sculpt';
+		return m;
+
+	};
+
 	return {
-		gunmetal: steel( { base: 0.36, rough: [ 0.3, 0.55 ], dark: 1 } ),
+		_sculpt: sculpt,
+		gunmetal: steel( { ...BLACKENED, rub: 0.45 } ),
 		steel_bright: steel( { base: 0.55, rough: [ 0.2, 0.38 ] } ),
 		blade: steel( { base: 0.57, rough: [ 0.08, 0.18 ], scale: 5 } ),
 		mail: mail(),
@@ -325,6 +358,7 @@ export function applyMaterials( root, mats ) {
 		const out = list.map( ( m ) => {
 
 			const key = m.name.replace( /\.\d+$/, '' );
+			if ( key.startsWith( 'tripo' ) && mats._sculpt ) return ( mats[ key ] ||= mats._sculpt( m ) );
 			if ( ! mats[ key ] ) missing.add( key );
 			return mats[ key ] || m;
 
@@ -335,7 +369,7 @@ export function applyMaterials( root, mats ) {
 		if ( ! g.attributes.color ) {
 
 			const c = new Float32Array( g.attributes.position.count * 4 );
-			for ( let i = 0; i < c.length; i += 4 ) c[ i + 2 ] = 0.5, c[ i + 3 ] = 1;
+			for ( let i = 0; i < c.length; i += 4 ) c[ i + 2 ] = 0.5, c[ i + 3 ] = 0; // alpha: the cloth mask of the sculpt (none)
 			g.setAttribute( 'color', new THREE.BufferAttribute( c, 4 ) );
 
 		}

@@ -354,7 +354,7 @@ export class Gear {
 		this.surfaces = [];
 		model.traverse( ( o ) => {
 
-			if ( ! o.isMesh || o.isSkinnedMesh ) return;
+			if ( ! o.isMesh || ( o.isSkinnedMesh && o.name !== 'armour' ) ) return;
 			let p = o.parent, arm = false;
 			while ( p ) {
 
@@ -368,11 +368,21 @@ export class Gear {
 		} );
 		this.pendulums = [];
 		this.mountWeapons( meta );
-		this.buildRope();
-		this.buildSatchel();
+		this.strips = [];
+		this.rope = null;
+		this.chain = null;
+		// the sculpted armour carries its own skirt of lames and a cape, and its shield arm
+		// and cape leave no room on the hips for a hanging coil, satchel or tabard: only the
+		// ammo pouch on the belt stays. The forged harness takes the full kit.
+		this.sculpt = !! model.getObjectByName( 'armour' );
 		this.buildPouch();
-		// no tabard: the sculpted armour has its own skirt of lames and its cape
-		if ( ! this.knight.model.getObjectByName( 'armour' ) ) this.buildTabard();
+		if ( ! this.sculpt ) {
+
+			this.buildRope();
+			this.buildSatchel();
+			this.buildTabard();
+
+		}
 
 	}
 
@@ -625,7 +635,7 @@ export class Gear {
 
 		// after a teleport: move every free point with the body, no false whip
 		this.knight.model.updateMatrixWorld( true );
-		for ( const s of [ this.rope, this.chain, ...this.strips.map( ( x ) => x.v ) ] ) {
+		for ( const s of [ this.rope, this.chain, ...this.strips.map( ( x ) => x.v ) ].filter( Boolean ) ) {
 
 			const pin = s.pins.get( 0 )();
 			const d = pin.clone().sub( s.p[ 0 ] );
@@ -659,13 +669,20 @@ export class Gear {
 		const sub = dt > 1 / 45 ? 2 : 1;
 		for ( let k = 0; k < sub; k ++ ) {
 
-			this.rope.step( dt / sub, this.weather, this.caps, 10 );
-			this.chain.step( dt / sub, this.weather, this.caps, 12 );
+			this.rope?.step( dt / sub, this.weather, this.caps, 10 );
+			this.chain?.step( dt / sub, this.weather, this.caps, 12 );
 			for ( const s of this.strips ) s.v.step( dt / sub, this.weather, this.caps, 6 );
 
 		}
 
-		this.ropeTube.update( this.rope.p );
+		if ( this.rope ) this.ropeTube.update( this.rope.p );
+		if ( this.chain ) this.updateSatchel();
+		this.updateStrips();
+
+	}
+
+	updateSatchel() {
+
 		// chain links: each between two points, alternate links turned 90 degrees
 		const m = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), mid = new THREE.Vector3(), up = new THREE.Vector3( 0, 1, 0 ), d = new THREE.Vector3();
 		const P = this.chain.p;
@@ -691,6 +708,11 @@ export class Gear {
 		this.satchel.matrixAutoUpdate = false;
 		this.satchel.matrix.copy( m );
 		this.satchel.matrixWorldNeedsUpdate = true;
+
+	}
+
+	updateStrips() {
+
 		for ( const s of this.strips ) {
 
 			const a = s.mesh.geometry.attributes.position;
@@ -708,7 +730,7 @@ export class Gear {
 			sword: +( this.sword?.maxPhi || 0 ).toFixed( 3 ),
 			holster: +( this.holster?.maxPhi || 0 ).toFixed( 3 ),
 			pouch: +( this.pouch?.maxPhi || 0 ).toFixed( 3 ),
-			ropeTip: this.rope.p.at( - 1 ).toArray().map( ( v ) => +v.toFixed( 2 ) ),
+			ropeTip: this.rope ? this.rope.p.at( - 1 ).toArray().map( ( v ) => +v.toFixed( 2 ) ) : null,
 		};
 
 	}

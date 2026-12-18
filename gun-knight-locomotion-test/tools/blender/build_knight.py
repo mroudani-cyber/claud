@@ -133,17 +133,15 @@ def boots( arm, s, w, P ):
 		return ob
 
 	finish( loft( [ ring( *r ) for r in S ] ), f'boot_{s}', 'leather', f'foot_{s}' )
-	# shaft: horizontal rings round the ankle up under the greave, with a turned-down cuff
+	# shaft: horizontal rings round the ankle, up just inside the greave
 	calf = w( f'calf_{s}' ) > 0.3
 	rings = []
-	for zc in np.linspace( 0.05, 0.2, 7 ):
+	for zc in np.linspace( 0.05, 0.175, 6 ):   # up to 1 cm inside the greave's lower rim
 		m = ( np.abs( P[ :, 2 ] - zc ) < 0.02 ) & ( calf | foot )
 		q = P[ m ]
 		q = q[ - q[ :, 1 ] < np.percentile( - q[ :, 1 ], 70 ) ] if zc < 0.1 else q  # drop the instep at the bottom
 		cx, cy = ( q[ :, 0 ].max() + q[ :, 0 ].min() ) / 2, ( q[ :, 1 ].max() + q[ :, 1 ].min() ) / 2
 		rx, ry = ( q[ :, 0 ].max() - q[ :, 0 ].min() ) / 2 + off, ( q[ :, 1 ].max() - q[ :, 1 ].min() ) / 2 + off
-		if zc > 0.17:
-			rx, ry = rx + 0.006, ry + 0.006
 		rings.append( [ Vector( ( cx + rx * math.cos( a ), cy + ry * math.sin( a ), zc ) ) for a in np.linspace( 0, 2 * math.pi, seg, endpoint=False ) ] )
 	finish( loft( rings, cap=False ), f'boot_shaft_{s}', 'leather', f'foot_{s}', thick=0.004 )
 	# sabatons over the top of the boot, from the instep to the toe
@@ -180,15 +178,23 @@ def main():
 	HS.build( arm )
 	# the sculpted armour (helm to mid-thigh, cape, shield) replaces every forged plate above
 	# the legs; under it stays the mail, and below it the leg harness
-	drop = [ p for p in arm.parts if not ( p[ 'name' ].startswith( KEEP ) or p.get( 'follow', '' ).startswith( KEEP ) ) ]
+	keep = lambda n: n.startswith( KEEP ) or ( n.startswith( ( 'gauntlet_', 'finger_' ) ) and ( '_r_' in n or n.split( '_trim' )[ 0 ].split( '_rivets' )[ 0 ].endswith( '_r' ) ) )
+	drop = [ p for p in arm.parts if not ( keep( p[ 'name' ] ) or keep( p.get( 'follow', '' ) ) ) ]
 	for p in drop:
 		o = bpy.data.objects.get( p[ 'name' ] )
 		if o:
 			bpy.data.objects.remove( o )
 	arm.parts = [ p for p in arm.parts if p not in drop ]
+	# a leather glove under the right gauntlet
+	B0 = arm.body
+	hb = [ f'{f}_{i:02d}_r' for f in ( 'thumb', 'index', 'middle', 'ring', 'pinky' ) for i in ( 1, 2, 3 ) ] + [ 'hand_r' ]
+	arm.cloth( 'glove_r', B0.w( *hb ) > 0.3, 0.005, 'leather', smooth=2 )
 	shell, _ = T.dress( arm )
 	T.helm( arm, shell )
 	T.conform( arm, shell, [ 'mail_hauberk', 'mail_standard', 'mail_skirt' ] )
+	legs = [ o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith( ( 'cuisse_', 'poleyn_', 'greave_' ) ) and not o.name.endswith( ( '_trim', '_rivets' ) ) ]
+	T.clean_hem( bpy.data.objects[ 'mail_hauberk' ], 0.5 )
+	T.conform( arm, legs, [ 'arming_hose', 'mail_hauberk' ], inset=0.003 )
 	B = arm.body
 	for s in ( 'l', 'r' ):
 		boots( arm, s, B.w, B.P )
@@ -196,6 +202,7 @@ def main():
 	w = B.w
 	z = B.P[ :, 2 ]
 	arm.cloth( 'head_skin', ( w( 'head' ) > 0.15 ) & ( z > B.head( 'neck_01' )[ 2 ] - 0.02 ), 0.0, 'skin' )
+	T.conform( arm, bpy.data.objects[ 'helm_liner' ], [ 'head_skin' ], inset=0.002 )
 	sel, hair = BC.hair_data( rig, body )
 	cap = BC.hair_cap( rig, body, sel )
 	meta = { 'parts': arm.parts, 'hair': hair }
@@ -214,6 +221,7 @@ def main():
 		mount.parent_keep( sh, rig, 'hand_l' )
 		meta[ 'weapons' ][ 'shield' ][ 'parts' ] = []
 		meta[ 'mounts' ][ 'shield' ] = { 'bone': 'hand_l', 'sculpt': True }
+		T.remount( arm, meta, shell )
 	clips = json.load( open( os.path.join( BUILD, 'clips.json' ) ) )
 	meta.update( clips )
 	# the body itself is never seen: it stays only as the skin the layers are weighted to

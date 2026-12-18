@@ -2,7 +2,7 @@
 //
 // The close helm is rigid steel that rides the head bone. To take it off he:
 //   1. slings the shotgun onto his back (the right hand is needed);
-//   2. reaches up and pushes the visor open on its pivots at the temples;
+//   2. (a helm with a separate visor: reaches up and pushes it open first)
 //   3. takes the helm by its right side and lifts it up and forward over his
 //      face, ducking his head a little;
 //   4. brings it down and hangs it on the hook at his right hip;
@@ -102,12 +102,18 @@ export class Helm {
 		}
 
 		this.found = this.parts.length;
+		this.hasVisor = ! vbox.isEmpty();
 		const ctr = box.getCenter( new THREE.Vector3() ), size = box.getSize( new THREE.Vector3() );
 		const fromK = ( c ) => this.leftL.clone().multiplyScalar( c.x ).addScaledVector( this.upL, c.y ).addScaledVector( this.fwdL, c.z );
 		// where the right hand takes it: the right side of the skull, a little below the brow
 		this.gripL = fromK( new THREE.Vector3( box.min.x + 0.005, ctr.y + size.y * 0.05, ctr.z - size.z * 0.05 ) );
 		// the visor is pushed up from the lower edge of its front
-		this.visorTipL = fromK( new THREE.Vector3( vbox.min.x * 0.4, vbox.min.y + 0.03, vbox.max.z ) ).sub( pivotL );
+		// (a one-piece helm: the hand goes straight to the grip)
+		this.visorTipL = this.hasVisor ? fromK( new THREE.Vector3( vbox.min.x * 0.4, vbox.min.y + 0.03, vbox.max.z ) ).sub( pivotL ) : this.gripL.clone().sub( pivotL );
+		if ( ! this.hasVisor ) this.visorOpen = 0;
+		// his hair and its cap are hidden while the closed helm is on (they would only show
+		// as strands through the crown); they come out as it lifts
+		this.cap = model.getObjectByName( 'hair_cap' );
 		// the inner shell (for the hair): an ellipsoid inside the steel, open at the neck
 		const inner = size.clone().multiplyScalar( 0.5 ).subScalar( 0.018 );
 		const E = new THREE.Matrix4().makeBasis( this.leftL.clone().multiplyScalar( inner.x ), this.upL.clone().multiplyScalar( inner.y ), this.fwdL.clone().multiplyScalar( inner.z ) );
@@ -210,6 +216,9 @@ export class Helm {
 		}
 
 		this.place( t );
+		const hide = t < T.lift[ 0 ] + 0.12;
+		if ( this.cap ) this.cap.visible = ! hide;
+		if ( hair ) hair.mesh.visible = ! hide;
 		// the right hand: on the visor, then on the helm, then back to the gun
 		if ( t > 0 && t < END ) this.hand( t );
 		// the hair: inside the helm's shell wherever the helm is (not at all once it hangs at the hip)

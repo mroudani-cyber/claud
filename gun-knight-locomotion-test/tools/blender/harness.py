@@ -256,7 +256,9 @@ def build( arm, BC=None ):
 
 	# ============ base layers (skinned) ============
 	# arming clothes under everything; mail from the neck to the knees and the wrists
-	arm.cloth( 'arming_hose', legs & ( z < 0.55 ) & ~feet, 0.006, 'cloth_dark' )
+	# the hose only shows at the knee, between the greave and the cuisse: elsewhere it would
+	# only push through the plate
+	arm.cloth( 'arming_hose', legs & ( z > 0.38 ) & ( z < 0.56 ) & ~feet, 0.006, 'cloth_dark' )
 	arm.cloth( 'gloves', hands, 0.005, 'leather', smooth=2 )
 	mailm = ~headm & ~hands & ~feet & ~( legs & ( z < 0.5 ) ) & ( z < neck_z + 0.02 )
 	arm.cloth( 'mail_hauberk', mailm, 0.013, 'mail' )
@@ -365,10 +367,10 @@ def build( arm, BC=None ):
 		ang_l, LR, _ = H.profile( lax, w( f'lowerarm_{s}' ) > 0.45, lts, tsmooth=5 )
 		H.shell( f'vambrace_{s}', f'lowerarm_{s}', lax, lts, LR, ang_l, 0.022, thick=0.002, rivet=False )
 		# gauntlet: a flared cuff over the wrist, then lames over the back of the hand
-		hax_ = Axis( la_t - ( la_t - la_h ) / lL * 0.06, la_t - la_h, front=( 0, 0, 1 ) )
-		gts_ = np.linspace( 0, 0.085, 7 )
+		hax_ = Axis( la_t - ( la_t - la_h ) / lL * 0.035, la_t - la_h, front=( 0, 0, 1 ) )
+		gts_ = np.linspace( 0, 0.065, 7 )
 		ang_g, GRR, _ = H.profile( hax_, ( w( f'hand_{s}', f'lowerarm_{s}' ) > 0.4 ), gts_ )
-		H.shell( f'gauntlet_cuff_{s}', f'hand_{s}', hax_, gts_, GRR, ang_g, np.linspace( 0.022, 0.04, len( gts_ ) ), thick=0.0018, rivet=False )
+		H.shell( f'gauntlet_cuff_{s}', f'hand_{s}', hax_, gts_, GRR, ang_g, np.linspace( 0.007, 0.016, len( gts_ ) ), thick=0.0018, rivet=False )
 		# metacarpal lames: over the back of the hand only (the palm stays leather)
 		hh, ht = hd_h, np.array( B.B[ f'hand_{s}' ][ 1 ] )
 		mid = B.head( f'middle_01_{s}' )
