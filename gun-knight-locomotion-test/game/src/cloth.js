@@ -72,12 +72,13 @@ export class BodyCapsules {
 	}
 
 	/** Push the point p (of radius r) out of every capsule. Returns how far it moved. */
-	collide( p, r = 0, cape = false ) {
+	collide( p, r = 0, cape = false, skip = null ) {
 
 		let moved = 0;
 		for ( const c of this.list ) {
 
 			if ( c.cape && ! cape ) continue;
+			if ( skip && skip( c ) ) continue;
 			_d.subVectors( c.wb, c.wa );
 			const L2 = _d.lengthSq();
 			const t = L2 > 1e-9 ? Math.max( 0, Math.min( 1, _a.subVectors( p, c.wa ).dot( _d ) / L2 ) ) : 0;

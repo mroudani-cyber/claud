@@ -22,9 +22,11 @@
 //     port onto the ground (Rapier rigid body);
 //   - pump forward.
 import * as THREE from 'three/webgpu';
+import { GunAnimator } from './gunanim.js';
 import { float, vec3, uv, smoothstep, length, mix, uniform } from 'three/tsl';
 import { twoBoneIK, setWorldQuat, rotateWorld, basisQuat, Spring } from './ik.js';
 
+const ONE = new THREE.Vector3( 1, 1, 1 );
 const UP = new THREE.Vector3( 0, 1, 0 );
 const K4000 = new THREE.Color( 1.0, 0.81, 0.65 ); // black body at about 4000 K
 
@@ -235,6 +237,7 @@ export class WeaponSystem {
 		this.smoke = new Smoke( scene, weather );
 		this.spent = [];
 		this.stats = { shots: 0, ejected: 0 };
+		this.anim = new GunAnimator( this, knight );
 
 	}
 
@@ -250,7 +253,7 @@ export class WeaponSystem {
 
 		}
 
-		this.seq = { kind: 'fire', t: 0, fired: false, ejected: false };
+		this.seq = { kind: 'fire', t: 0, fired: false, ejected: false, style: this.anim.pick(), shot: 1 };
 		return true;
 
 	}
@@ -315,7 +318,9 @@ export class WeaponSystem {
 		const k = this.knight;
 		// hold mode: guard while the shield is up, aim while aiming, carry otherwise
 		this.guardHold = Math.max( 0, ( this.guardHold || 0 ) - dt );
-		const mode = this.guard || this.guardHold > 0 ? 'guard' : this.aiming || ( this.seq?.kind === 'fire' && this.seq.t < 0.25 ) ? 'aim' : 'carry';
+		this.anim.update( dt );
+		const held = this.anim.holdMode();
+		const mode = held || ( this.guard || this.guardHold > 0 ? 'guard' : this.aiming ? 'aim' : 'carry' );
 		this.mode = mode;
 		const rate = mode === 'aim' ? 9 : 6;
 		for ( const m of [ 'carry', 'aim', 'guard' ] ) this.blend[ m ] += ( ( m === mode ? 1 : 0 ) - this.blend[ m ] ) * Math.min( 1, dt * rate );
@@ -332,6 +337,8 @@ export class WeaponSystem {
 
 		}
 
+		// the style of the shot, the standing idle
+		this.anim.apply( p, q );
 		// the sling: the gun swings round onto his back and back into the hand
 		this.sling += Math.sign( this.slingWant - this.sling ) * Math.min( Math.abs( this.slingWant - this.sling ), dt / 0.55 );
 		const sl = this.sling * this.sling * ( 3 - 2 * this.sling );
@@ -346,11 +353,15 @@ export class WeaponSystem {
 		}
 
 		this.sequences( dt );
+		if ( ! this.seq ) this.pump = this.anim.pumpExtra;
 		// recoil: spring offsets in the gun's own frame
 		const rz = this.recoil.z.step( dt ), rp = this.recoil.pitch.step( dt ), ry = this.recoil.yaw.step( dt ), rr = this.recoil.roll.step( dt );
 		const qr = new THREE.Quaternion().setFromEuler( new THREE.Euler( - rp, ry, rr, 'YXZ' ) );
 		q.multiply( qr );
 		p.add( new THREE.Vector3( 0, 0, - rz ).applyQuaternion( q ) );
+		// the gun lies on him, never in him: the stock butt beds on the breastplate, the barrel
+		// rides clear of the helm, the shield arm and the legs (the hand holding it excepted)
+		if ( this.body ) this.clearBody( p, q );
 		this.gunPos.copy( p );
 		this.gunQuat.copy( q );
 		this.gun.position.copy( p );
@@ -372,7 +383,8 @@ export class WeaponSystem {
 			s.t += dt;
 			if ( s.kind === 'fire' ) {
 
-				if ( ! s.fired && s.t > ( this.blend.aim > 0.8 ? 0.0 : 0.12 ) ) {
+				const st = s.style || {};
+				if ( ! s.fired && ( this.blend[ st.hold || 'aim' ] > ( st.raise || 0.85 ) || s.t > 0.4 ) ) {
 
 					s.fired = true;
 					s.firedAt = s.t;
@@ -382,7 +394,7 @@ export class WeaponSystem {
 
 				if ( s.fired ) {
 
-					const u = s.t - s.firedAt;
+					const u = ( s.t - s.firedAt ) * ( st.pumpRate || 1 );
 					// pump: back 0.28-0.4 s after the shot, forward by 0.55
 					this.pump = u < 0.28 ? 0 : u < 0.4 ? ( u - 0.28 ) / 0.12 : u < 0.46 ? 1 : u < 0.56 ? 1 - ( u - 0.46 ) / 0.1 : 0;
 					if ( u > 0.28 && ! s.backSound ) {
@@ -412,7 +424,12 @@ export class WeaponSystem {
 
 					}
 
-					if ( u > 0.62 ) this.seq = null;
+					if ( u > 0.62 ) {
+
+						// a double tap: the next shot follows straight on
+						this.seq = st.shots > ( s.shot || 1 ) && this.chambered ? { kind: 'fire', t: 0.3, fired: false, ejected: false, style: st, shot: ( s.shot || 1 ) + 1 } : null;
+
+					}
 
 				}
 
@@ -501,11 +518,14 @@ export class WeaponSystem {
 
 		// 12-bore from a 3.6 kg gun: about 30 J of free recoil, into the shoulder and down the body
 		const aimed = this.blend.aim;
-		this.recoil.z.v += 1.9;
-		this.recoil.pitch.v += 5.5 * ( 1.2 - 0.4 * aimed );
-		this.recoil.yaw.v += ( Math.random() - 0.5 ) * 1.2;
-		this.recoil.roll.v += ( Math.random() - 0.5 ) * 0.8;
-		this.knight.impulse( - 1.1, - 0.25, - 0.35 );
+		const st = this.seq?.style || {};
+		const kick = st.kick || 1;
+		this.recoil.z.v += 1.9 * kick;
+		this.recoil.pitch.v += 5.5 * ( 1.2 - 0.4 * aimed ) * kick;
+		this.recoil.yaw.v += ( Math.random() - 0.5 ) * 1.2 * ( st.yawKick || 1 ) * kick;
+		this.recoil.roll.v += ( Math.random() - 0.5 ) * 0.8 * kick;
+		this.knight.impulse( - 1.1 * kick, - 0.25 * kick, - 0.35 * kick );
+		this.anim.onShot( st );
 		this.foley?.shotgun( mz );
 		this.knight.log( 'shotgun fired' );
 
@@ -562,6 +582,72 @@ export class WeaponSystem {
 			s.lastV = sp;
 
 		}
+
+	}
+
+	clearBody( p, q ) {
+
+		if ( ! this.gunSamples ) {
+
+			// the gun's centre line, butt to muzzle, from its own geometry
+			this.gun.updateMatrixWorld( true );
+			const inv = this.gun.matrixWorld.clone().invert();
+			const mn = new THREE.Vector3( 1e9, 1e9, 1e9 ), mx = mn.clone().negate();
+			const v = new THREE.Vector3();
+			this.gun.traverse( ( o ) => {
+
+				if ( ! o.isMesh || ! o.visible ) return;
+				const a = o.geometry.attributes.position;
+				for ( let i = 0; i < a.count; i += 5 ) {
+
+					v.fromBufferAttribute( a, i ).applyMatrix4( o.matrixWorld ).applyMatrix4( inv );
+					mn.min( v );
+					mx.max( v );
+
+				}
+
+			} );
+			this.gunSamples = [];
+			for ( let t = 0; t <= 1.0001; t += 1 / 16 ) this.gunSamples.push( new THREE.Vector3( ( mn.x + mx.x ) / 2, ( mn.y + mx.y ) / 2, mn.z + ( mx.z - mn.z ) * t ) );
+
+		}
+
+		this.body.update();
+		const skip = ( c ) => c.name.startsWith( 'lowerarm_r' ) || c.name.startsWith( 'upperarm_r' );
+		const m = new THREE.Matrix4();
+		const bore = new THREE.Vector3( 0, 0, 1 ).applyQuaternion( q );
+		const total = new THREE.Vector3();
+		for ( let it = 0; it < 3; it ++ ) {
+
+			m.compose( p, q, ONE );
+			let best = null, bl = 0;
+			for ( const s of this.gunSamples ) {
+
+				const w = s.clone().applyMatrix4( m );
+				const c = w.clone();
+				this.body.collide( c, 0.018, false, skip );
+				const d = c.sub( w );
+				if ( d.lengthSq() > bl ) {
+
+					bl = d.lengthSq();
+					best = d;
+
+				}
+
+			}
+
+			if ( ! best || bl < 1e-8 ) break;
+			// in the shoulder the stock slides out along its bore (the aim line holds); elsewhere it
+			// just moves out of the way
+			const along = this.blend.aim;
+			const db = bore.clone().multiplyScalar( best.lengthSq() / Math.max( 1e-4, best.dot( bore ) ) );
+			const push = best.dot( bore ) > 0.2 * best.length() ? best.clone().lerp( db.clampLength( 0, 0.12 ), along ) : best;
+			p.add( push );
+			total.add( push );
+
+		}
+
+		this.bodyPush = total.length();
 
 	}
 

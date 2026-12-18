@@ -534,6 +534,28 @@ export class Knight {
 
 		}
 
+		// the gun's layer: a shot through the shoulder, a style's stance, an idle's look round
+		const L = this.layer;
+		if ( L ) {
+
+			for ( const [ n, k ] of spread ) {
+
+				rotateWorld( B[ n ], side, L.pitch * k );
+				rotateWorld( B[ n ], UP, L.twist * k );
+				rotateWorld( B[ n ], fwdW, L.roll * k );
+
+			}
+
+			rotateWorld( B.clavicle_r, UP, - L.shoulder * 0.8 );
+			rotateWorld( B.neck_01, side, L.head * 0.6 );
+			rotateWorld( B.head, side, L.head * 0.4 );
+			rotateWorld( B.neck_01, UP, L.headYaw * 0.5 );
+			rotateWorld( B.head, UP, L.headYaw * 0.5 );
+			rotateWorld( B.head, fwdW, L.headRoll );
+			this.pelvisDrop += L.crouch;
+
+		}
+
 		// breathing lifts the chest and the shoulders
 		rotateWorld( B.spine_03, side, - br * depth );
 		for ( const s of [ 'l', 'r' ] ) rotateWorld( B[ `clavicle_${ s }` ], fwdW, ( s === 'l' ? 1 : - 1 ) * br * depth * 0.6 );

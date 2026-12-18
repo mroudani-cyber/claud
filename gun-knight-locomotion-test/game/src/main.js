@@ -127,6 +127,8 @@ async function main() {
 		foley.start();
 		if ( e.code === 'KeyR' ) weapons.reload();
 		if ( e.code === 'KeyE' ) helm.toggle();
+		if ( e.code === 'KeyV' ) weapons.styleName = weapons.anim.nextStyle();
+		if ( e.code === 'KeyI' ) weapons.idleName = weapons.anim.nextIdle();
 		if ( e.code === 'KeyG' ) weather.blast( 2.6, 2.4 );
 		if ( e.code === 'KeyT' ) weather.raining = ! weather.raining;
 		if ( e.code === 'Digit1' ) weather.speed = Math.max( 0, weather.speed - 2 );
@@ -221,6 +223,7 @@ async function main() {
 			`state ${ knight.state }  bank ${ ( knight.bank * 57.3 ).toFixed( 1 ) }°  exertion ${ ( knight.exertion * 100 ).toFixed( 0 ) }%`,
 			`wind ${ ( knight.windSpeed || 0 ).toFixed( 1 ) } m/s  gust ${ ( w.gust * 100 ).toFixed( 0 ) }%  ${ w.raining ? 'rain' : 'dry' }  wet ${ ( w.wetness.value * 100 ).toFixed( 0 ) }%`,
 			`shotgun ${ weapons.chambered ? '1+' : '0+' }${ weapons.shells }  hold ${ weapons.sling > 0.5 ? 'slung' : weapons.mode }  helm ${ helm.state }`,
+			`fire style ${ weapons.styleName || 'Auto' } (V)  idle ${ weapons.anim.idle ? weapons.anim.idle.name : '-' } (I: ${ weapons.idleName || 'Auto' })`,
 			`foot slide ${ ( Math.max( knight.slide.l, knight.slide.r ) * 1000 ).toFixed( 0 ) } mm`,
 		].join( '\n' );
 		$( 'log' ).textContent = knight.events.slice( - 5 ).map( ( [ t, s ] ) => `${ t.toFixed( 1 ) }s  ${ s }` ).join( '\n' );
