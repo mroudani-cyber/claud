@@ -12,7 +12,7 @@ import {
 	Fn, float, vec2, vec3, vec4, mix, clamp, smoothstep, abs, max, min, sin, fract, floor, dot, pow,
 	positionLocal, positionWorld, positionView, normalView, vertexColor, faceDirection,
 	mx_noise_float, mx_fractal_noise_float, mx_worley_noise_float, uniform, attribute,
-	texture, normalize, transformNormalToView, normalMap,
+	texture, normalize, transformNormalToView, normalMap, uv, length,
 } from 'three/tsl';
 
 /** Normal perturbed by a procedural height field (Mikkelsen's surface-gradient bump); scale: metres of relief. */
@@ -347,6 +347,21 @@ export function makeMaterials( wetness ) {
 
 }
 
+/** The MakeHuman eyes: the ball samples the iris, and the cornea over it samples the pale
+ * swatch in the texture's corner; drawn opaque, that swatch hides the iris as a white glare.
+ * The cornea is cut away and the ball keeps a wet, glossy finish. */
+function eyeMaterial( map ) {
+
+	const m = new THREE.MeshPhysicalNodeMaterial( { roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03 } );
+	const t = texture( map );
+	m.colorNode = t.rgb;
+	m.opacityNode = smoothstep( 0.07, 0.09, length( uv().sub( vec2( 0.93, 0.93 ) ) ) );
+	m.alphaTest = 0.5;
+	m.envMapIntensity = 0.6;
+	return m;
+
+}
+
 /** Every mesh of the knight gets its runtime material by the name Blender gave it. */
 export function applyMaterials( root, mats ) {
 
@@ -358,6 +373,7 @@ export function applyMaterials( root, mats ) {
 		const out = list.map( ( m ) => {
 
 			const key = m.name.replace( /\.\d+$/, '' );
+			if ( key === 'Human.high-poly' && m.map ) return ( mats._eye ||= eyeMaterial( m.map ) );
 			if ( key.startsWith( 'tripo' ) && mats._sculpt ) return ( mats[ key ] ||= mats._sculpt( m ) );
 			if ( ! mats[ key ] ) missing.add( key );
 			return mats[ key ] || m;

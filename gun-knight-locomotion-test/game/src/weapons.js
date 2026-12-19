@@ -129,7 +129,7 @@ class Flash {
 		this.front.scale.setScalar( 0.24 );
 		this.group.add( this.side, this.side2, this.front );
 		this.group.visible = false;
-		this.light = new THREE.PointLight( K4000, 0, 9, 2 );
+		this.light = new THREE.PointLight( K4000, 0, 6, 2 );
 		this.light.castShadow = false;
 		scene.add( this.group, this.light );
 		this.frames = 0;
@@ -147,7 +147,7 @@ class Flash {
 		this.frames = Math.random() < 0.5 ? 1 : 2; // 1-2 frames, as on film
 		this.light.position.copy( pos );
 		this.lightT = 0.06;
-		this.peak = 900 * scale;
+		this.peak = 110 * scale; // a 4000 K burst lighting the ground round him, not blowing it out
 		this.light.intensity = this.peak;
 
 	}

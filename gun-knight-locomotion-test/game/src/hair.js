@@ -23,6 +23,7 @@ const NSEG = 16;
 const _m = new THREE.Matrix4();
 const _v = new THREE.Vector3();
 const _w = new THREE.Vector3();
+const _d = new THREE.Vector3();
 
 export class Hair {
 
@@ -60,6 +61,16 @@ export class Hair {
 		this.bindHead = this.head.inv.clone().invert(); // head local -> model (bind) space
 		this.toModel = new THREE.Matrix4();
 		this.fromModel = new THREE.Matrix4();
+		// the skull, measured off the face mesh (9 cm half-width at the temples): the forehead is 16 cm in front of the head's
+		// axis and the occiput 5 cm behind; the build's ellipsoid stood 2 cm proud of the brow,
+		// and the fringe lay on it like the brim of a cap
+		if ( ! data.ellipsoid.fitted ) {
+
+			const c = data.ellipsoid.centre, r = data.ellipsoid.radii;
+			data.ellipsoid = { ...data.ellipsoid, fitted: true, centre: [ c[ 0 ], c[ 1 ], c[ 2 ] - 0.008 ], radii: [ Math.min( r[ 0 ], 0.088 ), r[ 1 ], Math.min( r[ 2 ], 0.11 ) ] };
+
+		}
+
 		this.C = new THREE.Vector3( ...data.ellipsoid.centre );
 		this.Rr = new THREE.Vector3( ...data.ellipsoid.radii );
 		// collision shapes, re-expressed in their bones' bind space
@@ -113,14 +124,26 @@ export class Hair {
 			const d = _v.set( x - C.x, y - C.y, z - C.z ).normalize();
 			const back = Math.max( 0, - d.z );
 			// longer at the back, a little shorter over the temples
-			const L = this.baseLength * ( 0.82 + 0.28 * back ) * ( 0.92 + 0.16 * rnd() );
+			// a soldier's crop: the fringe is cut short, ending above the brow, so it lies on the
+			// forehead instead of standing out over the face like the brim of a cap
+			const front = Math.max( 0, d.z );
+			const L = this.baseLength * ( 0.82 + 0.28 * back ) * ( 1 - 0.6 * front ) * ( 0.92 + 0.16 * rnd() );
 			this.segLen[ g ] = L / NSEG;
+			// hair leaves the scalp at a shallow angle, combed down and back: grown along the
+			// normal, the strands at the hairline (where the normal is level) stood straight out
+			// from the head as a brim
+			const fx = 0, fy = - 1, fz = - 0.7;
+			const fn = fx * nx + fy * ny + fz * nz;
+			const gd = _w.set( fx - fn * nx, fy - fn * ny, fz - fn * nz );
+			if ( gd.lengthSq() < 1e-6 ) gd.set( 0, 0, - 1 );
+			gd.normalize().multiplyScalar( 0.9 ).add( _d.set( nx, ny, nz ).multiplyScalar( 0.3 ) ).normalize();
+			const gx = gd.x, gy = gd.y, gz = gd.z;
 			for ( let i = 0; i <= NSEG; i ++ ) {
 
 				const o = ( g * ( NSEG + 1 ) + i ) * 3;
-				rest[ o ] = prev[ o ] = x + nx * this.segLen[ g ] * i;
-				rest[ o + 1 ] = prev[ o + 1 ] = y + ny * this.segLen[ g ] * i;
-				rest[ o + 2 ] = prev[ o + 2 ] = z + nz * this.segLen[ g ] * i;
+				rest[ o ] = prev[ o ] = x + gx * this.segLen[ g ] * i;
+				rest[ o + 1 ] = prev[ o + 1 ] = y + gy * this.segLen[ g ] * i;
+				rest[ o + 2 ] = prev[ o + 2 ] = z + gz * this.segLen[ g ] * i;
 
 			}
 
@@ -200,8 +223,11 @@ export class Hair {
 	clearFace( p, side ) {
 
 		const C = this.C, R = this.Rr;
-		const top = C.y + 0.05, bottom = C.y - 0.17;
-		if ( p.y > top || p.y < bottom || p.z < C.z - 0.01 ) return;
+		// only the face itself: below the brow and out in front of the cheeks. A zone that
+		// reached up over the forehead pushed the fringe sideways where it lay on the scalp,
+		// and the hair stood out from the temples as a flat brim
+		const top = C.y + 0.025, bottom = C.y - 0.17;
+		if ( p.y > top || p.y < bottom || p.z < C.z + R.z * 0.55 ) return;
 		// the clear zone is the width of the face, narrowing toward the chin
 		const f = ( top - p.y ) / ( top - bottom );
 		const half = R.x * ( 0.92 - 0.25 * f ) + 0.015;

@@ -203,7 +203,7 @@ def main():
 	w = B.w
 	z = B.P[ :, 2 ]
 	arm.cloth( 'head_skin', ( w( 'head' ) > 0.15 ) & ( z > B.head( 'neck_01' )[ 2 ] - 0.02 ), 0.0, 'skin' )
-	T.conform( arm, bpy.data.objects[ 'helm_liner' ], [ 'head_skin' ], inset=0.002 )
+	# the face keeps its shape: it is hidden at runtime while the closed helm is on
 	sel, hair = BC.hair_data( rig, body )
 	cap = BC.hair_cap( rig, body, sel )
 	meta = { 'parts': arm.parts, 'hair': hair }

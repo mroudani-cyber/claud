@@ -73,7 +73,7 @@ async function main() {
 	applyMaterials( weapons.gun, mats );
 	const gear = new Gear( knight, meta, scene, weather, mats );
 	// his own hair under the helm (short, dark), and the helm that comes off
-	const hair = meta.hair && opt( 'hair', true ) ? new Hair( knight.model, meta.hair, { strands: +( new URLSearchParams( location.search ).get( 'strands' ) || 6000 ), length: 0.13, color: 0x231710 } ) : null;
+	const hair = meta.hair && opt( 'hair', true ) ? new Hair( knight.model, meta.hair, { strands: +( new URLSearchParams( location.search ).get( 'strands' ) || 6000 ), length: 0.07, color: 0x231710 } ) : null;
 	if ( hair ) scene.add( hair.mesh );
 	const helm = new Helm( knight, meta, weapons, scene );
 	// the body the gear lies on, and the cape that swings round it
@@ -183,10 +183,11 @@ async function main() {
 
 		if ( cam.orbit ) cam.yaw += cam.orbitSpeed * dt;
 		const aim = weapons.blend.aim;
-		const dist = THREE.MathUtils.lerp( cam.dist, 1.75, aim );
+		const dist = THREE.MathUtils.lerp( cam.dist, 1.7, aim );
 		const fwd = new THREE.Vector3( Math.sin( cam.yaw ), 0, Math.cos( cam.yaw ) );
 		const right = new THREE.Vector3( - fwd.z, 0, fwd.x );
-		const t = knight.root.position.clone().add( new THREE.Vector3( 0, 1.55 + 0.05 * aim, 0 ) ).addScaledVector( right, 0.45 * aim );
+		// aiming: over the right shoulder, wide of the big pauldron, so the gun and the shot are in view
+		const t = knight.root.position.clone().add( new THREE.Vector3( 0, 1.55 - 0.02 * aim, 0 ) ).addScaledVector( right, 0.78 * aim );
 		camTarget.lerp( t, Math.min( 1, dt * 10 ) );
 		const dir = new THREE.Vector3( Math.sin( cam.yaw ) * Math.cos( cam.pitch ), Math.sin( cam.pitch ), Math.cos( cam.yaw ) * Math.cos( cam.pitch ) );
 		camPos.copy( camTarget ).addScaledVector( dir, - dist );

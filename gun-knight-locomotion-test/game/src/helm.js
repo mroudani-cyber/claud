@@ -114,6 +114,7 @@ export class Helm {
 		// his hair and its cap are hidden while the closed helm is on (they would only show
 		// as strands through the crown); they come out as it lifts
 		this.cap = model.getObjectByName( 'hair_cap' );
+		this.face = model.getObjectByName( 'head_skin' );
 		// the inner shell (for the hair): an ellipsoid inside the steel, open at the neck
 		const inner = size.clone().multiplyScalar( 0.5 ).subScalar( 0.018 );
 		const E = new THREE.Matrix4().makeBasis( this.leftL.clone().multiplyScalar( inner.x ), this.upL.clone().multiplyScalar( inner.y ), this.fwdL.clone().multiplyScalar( inner.z ) );
@@ -218,6 +219,7 @@ export class Helm {
 		this.place( t );
 		const hide = t < T.lift[ 0 ] + 0.12;
 		if ( this.cap ) this.cap.visible = ! hide;
+		if ( this.face ) this.face.visible = ! hide;
 		if ( hair ) hair.mesh.visible = ! hide;
 		// the right hand: on the visor, then on the helm, then back to the gun
 		if ( t > 0 && t < END ) this.hand( t );
