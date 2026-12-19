@@ -454,7 +454,10 @@ export class Knight {
 		env.stumble += ( st - env.stumble ) * Math.min( 1, dt * 12 );
 		// idle fidget: after a while standing, he looks around
 		this.idleTime = s < 0.1 && this.state === 'move' ? ( this.idleTime || 0 ) + dt : 0;
-		const look = this.idleTime > 7 && this.idleTime < 7 + ( clips.look_around?.duration || 5 ) ? 0.6 : 0;
+		// the 'look_around' clip is a crouch-and-search (the pelvis drops 40 cm, the head to the
+		// knees): blended over the standing idle it sank him into a squat with the gun and shield
+		// still posed for standing. The standing variety comes from the gun idles (gunanim.js).
+		const look = 0;
 		if ( this.idleTime > 7 + ( clips.look_around?.duration || 5 ) + 6 ) this.idleTime = 0;
 		env.look_around += ( look - env.look_around ) * Math.min( 1, dt * 1.5 );
 		const over = env.stop + env.stumble + env.look_around;

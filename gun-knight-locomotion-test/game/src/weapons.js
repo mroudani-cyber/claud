@@ -22,7 +22,7 @@
 //     port onto the ground (Rapier rigid body);
 //   - pump forward.
 import * as THREE from 'three/webgpu';
-import { GunAnimator } from './gunanim.js';
+import { GunAnimator, IDLES } from './gunanim.js';
 import { float, vec3, uv, smoothstep, length, mix, uniform } from 'three/tsl';
 import { twoBoneIK, setWorldQuat, rotateWorld, basisQuat, Spring } from './ik.js';
 
@@ -260,8 +260,19 @@ export class WeaponSystem {
 
 	reload() {
 
-		if ( this.seq || this.shells >= 5 || this.sling > 0.05 ) return;
+		if ( this.seq || this.sling > 0.05 ) return;
+		if ( this.shells >= 5 ) {
+
+			// the tube is full: he checks the chamber instead, so the key always answers
+			const i = IDLES.findIndex( ( d ) => d.name === 'Chamber check' );
+			if ( i >= 0 ) this.anim.startIdle( i );
+			this.knight.log?.( `tube full (${ this.chambered ? '1+' : '0+' }5): chamber check` );
+			return;
+
+		}
+
 		this.seq = { kind: 'reload', t: 0, n: 0 };
+		this.knight.log?.( `reload: ${ 5 - this.shells } shell${ 5 - this.shells > 1 ? 's' : '' }` );
 
 	}
 
