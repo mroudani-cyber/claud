@@ -163,5 +163,49 @@
   "desc": "The carnivorous dinosaur Chenanisaurus barbaricus (Dinosauria: Theropoda: Abelisauridae) from the Late Cretaceous (latest Maastrichtian) Couche III beds, Sidi Chennane phosphate mine, Khouribga Province, Morocco, North Africa. Pencil and graphite on paper by Nick Longrich. Additional digital editing",
   "w": 3178,
   "h": 1610
+ },
+ "iss_morocco": {
+  "file": "iss_morocco.jpg",
+  "title": "File:ISS048-E-5860 - View of Morocco.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:ISS048-E-5860_-_View_of_Morocco.jpg",
+  "artist": "Earth Science and Remote Sensing Unit, Lyndon B. Johnson Space Center",
+  "license": "Public domain",
+  "license_url": "",
+  "desc": "View of Morocco taken during ISS Expedition 48.",
+  "w": 4928,
+  "h": 3280
+ },
+ "mosa_jaw": {
+  "file": "mosa_jaw.jpg",
+  "title": "File:Partial mosasaur jaw.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Partial_mosasaur_jaw.jpg",
+  "artist": "Peter D. Tillman from USA",
+  "license": "CC BY-SA 2.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+  "desc": "Recovered from a phosphate mine in western Morocco, probably near Khouribga. I bought two of these at the Tucson show around 20 years ago. If someone knows the species, please post a note! US 5c. coin for scale. Mine might be a juvenile M. beaugei (?).\n\nTeeth are in good condition and bone less so, ",
+  "w": 3152,
+  "h": 1847
+ },
+ "phosphatotitan_loc": {
+  "file": "phosphatotitan_loc.png",
+  "title": "File:Phosphatotitan khouribgaensis (locality).png",
+  "page": "https://commons.wikimedia.org/wiki/File:Phosphatotitan_khouribgaensis_(locality).png",
+  "artist": "N. R. Lonrich, A. Pérez-Moreno, V. Díez Díaz, X. Pereda-Suberbiola, N. Bardet & N.-E. Jalil",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0",
+  "desc": "Map of Central Morocco showing the locality of the phosphates; (B), Map showing the Khouribga phosphate mines and the type locality of Phosphatotitan khouribgaensis.",
+  "w": 2762,
+  "h": 4106
+ },
+ "thalassotitan": {
+  "file": "thalassotitan.png",
+  "title": "File:Thalassotitan atrox MP.png",
+  "page": "https://commons.wikimedia.org/wiki/File:Thalassotitan_atrox_MP.png",
+  "artist": "Macrophyseter",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "desc": "Life restoration of the Late Maastrichtian prognathodontin Thalassotitan atrox (Longrich et al., 2022) from the Oulad Abdoun Basin of Morocco with human scale.",
+  "w": 3143,
+  "h": 1034
  }
 }

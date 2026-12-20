@@ -55,6 +55,8 @@ def credit_of(key):
     c = CREDITS[key]
     a = c["artist"].split("(")[0].strip().rstrip(",") or "Wikimedia Commons"
     a = a.replace("Bertrand SOUBEYRAND", "Bertrand Soubeyrand")
+    if a.startswith("Earth Science and Remote Sensing"):
+        a = "NASA, Earth Science and Remote Sensing Unit (JSC)"
     if len(a) > 48:
         a = a[:46] + "…"
     return f"{a} · {c['license']} · Wikimedia Commons"
@@ -293,7 +295,7 @@ _NB = _re.compile(r"(\d) (?=(Gt|Mt|Ma|km|%|m³|Mm³|Mds|MWc|ha|kg|m\b|t\b|millio
 
 
 def has(key):
-    return key in CREDITS and (PH / CREDITS[key]["file"]).exists()
+    return key in CREDITS and "file" in CREDITS[key] and (PH / CREDITS[key]["file"]).exists()
 
 
 def pick(*keys):
@@ -379,7 +381,7 @@ def new(notes, dur=1300):
 
 
 def card(sc, idx, roman, name, logline, bg=None, video=None, poster=None, k=1.08, fx=0.5, fy=0.5,
-         where="KHOURIBGA · MAROC"):
+         where="KHOURIBGA · MAROC", cred=None):
     if video is not None:
         D.video(sc, f"video_card{idx}_bleed", "photo", video, poster, 0, 0, W, H)
     else:
@@ -397,6 +399,11 @@ def card(sc, idx, roman, name, logline, bg=None, video=None, poster=None, k=1.08
     D.text(sc, "card_log", M, 5.0, 7.4, 1.2, [md(logline)], size=19, color=PAPER, spacing=1.08)
     D.text(sc, "card_where", M, H - LB - 0.5, 9, 0.35, [[(where, {"spc": 300})]], band="callout", size=11,
            bold=True, color=MUTED)
+    if cred is None and bg is not None:
+        key = next((k_ for k_, c_ in CREDITS.items() if c_.get("file") == Path(bg).name), None)
+        cred = credit_of(key) if key else "Rendu 3D Blender (schématique)"
+    if cred:
+        D.text(sc, "credit_card", M, H - LB + 0.16, 12, 0.3, cred, band="chrome", size=10, color="7A766D")
     D.anim(sc, "card_rule", 250, 450, "wipe")
     D.anim(sc, "card_kicker", 350, 500, "rise")
     D.anim(sc, "title_card", 500, 650, "rise")
@@ -407,7 +414,7 @@ def card(sc, idx, roman, name, logline, bg=None, video=None, poster=None, k=1.08
 def kpis(sc, key, x, y, items, cw=2.9, ch=1.45, cols=2, size=46, label_size=14, d0=300):
     for j, (num, lbl, col) in enumerate(items):
         cx, cy = x + (j % cols) * cw, y + (j // cols) * ch
-        size = min(size, int((cw - 0.35) * 72 / (len(num) * 0.6)))
+        size = min(size, int((cw - 0.35) * 72 / (len(num) * 0.7)))
         num = num.replace(" ", "\u00a0")
         D.box(sc, f"{key}{j}_rule", "text", cx, cy, cw - 0.3, 0.015, fill=LINE)
         D.text(sc, f"{key}{j}_n", cx, cy + 0.08, cw - 0.2, size / 72 * 1.2, num, size=size,
@@ -768,10 +775,20 @@ paras(s, "kpg_o", 6.4, 2.7, 3.0, ["Mosasaures", "Plésiosaures", "Ptérosaures",
 D.text(s, "kpg_in", 9.75, 2.3, 3.0, 0.4, [[("SURVIVENT", {"spc": 250})]], size=14, bold=True, color=WATER)
 paras(s, "kpg_i", 9.75, 2.7, 3.0, ["Requins et raies", "Poissons osseux", "Tortues", "Crocodiliens (dyrosauridés)"],
       size=16, d0=900, step=120, gap=0.0)
-paras(s, "s16p", 6.4, 4.7, 6.35, [
+if has("thalassotitan"):
+    D.pic(s, "foss_thal", "image", PH / CREDITS["thalassotitan"]["file"], 6.4, 5.45, 4.1, crop=4.1 / 1.3, line=LINE,
+          lw=0.75, g_in=dict(dx=0.6, dy=0, alpha=0))
+    D.text(s, "foss_thal_t", 10.65, 5.5, 2.1, 1.2, [[("Thalassotitan atrox", {"bold": True})],
+                                                  [("mosasaure super-prédateur, décrit en 2022", {"color": MUTED})]],
+           size=14, spacing=1.0)
+    D.text(s, "credit_foss_thal", 6.4, 6.82, 6.3, 0.3, "Reconstitution · " + credit_of("thalassotitan"),
+           band="chrome", size=9, color=MUTED)
+    D.anim(s, "foss_thal", 1600, 600, "rise")
+    D.anim(s, "foss_thal_t", 1800, 500, "rise")
+paras(s, "s16p", 6.4, 4.1, 6.35, [
     "Au Paléocène, la mer reste ouverte sur le plateau : **la sédimentation phosphatée continue**, et les "
     "mammifères terrestres apparaissent dans les couches, apportés depuis les côtes voisines."],
-    size=15, d0=1400)
+    size=15, d0=1200)
 D.anim(s, "kpg_out", 400, 400, "rise")
 D.anim(s, "kpg_in", 800, 400, "rise")
 
@@ -897,6 +914,7 @@ s, i = new("Chapitre V : la mine. À Khouribga, on n'exploite pas une galerie : 
            "lanière, puis on extrait chaque couche séparément.")
 card(s, i, "V", "La mine", "Ici, pas de galerie : on découvre le plateau **lanière après lanière**, puis on "
      "extrait chaque couche séparément.", video=TRENCH_MP4, poster=TRENCH_POSTER,
+     cred="Travelling dans une lanière : rendu 3D Blender (schématique)",
      where="EXPLOITATION À CIEL OUVERT · SIDI CHENNANE · MERAH EL AHRACH · BENI AMIR")
 
 # ---------------------------------------------------------------------------------------------- 26 dragline
@@ -992,7 +1010,8 @@ credit(s, "s29", "Sources : presse économique (2025) ; Medias24 (2017) ; Le Mat
 # ====================================================================================== CHAPTER VI
 s, i = new("Chapitre VI : le voyage du phosphate. Du plateau de Khouribga à l'océan, puis aux champs du monde entier.")
 card(s, i, "VI", "Le voyage du phosphate", "Du plateau de Khouribga à l'Atlantique, puis **aux champs du monde "
-     "entier**.", bg=PH / "train.jpg", k=1.1, fx=0.65, fy=0.5, where="KHOURIBGA → JORF LASFAR → MONDE")
+     "entier**.", bg=PH / CREDITS[pick("iss_morocco", "train")]["file"], k=1.1, fx=0.7, fy=0.5,
+     where="CÔTE ATLANTIQUE DU MAROC · VUE DE L'ISS (NASA)" if has("iss_morocco") else "KHOURIBGA → JORF LASFAR → MONDE")
 
 # ---------------------------------------------------------------------------------------------- 31 slurry
 CAM_P = Cam(-7.78, 33.0, 4.6, ax=8.4, ay=4.3)
@@ -1159,8 +1178,8 @@ SRC = [
 ]
 D.text(s, "src_list", M, 1.85, 6.0, 5.0, [[(t, {})] for t in SRC], size=11, color=PAPER, spacing=1.05,
        space_after=5)
-PHOTOS = [k for k in ["terril", "gare", "train", "jorf_port", "mosa_tooth", "mosa_beaugei", TH, ZF, "eritherium",
-                      "phosphatherium", "otodus", "dragline", "school1337"]]
+PHOTOS = [k for k in ["terril", "gare", "train", "jorf_port", "mosa_tooth", "mosa_beaugei", TH, ZF, "thalassotitan",
+                      "eritherium", "phosphatherium", "otodus", "dragline", "school1337", "iss_morocco"] if has(k)]
 lines = [[("Photos (Wikimedia Commons) :", {"bold": True, "color": SAND})]]
 for k in dict.fromkeys(PHOTOS):
     c = CREDITS[k]
