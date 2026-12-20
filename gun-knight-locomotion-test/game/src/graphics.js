@@ -14,11 +14,11 @@
 export const IN_THREERT = typeof globalThis.__threertGpuCanvas !== 'undefined' || typeof globalThis.__THREERT_HYBRID_OPTIONS__ !== 'undefined';
 
 export const PRESETS = {
-	low: { scale: 0.75, shadows: 'low', ao: 'off', ssr: 'off', aa: 'msaa', bloom: true, hair: 2500, rain: 5000, pt: false },
-	medium: { scale: 1, shadows: 'medium', ao: 'gtao', ssr: 'off', aa: 'msaa', bloom: true, hair: 6000, rain: 14000, pt: false },
-	high: { scale: 1, shadows: 'high', ao: 'gtao', ssr: 'metal', aa: 'taa', bloom: true, hair: 9000, rain: 18000, pt: false },
-	ultra: { scale: 1.25, shadows: 'ultra', ao: 'ssgi', ssr: 'metal', aa: 'taa', bloom: true, hair: 12000, rain: 24000, pt: false },
-	path: { scale: 1, shadows: 'high', ao: 'gtao', ssr: 'off', aa: 'taa', bloom: true, hair: 12000, rain: 24000, pt: true },
+	low: { scale: 0.75, shadows: 'low', ao: 'off', ssr: 'off', aa: 'msaa', bloom: true, hair: 2500, rain: 5000, grass: 20000, pt: false },
+	medium: { scale: 1, shadows: 'medium', ao: 'gtao', ssr: 'off', aa: 'msaa', bloom: true, hair: 6000, rain: 14000, grass: 40000, pt: false },
+	high: { scale: 1, shadows: 'high', ao: 'gtao', ssr: 'metal', aa: 'taa', bloom: true, hair: 9000, rain: 18000, grass: 70000, pt: false },
+	ultra: { scale: 1.25, shadows: 'ultra', ao: 'ssgi', ssr: 'metal', aa: 'taa', bloom: true, hair: 12000, rain: 24000, grass: 110000, pt: false },
+	path: { scale: 1, shadows: 'high', ao: 'gtao', ssr: 'off', aa: 'taa', bloom: true, hair: 12000, rain: 24000, grass: 70000, pt: true },
 };
 
 const LABELS = {
@@ -30,6 +30,7 @@ const LABELS = {
 	aa: [ 'Anti-aliasing', { msaa: 'MSAA 4x', taa: 'Temporal (TRAA)' } ],
 	bloom: [ 'Bloom', { true: 'On', false: 'Off' } ],
 	hair: [ 'Hair strands', { 0: 'Off', 2500: '2 500', 6000: '6 000', 9000: '9 000', 12000: '12 000' } ],
+	grass: [ 'Grass clumps', { 0: 'Off', 20000: '20 000', 40000: '40 000', 70000: '70 000', 110000: '110 000' } ],
 	rain: [ 'Raindrops', { 5000: '5 000', 14000: '14 000', 18000: '18 000', 24000: '24 000' } ],
 };
 
@@ -61,6 +62,7 @@ export function loadGraphics( params ) {
 		if ( params.has( 'strands' ) ) g.hair = + params.get( 'strands' );
 		if ( params.get( 'hair' ) === '0' ) g.hair = 0;
 		if ( params.get( 'lowfx' ) === '1' ) g.rain = 5000;
+		if ( params.has( 'grass' ) ) g.grass = + params.get( 'grass' );
 		for ( const k of [ 'ao', 'ssr', 'aa' ] ) if ( params.has( 'g' + k ) ) g[ k ] = params.get( 'g' + k ); // gao=ssgi, gssr=off, gaa=msaa
 
 	}
@@ -107,7 +109,7 @@ export function buildMenu( current, { fps } = {} ) {
 		<h2>Graphics</h2>
 		${ row( 'preset' ) }
 		<div class="sep"></div>
-		${ [ 'scale', 'shadows', 'ao', 'ssr', 'aa', 'bloom', 'hair', 'rain' ].map( row ).join( '' ) }
+		${ [ 'scale', 'shadows', 'ao', 'ssr', 'aa', 'bloom', 'hair', 'grass', 'rain' ].map( row ).join( '' ) }
 		<p class="note" id="gfx-note"></p>
 		<div class="btns"><button data-a="apply">Apply (reloads)</button><button data-a="close">Close</button></div>`;
 	const note = () => {
@@ -134,7 +136,7 @@ export function buildMenu( current, { fps } = {} ) {
 
 		}
 
-		if ( k === 'scale' || k === 'hair' || k === 'rain' ) v = + v;
+		if ( k === 'scale' || k === 'hair' || k === 'rain' || k === 'grass' ) v = + v;
 		if ( k === 'bloom' ) v = v === 'true';
 		g[ k ] = v;
 		if ( g.ao === 'ssgi' && g.ssr === 'all' ) {

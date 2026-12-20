@@ -228,6 +228,10 @@ export class Rain {
 		this.center.set( camera.position.x, 0, camera.position.z );
 		const wind = w.at( this.pos.set( this.center.x, 6, this.center.z ) ).clone();
 		const fall = 8.5; // terminal velocity of a 2 mm drop
+		// a drop takes a second or two to pick up the wind and never fully matches a gust:
+		// its drift is held under the fall speed, or rain in the wind strip runs sideways
+		const hw = Math.hypot( wind.x, wind.z ), cap = fall * 0.9;
+		if ( hw > cap ) wind.multiplyScalar( cap / hw );
 		this.dir.set( wind.x, - fall, wind.z );
 		const len = this.dir.length();
 		this.q.setFromUnitVectors( this.up, this.dir.clone().negate().normalize() );
@@ -253,7 +257,7 @@ export class Rain {
 			const dx = this.p[ k ] - camera.position.x, dy = this.p[ k + 1 ] - camera.position.y, dz = this.p[ k + 2 ] - camera.position.z;
 			const dist = Math.sqrt( dx * dx + dy * dy + dz * dz );
 			const ws = dist < 3 ? 0 : Math.min( 3, Math.max( 1, dist * 0.0014 / 0.011 ) );
-			this.s.set( ws, ws > 0 ? len / fall : 0, ws );
+			this.s.set( ws, ws > 0 ? Math.min( 1.25, len / fall ) : 0, ws );
 			this.m.compose( this.pos.set( this.p[ k ], this.p[ k + 1 ], this.p[ k + 2 ] ), this.q, this.s );
 			this.mesh.setMatrixAt( i, this.m );
 

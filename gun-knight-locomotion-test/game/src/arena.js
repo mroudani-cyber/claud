@@ -10,9 +10,11 @@ import * as THREE from 'three/webgpu';
 import {
 	Fn, float, vec2, vec3, mix, clamp, smoothstep, abs, max, min, floor, fract, sin, step,
 	positionWorld, mx_noise_float, mx_fractal_noise_float, mx_worley_noise_float, hash, uniform,
+	texture, normalize, transformNormalToView, normalView, time, equirectUV, normalWorldGeometry, cameraPosition,
 } from 'three/tsl';
 import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
 import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { bumpNormal } from './materials.js';
 
 export const LAYOUT = {
@@ -23,7 +25,90 @@ export const LAYOUT = {
 	stairs: { x: - 20, z: - 16, rise: 0.17, run: 0.3, steps: 6, w: 3 },
 };
 
-function groundMaterial( wetness ) {
+// ---------------------------------------------------------------- scanned PBR ground
+// Poly Haven CC0 photogrammetry sets (assets/pbr/CREDITS.md), packed two maps a set
+// to stay inside the 16-texture limit of a fragment shader:
+//   <set>_cd.webp  albedo (sRGB) + height in alpha
+//   <set>_nr.webp  OpenGL normal X, Y + roughness + ambient occlusion
+const TL = new THREE.TextureLoader();
+function pbrSet( name ) {
+
+	const s = {};
+	for ( const k of [ 'cd', 'nr' ] ) {
+
+		const t = TL.load( `assets/pbr/${ name }_${ k }.webp` );
+		t.wrapS = t.wrapT = THREE.RepeatWrapping;
+		t.anisotropy = 8;
+		t.premultiplyAlpha = false;
+		if ( k === 'cd' ) t.colorSpace = THREE.SRGBColorSpace;
+		s[ k ] = t;
+
+	}
+
+	return s;
+
+}
+
+/** One set at one UV: albedo, tangent-space normal (uv frame), ARM, height. */
+function readSet( S, u ) {
+
+	const cd = texture( S.cd, u ), nr = texture( S.nr, u );
+	const nxy = nr.xy.mul( 2 ).sub( 1 );
+	const nz = float( 1 ).sub( nxy.dot( nxy ) ).max( 0 ).sqrt();
+	return {
+		col: cd.rgb,
+		nor: vec3( nxy, nz ),
+		arm: vec3( nr.a, nr.b, 0 ), // as ARM: r = AO, g = roughness
+		h: cd.a,
+	};
+
+}
+
+/**
+ * Anti-tiling: a second read of the same set turned 90 degrees, scaled and shifted, blended
+ * in by a slow noise so the 2-3 m repeat never lines up across the field.
+ */
+function readSetVaried( S, u, mask ) {
+
+	const A = readSet( S, u );
+	const u2 = vec2( u.y, u.x.negate() ).mul( 0.83 ).add( vec2( 0.37, 0.61 ) );
+	const B = readSet( S, u2 );
+	// B's normal is in its turned frame: turn it back (see the uv2 mapping above)
+	const nB = vec3( B.nor.y.negate(), B.nor.x, B.nor.z );
+	return {
+		col: mix( A.col, B.col, mask ),
+		nor: mix( A.nor, nB, mask ),
+		arm: mix( A.arm, B.arm, mask ),
+		h: mix( A.h, B.h, mask ),
+	};
+
+}
+
+/** Rain rings on standing water: each 25 cm cell drops a ring at its own time. */
+const ripples = Fn( ( [ p, t ] ) => {
+
+	let h = float( 0 );
+	for ( const [ off, sp ] of [ [ 0, 1.3 ], [ 0.5, 1.7 ] ] ) {
+
+		const q = p.mul( 4 ).add( off );
+		const c = floor( q );
+		const f = fract( q );
+		const r1 = hash( c.x.mul( 13.1 ).add( c.y.mul( 7.7 ) ).add( off * 31 ) );
+		const r2 = hash( c.x.mul( 3.3 ).add( c.y.mul( 17.9 ) ).add( off * 11 ) );
+		const ctr = vec2( r1, r2 ).mul( 0.5 ).add( 0.25 );
+		const ph = fract( t.mul( sp ).add( r1.mul( 7 ) ) );
+		const d = f.sub( ctr ).length();
+		const ringR = ph.mul( 0.45 );
+		const band = smoothstep( 0.09, 0.0, abs( d.sub( ringR ) ) );
+		h = h.add( sin( d.sub( ringR ).mul( 70 ) ).mul( band ).mul( ph.oneMinus().pow( 2 ) ) );
+
+	}
+
+	return h;
+
+} );
+
+function groundMaterial( wetness, rainU ) {
 
 	const m = new THREE.MeshPhysicalNodeMaterial();
 	const p = positionWorld.xz;
@@ -34,66 +119,57 @@ function groundMaterial( wetness ) {
 	const lane = smoothstep( 0.15, - 0.15, max( abs( p.x.sub( ( L.lane.x0 + L.lane.x1 ) / 2 ) ).sub( ( L.lane.x1 - L.lane.x0 ) / 2 ), abs( p.y.sub( ( L.lane.z0 + L.lane.z1 ) / 2 ) ).sub( ( L.lane.z1 - L.lane.z0 ) / 2 ) ) ).mul( plaza.oneMinus() );
 	const earth = clamp( float( 1 ).sub( plaza ).sub( lane ), 0, 1 );
 
-	// --- stone: slabs 1.0 x 0.75 m laid in running bond, each a slightly different stone
-	const row = floor( p.y.div( 0.75 ) );
-	const sx = p.x.add( fract( row.mul( 0.5 ) ).mul( 1.0 ) );
-	const cell = vec2( floor( sx ), row );
-	const uvS = vec2( fract( sx ), fract( p.y.div( 0.75 ) ) );
-	const edgeD = min( min( uvS.x, uvS.x.oneMinus() ), min( uvS.y, uvS.y.oneMinus() ).mul( 0.75 ) );
-	const grout = smoothstep( 0.012, 0.004, edgeD );
-	const bevel = smoothstep( 0.0, 0.03, edgeD );
-	const tint = hash( cell.x.mul( 17.1 ).add( cell.y.mul( 3.7 ) ) );
-	const tint2 = hash( cell.x.mul( 5.3 ).add( cell.y.mul( 11.9 ) ).add( 7 ) );
-	const stoneN = mx_fractal_noise_float( vec3( p.x.mul( 3 ), p.y.mul( 3 ), tint.mul( 50 ) ), 4, 2, 0.55 ).mul( 0.5 ).add( 0.5 );
-	const crackC = mx_worley_noise_float( vec3( p.x.mul( 2.2 ), p.y.mul( 2.2 ), tint2.mul( 10 ) ) );
-	const crack = smoothstep( 0.012, 0.0, abs( crackC.sub( 0.5 ) ) ).mul( step( 0.8, tint2 ) );
-	let stone = mix( vec3( 0.25, 0.235, 0.21 ), vec3( 0.36, 0.34, 0.31 ), tint ).mul( mix( float( 0.78 ), float( 1.12 ), stoneN ) );
-	stone = mix( stone, vec3( 0.2, 0.21, 0.17 ), smoothstep( 0.6, 0.9, tint2 ).mul( 0.35 ) ); // lichen-stained slabs
-	stone = mix( stone, vec3( 0.07, 0.065, 0.06 ), max( grout, crack ) );
-	const stoneH = bevel.mul( 0.6 ).add( stoneN.mul( 0.25 ) ).sub( crack.mul( 0.5 ) );
+	// UVs: u along +x, v along -z, the frame PlaneGeometry would have (T=+x, B=-z, N=+y)
+	const uvW = vec2( p.x, p.y.negate() );
+	const vary = smoothstep( 0.3, 0.7, mx_noise_float( vec3( p.mul( 0.12 ), 5 ) ).mul( 0.5 ).add( 0.5 ) );
+	const big = mx_fractal_noise_float( vec3( p.mul( 0.05 ), 1 ), 3, 2, 0.5 ).mul( 0.5 ).add( 0.5 ); // 20 m tone drift
+	const C = readSetVaried( pbrSet( 'cobble' ), uvW.div( 2.4 ), vary );
+	const A = readSet( pbrSet( 'asphalt' ), uvW.div( 3.0 ) );
+	const F = readSetVaried( pbrSet( 'field' ), uvW.div( 2.6 ), vary );
 
-	// --- asphalt: aggregate in a dark binder, worn lighter in the wheel... the foot paths
-	const agg = mx_worley_noise_float( vec3( p.x.mul( 90 ), p.y.mul( 90 ), 0 ) );
-	const aggN = mx_noise_float( vec3( p.x.mul( 40 ), p.y.mul( 40 ), 3 ) ).mul( 0.5 ).add( 0.5 );
-	const asphCrack = smoothstep( 0.02, 0.0, abs( mx_worley_noise_float( vec3( p.x.mul( 0.6 ), p.y.mul( 0.6 ), 1 ) ).sub( 0.5 ) ) );
-	let asph = mix( vec3( 0.045, 0.045, 0.047 ), vec3( 0.12, 0.118, 0.112 ), smoothstep( 0.3, 0.1, agg ).mul( aggN ) );
-	asph = mix( asph, vec3( 0.02, 0.02, 0.02 ), asphCrack.mul( 0.8 ) );
-	// lane markings: edge lines and a tick every 5 m
+	// lane markings painted on the asphalt: edge lines and a tick every 5 m
 	const laneX = p.x.sub( ( L.lane.x0 + L.lane.x1 ) / 2 );
 	const edgeLine = smoothstep( 0.06, 0.04, abs( abs( laneX ).sub( 3.2 ) ) );
-	const tick = smoothstep( 0.07, 0.05, abs( fract( p.y.div( 5 ).add( 0.5 ) ).sub( 0.5 ).mul( 5 ) ) ).mul( smoothstep( 0.9, 0.85, abs( laneX ).div( 3.2 ) ).oneMinus().add( step( abs( laneX ), 0.4 ) ) );
-	const paint = clamp( edgeLine.add( tick ), 0, 1 ).mul( mix( float( 0.55 ), float( 1 ), aggN ) );
-	asph = mix( asph, vec3( 0.62, 0.6, 0.55 ), paint );
-	const asphH = smoothstep( 0.3, 0.05, agg ).mul( 0.5 ).sub( asphCrack );
+	const tick = smoothstep( 0.07, 0.05, abs( fract( p.y.div( 5 ).add( 0.5 ) ).sub( 0.5 ).mul( 5 ) ) ).mul( step( abs( laneX ), 0.4 ) );
+	const paint = clamp( edgeLine.add( tick ), 0, 1 ).mul( smoothstep( 0.25, 0.6, A.h ) ); // worn off the low aggregate
 
-	// --- packed earth: fine soil, pebbles, a few ruts
-	const pebC = mx_worley_noise_float( vec3( p.x.mul( 14 ), p.y.mul( 14 ), 0 ) );
-	const peb = smoothstep( 0.22, 0.12, pebC ).mul( step( 0.55, mx_noise_float( vec3( p.x.mul( 3 ), p.y.mul( 3 ), 9 ) ).mul( 0.5 ).add( 0.5 ) ) );
-	const soilN = mx_fractal_noise_float( vec3( p.x.mul( 1.5 ), p.y.mul( 1.5 ), 2 ), 5, 2, 0.55 ).mul( 0.5 ).add( 0.5 );
-	let soil = mix( vec3( 0.16, 0.115, 0.075 ), vec3( 0.3, 0.24, 0.17 ), soilN );
-	soil = mix( soil, vec3( 0.36, 0.34, 0.31 ), peb );
-	// grid markers on the earth: a faint chalk line every 5 m
-	const gx = abs( fract( p.x.div( 5 ) ).sub( 0.5 ) ).mul( 5 ), gz = abs( fract( p.y.div( 5 ) ).sub( 0.5 ) ).mul( 5 );
-	const grid = smoothstep( 2.47, 2.49, max( gx, gz ) ).mul( 0.35 );
-	soil = mix( soil, vec3( 0.55, 0.53, 0.48 ), grid );
-	const soilH = soilN.mul( 0.4 ).add( peb );
+	// the forest floor reads as meadow: a green cast under the grass, stronger with distance
+	// where the blades fade out and the ground alone has to carry the field
+	const far = smoothstep( 8, 22, positionWorld.xz.sub( cameraPosition.xz ).length() );
+	const meadow = mix( vec3( 0.11, 0.15, 0.045 ), vec3( 0.2, 0.22, 0.08 ), F.h );
+	const fieldCol = mix( F.col, meadow, mix( float( 0.35 ), float( 0.75 ), far ) );
+	let col = C.col.mul( plaza ).add( mix( A.col, vec3( 0.62, 0.6, 0.55 ), paint ).mul( lane ) ).add( fieldCol.mul( earth ) );
+	col = col.mul( mix( float( 0.88 ), float( 1.1 ), big ) );
+	const nTS = C.nor.mul( plaza ).add( A.nor.mul( lane ) ).add( F.nor.mul( earth ) );
+	const arm = C.arm.mul( plaza ).add( A.arm.mul( lane ) ).add( F.arm.mul( earth ) );
+	const hgt = C.h.mul( plaza ).add( A.h.mul( lane ) ).add( F.h.mul( earth ) );
 
-	// --- wetness and puddles
+	// --- rain: porous stone and soil darken, everything gets a water film, and water stands
+	// in the low parts of the height map first (cobble joints, ruts) then in the broad dips
 	const wet = wetness;
-	const low = mx_fractal_noise_float( vec3( p.x.mul( 0.35 ), p.y.mul( 0.35 ), 4 ), 3, 2, 0.5 ).mul( 0.5 ).add( 0.5 );
-	const puddleLevel = wet.mul( 0.3 ).add( grout.mul( 0.25 ).mul( plaza ) ).add( asphCrack.mul( 0.15 ).mul( lane ) );
-	const puddle = smoothstep( 0.0, 0.04, puddleLevel.sub( low ) ).mul( step( 0.05, wet ) );
-	const porosity = plaza.mul( 0.5 ).add( lane.mul( 0.35 ) ).add( earth.mul( 0.6 ) );
+	const dips = mx_fractal_noise_float( vec3( p.mul( 0.3 ), 4 ), 3, 2, 0.5 ).mul( 0.5 ).add( 0.5 );
+	// soil drinks the rain: the field only holds water in the deepest dips; cobble joints
+	// fill first, then the low slabs; asphalt in its cracks and ruts
+	const level = wet.mul( 0.46 );
+	const surf = hgt.mul( 0.6 ).add( dips.mul( 0.4 ) ).add( lane.mul( 0.06 ) ).add( earth.mul( 0.16 ) );
+	const puddle = smoothstep( 0.0, 0.035, level.sub( surf ) ).mul( step( 0.05, wet ) );
+	const porosity = plaza.mul( 0.45 ).add( lane.mul( 0.3 ) ).add( earth.mul( 0.6 ) );
+	col = col.mul( mix( float( 1 ), float( 1 ).sub( porosity ), wet.mul( 0.8 ) ) );
+	col = mix( col, col.mul( 0.5 ), puddle ); // water over dark wet ground
 
-	let col = stone.mul( plaza ).add( asph.mul( lane ) ).add( soil.mul( earth ) );
-	col = col.mul( mix( float( 1 ), float( 1 ).sub( porosity ), wet.mul( 0.85 ) ) );
-	col = mix( col, col.mul( 0.55 ), puddle );
 	m.colorNode = col;
-	const rough = float( 0.82 ).mul( plaza ).add( mix( float( 0.9 ), float( 0.55 ), paint ).mul( lane ) ).add( float( 0.95 ).mul( earth ) );
-	m.roughnessNode = mix( mix( rough, rough.mul( 0.45 ), wet ), float( 0.03 ), puddle );
+	const rough = arm.g;
+	m.roughnessNode = mix( mix( rough, rough.mul( 0.4 ), wet ), float( 0.02 ), puddle );
 	m.metalnessNode = float( 0 );
-	const h = stoneH.mul( plaza ).add( asphH.mul( lane ) ).add( soilH.mul( earth ) ).mul( puddle.oneMinus() );
-	m.normalNode = bumpNormal( h, 0.012 );
+	m.aoNode = mix( arm.r, float( 1 ), puddle );
+
+	// normals: the map's (nx, ny, nz) in the T=+x, B=-z, N=+y frame is (nx, nz, -ny) in world
+	const nWorld = normalize( vec3( nTS.x, nTS.z, nTS.y.negate() ) );
+	const nMap = transformNormalToView( nWorld );
+	const rip = ripples( p, time ).mul( rainU );
+	const nWater = bumpNormal( rip, 0.0015 );
+	// a thin film already softens the relief; standing water flattens it
+	m.normalNode = normalize( mix( mix( nMap, normalView, wet.mul( 0.35 ) ), nWater, puddle ) );
 	return m;
 
 }
@@ -109,6 +185,76 @@ function concreteMaterial( wetness ) {
 	m.roughnessNode = mix( float( 0.85 ), float( 0.35 ), wetness );
 	m.normalNode = bumpNormal( n.mul( 0.5 ).sub( pores ), 0.006 );
 	return m;
+
+}
+
+// ---------------------------------------------------------------- sky photo helpers
+const h2f = THREE.DataUtils.fromHalfFloat, f2h = THREE.DataUtils.toHalfFloat;
+const texel = ( img, x, y, out ) => {
+
+	const i = ( y * img.width + x ) * 4, d = img.data;
+	const half = d instanceof Uint16Array;
+	out[ 0 ] = half ? h2f( d[ i ] ) : d[ i ];
+	out[ 1 ] = half ? h2f( d[ i + 1 ] ) : d[ i + 1 ];
+	out[ 2 ] = half ? h2f( d[ i + 2 ] ) : d[ i + 2 ];
+	return out;
+
+};
+
+/** Where the sun is in an equirect photo (its brightest texel), and the horizon colour. */
+function skyInfo( tex ) {
+
+	const img = tex.image, W = img.width, H = img.height, c = [ 0, 0, 0 ];
+	let best = - 1, bx = 0, by = 0;
+	for ( let y = 0; y < H / 2; y += 2 ) for ( let x = 0; x < W; x += 2 ) {
+
+		texel( img, x, y, c );
+		const l = c[ 0 ] * 0.2126 + c[ 1 ] * 0.7152 + c[ 2 ] * 0.0722;
+		if ( l > best ) { best = l; bx = x; by = y; }
+
+	}
+
+	// row 0 is the zenith (equirectUV: v = asin(y) / pi + 0.5, shown with flipY)
+	const el = ( 0.5 - ( by + 0.5 ) / H ) * Math.PI;
+	const phi = ( ( bx + 0.5 ) / W - 0.5 ) * 2 * Math.PI;
+	const dir = new THREE.Vector3( Math.cos( el ) * Math.cos( phi ), Math.sin( el ), Math.cos( el ) * Math.sin( phi ) );
+	// horizon: the mean of the band 1-4 degrees up, all the way round
+	const horizon = new THREE.Color( 0, 0, 0 );
+	let n = 0;
+	for ( let y = Math.floor( H * ( 0.5 - 4 / 180 ) ); y < H * ( 0.5 - 1 / 180 ); y ++ ) for ( let x = 0; x < W; x += 8 ) {
+
+		texel( img, x, y, c );
+		horizon.r += c[ 0 ]; horizon.g += c[ 1 ]; horizon.b += c[ 2 ]; n ++;
+
+	}
+
+	horizon.multiplyScalar( 1 / Math.max( 1, n ) );
+	return { dir, horizon, peak: best };
+
+}
+
+/** A 1K copy with every texel's brightest channel held under `cap`, for prefiltered lighting. */
+function clampedCopy( tex, cap ) {
+
+	const img = tex.image, W = 1024, H = 512, sx = img.width / W, sy = img.height / H;
+	const out = new Uint16Array( W * H * 4 ), c = [ 0, 0, 0 ];
+	for ( let y = 0; y < H; y ++ ) for ( let x = 0; x < W; x ++ ) {
+
+		texel( img, Math.floor( ( x + 0.5 ) * sx ), Math.floor( ( y + 0.5 ) * sy ), c );
+		const m = Math.max( c[ 0 ], c[ 1 ], c[ 2 ] ), k = m > cap ? cap / m : 1;
+		const i = ( y * W + x ) * 4;
+		out[ i ] = f2h( c[ 0 ] * k ); out[ i + 1 ] = f2h( c[ 1 ] * k ); out[ i + 2 ] = f2h( c[ 2 ] * k ); out[ i + 3 ] = f2h( 1 );
+
+	}
+
+	const t = new THREE.DataTexture( out, W, H, THREE.RGBAFormat, THREE.HalfFloatType );
+	t.mapping = THREE.EquirectangularReflectionMapping;
+	t.colorSpace = tex.colorSpace;
+	t.flipY = tex.flipY;
+	t.minFilter = t.magFilter = THREE.LinearFilter;
+	t.generateMipmaps = false;
+	t.needsUpdate = true;
+	return t;
 
 }
 
@@ -191,10 +337,87 @@ export class Arena {
 
 	}
 
+	/**
+	 * Photographed skies (Poly Haven CC0, assets/sky): real cumulus over a clear sun for dry
+	 * weather and a full overcast for rain, cross-faded with the rain. The sun light is put
+	 * where the sun is in the photo, so the shadows agree with the sky.
+	 */
+	async loadSky() {
+
+		this.pmrem = this.pmrem || new THREE.PMREMGenerator( this.renderer );
+		const load = ( f ) => new HDRLoader().loadAsync( f );
+		let sun, ov;
+		try {
+
+			[ sun, ov ] = await Promise.all( [ load( 'assets/sky/sun_4k.hdr' ), load( 'assets/sky/overcast_2k.hdr' ) ] );
+
+		} catch ( e ) {
+
+			console.warn( 'sky photos missing, keeping the physical sky', e );
+			return;
+
+		}
+
+		for ( const t of [ sun, ov ] ) {
+
+			t.mapping = THREE.EquirectangularReflectionMapping;
+			t.generateMipmaps = false;
+
+		}
+
+		const info = skyInfo( sun );
+		// turn the photo about the vertical so its sun stands where the arena's sun was
+		// (front-left of the knight's usual heading, behind the camera): he is lit, not backlit
+		const want = new THREE.Vector3().setFromSphericalCoords( 1, THREE.MathUtils.degToRad( 90 - this.sunElevation ), THREE.MathUtils.degToRad( this.sunAzimuth ) );
+		const turn = Math.atan2( want.x, want.z ) - Math.atan2( info.dir.x, info.dir.z );
+		info.dir.applyAxisAngle( new THREE.Vector3( 0, 1, 0 ), turn );
+		this.skyTurn = turn;
+		this.scene.environmentRotation.set( 0, turn, 0 );
+		this.sunDir.copy( info.dir );
+		this.sky.sunPosition.value.copy( info.dir );
+		this.fogSun = info.horizon;
+		this.fogOver = skyInfo( ov ).horizon;
+		// lighting: a 1K copy with the sun's core clamped, or the sun would light twice
+		// (once from the directional light, once from the environment)
+		this.envSun = this.pmrem.fromEquirectangular( clampedCopy( sun, 2 ) );
+		this.envOver = this.pmrem.fromEquirectangular( clampedCopy( ov, 2 ) );
+		this.uOver = this.uOver || uniform( 0 );
+		this.uSkyGain = uniform( 1 );
+		// below the horizon the "pure sky" photos hold a mirrored sky: hold the horizon instead
+		const d = normalWorldGeometry;
+		const ct = Math.cos( turn ), st = Math.sin( turn );
+		const dir = normalize( vec3( d.x.mul( ct ).sub( d.z.mul( st ) ), max( d.y, 0.012 ), d.x.mul( st ).add( d.z.mul( ct ) ) ) );
+		const uvS = equirectUV( dir );
+		this.scene.backgroundNode = mix( texture( sun, uvS ).rgb, texture( ov, uvS ).rgb, this.uOver ).mul( this.uSkyGain );
+		this.scene.remove( this.sky );
+		this.hdr = true;
+		this._envAt = - 1;
+		this.setSunFromDir( info.dir );
+
+	}
+
+	setSunFromDir( dir ) {
+
+		this.sunDir.copy( dir ).normalize();
+		const k = THREE.MathUtils.clamp( this.sunDir.y / 0.5, 0, 1 );
+		this.sun.color.setRGB( 1, 0.8 + 0.16 * k, 0.64 + 0.28 * k );
+
+	}
+
 	/** Prefiltered sky lighting; redone when the weather turns. */
 	updateEnvironment() {
 
 		this.envDirty = false;
+		if ( this.hdr ) {
+
+			this.scene.environment = this._envAt > 0.5 ? this.envOver.texture : this.envSun.texture;
+			// sky light about a quarter of the direct sun on a clear day, as measured outdoors
+			this.scene.environmentIntensity = 0.6;
+			return;
+
+		}
+
+		this.pmrem = this.pmrem || new THREE.PMREMGenerator( this.renderer );
 		const envScene = new THREE.Scene();
 		const s = new SkyMesh();
 		s.scale.setScalar( 100 );
@@ -223,10 +446,19 @@ export class Arena {
 		this.sky.cloudCoverage.value = 0.35 + 0.5 * overcast;
 		this.sky.cloudDensity.value = 0.45 + 0.4 * overcast;
 		this.sky.turbidity.value = 3.2 + 6 * overcast;
-		this.sun.intensity = 5.2 * ( 1 - 0.8 * overcast );
+		this.sun.intensity = 6.0 * ( 1 - 0.85 * overcast );
 		this.hemi.intensity = 0.08 + 0.3 * overcast;
 		this.scene.fog.density = 0.0045 + 0.012 * overcast;
-		this.scene.fog.color.setRGB( 0.62 - 0.2 * overcast, 0.68 - 0.2 * overcast, 0.75 - 0.2 * overcast );
+		if ( this.hdr ) {
+
+			this.uOver.value = overcast;
+			// fog takes the colour of the photo's horizon, so the ground meets the sky
+			this._fog = this._fog || new THREE.Color();
+			this._fog.copy( this.fogSun ).lerp( this.fogOver, overcast ).multiplyScalar( this.fogGain ?? 1 );
+			this.scene.fog.color.copy( this._fog );
+
+		} else this.scene.fog.color.setRGB( 0.62 - 0.2 * overcast, 0.68 - 0.2 * overcast, 0.75 - 0.2 * overcast );
+		if ( this.uRain ) this.uRain.value = w.rain;
 		const flip = Math.abs( overcast - ( this._envAt ?? - 1 ) ) > 0.2;
 		if ( flip || this.envDirty ) {
 
@@ -257,7 +489,8 @@ export class Arena {
 	buildGround() {
 
 		const geo = new THREE.PlaneGeometry( 240, 240, 1, 1 ).rotateX( - Math.PI / 2 );
-		const g = new THREE.Mesh( geo, groundMaterial( this.weather.wetness ) );
+		this.uRain = uniform( 0 );
+		const g = new THREE.Mesh( geo, groundMaterial( this.weather.wetness, this.uRain ) );
 		g.receiveShadow = true;
 		g.name = 'ground';
 		this.scene.add( g );

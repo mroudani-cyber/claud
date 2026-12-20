@@ -13,6 +13,7 @@ import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Arena } from './arena.js';
+import { Grass } from './grass.js';
 import { Weather, Rain } from './weather.js';
 import { Knight, SPEEDS } from './character.js';
 import { ArmorPhysics } from './armor.js';
@@ -71,6 +72,8 @@ async function main() {
 	const foley = new Foley();
 	foley.camera = camera;
 	const arena = new Arena( renderer, scene, world, RAPIER, weather );
+	await arena.loadSky();
+	const grass = new Grass( scene, weather, G.grass ?? 70000 );
 	const SH = SHADOW[ G.shadows ] || SHADOW.high;
 	arena.sun.shadow.mapSize.set( SH.size, SH.size );
 	if ( SH.csm ) arena.enableCSM( camera, SH.csm );
@@ -374,6 +377,7 @@ async function main() {
 		foley.update( dt, weather, knight );
 		if ( ! hooks.freeCam ) updateCamera( dt );
 		else camera.updateMatrixWorld();
+		grass.update( camera, knight.position );
 		syncAO();
 
 	}
@@ -413,7 +417,7 @@ async function main() {
 
 	}
 
-	Object.assign( globalThis.__knight, { frameOnce, getPipeline: () => pipeline, setPipeline: ( p ) => ( pipeline = p ), renderer, scene, camera, world, RAPIER, knight, armor, gear, weapons, helm, body, cape, hair, weather, arena, foley, cam, keys, input, step, updateCamera } );
+	Object.assign( globalThis.__knight, { frameOnce, getPipeline: () => pipeline, setPipeline: ( p ) => ( pipeline = p ), renderer, scene, camera, world, RAPIER, knight, armor, gear, weapons, helm, body, cape, hair, weather, arena, grass, foley, cam, keys, input, step, updateCamera } );
 	renderer.setAnimationLoop( frame );
 	$( 'loading' ).classList.add( 'hidden' );
 	state.screen = 'play';
