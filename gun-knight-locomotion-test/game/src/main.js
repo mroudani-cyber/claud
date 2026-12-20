@@ -3,7 +3,11 @@
 // Modules: Arena, CharacterRig (character.js), ArmorPhysics, WeaponSystem,
 // RopeAndGearPhysics (gear.js), WeatherWind, FoleyAudio.
 import * as THREE from 'three/webgpu';
-import { pass, mrt, output, normalView, builtinAOContext, screenUV } from 'three/tsl';
+import { pass, mrt, output, normalView, builtinAOContext, screenUV, packNormalToRGB, unpackRGBToNormal, sample, velocity, metalness, roughness, diffuseColor, vec2, vec4, blendColor, mix, step as stepN, abs, select } from 'three/tsl';
+import { ssgi } from 'three/addons/tsl/display/SSGINode.js';
+import { ssr } from 'three/addons/tsl/display/SSRNode.js';
+import { traa } from 'three/addons/tsl/display/TRAANode.js';
+import { loadGraphics, buildMenu, SHADOW, IN_THREERT } from './graphics.js';
 import { ao as gtao } from 'three/addons/tsl/display/GTAONode.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -21,7 +25,6 @@ import { BodyCapsules, Cape } from './cloth.js';
 import { makeMaterials, applyMaterials } from './materials.js';
 
 const params = new URLSearchParams( location.search );
-const opt = ( k, d ) => ( params.has( k ) ? params.get( k ) !== '0' : d );
 const state = { screen: 'loading', error: null };
 const hooks = { dt: null, frames: 0, manual: false, freeCam: false };
 globalThis.__knight = { state, hooks };
@@ -37,8 +40,11 @@ async function main() {
 
 	// ---------------------------------------------------------------- renderer
 	if ( ! navigator.gpu ) throw new Error( 'This test needs WebGPU (Chrome or Edge 113+, with a GPU driver).' );
-	const renderer = new THREE.WebGPURenderer( { antialias: true } );
-	renderer.setPixelRatio( Math.min( devicePixelRatio, 2 ) );
+	const G = loadGraphics( params );
+	globalThis.__knight.graphics = G;
+	// TRAA resolves its own anti-aliasing from jittered frames: no MSAA under it
+	const renderer = new THREE.WebGPURenderer( { antialias: G.aa === 'msaa' } );
+	renderer.setPixelRatio( Math.min( 3, Math.min( devicePixelRatio, 2 ) * G.scale ) );
 	renderer.setSize( innerWidth, innerHeight );
 	renderer.toneMapping = THREE.AgXToneMapping;
 	renderer.toneMappingExposure = 0.5; // the physical sky is in real radiance units
@@ -65,8 +71,10 @@ async function main() {
 	const foley = new Foley();
 	foley.camera = camera;
 	const arena = new Arena( renderer, scene, world, RAPIER, weather );
-	if ( opt( 'csm', true ) ) arena.enableCSM( camera );
-	const rain = new Rain( scene, weather, opt( 'lowfx', false ) ? 4000 : 14000 );
+	const SH = SHADOW[ G.shadows ] || SHADOW.high;
+	arena.sun.shadow.mapSize.set( SH.size, SH.size );
+	if ( SH.csm ) arena.enableCSM( camera, SH.csm );
+	const rain = new Rain( scene, weather, G.rain );
 
 	status( 'loading the knight…' );
 	const gltf = await new GLTFLoader().loadAsync( 'assets/knight.glb' );
@@ -81,7 +89,7 @@ async function main() {
 	applyMaterials( weapons.gun, mats );
 	const gear = new Gear( knight, meta, scene, weather, mats );
 	// his own hair under the helm (short, dark), and the helm that comes off
-	const hair = meta.hair && opt( 'hair', true ) ? new Hair( knight.model, meta.hair, { strands: +( new URLSearchParams( location.search ).get( 'strands' ) || 6000 ), length: 0.07, color: 0x231710 } ) : null;
+	const hair = meta.hair && G.hair > 0 ? new Hair( knight.model, meta.hair, { strands: G.hair, length: 0.07, color: 0x231710 } ) : null;
 	if ( hair ) scene.add( hair.mesh );
 	const helm = new Helm( knight, meta, weapons, scene );
 	// the body the gear lies on, and the cape that swings round it
@@ -95,28 +103,80 @@ async function main() {
 	hair?.reset();
 	cape.reset();
 
-	// ---------------------------------------------------------------- post: GTAO on indirect light, bloom, AgX
+	// ---------------------------------------------------------------- post, by the graphics settings
+	// The beauty pass draws everything. A pre-pass of the solid geometry only (layer 0: the
+	// smoke, flash and rain are on layer 1, or each transparent quad would read as a wall)
+	// gives depth, packed normals and, as needed, metal/roughness, velocity and albedo for
+	// GTAO / SSGI, screen-space reflections and TRAA.
 	let pipeline = null;
 	try {
 
 		pipeline = new THREE.RenderPipeline( renderer );
 		const scenePass = pass( scene, camera );
-		if ( opt( 'ao', true ) ) {
+		const beauty = scenePass.getTextureNode( 'output' );
+		const usePT = G.pt && IN_THREERT; // the ThreeRT host traces shadows, AO, bounce light and reflections itself
+		const ao = usePT ? 'off' : G.ao, refl = usePT ? 'off' : G.ssr;
+		let pre = null, preDepth = null, normalN = null;
+		if ( ao !== 'off' || refl !== 'off' || G.aa === 'taa' ) {
 
-			// the AO pre-pass sees only solid geometry (layer 0): smoke, the flash and rain sit on
-			// layer 1, or GTAO reads each transparent quad as a wall and darkens a box behind it
-			const pre = pass( scene, aoCamera );
-			pre.setMRT( mrt( { output: normalView } ) );
-			const ao = gtao( pre.getTextureNode( 'depth' ), pre.getTextureNode(), camera );
-			ao.radius.value = 0.6;
-			ao.distanceExponent.value = 1.4;
-			ao.thickness.value = 0.8;
-			scenePass.contextNode = builtinAOContext( ao.getTextureNode().sample( screenUV ).r );
+			pre = pass( scene, aoCamera );
+			const outs = { output: packNormalToRGB( normalView ) };
+			if ( refl !== 'off' ) outs.metalrough = vec2( metalness, roughness );
+			if ( G.aa === 'taa' ) outs.velocity = velocity;
+			if ( ao === 'ssgi' ) outs.albedo = diffuseColor;
+			pre.setMRT( mrt( outs ) );
+			pre.getTexture( 'output' ).type = THREE.UnsignedByteType;
+			if ( outs.metalrough ) pre.getTexture( 'metalrough' ).type = THREE.UnsignedByteType;
+			if ( outs.albedo ) pre.getTexture( 'albedo' ).type = THREE.UnsignedByteType;
+			preDepth = pre.getTextureNode( 'depth' );
+			const nTex = pre.getTextureNode( 'output' );
+			normalN = sample( ( uv ) => unpackRGBToNormal( nTex.sample( uv ) ) );
 
 		}
 
-		let color = scenePass.getTextureNode( 'output' );
-		if ( opt( 'bloom', true ) ) color = color.add( bloom( color, 0.08, 0.3, 3.0 ) ); // only what is really bright: the flash, the sun on wet steel
+		if ( ao === 'gtao' ) {
+
+			const aoPass = gtao( preDepth, normalN, camera );
+			aoPass.radius.value = 0.6;
+			aoPass.distanceExponent.value = 1.4;
+			aoPass.thickness.value = 0.8;
+			scenePass.contextNode = builtinAOContext( aoPass.getTextureNode().sample( screenUV ).r );
+
+		}
+
+		let color = beauty;
+		if ( ao === 'ssgi' ) {
+
+			// one bounce of light from what is on screen, and AO, ray-marched in slices
+			const gi = ssgi( beauty, preDepth, normalN, camera );
+			gi.sliceCount.value = G.aa === 'taa' ? 2 : 3;
+			gi.stepCount.value = G.aa === 'taa' ? 10 : 8;
+			const albedo = pre.getTextureNode( 'albedo' );
+			const lit = beauty.rgb.mul( gi.a ).add( albedo.rgb.mul( gi.rgb ) );
+			color = vec4( mix( lit, beauty.rgb, stepN( 0.9999, preDepth.r ) ), beauty.a ); // the sky has no surface to bounce from
+
+		}
+
+		if ( refl !== 'off' ) {
+
+			const mr = pre.getTextureNode( 'metalrough' );
+			const r = ssr( beauty, preDepth, normalN, { metalnessNode: mr.r, roughnessNode: mr.g, camera, stochastic: false, reflectNonMetals: refl === 'all' } );
+			color = blendColor( color, r );
+
+		}
+
+		// A NaN or Inf from a ray-march (thin poles meet the ground at grazing angles) would
+		// spread through TRAA's history and black out the whole frame: any comparison with NaN
+		// is false, so such a pixel falls back to the plain beauty pass.
+		if ( color !== beauty ) {
+
+			const sum = abs( color.r ).add( abs( color.g ) ).add( abs( color.b ) );
+			color = select( sum.lessThan( 1e4 ), color, beauty );
+
+		}
+
+		if ( G.aa === 'taa' ) color = traa( color, scenePass.getTextureNode( 'depth' ), pre.getTextureNode( 'velocity' ), camera );
+		if ( G.bloom ) color = color.add( bloom( color, 0.08, 0.3, 3.0 ) ); // only what is really bright: the flash, the sun on wet steel
 		pipeline.outputNode = color;
 
 	} catch ( e ) {
@@ -126,6 +186,9 @@ async function main() {
 
 	}
 
+	const menu = buildMenu( G );
+	globalThis.__knight.menu = menu;
+
 	// ---------------------------------------------------------------- input
 	const keys = new Set();
 	const input = { aim: false, fire: false, guard: false };
@@ -133,6 +196,16 @@ async function main() {
 	addEventListener( 'keydown', ( e ) => {
 
 		if ( e.repeat ) return;
+		if ( e.code === 'F10' ) {
+
+			e.preventDefault();
+			menu.toggle();
+			keys.clear();
+			return;
+
+		}
+
+		if ( menu.open ) return;
 		keys.add( e.code );
 		foley.start();
 		if ( e.code === 'KeyR' ) weapons.reload();
@@ -153,6 +226,13 @@ async function main() {
 	const canvas = renderer.domElement;
 	canvas.addEventListener( 'contextmenu', ( e ) => e.preventDefault() );
 	canvas.addEventListener( 'mousedown', ( e ) => {
+
+		if ( menu.open ) {
+
+			menu.toggle();
+			return;
+
+		}
 
 		foley.start();
 		$( 'start' ).classList.add( 'hidden' );

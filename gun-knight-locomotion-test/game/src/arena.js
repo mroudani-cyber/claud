@@ -161,11 +161,11 @@ export class Arena {
 
 	}
 
-	enableCSM( camera ) {
+	enableCSM( camera, cascades = 3 ) {
 
 		try {
 
-			const csm = new CSMShadowNode( this.sun, { cascades: 3, maxFar: 70, mode: 'practical', lightMargin: 40 } );
+			const csm = new CSMShadowNode( this.sun, { cascades, maxFar: 70, mode: 'practical', lightMargin: 40 } );
 			csm.fade = true;
 			this.sun.shadow.shadowNode = csm;
 			this.csm = csm;

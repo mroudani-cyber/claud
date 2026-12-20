@@ -1,0 +1,9 @@
+{
+  "name": "Gun-Knight Test (path traced)",
+  "id": "local.gunknight.test",
+  "version": "0.1.0",
+  "build": 1,
+  "entry": "src/main.js",
+  "assets": "public",
+  "resolution": 1080
+}
