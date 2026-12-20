@@ -311,6 +311,21 @@ class Deck:
     # ------------------------------------------------------------ timing
     @staticmethod
     def _entr(cid, spid, delay, dur, kind):
+        if kind == "rise":  # documentary lower-third style: fade in while settling upward, eased out
+            return (
+                f'<p:par><p:cTn id="{cid}" presetID="42" presetClass="entr" presetSubtype="0" fill="hold" grpId="0" '
+                f'nodeType="withEffect"><p:stCondLst><p:cond delay="{delay}"/></p:stCondLst><p:childTnLst>'
+                f'<p:set><p:cBhvr><p:cTn id="{cid + 1}" dur="1" fill="hold"><p:stCondLst><p:cond delay="0"/>'
+                f'</p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl><p:attrNameLst>'
+                f'<p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="visible"/>'
+                f'</p:to></p:set><p:animEffect transition="in" filter="fade"><p:cBhvr><p:cTn id="{cid + 2}" '
+                f'dur="{dur}"/><p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl></p:cBhvr></p:animEffect>'
+                f'<p:anim calcmode="lin" valueType="num"><p:cBhvr><p:cTn id="{cid + 3}" dur="{dur}" decel="100000" '
+                f'fill="hold"/><p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl><p:attrNameLst><p:attrName>ppt_y'
+                f'</p:attrName></p:attrNameLst></p:cBhvr><p:tavLst><p:tav tm="0"><p:val><p:strVal val="#ppt_y+0.025"/>'
+                f'</p:val></p:tav><p:tav tm="100000"><p:val><p:strVal val="#ppt_y"/></p:val></p:tav></p:tavLst>'
+                f'</p:anim></p:childTnLst></p:cTn></p:par>'
+            )
         filt = {"fade": "fade", "wipe": "wipe(left)", "wipe_up": "wipe(down)", "wipe_down": "wipe(up)",
                 "wipe_r": "wipe(right)"}[kind]
         sub = {"fade": "0", "wipe": "8", "wipe_up": "4", "wipe_down": "1", "wipe_r": "2"}[kind]
@@ -338,6 +353,17 @@ class Deck:
         )
 
     @staticmethod
+    def _kenburns(cid, spid, period, amp):
+        z = int(round((1 + amp) * 100000))
+        return (
+            f'<p:par><p:cTn id="{cid}" presetID="6" presetClass="emph" presetSubtype="0" repeatCount="indefinite" '
+            f'autoRev="1" fill="hold" nodeType="withEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst>'
+            f'<p:childTnLst><p:animScale><p:cBhvr><p:cTn id="{cid + 1}" dur="{period // 2}" accel="50000" '
+            f'decel="50000" fill="hold"/><p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl></p:cBhvr>'
+            f'<p:by x="{z}" y="{z}"/></p:animScale></p:childTnLst></p:cTn></p:par>'
+        )
+
+    @staticmethod
     def _play(cid, spid):
         return (
             f'<p:par><p:cTn id="{cid}" presetID="1" presetClass="mediacall" presetSubtype="0" fill="hold" '
@@ -357,12 +383,14 @@ class Deck:
         for name, delay, dur, kind in sc["anims"]:
             shp = by_name[name]
             effects.append(self._entr(cid, shp.shape_id, delay, dur, kind))
-            cid += 3
+            cid += 4
             if shp._element.tag == qn("p:sp"):
                 bld.append(f'<p:bldP spid="{shp.shape_id}" grpId="0" animBg="1"/>')
         for name, kind, period, amp in sc["loops"]:
             shp = by_name[name]
-            if kind in ("float", "drift"):
+            if kind == "kenburns":
+                effects.append(self._kenburns(cid, shp.shape_id, period, amp))
+            elif kind in ("float", "drift"):
                 effects.append(self._float(cid, shp.shape_id, period, amp, "y" if kind == "float" else "x"))
             else:
                 effects.append(morph_kit._effect_xml(kind, shp.shape_id, period, 0, cid, amp))

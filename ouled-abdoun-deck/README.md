@@ -1,6 +1,24 @@
 # Bassin phosphatier des Ouled Abdoun — Khouribga
 
-## v2 (current): `Bassin_Ouled_Abdoun_Khouribga_v2.pptx`
+## v3 (current): `Bassin_Ouled_Abdoun_Khouribga_v3.pptx`
+
+A **documentary-style** deck in French: 39 slides in seven chapters plus a prologue and an epilogue
+(see `storyline_v3.md`).
+
+- **Chapter cards** that look like a film: letterbox bars slide in and out, a large chapter numeral morphs
+  from one card to the next, and a full-bleed image slowly zooms (Ken Burns). Chapter V opens on a
+  Blender travelling shot through a mine trench.
+- **Richer text:** each slide has 3 to 5 paragraphs that appear one after another (fade + rise), plus key-figure
+  panels, documentary location stamps and a schematic of phosphate genesis.
+- **Continuity across the deck:** a progress bar grows from slide to slide. The timeline marker moves through
+  1917 → 1921 → 1923 → 2014 → 2025, the strata come back with the K/Pg line, fossils rise from their layer, the
+  railway, slurry and water lines draw themselves, and the map dives into the ISS photo.
+- **3D:** `blender_scene.py` adds cinematic stills (`shot_close`, `shot_trench`, `shot_wall`, `shot_aerial`) and
+  a second video (`video2` → `assets/trench.mp4`).
+- `build_deck_v3.py` builds the deck. It reuses `morph_engine.py`, which now also has the `rise` entrance and the
+  `kenburns` loop.
+
+## v2: `Bassin_Ouled_Abdoun_Khouribga_v2.pptx`
 
 A 20-slide deck in French, led by photographs.
 

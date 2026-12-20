@@ -336,6 +336,67 @@ def do_video(frames=90, res=(1280, 720), samples=16):
         bpy.ops.render.render(write_still=True)
 
 
+
+def env(sc, world=(0.035, 0.04, 0.05)):
+    """Dark landscape setting used by the cinematic shots: ground plane + dim world."""
+    sc.render.film_transparent = False
+    sc.world.node_tree.nodes["Background"].inputs["Color"].default_value = (*world, 1)
+    sc.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.0
+    bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, -0.002))
+    g = bpy.context.active_object
+    gm = bpy.data.materials.new("ground")
+    gm.use_nodes = True
+    gm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.05, 0.045, 0.04, 1)
+    g.data.materials.append(gm)
+
+
+SHOTS = {  # name: (camera, target, lens, f-stop)
+    "close": ((1.9, -3.4, 2.3), (-0.55, 0.0, 1.05), 40, 5.6),        # three-quarter view, dragline on the trench rim
+    "trench": ((-1.12, -1.02, 0.98), (-1.12, 1.20, 0.62), 24, 8.0),  # inside the deepest trench, benches both sides
+    "wall": ((-1.12, -2.10, 1.05), (-1.12, 1.20, 0.55), 24, 6.0),    # the block's cut face: the strata as a wall
+    "aerial": ((0.6, -1.2, 7.5), (0.0, 0.1, 0.6), 38, 16.0),         # near-vertical view of the three trenches
+}
+
+
+def do_shot(name, res=(2400, 1350), samples=96):
+    sc = reset()
+    lights(sc)
+    env(sc)
+    build_mine()
+    loc, tgt, lens, fs = SHOTS[name]
+    cam, t = camera(loc, target=tgt, lens=lens)
+    cam.data.dof.use_dof = True
+    cam.data.dof.focus_object = t
+    cam.data.dof.aperture_fstop = fs
+    sc.cycles.use_adaptive_sampling = True
+    render(sc, ASSETS / f"shot_{name}.png", res=res, samples=samples)
+
+
+def do_video2(frames=96, res=(1280, 720), samples=16):
+    """Dolly along the deepest trench, rising out of it towards the dragline."""
+    sc = reset()
+    lights(sc)
+    env(sc)
+    build_mine()
+    cam, tgt = camera((-1.12, -1.1, 0.85), target=(-1.12, 1.2, 0.6), lens=24)
+    cam.data.dof.use_dof = True
+    cam.data.dof.focus_object = tgt
+    cam.data.dof.aperture_fstop = 6.0
+    out = ASSETS / "trench"
+    out.mkdir(exist_ok=True)
+    sc.render.resolution_x, sc.render.resolution_y = res
+    sc.cycles.samples = samples
+    for f in range(frames):
+        t = f / (frames - 1)
+        e = 0.5 - 0.5 * math.cos(math.pi * t)
+        cam.location = (-1.12 + 0.9 * e, -1.1 - 1.2 * e, 0.85 + 1.25 * e)
+        tgt.location = (-1.12 + 0.55 * e, 1.2 - 1.2 * e, 0.6 + 0.55 * e)
+        sc.render.filepath = str(out / f"{f:04d}.png")
+        bpy.ops.render.render(write_still=True)
+
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "hero"
-    {"hero": do_hero, "layers": do_layers, "video": do_video}[mode]()
+    if mode.startswith("shot_"):
+        do_shot(mode[5:], **({"res": (960, 540), "samples": 12} if len(sys.argv) > 2 else {}))
+    else:
+        {"hero": do_hero, "layers": do_layers, "video": do_video, "video2": do_video2}[mode]()
