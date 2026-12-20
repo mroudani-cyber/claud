@@ -23,7 +23,7 @@
 //   - pump forward.
 import * as THREE from 'three/webgpu';
 import { GunAnimator, IDLES } from './gunanim.js';
-import { float, vec3, uv, smoothstep, length, mix, uniform } from 'three/tsl';
+import { float, vec2, vec3, uv, smoothstep, length, mix, uniform, mx_fractal_noise_float, clamp } from 'three/tsl';
 import { twoBoneIK, setWorldQuat, rotateWorld, basisQuat, Spring } from './ik.js';
 
 const ONE = new THREE.Vector3( 1, 1, 1 );
@@ -36,34 +36,46 @@ class Smoke {
 
 		this.weather = weather;
 		const geo = new THREE.PlaneGeometry( 1, 1 );
-		const mat = new THREE.MeshBasicNodeMaterial( { transparent: true, depthWrite: false } );
+		// powder smoke: a soft disc broken up by fractal noise into wisps, each puff with its own
+		// seed and a slow churn, lit from above (pale on top, greyer underneath)
 		const d = length( uv().sub( 0.5 ) ).mul( 2 );
-		this.alpha = uniform( 1 );
-		mat.colorNode = vec3( 0.62, 0.6, 0.57 );
-		mat.opacityNode = smoothstep( float( 1 ), float( 0.15 ), d ).mul( 0.5 );
 		this.pool = [];
 		for ( let i = 0; i < count; i ++ ) {
 
-			const m = new THREE.Mesh( geo, mat.clone() );
-			m.material.opacityNode = smoothstep( float( 1 ), float( 0.15 ), d ).mul( uniform( 0 ).onObjectUpdate( () => m.userData.alpha ?? 0 ) );
+			const m = new THREE.Mesh( geo );
+			const ud = { life: 0, max: 1, v: new THREE.Vector3(), alpha: 0, size: 0.1, grow: 1, seed: Math.random() * 50, churn: 0 };
+			const a = uniform( 0 ).onObjectUpdate( () => ud.alpha );
+			const seed = uniform( 0 ).onObjectUpdate( () => ud.seed );
+			const churn = uniform( 0 ).onObjectUpdate( () => ud.churn );
+			const p = uv().sub( 0.5 ).mul( 2.6 );
+			const n = mx_fractal_noise_float( vec3( p.x.add( seed ), p.y.sub( churn ), churn.mul( 0.6 ).add( seed ) ), 4, 2.0, 0.55 );
+			const body = smoothstep( float( 1 ), float( 0.1 ), d.add( n.mul( 0.55 ) ) );
+			const mat = new THREE.MeshBasicNodeMaterial( { transparent: true, depthWrite: false } );
+			mat.colorNode = mix( vec3( 0.5, 0.49, 0.47 ), vec3( 0.8, 0.78, 0.75 ), clamp( uv().y.add( n.mul( 0.4 ) ), 0, 1 ) );
+			mat.opacityNode = body.mul( a );
+			m.material = mat;
 			m.visible = false;
 			m.renderOrder = 5;
-			m.userData = { life: 0, max: 1, v: new THREE.Vector3(), alpha: 0, size: 0.1, grow: 1 };
+			m.userData = ud;
 			scene.add( m );
 			this.pool.push( m );
 
 		}
 
+		// the barrel goes on smoking after the shot: a thin wisp that curls off the muzzle
+		this.wisp = 0;
+		this.wispT = 0;
+
 		this.next = 0;
 
 	}
 
-	puff( pos, vel, size = 0.12, life = 2.4, grow = 0.6 ) {
+	puff( pos, vel, size = 0.12, life = 2.4, grow = 0.6, wisp = false ) {
 
 		const m = this.pool[ this.next ];
 		this.next = ( this.next + 1 ) % this.pool.length;
 		m.position.copy( pos );
-		Object.assign( m.userData, { life: 0, max: life * ( 0.7 + Math.random() * 0.6 ), alpha: 0.5, size, grow } );
+		Object.assign( m.userData, { life: 0, max: life * ( 0.7 + Math.random() * 0.6 ), alpha: 0.5, size, grow, seed: Math.random() * 50, churn: 0, wisp } );
 		m.userData.v.copy( vel );
 		m.visible = true;
 
@@ -92,7 +104,8 @@ class Smoke {
 			const t = u.life / u.max;
 			const s = u.size * ( 1 + u.grow * u.life * 4 );
 			m.scale.setScalar( s );
-			u.alpha = 0.45 * ( 1 - t ) * Math.min( 1, u.life * 12 );
+			u.churn += dt * 0.35;
+			u.alpha = ( u.wisp ? 0.3 : 0.55 ) * ( 1 - t ) ** 1.5 * Math.min( 1, u.life * 12 );
 			m.quaternion.copy( camera.quaternion );
 
 		}
@@ -382,6 +395,20 @@ export class WeaponSystem {
 		this.solveArms( dt );
 		this.flash.update( dt );
 		this.smoke.update( dt, camera );
+		// after a shot the hot barrel keeps smoking: a thin wisp that thins out over two seconds
+		if ( this.wispT > 0 ) {
+
+			this.wispT -= dt;
+			this.wispAcc = ( this.wispAcc || 0 ) + dt * 16 * Math.max( 0, this.wispT / 2 );
+			const mz = this.muzzle.clone().applyMatrix4( this.gun.matrixWorld );
+			while ( this.wispAcc > 1 ) {
+
+				this.wispAcc -= 1;
+				this.smoke.puff( mz, new THREE.Vector3( ( Math.random() - 0.5 ) * 0.06, 0.12 + Math.random() * 0.1, ( Math.random() - 0.5 ) * 0.06 ), 0.012 + Math.random() * 0.01, 1.8, 0.3, true );
+
+			}
+
+		}
 		this.updateShells();
 
 	}
@@ -519,6 +546,8 @@ export class WeaponSystem {
 		this.stats.shots ++;
 		const mz = this.muzzle.clone().applyMatrix4( this.gun.matrixWorld );
 		this.flash.fire( mz, this.gunQuat, 1 );
+		this.wispT = 2;
+		this.wispAcc = 0;
 		const dir = new THREE.Vector3( 0, 0, 1 ).applyQuaternion( this.gunQuat );
 		for ( let i = 0; i < 14; i ++ ) {
 

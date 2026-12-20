@@ -58,7 +58,7 @@ async function main() {
 	foley.camera = camera;
 	const arena = new Arena( renderer, scene, world, RAPIER, weather );
 	if ( opt( 'csm', true ) ) arena.enableCSM( camera );
-	const rain = new Rain( scene, weather, opt( 'lowfx', false ) ? 1500 : 5000 );
+	const rain = new Rain( scene, weather, opt( 'lowfx', false ) ? 4000 : 14000 );
 
 	status( 'loading the knight…' );
 	const gltf = await new GLTFLoader().loadAsync( 'assets/knight.glb' );
@@ -119,7 +119,7 @@ async function main() {
 	// ---------------------------------------------------------------- input
 	const keys = new Set();
 	const input = { aim: false, fire: false, guard: false };
-	const cam = { yaw: 0, pitch: - 0.12, dist: 3.6, orbit: false, orbitSpeed: 0.35 };
+	const cam = { yaw: 0, pitch: - 0.12, dist: 3.0, orbit: false, orbitSpeed: 0.35 };
 	addEventListener( 'keydown', ( e ) => {
 
 		if ( e.repeat ) return;
@@ -186,8 +186,9 @@ async function main() {
 		const dist = THREE.MathUtils.lerp( cam.dist, 1.7, aim );
 		const fwd = new THREE.Vector3( Math.sin( cam.yaw ), 0, Math.cos( cam.yaw ) );
 		const right = new THREE.Vector3( - fwd.z, 0, fwd.x );
-		// aiming: over the right shoulder, wide of the big pauldron, so the gun and the shot are in view
-		const t = knight.root.position.clone().add( new THREE.Vector3( 0, 1.55 - 0.02 * aim, 0 ) ).addScaledVector( right, 0.78 * aim );
+		// always over the right shoulder (dead behind, his back hid the gun, the pump and the
+		// flash), and further out when aiming, wide of the big pauldron
+		const t = knight.root.position.clone().add( new THREE.Vector3( 0, 1.55 - 0.02 * aim, 0 ) ).addScaledVector( right, 0.42 + 0.36 * aim );
 		camTarget.lerp( t, Math.min( 1, dt * 10 ) );
 		const dir = new THREE.Vector3( Math.sin( cam.yaw ) * Math.cos( cam.pitch ), Math.sin( cam.pitch ), Math.cos( cam.yaw ) * Math.cos( cam.pitch ) );
 		camPos.copy( camTarget ).addScaledVector( dir, - dist );

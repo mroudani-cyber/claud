@@ -5,7 +5,7 @@
 // divergence-free curl-noise swirl that drifts with the air, and gusts. Cloth,
 // rope, pouches, armor lames, smoke, rain and the knight's posture all read it.
 import * as THREE from 'three/webgpu';
-import { uniform } from 'three/tsl';
+import { uniform, vec3, uv, sin } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // ---- 3D simplex noise (Gustavson), small and allocation-free
@@ -175,22 +175,29 @@ export class Weather {
 /** Rain streaks drawn round the camera, falling and slanting with the wind. */
 export class Rain {
 
-	constructor( scene, weather, count = 5000 ) {
+	constructor( scene, weather, count = 9000 ) {
 
 		this.weather = weather;
 		this.count = count;
 		// two crossed quads, so a streak never turns edge-on to the camera
-		const a = new THREE.PlaneGeometry( 0.006, 0.34 ), b = a.clone().rotateY( Math.PI / 2 );
+		// a drop falling through 1/60 s of exposure smears into a streak ~14 cm long; seen against an
+		// overcast sky it reads by the light it catches, brighter than the cloud behind it, with
+		// soft, tapered ends
+		const a = new THREE.PlaneGeometry( 0.011, 0.3 ), b = a.clone().rotateY( Math.PI / 2 );
 		const geo = mergeGeometries( [ a, b ] );
-		geo.translate( 0, 0.17, 0 );
-		const mat = new THREE.MeshBasicNodeMaterial( { color: 0xb8c4d0, transparent: true, opacity: 0.32, depthWrite: false } );
+		geo.translate( 0, 0.15, 0 );
+		// both faces: seen from behind, half the streaks were culled and the rain fell on one side only
+		const mat = new THREE.MeshBasicNodeMaterial( { transparent: true, depthWrite: false, side: THREE.DoubleSide } );
+		mat.colorNode = vec3( 0.86, 0.9, 0.95 );
+		// (no fade across: the quad is only about a pixel wide, a fade there erased it)
+		mat.opacityNode = sin( uv().y.mul( Math.PI ) ).mul( 0.7 );
 		this.mesh = new THREE.InstancedMesh( geo, mat, count );
 		this.mesh.frustumCulled = false;
 		this.mesh.visible = false;
 		this.mesh.castShadow = false;
 		scene.add( this.mesh );
 		this.p = new Float32Array( count * 3 );
-		this.box = 18;
+		this.box = 10;
 		for ( let i = 0; i < count; i ++ ) this.reset( i, true );
 		this.m = new THREE.Matrix4();
 		this.q = new THREE.Quaternion();
@@ -239,7 +246,13 @@ export class Rain {
 
 			}
 
-			this.s.set( 1, len / fall, 1 );
+			// a streak never closer than 3 m to the lens (there it fills the screen like a
+			// scratch), and never thinner than about a pixel further out, so the rain reads as a
+			// curtain at distance rather than vanishing past a few metres
+			const dx = this.p[ k ] - camera.position.x, dy = this.p[ k + 1 ] - camera.position.y, dz = this.p[ k + 2 ] - camera.position.z;
+			const dist = Math.sqrt( dx * dx + dy * dy + dz * dz );
+			const ws = dist < 3 ? 0 : Math.min( 3, Math.max( 1, dist * 0.0014 / 0.011 ) );
+			this.s.set( ws, ws > 0 ? len / fall : 0, ws );
 			this.m.compose( this.pos.set( this.p[ k ], this.p[ k + 1 ], this.p[ k + 2 ] ), this.q, this.s );
 			this.mesh.setMatrixAt( i, this.m );
 
