@@ -48,6 +48,14 @@ async function main() {
 	await renderer.init();
 	const scene = new THREE.Scene();
 	const camera = new THREE.PerspectiveCamera( 50, innerWidth / innerHeight, 0.05, 6000 );
+	camera.layers.enable( 1 ); // effects layer (smoke, flash, rain)
+	const aoCamera = new THREE.PerspectiveCamera();
+	const syncAO = () => {
+
+		aoCamera.copy( camera, false );
+		aoCamera.layers.set( 0 );
+
+	};
 	camera.position.set( 0, 1.7, - 4 );
 
 	status( 'physics…' );
@@ -95,7 +103,9 @@ async function main() {
 		const scenePass = pass( scene, camera );
 		if ( opt( 'ao', true ) ) {
 
-			const pre = pass( scene, camera );
+			// the AO pre-pass sees only solid geometry (layer 0): smoke, the flash and rain sit on
+			// layer 1, or GTAO reads each transparent quad as a wall and darkens a box behind it
+			const pre = pass( scene, aoCamera );
 			pre.setMRT( mrt( { output: normalView } ) );
 			const ao = gtao( pre.getTextureNode( 'depth' ), pre.getTextureNode(), camera );
 			ao.radius.value = 0.6;
@@ -284,6 +294,7 @@ async function main() {
 		foley.update( dt, weather, knight );
 		if ( ! hooks.freeCam ) updateCamera( dt );
 		else camera.updateMatrixWorld();
+		syncAO();
 
 	}
 

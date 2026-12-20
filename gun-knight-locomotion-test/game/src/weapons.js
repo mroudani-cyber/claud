@@ -23,12 +23,43 @@
 //   - pump forward.
 import * as THREE from 'three/webgpu';
 import { GunAnimator, IDLES } from './gunanim.js';
-import { float, vec2, vec3, uv, smoothstep, length, mix, uniform, mx_fractal_noise_float, clamp } from 'three/tsl';
+import { float, vec2, vec3, uv, smoothstep, length, mix, uniform, mx_noise_float, clamp } from 'three/tsl';
 import { twoBoneIK, setWorldQuat, rotateWorld, basisQuat, Spring } from './ik.js';
 
 const ONE = new THREE.Vector3( 1, 1, 1 );
 const UP = new THREE.Vector3( 0, 1, 0 );
 const K4000 = new THREE.Color( 1.0, 0.81, 0.65 ); // black body at about 4000 K
+
+/** A soft puff of powder smoke, painted once: blurred blobs in a loose cluster, paler on top. */
+function puffTexture( seed ) {
+
+	let x = seed;
+	const rnd = () => ( x = ( x * 16807 ) % 2147483647 ) / 2147483647;
+	const S = 128, c = document.createElement( 'canvas' );
+	c.width = c.height = S;
+	const g = c.getContext( '2d' );
+	g.filter = 'blur(6px)';
+	for ( let i = 0; i < 26; i ++ ) {
+
+		const r = S * ( 0.07 + 0.12 * rnd() );
+		const a = rnd() * Math.PI * 2, d = S * 0.24 * Math.sqrt( rnd() );
+		const px = S / 2 + Math.cos( a ) * d, py = S / 2 + Math.sin( a ) * d;
+		const lum = Math.round( 150 + 70 * ( 1 - py / S ) + 20 * rnd() );
+		const grd = g.createRadialGradient( px, py, 0, px, py, r );
+		grd.addColorStop( 0, `rgba(${ lum },${ lum - 3 },${ lum - 8 },0.6)` );
+		grd.addColorStop( 1, `rgba(${ lum },${ lum - 3 },${ lum - 8 },0)` );
+		g.fillStyle = grd;
+		g.beginPath();
+		g.arc( px, py, r, 0, Math.PI * 2 );
+		g.fill();
+
+	}
+
+	const t = new THREE.CanvasTexture( c );
+	t.colorSpace = THREE.SRGBColorSpace;
+	return t;
+
+}
 
 class Smoke {
 
@@ -36,27 +67,18 @@ class Smoke {
 
 		this.weather = weather;
 		const geo = new THREE.PlaneGeometry( 1, 1 );
-		// powder smoke: a soft disc broken up by fractal noise into wisps, each puff with its own
-		// seed and a slow churn, lit from above (pale on top, greyer underneath)
-		const d = length( uv().sub( 0.5 ) ).mul( 2 );
+		// powder smoke: four soft, wispy puffs painted once into textures (overlapping blurred
+		// blobs, paler on top), each puff drawn with one of them at its own turn and opacity
+		const maps = [ 0, 1, 2, 3 ].map( ( v ) => puffTexture( 11 + v * 7 ) );
 		this.pool = [];
 		for ( let i = 0; i < count; i ++ ) {
 
-			const m = new THREE.Mesh( geo );
-			const ud = { life: 0, max: 1, v: new THREE.Vector3(), alpha: 0, size: 0.1, grow: 1, seed: Math.random() * 50, churn: 0 };
-			const a = uniform( 0 ).onObjectUpdate( () => ud.alpha );
-			const seed = uniform( 0 ).onObjectUpdate( () => ud.seed );
-			const churn = uniform( 0 ).onObjectUpdate( () => ud.churn );
-			const p = uv().sub( 0.5 ).mul( 2.6 );
-			const n = mx_fractal_noise_float( vec3( p.x.add( seed ), p.y.sub( churn ), churn.mul( 0.6 ).add( seed ) ), 4, 2.0, 0.55 );
-			const body = smoothstep( float( 1 ), float( 0.1 ), d.add( n.mul( 0.55 ) ) );
-			const mat = new THREE.MeshBasicNodeMaterial( { transparent: true, depthWrite: false } );
-			mat.colorNode = mix( vec3( 0.5, 0.49, 0.47 ), vec3( 0.8, 0.78, 0.75 ), clamp( uv().y.add( n.mul( 0.4 ) ), 0, 1 ) );
-			mat.opacityNode = body.mul( a );
-			m.material = mat;
+			const mat = new THREE.MeshBasicMaterial( { map: maps[ i % 4 ], transparent: true, depthWrite: false, opacity: 0, fog: true } );
+			const m = new THREE.Mesh( geo, mat );
 			m.visible = false;
 			m.renderOrder = 5;
-			m.userData = ud;
+			m.userData = { life: 0, max: 1, v: new THREE.Vector3(), alpha: 0, size: 0.1, grow: 1, spin: 0, wisp: false };
+			m.layers.set( 1 ); // effects layer: kept out of the AO pre-pass (see main.js)
 			scene.add( m );
 			this.pool.push( m );
 
@@ -75,7 +97,7 @@ class Smoke {
 		const m = this.pool[ this.next ];
 		this.next = ( this.next + 1 ) % this.pool.length;
 		m.position.copy( pos );
-		Object.assign( m.userData, { life: 0, max: life * ( 0.7 + Math.random() * 0.6 ), alpha: 0.5, size, grow, seed: Math.random() * 50, churn: 0, wisp } );
+		Object.assign( m.userData, { life: 0, max: life * ( 0.7 + Math.random() * 0.6 ), alpha: 0.5, size, grow, spin: Math.random() * 6.28, wisp } );
 		m.userData.v.copy( vel );
 		m.visible = true;
 
@@ -98,15 +120,17 @@ class Smoke {
 
 			// smoke takes the air's velocity within a fraction of a second, and rises a little
 			this.weather.at( m.position, w );
-			u.v.lerp( w, Math.min( 1, dt * 2.2 ) );
+			// the blast throws it a metre or two and the air stops it hard; then it hangs and drifts
+			u.v.lerp( w, Math.min( 1, dt * ( u.life < 0.35 && ! u.wisp ? 7 : 2.2 ) ) );
 			u.v.y += 0.25 * dt;
 			m.position.addScaledVector( u.v, dt );
 			const t = u.life / u.max;
 			const s = u.size * ( 1 + u.grow * u.life * 4 );
 			m.scale.setScalar( s );
-			u.churn += dt * 0.35;
-			u.alpha = ( u.wisp ? 0.3 : 0.55 ) * ( 1 - t ) ** 1.5 * Math.min( 1, u.life * 12 );
+			u.alpha = ( u.wisp ? 0.45 : 0.85 ) * ( 1 - t ) ** 1.3 * Math.min( 1, u.life * 12 );
 			m.quaternion.copy( camera.quaternion );
+			m.rotateZ( u.spin + u.life * 0.4 );
+			m.material.opacity = u.alpha;
 
 		}
 
@@ -125,8 +149,8 @@ class Flash {
 		// a hot core and a ragged star of flame
 		const a = p.y.atan( p.x );
 		const star = a.mul( 7 ).sin().abs().mul( 0.35 ).add( 0.3 );
-		const core = smoothstep( float( 0.35 ), float( 0 ), r );
-		const petals = smoothstep( star, star.mul( 0.4 ), r );
+		const core = float( 1 ).sub( smoothstep( float( 0 ), float( 0.35 ), r ) );
+		const petals = float( 1 ).sub( smoothstep( star.mul( 0.4 ), star, r ) );
 		mat.colorNode = mix( vec3( 3.5, 1.4, 0.35 ), vec3( 9, 7, 4.5 ), core ).mul( petals.add( core ) );
 		mat.opacityNode = petals.add( core ).clamp( 0, 1 );
 		this.side = new THREE.Mesh( geo, mat );
@@ -144,6 +168,7 @@ class Flash {
 		this.group.visible = false;
 		this.light = new THREE.PointLight( K4000, 0, 6, 2 );
 		this.light.castShadow = false;
+		this.group.traverse( ( o ) => o.layers.set( 1 ) );
 		scene.add( this.group, this.light );
 		this.frames = 0;
 		this.lightT = 0;
@@ -404,7 +429,7 @@ export class WeaponSystem {
 			while ( this.wispAcc > 1 ) {
 
 				this.wispAcc -= 1;
-				this.smoke.puff( mz, new THREE.Vector3( ( Math.random() - 0.5 ) * 0.06, 0.12 + Math.random() * 0.1, ( Math.random() - 0.5 ) * 0.06 ), 0.012 + Math.random() * 0.01, 1.8, 0.3, true );
+				this.smoke.puff( mz, new THREE.Vector3( ( Math.random() - 0.5 ) * 0.06, 0.12 + Math.random() * 0.1, ( Math.random() - 0.5 ) * 0.06 ), 0.025 + Math.random() * 0.015, 1.8, 0.35, true );
 
 			}
 
@@ -552,7 +577,7 @@ export class WeaponSystem {
 		for ( let i = 0; i < 14; i ++ ) {
 
 			const v = dir.clone().multiplyScalar( 1.5 + Math.random() * 5 ).add( new THREE.Vector3( Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5 ).multiplyScalar( 0.8 ) );
-			this.smoke.puff( mz.clone().addScaledVector( dir, 0.05 + Math.random() * 0.25 ), v, 0.06 + Math.random() * 0.06, 2.6 );
+			this.smoke.puff( mz.clone().addScaledVector( dir, 0.05 + Math.random() * 0.25 ), v, 0.16 + Math.random() * 0.12, 3.2 );
 
 		}
 

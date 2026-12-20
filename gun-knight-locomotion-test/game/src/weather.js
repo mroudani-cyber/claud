@@ -195,6 +195,7 @@ export class Rain {
 		this.mesh.frustumCulled = false;
 		this.mesh.visible = false;
 		this.mesh.castShadow = false;
+		this.mesh.layers.set( 1 ); // effects layer: no AO from transparent streaks
 		scene.add( this.mesh );
 		this.p = new Float32Array( count * 3 );
 		this.box = 10;
