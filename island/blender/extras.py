@@ -14,6 +14,15 @@ def tint( col, sat=1., value=1., hue=.5 ):
 			i = p.inputs[ 'Base Color' ]
 			if i.is_linked: h_ = nt.nodes.new( 'ShaderNodeHueSaturation' ); h_.inputs[ 'Hue' ].default_value = hue; h_.inputs[ 'Saturation' ].default_value = sat; h_.inputs[ 'Value' ].default_value = value; s = i.links[ 0 ].from_socket; nt.links.new( s, h_.inputs[ 'Color' ] ); nt.links.new( h_.outputs[ 0 ], i )
 	return col
+_an = {}
+def animal( name, at, yaw=0., z=None, s=1., bank=0., pitch=0. ):
+	"""a real animal from build/animals: museum scans and artists' models"""
+	KINDS.add( name )
+	if name not in _an:
+		with bpy.data.libraries.load( os.path.dirname( RAW ) + f'/build/animals/{ name }.blend', link=False ) as ( a, b ): b.objects = list( a.objects )
+		_an[ name ] = [ o for o in b.objects if o ]
+	M = Matrix.Translation( ( at[ 0 ], at[ 1 ], float( ground( *at[ :2 ] ) ) if z is None else z ) ) @ Matrix.Rotation( yaw, 4, 'Z' ) @ Matrix.Rotation( pitch, 4, 'Y' ) @ Matrix.Rotation( bank, 4, 'X' ) @ Matrix.Scale( s, 4 )
+	for o in _an[ name ]: q = o.copy(); scene.collection.objects.link( q ); q.matrix_world = M
 _p = {}
 def prop( model, at, yaw=0., s=1., tilt=( 0, 0 ), z=None, only=None ):
 	"""a whole made object, all its parts kept together"""

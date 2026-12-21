@@ -1,0 +1,162 @@
+{
+ "gull": {
+  "uid": "cb1b6006dbb64f5ba321abf27e0f97f9",
+  "name": "Herring Gull",
+  "by": "Innovation Studio",
+  "lic": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/herring-gull-cb1b6006dbb64f5ba321abf27e0f97f9",
+  "faces": 49016
+ },
+ "gull2": {
+  "uid": "f3fa166ff6bd4ffe8133f6f6eed74d64",
+  "name": "seagull v1",
+  "by": "Julian Johnson-Mortimer",
+  "lic": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/seagull-v1-f3fa166ff6bd4ffe8133f6f6eed74d64",
+  "faces": 224344
+ },
+ "eagle": {
+  "uid": "dd0552b1f93b441cbdd626a5b2abebbf",
+  "name": "Golden eagle",
+  "by": "Virtual Museums of Małopolska",
+  "lic": "CC0 Public Domain",
+  "url": "https://sketchfab.com/3d-models/golden-eagle-dd0552b1f93b441cbdd626a5b2abebbf",
+  "faces": 181130
+ },
+ "raven": {
+  "uid": "ec9c0ac738fd4495af334ea2092e8d89",
+  "name": "Common raven",
+  "by": "Virtual Museums of Małopolska",
+  "lic": "CC0 Public Domain",
+  "url": "https://sketchfab.com/3d-models/common-raven-ec9c0ac738fd4495af334ea2092e8d89",
+  "faces": 384290
+ },
+ "owl": {
+  "uid": "0e65de5934db4f0eae02835ba7227dcc",
+  "name": "Barn owl",
+  "by": "Virtual Museums of Małopolska",
+  "lic": "CC0 Public Domain",
+  "url": "https://sketchfab.com/3d-models/barn-owl-0e65de5934db4f0eae02835ba7227dcc",
+  "faces": 261966
+ },
+ "buzzard": {
+  "uid": "e440e7d726f3411aa81ae37b10357124",
+  "name": "Rough-legged buzzard",
+  "by": "Virtual Museums of Małopolska",
+  "lic": "CC0 Public Domain",
+  "url": "https://sketchfab.com/3d-models/rough-legged-buzzard-e440e7d726f3411aa81ae37b10357124",
+  "faces": 344822
+ },
+ "pintail": {
+  "uid": "dac4865000874fa3804d7ddde5a7375f",
+  "name": "Pintail Duck",
+  "by": "ryanbair",
+  "lic": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/pintail-duck-dac4865000874fa3804d7ddde5a7375f",
+  "faces": 1999915
+ },
+ "pheasant": {
+  "uid": "65d2444648ce4bd8850525de1b8bacee",
+  "name": "190402 Pheasant",
+  "by": "clementvalla1",
+  "lic": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/190402-pheasant-65d2444648ce4bd8850525de1b8bacee",
+  "faces": 764434
+ },
+ "kingfisher": {
+  "uid": "9dcdf52fc1fc4d8dbbbabfff3b6ef887",
+  "name": "Common Kingfisher",
+  "by": "Alejandro Guzmán",
+  "lic": "CC Attribution-ShareAlike",
+  "url": "https://sketchfab.com/3d-models/common-kingfisher-9dcdf52fc1fc4d8dbbbabfff3b6ef887",
+  "faces": 11758
+ },
+ "puffin": {
+  "uid": "5eda5bcb62b24d438c6f0961cca437e8",
+  "name": "Atlantic Puffin",
+  "by": "RISD Nature Lab",
+  "lic": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/none-5eda5bcb62b24d438c6f0961cca437e8",
+  "faces": 990147
+ },
+ "woodpecker": {
+  "uid": "ae6d926ddace4139974027a2156c3eeb",
+  "name": "Red-bellied woodpecker",
+  "by": "RISD Nature Lab",
+  "lic": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/red-bellied-woodpecker-ae6d926ddace4139974027a2156c3eeb",
+  "faces": 500000
+ },
+ "trout": {
+  "uid": "f1400a8f2c894a5281d2684389e557b1",
+  "name": "CC0 ヤマメ・サクラマス 🐟 ♂ Yamame Masu Salmon",
+  "by": "ffish.asia / floraZia.com",
+  "lic": "CC0 Public Domain",
+  "url": "https://sketchfab.com/3d-models/none-f1400a8f2c894a5281d2684389e557b1",
+  "faces": 537655
+ },
+ "trout2": {
+  "uid": "4f108304ccc444d29c8e658652d97244",
+  "name": "CC0 ヤマメ・サクラマス 🐟 ♂ Yamame Masu Salmon",
+  "by": "ffish.asia / floraZia.com",
+  "lic": "CC0 Public Domain",
+  "url": "https://sketchfab.com/3d-models/cc0-yamame-masu-salmon-4f108304ccc444d29c8e658652d97244",
+  "faces": 507338
+ },
+ "carp": {
+  "uid": "744c5a1c3a4d4a73aeed6c19fa94c4a0",
+  "name": "CC0 コイ 🐟 Carp, Cyprinus carpio",
+  "by": "ffish.asia / floraZia.com",
+  "lic": "CC0 Public Domain",
+  "url": "https://sketchfab.com/3d-models/none-744c5a1c3a4d4a73aeed6c19fa94c4a0",
+  "faces": 2579778
+ },
+ "crab": {
+  "uid": "4915ee5a2d9f46af9a24d3b8da505d00",
+  "name": "CC0 イシガニ 🦀 ♂ Asian Paddle Crab, C. japonica",
+  "by": "ffish.asia / floraZia.com",
+  "lic": "CC0 Public Domain",
+  "url": "https://sketchfab.com/3d-models/cc0-asian-paddle-crab-c-japonica-4915ee5a2d9f46af9a24d3b8da505d00",
+  "faces": 567578
+ },
+ "bluecrab": {
+  "uid": "084c87634fab4f2bbc3a5866789014e3",
+  "name": "Blue crab",
+  "by": "Julian Johnson-Mortimer",
+  "lic": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/blue-crab-084c87634fab4f2bbc3a5866789014e3",
+  "faces": 763196
+ },
+ "frog": {
+  "uid": "a9c23391171c4e1abd859b05887e00af",
+  "name": "CC0 モリアオガエル 🐸 ♂ Forest Green Tree Frog",
+  "by": "ffish.asia / floraZia.com",
+  "lic": "CC0 Public Domain",
+  "url": "https://sketchfab.com/3d-models/cc0-forest-green-tree-frog-a9c23391171c4e1abd859b05887e00af",
+  "faces": 1096795
+ },
+ "doe": {
+  "uid": "1b5a7d6628ba41a58b5f48c4e52d4eeb",
+  "name": "Doe Model",
+  "by": "felifan",
+  "lic": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/doe-model-1b5a7d6628ba41a58b5f48c4e52d4eeb",
+  "faces": 43484
+ },
+ "wolf": {
+  "uid": "1de9441cb0744c0d8459ce957b8d0a57",
+  "name": "Italian White Wolf",
+  "by": "SDPM Esare",
+  "lic": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/italian-white-wolf-1de9441cb0744c0d8459ce957b8d0a57",
+  "faces": 30484
+ },
+ "boat_venus": {
+  "uid": "ce4d6915e1d041459e08f2d8da521e86",
+  "name": "\"Venus\", a Shetland fourareen",
+  "by": "Scottish Maritime Museum",
+  "lic": "CC0 Public Domain",
+  "url": "https://sketchfab.com/3d-models/venus-a-shetland-fourareen-ce4d6915e1d041459e08f2d8da521e86",
+  "faces": 49996
+ }
+}

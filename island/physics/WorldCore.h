@@ -76,10 +76,11 @@ inline double dropsPerSecond( double mmh ) { if ( mmh <= 0 ) return 0; const dou
 
 // ------------------------------------------------------------ anything meets water
 struct Splash { double radius, depth, height; int drops; };
-// The hole a body opens holds a share of its energy: E = pi/4 rho g R^4. One law from a raindrop to a boulder.
+// The hole a body opens holds a share of its energy: E = pi/4 rho g R^4. One law from a raindrop to a
+// boulder; very fast things spend more of theirs deep down, out of reach of the surface.
 inline Splash splash( double mass, double speed, double depth = 1e9 ) {
-	const double e = .3 * .5 * mass * speed * speed, r = std::pow( 4 * e / ( PI * RHO_WATER * G ), .25 ), we = RHO_WATER * speed * speed * std::max( r, 1e-4 ) / .072;
-	return { r, std::min( r * .5, depth * .8 ), std::min( 40 * r, .12 * speed * speed / ( 2 * G ) ), we < 60 ? 0 : (int) std::min( 400., .9 * std::sqrt( we ) * std::min( 1., r / .03 ) ) };
+	const double e = .3 / ( 1 + speed / 100 ) * .5 * mass * speed * speed, r = std::pow( 4 * e / ( PI * RHO_WATER * G ), .25 ), we = RHO_WATER * speed * speed * std::max( r, 1e-4 ) / .072;
+	return { r, std::min( r * .5, depth * .8 ), std::min( 5 * r, .12 * speed * speed / ( 2 * G ) ), we < 60 ? 0 : (int) std::min( 400., .9 * std::sqrt( we ) * std::min( 1., r / .03 ) ) };
 }
 inline double rippleSpeed( double len ) { const double k = 2 * PI / len; return std::sqrt( G / k + .072 / RHO_WATER * k ); }
 
@@ -91,7 +92,8 @@ struct WaterField {
 	// put a splash in: a bowl with a raised rim that keeps the volume of water exactly
 	void hit( double x, double y, const Splash& s ) {
 		const double r = std::max( s.radius, 1.3 * dx ), a = s.depth * std::pow( s.radius / r, 2 ); const int R = (int) std::ceil( 3 * r / dx ), ci = (int) std::floor( x / dx ), cj = (int) std::floor( y / dx ); double sum = 0, w = 0; std::vector<std::pair<int, double>> cells;
-		for ( int j = cj - R; j <= cj + R; j++ ) for ( int i = ci - R; i <= ci + R; i++ ) if ( wet( i, j ) ) { const double q = ( std::pow( ( i + .5 ) * dx - x, 2 ) + std::pow( ( j + .5 ) * dx - y, 2 ) ) / ( r * r ), z = -a * ( 1 - q ) * std::exp( -q ), g = std::exp( -q ); h[ j * nx + i ] += z; sum += z; w += g; cells.push_back( { j * nx + i, g } ); if ( s.drops ) foam[ j * nx + i ] = std::min( 1., foam[ j * nx + i ] + .8 * g ); }
+		for ( int j = cj - R; j <= cj + R; j++ ) for ( int i = ci - R; i <= ci + R; i++ ) if ( wet( i, j ) ) { const double q = ( std::pow( ( i + .5 ) * dx - x, 2 ) + std::pow( ( j + .5 ) * dx - y, 2 ) ) / ( r * r ), z = -a * ( 1 - q ) * std::exp( -q ), g = std::exp( -q ); h[ j * nx + i ] += z; sum += z; w += g; cells.push_back( { j * nx + i, g } ); const double churn = std::clamp( ( s.radius - .03 ) / .12, 0., 1. ); foam[ j * nx + i ] = std::min( 1., foam[ j * nx + i ] + churn * g ); }  // only a hole wide enough to trap air turns white
+		
 		if ( w > 0 ) for ( auto& k : cells ) h[ k.first ] -= sum * k.second / w;
 	}
 	void rain( const Weather& w, double dt, Rng& r ) {
