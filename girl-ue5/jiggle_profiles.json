@@ -1,0 +1,25 @@
+{
+ "_": "hz natural frequency, zeta damping ratio, max metres (deg for tilt/swing). Used by Blender and by Unreal.",
+ "body": {
+  "breast_l":  {"gain":0.09,"parent":"spine_03","hz":3.4,"zeta":0.38,"max":0.009,"existing":true},
+  "jig_glute_l":{"gain":0.12,"parent":"pelvis","at":[0.085,0.085,0.83],"r":0.13,"w":0.75,"hz":3.4,"zeta":0.28,"max":0.013},
+  "jig_thigh_l":{"gain":0.09,"parent":"thigh_l","at":[0.115,-0.045,0.68],"r":0.17,"w":0.5,"hz":4.6,"zeta":0.3,"max":0.010},
+  "jig_ham_l": {"gain":0.09,"parent":"thigh_l","at":[0.115,0.045,0.65],"r":0.15,"w":0.5,"hz":4.2,"zeta":0.3,"max":0.010},
+  "jig_calf_l":{"gain":0.09,"parent":"calf_l","at":[0.148,0.02,0.34],"r":0.11,"w":0.45,"hz":6.2,"zeta":0.32,"max":0.006},
+  "jig_arm_l": {"gain":0.13,"parent":"upperarm_l","at":[0.235,0.0,1.17],"r":0.09,"w":0.45,"hz":5.2,"zeta":0.3,"max":0.007},
+  "jig_cheek_l":{"gain":0.07,"parent":"head","at":[0.042,-0.105,1.455],"r":0.035,"w":0.5,"hz":8.0,"zeta":0.35,"max":0.002},
+  "jig_belly": {"gain":0.05,"parent":"spine_01","at":[0,-0.10,0.95],"r":0.13,"w":0.55,"hz":3.9,"zeta":0.3,"max":0.009}
+ },
+ "cloth": {"gain":0.4,"mesh":"sweater","parent":"pelvis","z":[1.02,0.85],"panels":8,"w":0.85,"hz":2.1,"zeta":0.3,"max":0.028},
+ "hair": {"gain":0.5,"hz":1.5,"zeta":0.42,"max":0.045},
+ "props": {
+  "soft":    {"mode":"squash","hz":3.2,"zeta":0.16,"max":0.05,"match":["pillow","cushion","throw","ottoman","blanket"]},
+  "seat":    {"mode":"squash","hz":5.0,"zeta":0.22,"max":0.018,"match":["chair","armchair","sofa","bed"]},
+  "leaf":    {"mode":"bend","hz":1.7,"zeta":0.1,"max":0.09,"match":["fern","plant","anthurium","flower","tree","grass","ivy"]},
+  "hang":    {"mode":"swing","hz":0,"zeta":0.05,"max":14,"match":["chandelier","pendant","picture","frame","curtain","drape","keys"]},
+  "tall":    {"mode":"tilt","hz":3.6,"zeta":0.12,"max":6,"match":["vase","candle","lamp","bust","bottle","statuette"]},
+  "small":   {"mode":"tilt","hz":6.5,"zeta":0.14,"max":4,"match":["book","clock","tea","cup","pot","console","jar","ink"]},
+  "heavy":   {"mode":"tilt","hz":9.0,"zeta":0.25,"max":0.5,"match":["table","cabinet","nightstand","desk","shelf","grandfather","rock","boulder"]},
+  "default": {"mode":"tilt","hz":7.0,"zeta":0.2,"max":2,"match":[]}
+ }
+}
