@@ -29,17 +29,21 @@ static func f32( p: String ) -> PackedFloat32Array: return FileAccess.get_file_a
 static func tex_of( im: Image ) -> ImageTexture: return ImageTexture.create_from_image( im )
 
 static func height( x: float, z: float ) -> float:
+	if z < Town.Z and Town.on: return core.town_height( x, z )
 	var gx := clampf( ( x + SIZE * .5 ) / CELL, 0., N - 1.001 ); var gz := clampf( ( z + SIZE * .5 ) / CELL, 0., N - 1.001 ); var i := int( gx ); var j := int( gz ); var fx := gx - i; var fz := gz - j; var o := j * N + i
 	var a := h[ o ]; var b := h[ o + 1 ]; var c := h[ o + N ]; var d := h[ o + N + 1 ]
 	return a + ( b - a ) * fx + ( c - a ) * fz if fx + fz < 1. else d + ( c - d ) * ( 1. - fx ) + ( b - d ) * ( 1. - fz )
 static func normal( x: float, z: float ) -> Vector3: return Vector3( height( x - .6, z ) - height( x + .6, z ), 1.2, height( x, z - .6 ) - height( x, z + .6 ) ).normalized()
 static func fresh( x: float, z: float ) -> float:  # river or lake level, -999 where there is none
+	if z < Town.Z: return -999.
 	var i := clampi( roundi( ( x + SIZE * .5 ) / CELL ), 0, N - 1 ); var j := clampi( roundi( ( z + SIZE * .5 ) / CELL ), 0, N - 1 ); return w[ j * N + i ]
 static func masks( x: float, z: float ) -> Color:  # forest, rock, sand, path
+	if z < Town.Z: return Color( .2, 0, 0, 0 ) if Town.on and Town.surface( x, z ) == "leaves" else Color( 0, .6, 0, 0 )
 	return mask.get_pixel( clampi( roundi( ( x + SIZE * .5 ) / CELL ), 0, N - 1 ), clampi( roundi( ( z + SIZE * .5 ) / CELL ), 0, N - 1 ) )
 static var sea_state := { height = .3, period = 4., length = 24., white = .02 }
 static func water_level( x: float, z: float ) -> float: return core.water_level( x, z )  # the surface the shader draws, felt by whatever floats
 static func surface( x: float, z: float ) -> String:
+	if z < Town.Z and Town.on: return Town.surface( x, z )
 	var g := height( x, z ); var wl := fresh( x, z )
 	if ( wl > -100. and wl - g > .06 ) or g < -.05: return "water"
 	var m := masks( x, z )
@@ -60,6 +64,7 @@ static func _raw( f: String ) -> PackedByteArray:
 func build( q: Dictionary ) -> void:
 	core.land_set( h, w, N, SIZE ); core.flow_set( FileAccess.get_file_as_bytes( "res://land/flow.f16" ) ); var ni := ( load( "res://fx/noise.png" ) as Texture2D ).get_image(); if ni.is_compressed(): ni.decompress()
 	ni.clear_mipmaps(); ni.convert( Image.FORMAT_RGBA8 ); core.noise_set( ni.get_data() )
+	Town.maps()
 	var g := RenderingServer; var R := func( n: String, t: Texture2D ) -> void: g.global_shader_parameter_set( n, t )
 	var hm := tex_of( Image.create_from_data( N, N, false, Image.FORMAT_RF, h.to_byte_array() ) ); var wm := tex_of( Image.create_from_data( N, N, false, Image.FORMAT_RF, w.to_byte_array() ) ); var fm := tex_of( Image.create_from_data( N, N, false, Image.FORMAT_RGBAH, FileAccess.get_file_as_bytes( "res://land/flow.f16" ) ) )
 	for t: Array in [ [ "height_map", hm ], [ "water_map", wm ], [ "flow_map", fm ], [ "shape_map", load( "res://land/shape.png" ) ], [ "mask_map", load( "res://land/masks.png" ) ], [ "noise_map", load( "res://fx/noise.png" ) ], [ "shore_map", tex_of( core.shore_image() ) ], [ "grass_map", tex_of( core.veg_image( _raw( "res://land/masks.png" ), _raw( "res://land/shape.png" ) ) ) ] ]: R.call( t[ 0 ], t[ 1 ] ); keep.append( t[ 1 ] )

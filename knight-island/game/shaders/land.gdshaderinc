@@ -19,7 +19,24 @@ global uniform highp vec3 sun_dir;
 global uniform vec4 sun_color; global uniform float daylight;
 global uniform float season;
 global uniform sampler2D cloud_map : filter_linear, repeat_disable; global uniform highp vec4 cloud_rect;  // what the clouds let through; corner x,z; 1 / size; strength
-float sunlit( highp vec3 w ) { vec2 q = ( w.xz - sun_dir.xz / max( sun_dir.y, .10 ) * w.y - cloud_rect.xy ) * cloud_rect.z; return mix( 1., textureLod( cloud_map, clamp( q, .003, .997 ), 0. ).r, cloud_rect.w ); }
+// the town across the water: height in two bytes, the kerb line, rubble; who keeps the sun off whom; how much sky is left
+global uniform highp sampler2D town_h : filter_nearest, repeat_disable; global uniform highp sampler2D town_sun : filter_linear, repeat_disable; global uniform sampler2D town_sky : filter_linear, repeat_disable; global uniform sampler2D town_veg : filter_linear, repeat_disable;
+const highp vec4 TOWN = vec4( -1060., -3250., 2048., 2304. ); const float TOWN_Z = -940.;
+bool in_town( highp vec2 p ) { return p.y < TOWN_Z; }
+vec3 town_at( highp vec2 p ) {  // ground, metres to the kerb (the pavement positive), rubble
+	highp vec2 g = p - TOWN.xy - .5; if ( any( lessThan( g, vec2( 0. ) ) ) || any( greaterThanEqual( g, TOWN.zw - 1. ) ) ) return vec3( -60., 4., 0. ); ivec2 i = ivec2( floor( g ) ); vec2 f = g - vec2( i ); highp vec4 a = texelFetch( town_h, i, 0 ), b = texelFetch( town_h, i + ivec2( 1, 0 ), 0 ), c = texelFetch( town_h, i + ivec2( 0, 1 ), 0 ), d = texelFetch( town_h, i + ivec2( 1, 1 ), 0 );
+	highp vec4 q = vec4( a.r, b.r, c.r, d.r ) * 255. * 256. + vec4( a.g, b.g, c.g, d.g ) * 255.; highp vec4 w = vec4( ( 1. - f.x ) * ( 1. - f.y ), f.x * ( 1. - f.y ), ( 1. - f.x ) * f.y, f.x * f.y ); return vec3( dot( q, w ) / 65535. * 32. - 12., dot( vec4( a.b, b.b, c.b, d.b ), w ) * 8. - 4., dot( vec4( a.a, b.a, c.a, d.a ), w ) );
+}
+float town_height( highp vec2 p ) { vec3 t = town_at( p ); return t.x + .15 * smoothstep( -.10, .10, t.y ); }
+float canyon( highp vec3 w ) {  // share of the sky that is left between the houses
+	if ( ! in_town( w.xz ) ) return 1.; highp vec2 q = ( w.xz - TOWN.xy ) / TOWN.zw; if ( any( lessThan( q, vec2( 0. ) ) ) || any( greaterThan( q, vec2( 1. ) ) ) ) return 1.; vec4 v = textureLod( town_sky, q, 0. ); float h = max( w.y - 3., 0. );
+	return h < 14. ? mix( v.r, v.g, h / 14. ) : h < 45. ? mix( v.g, v.b, ( h - 14. ) / 31. ) : h < 120. ? mix( v.b, v.a, ( h - 45. ) / 75. ) : mix( v.a, 1., clamp( ( h - 120. ) / 200., 0., 1. ) );
+}
+float sunlit( highp vec3 w ) {
+	vec2 q = ( w.xz - sun_dir.xz / max( sun_dir.y, .10 ) * w.y - cloud_rect.xy ) * cloud_rect.z; float k = mix( 1., textureLod( cloud_map, clamp( q, .003, .997 ), 0. ).r, cloud_rect.w );
+	if ( in_town( w.xz ) ) { highp vec2 e = ( w.xz + normalize( sun_dir.xz + 1e-5 ) * 3.2 - TOWN.xy ) / TOWN.zw; if ( all( greaterThan( e, vec2( 0. ) ) ) && all( lessThan( e, vec2( 1. ) ) ) ) { highp float s = textureLod( town_sun, e, 0. ).r; k *= smoothstep( s - 2., s + 2., w.y ); } }
+	return k;
+}
 const float LAND = 1270.0; const float LCELL = 1.25; const int LN = 1017; const float GROUND = 20.48;
 
 vec2 land_uv( vec2 p ) { return ( ( p + LAND * .5 ) / LCELL + .5 ) / float( LN ); }
@@ -28,7 +45,7 @@ float grid( sampler2D m, vec2 p ) {
 	float a = texelFetch( m, i, 0 ).r, b = texelFetch( m, i + ivec2( 1, 0 ), 0 ).r, c = texelFetch( m, i + ivec2( 0, 1 ), 0 ).r, d = texelFetch( m, i + ivec2( 1, 1 ), 0 ).r;
 	return f.x + f.y < 1. ? a + ( b - a ) * f.x + ( c - a ) * f.y : d + ( c - d ) * ( 1. - f.x ) + ( b - d ) * ( 1. - f.y ); // the same two triangles the physics uses
 }
-float height_at( vec2 p ) { return any( greaterThan( abs( p ), vec2( LAND * .5 - 1. ) ) ) ? -60. : grid( height_map, p ); }
+float height_at( highp vec2 p ) { if ( in_town( p ) ) return town_height( p ); return any( greaterThan( abs( p ), vec2( LAND * .5 - 1. ) ) ) ? -60. : grid( height_map, p ); }
 float water_at( highp vec2 p ) { return texelFetch( water_map, clamp( ivec2( round( ( p + LAND * .5 ) / LCELL ) ), ivec2( 0 ), ivec2( LN - 1 ) ), 0 ).r; }
 float hash1( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * .1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
 vec2 hash2( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * vec3( .1031, .1030, .0973 ) ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.xx + q.yz ) * q.zy ); }
@@ -36,6 +53,7 @@ vec2 hash2( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * vec3( .1031, .1030, .0973
 float gust( vec2 p ) { vec2 q = p - wind.xy * wind.w; return textureLod( noise_map, q * .011, 0. ).a * .65 + textureLod( noise_map, q * .037 + .3, 0. ).a * .35; }
 
 global uniform sampler2D grass_map : filter_linear, repeat_disable;  // what grows here: height /1.3 m, how close, how dry, which kind
+vec4 sward( highp vec2 p ) { return in_town( p ) ? textureLod( town_veg, ( p - TOWN.xy ) / TOWN.zw, 0. ) : textureLod( grass_map, land_uv( p ), 0. ); }
 global uniform float grass_end;  // where the last blade stands
 vec3 turf( highp vec2 p, vec4 g, float n ) {  // the colour of a field seen from above; blades and the land under and beyond them share it
 	float d = clamp( g.b + ( season - .2 ) * .6 + ( n - .5 ) * .35, 0., 1. ); vec3 c = mix( vec3( .046, .092, .019 ), vec3( .098, .138, .030 ), smoothstep( .0, .45, d ) ); c = mix( c, vec3( .150, .152, .052 ), smoothstep( .50, 1.15, d ) );

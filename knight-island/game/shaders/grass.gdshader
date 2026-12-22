@@ -24,14 +24,14 @@ vec3 bloom( int s, float q, float u, float v, float sd ) {  // a petal's sheet, 
 void vertex() {
 	highp vec2 tl = MODEL_MATRIX[ 3 ].xz; vec2 in_ = UV2, out_ = kind == 3 ? vec2( 0. ) : COLOR.gb * 2. - 1.; float th = hash1( tl * .731 + 3.3 );  // the same patch laid down turned and mirrored, eight ways
 	if ( fract( th * 2. ) > .5 ) { in_ = in_.yx; out_ = out_.yx; } if ( fract( th * 4. ) > .5 ) { in_.x = tile - in_.x; out_.x = -out_.x; } if ( th > .5 ) { in_.y = tile - in_.y; out_.y = -out_.y; }
-	highp vec2 root = tl + in_; vec4 rnd = vec4( hash2( root ), hash2( root.yx + 3.7 ) ); float d = distance( root, EYE.xz ), de = d + ( rnd.w - .5 ) * edge; along = UV.y; across = UV.x; heart = 0.; afar = 0.; vec4 gm = textureLod( grass_map, land_uv( root ), 0. );
+	highp vec2 root = tl + in_; vec4 rnd = vec4( hash2( root ), hash2( root.yx + 3.7 ) ); float d = distance( root, EYE.xz ), de = d + ( rnd.w - .5 ) * edge; along = UV.y; across = UV.x; heart = 0.; afar = 0.; vec4 gm = sward( root );
 	float thin_ = mix( 1., stay.z, smoothstep( stay.x, stay.y, d ) ), n = textureLod( noise_map, root * .021, 0. ).b, patchy = textureLod( noise_map, root * .19, 0. ).b, D = gm.g; bool gone = de < range.x || de > range.y;
 	if ( kind == 0 ) gone = gone || rnd.x > D * thin_ * ( gm.a > .3 ? mix( .45, 1., smoothstep( .35, .6, patchy ) ) : 1. );
 	else if ( kind == 1 ) { float tall = smoothstep( .42, .62, gm.r ) * ( 1. - smoothstep( .1, .3, gm.a ) ) + step( .35, gm.a ) * step( gm.a, .65 ) * .26 + smoothstep( .8, 1., gm.a ) * .4; gone = gone || rnd.x > D * tall * mix( .25, 1.1, smoothstep( .3, .65, patchy ) ) + .02 * step( .3, D ); }
 	else if ( kind == 2 ) gone = gone || rnd.x > D * ( 1. - smoothstep( .1, .4, gm.a ) ) * mix( .45, 1., smoothstep( .28, .62, patchy ) );
 	else { float fz = textureLod( noise_map, root * .031 + .61, 0. ).b; gone = gone || rnd.x > D * ( 1. - smoothstep( .05, .3, gm.a ) ) * smoothstep( .46, .66, fz ) * mix( .3, 1., smoothstep( .4, .6, patchy ) ) * ( 1. - smoothstep( .7, .95, gm.b ) * .7 ); }
 	if ( gone ) { VERTEX = vec3( 0., 0., 9. ); NORMAL = vec3( 0., 0., 1. ); tone = vec3( 0. ); up_ = NORMAL; shade = 1.; } else {
-		vec2 sh = textureLod( shape_map, land_uv( root ), 0. ).rg * 2. - 1.; vec3 gn = vec3( sh.x, 0., sh.y ); gn.y = sqrt( max( .02, 1. - dot( sh, sh ) ) ); float y = height_at( root ), t = UV.y;
+		vec2 sh = in_town( root ) ? vec2( 0. ) : textureLod( shape_map, land_uv( root ), 0. ).rg * 2. - 1.; vec3 gn = vec3( sh.x, 0., sh.y ); gn.y = sqrt( max( .02, 1. - dot( sh, sh ) ) ); float y = height_at( root ), t = UV.y;
 		// tufts: blades that grow together lean out from one middle, and share their size
 		float low = 0., cl = kind == 3 ? rnd.x : COLOR.r;
 		float a = rnd.y * 6.2832; vec2 dir = normalize( vec2( cos( a ), sin( a ) ) * .8 + out_ * 1.5 + 1e-4 ), side = vec2( -dir.y, dir.x ); float H = gm.r * 1.3 * mix( .62, 1.28, rnd.z ) * mix( .72, 1.25, cl ) * mix( .8, 1.15, patchy ), W = wide / thin_ * mix( .7, 1.35, rnd.x / max( D, .1 ) ), lean = mix( .35, 2.1, pow( fract( rnd.w * 7.13 ), 1.4 ) ) * mix( .75, 1.2, cl ), tilt = mix( .04, .80, fract( rnd.w * 23.7 ) ), lim = 2.9;

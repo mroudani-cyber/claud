@@ -19,7 +19,7 @@ float squall( highp vec2 p ) { return mix( .55, 1.35, gust( p ) ); }  // gusts d
 void vertex() {
 	highp vec4 w = MODEL_MATRIX * vec4( VERTEX, 1. ); float gap = UV.x; miss = 0.; steepv = 0.; crest = 0.; brk = vec2( 0. ); rp = w.xz; level = 0.; float cat = squall( w.xz ); vec2 pq; float pk = in_pool( w.xz, pq );
 	if ( kind == 0 ) {
-		float dep = -height_at( w.xz ), d = shore_at( w.xz ); if ( any( greaterThan( abs( w.xz ), vec2( LAND * .5 - 4. ) ) ) ) { dep = 60.; d = 90.; } gain = sea_gain( dep ) * vec3( 1., mix( .8, 1.15, cat ), cat ); w.y = 0.; vec3 o = vec3( 0. ); float far = distance( w.xz, CAMERA_POSITION_WORLD.xz );
+		float dep = -height_at( w.xz ), d = shore_at( w.xz ); if ( any( greaterThan( abs( w.xz ), vec2( LAND * .5 - 4. ) ) ) ) { if ( ! in_town( w.xz ) ) dep = 60.; d = 90.; } gain = sea_gain( dep ) * vec3( 1., mix( .8, 1.15, cat ), cat ); w.y = 0.; vec3 o = vec3( 0. ); float far = distance( w.xz, CAMERA_POSITION_WORLD.xz );
 		if ( far < 2400. ) { o += textureLod( wave_a, vec3( tile_uv( w.xz, 0 ), 0. ), max( log2( gap / 1.35 ), 0. ) ).xyz * gain.x; if ( gap < 6. ) o += textureLod( wave_a, vec3( tile_uv( w.xz, 1 ), 1. ), max( log2( gap / .242 ), 0. ) ).xyz * gain.y; if ( gap < 1. ) o += textureLod( wave_a, vec3( tile_uv( w.xz, 2 ), 2. ), max( log2( gap / .0445 ), 0. ) ).xyz * gain.z; }
 		vec3 b = breaker( w.xz, d ); crest = ( o.y + b.x * .8 ) / max( sea.x, .25 ); w.xyz += o; w.y += b.x; w.y = mix( w.y, max( w.y * .3, 0. ) + swash( w.xz ).x, smoothstep( 5., -1., d ) ); brk = vec2( b.x, b.y );
 	} else {
