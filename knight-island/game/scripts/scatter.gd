@@ -1,6 +1,7 @@
 class_name Scatter extends Node3D
 # Trees, undergrowth, flowers, rocks: streamed in 40 m cells around the eye, each with its own reach. Trees have near mesh, far mesh and photographs.
 const REACH := { fern = 34., shrub = 75., dandelion = 26., celandine = 26., gazania = 28., periwinkle = 26., ursinia = 28., tuft = 30., tuft2 = 28., nettle = 40., weed = 32., searsia = 60., rooibos = 60., stone = 48., shell = 22., branch = 34., bark = 26., mossrock = 260., boulder = 700., coastrock = 700., log = 130., stump = 110., stump2 = 110., driftwood = 140. }
+const TWO := { shrub = 15. }  # modelled down to the twigs this near, simpler beyond
 const TREE := { fir = [ "fir_a", "fir_b", "fir_c" ], broad = [ "broad", "broad2" ], small = [ "small", "small2" ], sap = [ "sap_a", "sap_b", "sap_c" ] }
 const SHADOW := [ "shrub", "mossrock", "boulder", "coastrock", "log", "stump", "stump2", "driftwood", "searsia", "rooibos", "fern" ]
 const LOOSE := { stone = "Stone", shell = "Shell", branch = "Wood", bark = "Bark", driftwood = "Wood" }  # picked up or knocked about when touched
@@ -24,10 +25,13 @@ func dress( mesh: Mesh, r: Vector2 ) -> ArrayMesh:
 func quality( q: Dictionary ) -> void:
 	tier = q.tier; reach = q.reach; near = q.near; mid = q.mid; dens = q.plants
 	for k: Node in get_children(): k.queue_free()
-	sleeves.clear(); sleeve_mesh.clear()
+	sleeves.clear(); sleeve_mesh.clear(); bodies.clear(); trunks.clear()
 	live.clear(); meshes.clear(); queue.clear(); eye = Vector3( 1e9, 0, 0 )
 	for n: String in REACH:
 		var g := glb( "res://models/%s.glb" % n ); var L := []; var names := g.keys(); names.sort()
+		if TWO.has( n ):
+			meshes[ n + "f" ] = names.filter( func( k: String ) -> bool: return k.ends_with( "_L1" ) ).map( func( k: String ) -> ArrayMesh: return dress( g[ k ], Vector2( TWO[ n ] * minf( reach, 1.5 ), REACH[ n ] * reach ) ) )
+			meshes[ n ] = names.filter( func( k: String ) -> bool: return k.ends_with( "_L0" ) ).map( func( k: String ) -> ArrayMesh: return dress( g[ k ], Vector2( 0, TWO[ n ] * minf( reach, 1.5 ) ) ) ); continue
 		for k: String in names: L.append( dress( g[ k ], Vector2( 0, REACH[ n ] * reach ) ) )
 		meshes[ n ] = L
 	var row := 0; var cards := {}; if FileAccess.file_exists( "res://tex/imp.json" ): cards = JSON.parse_string( FileAccess.get_file_as_string( "res://tex/imp.json" ) )
@@ -66,7 +70,9 @@ func mm( key: String, set_: String, part: Array, shadow: bool ) -> MultiMeshInst
 func follow( e: Vector3, all := false ) -> void:
 	if e.distance_to( eye ) > 5. or all:
 		eye = e; var want := {}
-		for n: String in REACH: _near( n, REACH[ n ] * reach, n, want )
+		for n: String in REACH:
+			if TWO.has( n ): _near( n, TWO[ n ] * minf( reach, 1.5 ), n, want ); _near( n, REACH[ n ] * reach, n + "f", want )
+			else: _near( n, REACH[ n ] * reach, n, want )
 		for n: String in TREE: var f := .55 if n in [ "sap", "small" ] else 1.4 if n == "broad" else 1.; _near( n, near * f, n + "0", want ); _near( n, mid * f, n + "1", want )
 		for b: Array in blocks: var c := Vector2( absf( e.x - b[ 1 ].x ) - 80., absf( e.z - b[ 1 ].y ) - 80. ).max( Vector2.ZERO ).length(); ( b[ 0 ] as MultiMeshInstance3D ).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tier > 0 and c < 150. else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for k: String in live.keys(): if not want.has( k ): for i: Node in live[ k ]: i.queue_free()
@@ -78,7 +84,7 @@ func follow( e: Vector3, all := false ) -> void:
 	var t := Time.get_ticks_usec()
 	while queue.size() and ( all or Time.get_ticks_usec() - t < 1500 ):
 		var q: Array = queue.pop_front(); var L := []; var key: String = q[ 0 ]; var last := key.right( 1 )
-		for p: Array in parts[ q[ 1 ] ][ q[ 2 ] ]: var i := mm( key, q[ 1 ], p, key in SHADOW or last in [ "0", "1" ] ); if i: L.append( i )
+		for p: Array in parts[ q[ 1 ] ][ q[ 2 ] ]: var i := mm( key, q[ 1 ], p, q[ 1 ] in SHADOW or last in [ "0", "1" ] ); if i: L.append( i )
 		for i: Node in L: i.set_meta( "lod", last if TREE.has( q[ 1 ] ) else "p" )
 		live[ key + str( q[ 2 ] ) ] = L
 func _near( n: String, r: float, key: String, want: Dictionary ) -> void:
@@ -95,7 +101,7 @@ func variant( set_: String, i: int ) -> int:
 func mark( set_: String, i: int, slot: int, v: float ) -> void:  # 1 hidden, 2 burnt, 3 wet: remembered, and shown wherever it is drawn now
 	data[ set_ ][ i * 16 + 12 + slot ] = v; var t := xform( set_, i ).origin; var c := cell_of( t.x, t.z ); var P: Array = parts[ set_ ].get( c, [] )
 	if place_.has( set_ ): var q := i * 2; var w: int = place_[ set_ ][ q ]; if w >= 0: var o := i * 16 + 12; ( blocks[ w ][ 0 ] as MultiMeshInstance3D ).multimesh.set_instance_custom_data( place_[ set_ ][ q + 1 ], Color( data[ set_ ][ o ], data[ set_ ][ o + 1 ], data[ set_ ][ o + 2 ], data[ set_ ][ o + 3 ] ) )
-	for key: String in ( [ set_ + "0", set_ + "1" ] if TREE.has( set_ ) else [ set_ ] ):
+	for key: String in ( [ set_ + "0", set_ + "1" ] if TREE.has( set_ ) else [ set_, set_ + "f" ] if TWO.has( set_ ) else [ set_ ] ):
 		var L: Array = live.get( key + str( c ), [] )
 		for k in P.size(): if i >= P[ k ][ 1 ] and i < P[ k ][ 1 ] + P[ k ][ 2 ] and k < L.size():
 			var m: MultiMesh = L[ k ].multimesh; var j: int = i - P[ k ][ 1 ]; if j < m.instance_count: var o := i * 16 + 12; m.set_instance_custom_data( j, Color( data[ set_ ][ o ], data[ set_ ][ o + 1 ], data[ set_ ][ o + 2 ], data[ set_ ][ o + 3 ] ) )

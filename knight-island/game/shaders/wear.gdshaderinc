@@ -19,7 +19,7 @@ void fragment() {
 	if ( D > .0002 ) { vec3 gu, gv, G = normalize( NORMAL ); slopes( VERTEX, uv, G, gu, gv ); vec3 a = sink( G, VIEW ) * D, b_ = rise( G, ( VIEW_MATRIX * vec4( sun_dir, 0. ) ).xyz ) * D; vec2 e = vec2( dot( gu, a ), dot( gv, a ) ); pit = carve_one( tc, uv, ux, uy, e, vec2( dot( gu, b_ ), dot( gv, b_ ) ), go * .8, lit_ ); uv += e * pit; pit *= go; }
 	vec4 n = textureGrad( tn, uv, ux, uy ); vec3 c = textureGrad( tc, uv, ux, uy ).rgb * tint; vec2 b = ( n.xy * 2. - 1. ) * bump;
 	if ( detail > 0. ) b += ( texture( td, UV * detail_rep ).xy * 2. - 1. ) * detail;
-	float side = FRONT_FACING ? 1. : -1.; vec3 N = normalize( TANGENT * b.x + BINORMAL * b.y + NORMAL * sqrt( max( 1. - dot( b, b ), .08 ) ) ); vec3 W = ( INV_VIEW_MATRIX * vec4( N, 0. ) ).xyz; float M = metal, R = clamp( n.b * rough_mul + rough_add, .06, 1. ), cav = n.a;
+	float side = FRONT_FACING ? 1. : -1.; vec3 N = sane( normalize( TANGENT * b.x + BINORMAL * b.y + NORMAL * sqrt( max( 1. - dot( b, b ), .08 ) ) ), normalize( NORMAL ) ); vec3 W = ( INV_VIEW_MATRIX * vec4( N, 0. ) ).xyz; float M = metal, R = clamp( n.b * rough_mul + rough_add, .06, 1. ), cav = n.a;
 	if ( weave > 0. ) { vec2 dx = ux * 1024., dy = uy * 1024.; float far_ = clamp( .25 * log2( max( max( dot( dx, dx ), dot( dy, dy ) ), 1. ) ), 0., 1. ) * weave; R = mix( R, .60, far_ ); c *= mix( 1., .62, far_ ); }  // rings too small to see still scatter the light
 	if ( has_hem > .5 ) { float h = smoothstep( .4, .6, COLOR.b ); c = mix( c, hem, h ); M = mix( M, .75, h ); R = mix( R, .42, h ); }
 	float md = mud_( ft, wp.xz + wp.y ); c = mix( c, vec3( .075, .052, .032 ), md ); M *= 1. - md; R = mix( R, .82, md );

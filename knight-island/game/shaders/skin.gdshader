@@ -6,9 +6,9 @@ uniform sampler2D tc : source_color, filter_linear_mipmap_anisotropic; uniform s
 varying float ft;
 void vertex() { wp = ( MODEL_MATRIX * vec4( VERTEX, 1. ) ).xyz; ft = wp.y - MODEL_MATRIX[ 3 ].y; }
 void fragment() {
-	vec3 c = texture( tc, UV ).rgb * tint; vec4 n = texture( tn, UV ); vec4 d = texture( td, UV * pore ); vec2 b = ( n.xy * 2. - 1. ) * .8 + ( d.xy * 2. - 1. ) * .35; vec3 N = normalize( TANGENT * b.x + BINORMAL * b.y + NORMAL ); vec3 W = ( INV_VIEW_MATRIX * vec4( N, 0. ) ).xyz; float w = wetness( W, UV ); float md = mud_( ft, wp.xz + wp.y ) * .7;
+	vec3 c = texture( tc, UV ).rgb * tint; vec4 n = texture( tn, UV ); vec4 d = texture( td, UV * pore ); float near_ = 1. - smoothstep( .5, 2.6, length( VERTEX ) ); vec4 d2 = texture( td, UV * pore * 2.7 + .37 ); vec2 b = ( n.xy * 2. - 1. ) * .90 + ( d.xy * 2. - 1. ) * mix( .35, .62, near_ ) + ( d2.xy * 2. - 1. ) * .38 * near_; vec3 N = normalize( TANGENT * b.x + BINORMAL * b.y + NORMAL ); vec3 W = ( INV_VIEW_MATRIX * vec4( N, 0. ) ).xyz; float w = wetness( W, UV ); float md = mud_( ft, wp.xz + wp.y ) * .7;
 	c = mix( c, vec3( .075, .052, .032 ), md ); c = mix( c, vec3( .03 ), soak.w * .6 ); vec3 q = beads( wp.xy + wp.z, w ) * smoothstep( 4., 1.5, length( VERTEX ) ); N = normalize( N + ( TANGENT * q.x + BINORMAL * q.y ) * .5 );
-	ALBEDO = mix( vec3( dot( c, vec3( .3, .59, .11 ) ) ), c, .96 ); ROUGHNESS = clamp( mix( n.b * .92 * mix( 1., d.b * 2., .3 ), .22, max( w * .6, q.z ) ), .08, 1. ); SPECULAR = .42; NORMAL = N; AO = n.a; AO_LIGHT_AFFECT = .3;
+	float pit_ = mix( 1., clamp( .72 + d2.b * .55, .7, 1.1 ), near_ ), fuzz = pow( 1. - max( dot( N, VIEW ), 0. ), 4. ); c = c * pit_ + vec3( .022, .014, .010 ) * fuzz * near_; ALBEDO = mix( vec3( dot( c, vec3( .3, .59, .11 ) ) ), c, .96 ); ROUGHNESS = clamp( mix( max( n.b, .46 ) * 1.02 * mix( 1., d.b * 2., .3 ), .22, max( w * .6, q.z ) ), .08, 1. ); SPECULAR = .34; NORMAL = N; AO = n.a; AO_LIGHT_AFFECT = .3;
 }
 float D_( float a, float h ) { float a2 = a * a; float d = h * h * ( a2 - 1. ) + 1.; return a2 / ( 3.14159 * d * d ); }
 void light() {

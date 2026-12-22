@@ -39,15 +39,16 @@ static func get_( who: String, n: String ) -> Material:
 		"bore": var b := StandardMaterial3D.new(); b.albedo_color = Color( .01, .01, .01 ); b.roughness = .9; return b
 		"hair": return strand( who + "_hair", "hair", Color( .175, .12, .09 ), Color( .34, .24, .175 ), false, 1. ) if who == "wife" else strand( who + "_hair", "hair", Color( .20, .145, .11 ), Color( .36, .27, .20 ) )
 		"brow", "lash":
-			if not cache.has( n ): var m := ShaderMaterial.new(); m.shader = load( "res://shaders/lash.gdshader" ); m.set_shader_parameter( "tc", t( n + "_c" ) ); m.set_shader_parameter( "tint", Color( .10, .06, .04 ) if n == "brow" else Color( .03, .02, .015 ) ); m.set_shader_parameter( "amount", .72 if n == "brow" else .9 ); m.render_priority = 1; cache[ n ] = m
-			return cache[ n ]
+			var bk := who + n
+			if not cache.has( bk ): var m := ShaderMaterial.new(); m.shader = load( "res://shaders/lash.gdshader" ); m.set_shader_parameter( "tc", t( n + "_c" ) ); m.set_shader_parameter( "tint", ( Color( .13, .085, .06 ) if who == "knight" else Color( .10, .06, .04 ) ) if n == "brow" else Color( .03, .02, .015 ) ); m.set_shader_parameter( "amount", ( .42 if who == "knight" else .72 ) if n == "brow" else .9 ); m.render_priority = 1; cache[ bk ] = m
+			return cache[ bk ]
 		"skin":
 			var k := who + "_skin"
-			if not cache.has( k ): var m := ShaderMaterial.new(); m.shader = load( "res://shaders/skin.gdshader" ); m.set_shader_parameter( "tc", t( k + "_c" ) ); m.set_shader_parameter( "tn", t( k + "_n" ) ); m.set_shader_parameter( "td", t( "skin_n" ) ); m.set_shader_parameter( "tint", Vector3( .60, .53, .50 ) if who == "wife" else Vector3( .64, .58, .55 ) ); cache[ k ] = m
+			if not cache.has( k ): var m := ShaderMaterial.new(); m.shader = load( "res://shaders/skin.gdshader" ); m.set_shader_parameter( "tc", t( k + "_c" ) ); m.set_shader_parameter( "tn", t( k + "_n" ) ); m.set_shader_parameter( "td", t( "skin_n" ) ); m.set_shader_parameter( "tint", Vector3( .52, .445, .415 ) if who == "wife" else Vector3( .57, .50, .47 ) ); cache[ k ] = m
 			return cache[ k ]
 		"eye":
 			var k := who + "_eye"
-			if not cache.has( k ): var m := ShaderMaterial.new(); m.shader = load( "res://shaders/eye.gdshader" ); m.set_shader_parameter( "tc", t( k + "_c" ) ); cache[ k ] = m
+			if not cache.has( k ): var m := ShaderMaterial.new(); m.shader = load( "res://shaders/eye.gdshader" ); m.set_shader_parameter( "tc", t( k + "_c" ) ); m.set_shader_parameter( "iris", Vector3( .74, .70, .66 ) if who == "knight" else Vector3.ONE ); cache[ k ] = m
 			return cache[ k ]
 	push_warning( "no material " + n ); return Mats.house( n )
 static func dress( root: Node, who: String ) -> Array[ MeshInstance3D ]:

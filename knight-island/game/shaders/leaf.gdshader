@@ -22,6 +22,7 @@ void fragment() {
 	ALPHA = a; ALPHA_SCISSOR_THRESHOLD = cut; vec3 al = c.rgb * tint * ( 1. + ( seed - .5 ) * 2. * vary ); al = mix( al, al * vec3( 1.25, 1.02, .55 ), clamp( season * ( fract( seed * 7.3 ) * 1.4 - .5 ), 0., .6 ) );
 	al = mix( al, vec3( .025, .022, .02 ), burnt ); float ao = COLOR.a; ALBEDO = al * mix( 1., .72, wet ) * mix( .55, 1., ao ); ROUGHNESS = mix( max( n.b, .55 ), .32, wet * .75 ); SPECULAR = mix( .16, .5, wet ) * mix( 1., .10, smoothstep( 2., 15., length( VERTEX ) ) );  // a far crown shades its own gloss
 	
-	vec3 nm = vec3( n.xy * 2. - 1., 0. ); nm.z = sqrt( max( 1. - dot( nm.xy, nm.xy ), .05 ) ); vec3 g = normalize( gn ), T = normalize( TANGENT ), B = normalize( BINORMAL ); NORMAL = normalize( T * nm.x + B * nm.y + g * nm.z );
-	BACKLIGHT = al * back * ( 1. - burnt ) * vec3( 1.05, 1.1, .55 ); AO = mix( .35, 1., ao ); AO_LIGHT_AFFECT = .25;
+	vec3 nm = vec3( n.xy * 2. - 1., 0. ); float close_ = 1. - smoothstep( 1.5, 9., length( VERTEX ) ); nm.xy *= 1. + .9 * close_; nm.z = sqrt( max( 1. - dot( nm.xy, nm.xy ), .05 ) ); vec3 g = normalize( gn ), T = normalize( TANGENT ), B = normalize( BINORMAL ); NORMAL = normalize( T * nm.x + B * nm.y + g * nm.z );
+	float vein = clamp( dot( c.rgb, vec3( .3, .59, .11 ) ) / max( dot( textureLod( tc, UV, 4.5 ).rgb, vec3( .3, .59, .11 ) ), .02 ), .45, 1.7 );  // light through a leaf: veins and folds stay dark
+	SPECULAR = mix( SPECULAR, max( SPECULAR, .34 ), close_ ); ROUGHNESS *= mix( 1., .82, close_ ); BACKLIGHT = al * mix( 1., vein, close_ ) * back * ( 1. - burnt ) * vec3( 1.05, 1.1, .55 ); AO = mix( .35, 1., ao ); AO_LIGHT_AFFECT = .25;
 }

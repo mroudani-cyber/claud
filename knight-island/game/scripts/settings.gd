@@ -19,6 +19,7 @@ static func start() -> void:
 		for k: String in q: q[ k ] = c.get_value( "q", k, q[ k ] )
 		for k: String in opt: opt[ k ] = c.get_value( "o", k, opt[ k ] )
 static func save() -> void:
+	if Array( OS.get_cmdline_user_args() ).any( func( x: String ) -> bool: return x.begins_with( "auto=" ) ): return  # a test run leaves no trace
 	var c := ConfigFile.new(); c.set_value( "g", "preset", preset ); for k: String in q: c.set_value( "q", k, q[ k ] )
 	for k: String in opt: c.set_value( "o", k, opt[ k ] )
 	c.save( "user://settings.cfg" )
