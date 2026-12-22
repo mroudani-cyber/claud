@@ -73,7 +73,7 @@ func _oars( dt: float ) -> void:  # 0 to .46 the blade is in the water and goes 
 	for i in 2:
 		var sd := 1. if i == 0 else -1.; var turn_ := clampf( way.x * sd, -1., 1. ); var amp := clampf( go_() * ( 1. - .5 * maxf( 0., -turn_ ) ), 0., 1. ) if on else 0.; var bw := beat; var rev := -1. if way.y < -.3 or absf( way.y ) < .2 and turn_ < 0. else 1.
 		var sw := ( cos( bw / .46 * PI ) if bw < .46 else -cos( ( bw - .46 ) / .54 * PI ) ) * rev; var inw := smoothstep( 0., .07, bw ) * smoothstep( .47, .40, bw ); var rest_ := not on or go_() < .05 and beat == 0.
-		ang[ i ] = lerpf( ang[ i ], .12 if rest_ else .24 + sw * .38 * amp, 1. - exp( -( 16. if not rest_ else 4. ) * dt ) ); dip[ i ] = lerpf( dip[ i ], .06 if rest_ else lerpf( .0, .25, inw ), 1. - exp( -18. * dt ) )
+		ang[ i ] = lerpf( ang[ i ], .14 if rest_ else .40 + sw * .34 * amp, 1. - exp( -( 16. if not rest_ else 4. ) * dt ) ); dip[ i ] = lerpf( dip[ i ], .06 if rest_ else lerpf( .0, .25, inw ), 1. - exp( -18. * dt ) )
 		# the grip goes toward the stern as the blade goes toward the bow
 		var g := Vector3( -sd * cos( ang[ i ] ), dip[ i ] + .10, -sin( ang[ i ] ) ).normalized(); if not on: g = Vector3( -sd * .16, .12, -1. ).normalized()
 		var z := g.cross( Vector3.UP ).normalized(); var y := z.cross( g ).normalized(); oars[ i ].transform = Transform3D( Basis( g, y, z ), Vector3( LOCK.x * sd, LOCK.y, LOCK.z ) )

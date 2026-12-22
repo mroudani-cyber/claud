@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, depth_draw_never, depth_test_disabled, cull_disabled, blend_mix, shadows_disabled;
+render_mode unshaded, depth_draw_never, depth_test_disabled, cull_disabled, blend_mix, shadows_disabled, fog_disabled;
 #include "land.gdshaderinc"
 // Under the surface: the farther, the less is left of a thing's colour; light comes down in moving shafts; grit hangs in the water.
 uniform highp sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;

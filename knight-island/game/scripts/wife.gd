@@ -9,6 +9,10 @@ func _ready() -> void:
 func warp( p: Vector3 ) -> void: var q := p + Vector3( 1.2, 0, -1. ); q.y = Land.height( q.x, q.z ); global_position = q; hv = Vector3.ZERO; vy = 0.
 func _solve( dt: float ) -> void:
 	if boat and boat.here( self ) and not boat.hop.has( self ): boat.legs( self, false )
+	if rig.bench > .01:  # hands lie on the cloth over her lap, not under it
+		for q: String in [ "l", "r" ]:
+			var H := rig.g( "hand_" + q ); var k_ := rig.g( "calf_" + q ).origin; var sd := 1. if q == "l" else -1.; if H.origin.distance_to( k_ ) > .42: continue
+			var to := k_ + Vector3( -sd * .015, .155, -.115 ); rig.reach( q, H.origin.lerp( to, rig.bench ), Rig.fr( Vector3( -sd * .30, -.22, 1. ).normalized(), Vector3( 0, 1., .2 ).normalized() ), Vector3( sd * .8, -.4, -.5 ), 1., rig.bench ); rig.curl_w[ q ] = .8; rig.curl[ q ] = [ .32, .38, .42, .48, .2 ]
 	if lamp_on < .01: return
 	var g := rig.g( "spine_03" ); var C := Transform3D( g.basis.orthonormalized() * rig.rest( "spine_03" ).basis.orthonormalized().inverse(), g.origin ); var at := C * Vector3( -.25, -.02, .27 ); rig.hold( "r", at, C.basis * Vector3( .15, .1, 1. ), Vector3( 0, 1, 0 ), Vector3( -.7, -.8, -.2 ), lamp_on, .72, .02 ); rig.curl_w.r = 1.; rig.curl.r = [ 1.1, 1.2, 1.25, 1.25, .8 ]
 	var h := rig.palm_frame( "r", .72, .02 ); var la := acc.rotated( Vector3.UP, -rotation.y ); lamp_p.step( dt, Vector3( clampf( la.z * .06, -.5, .5 ), 0, clampf( -la.x * .06, -.5, .5 ) ) + Vector3( sin( phase * TAU ) * .10, 0, cos( phase * TAU ) * .06 ) * clampf( speed / 3., 0., 1. ) ); lamp.transform = Transform3D( Basis.from_euler( lamp_p.x ), h.origin )
