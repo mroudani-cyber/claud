@@ -2,7 +2,7 @@ class_name Knight extends Actor
 # The knight's arms and how he handles them. Weapons live in body space; each has grips, the hands go to the grips.
 const MODES := [ "sword", "shotgun", "revolver", "axe", "torch" ]
 var arms := {}; var nodes := {}; var mode := "sword"; var next_mode := ""; var draw_t := -1.; var in_hand := "sword"; var shield_on := true; var helm := true
-var aim := 0.; var aiming := false; var block := 0.; var blocking := false; var ready_w := 1.; var kick := Spring.new( 260., 19. ); var kick_r := Spring.new( 210., 15. ); var body_kick := Spring.new( 120., 14. ); var hang := { sword = Pend.new(), holster = Pend.new(), shotgun = Pend.new( 90., 9. ), axe = Pend.new(), shield = Pend.new( 110., 11. ) }
+var aim := 0.; var aiming := false; var block := 0.; var blocking := false; var ready_w := 1.; var kick := Spring.new( 260., 19. ); var kick_r := Spring.new( 210., 15. ); var body_kick := Spring.new( 120., 14. ); var hang := { sword = Pend.new(), holster = Pend.new(), shotgun = Pend.new( 90., 9. ), axe = Pend.new(), shield = Pend.new( 110., 11. ), helm = Pend.new( 80., 7. ) }
 var pump := -1.; var pumped := false; var load_t := -1.; var loads := 0; var shells := 6; var rounds := 6; var cyl := 0.; var cyl_to := 0.; var ham := 0.; var trig := 0.; var open_ := 0.; var bob := 0.; var sprinting := false; var gun_x := Transform3D(); var muzzle := Transform3D(); var push_l := 0.; var tired := 0.; var two := 0.; var hand_w := 0.; var sway := Vector2.ZERO
 signal event( what: String, at: Transform3D )
 class Spring:
@@ -17,25 +17,75 @@ const X := Vector3( 1, 0, 0 ); const Y := Vector3( 0, 1, 0 ); const Z := Vector3
 static func T( p: Vector3, z: Vector3, y: Vector3 ) -> Transform3D: z = z.normalized(); var x := y.cross( z ).normalized(); return Transform3D( Basis( x, z.cross( x ), z ), p )
 static func E( p: Vector3, pitch_: float, yaw_: float, roll := 0. ) -> Transform3D: return Transform3D( Basis( Y, yaw_ ) * Basis( X, -pitch_ ) * Basis( Z, roll ), p )
 # stowed places, in rest pose space: [ bone, transform ]
-var STOW := { sword = [ "pelvis", T( Vector3( .235, 1.015, .055 ), Vector3( .10, -.80, -.62 ), Vector3( 1, .15, 0 ) ) ], shotgun = [ "spine_03", T( Vector3( -.075, 1.44, -.255 ), Vector3( .50, -.86, .02 ), Vector3( 0, .05, -1 ) ) ], revolver = [ "thigh_r", T( Vector3( -.262, .965, .0 ), Vector3( -.02, -1, .10 ), Vector3( .0, .1, 1 ) ) ], axe = [ "pelvis", T( Vector3( .20, .72, -.17 ), Vector3( .55, 0, -.85 ), Vector3( .0, 1, .06 ) ) ], torch = [ "pelvis", T( Vector3( -.225, .83, -.115 ), Vector3( -1, .1, -.2 ), Vector3( .10, 1, .22 ) ) ], shield = [ "spine_03", T( Vector3( .0, 1.20, -.250 ), Vector3( 0, .06, -1 ), Vector3( 0, 1, 0 ) ) ] }
+var STOW := { helm = [ "pelvis", E( Vector3( -.25, .85, -.29 ), -.15, -2.5 ) ], sword = [ "pelvis", T( Vector3( .235, 1.015, .055 ), Vector3( .10, -.80, -.62 ), Vector3( 1, .15, 0 ) ) ], shotgun = [ "spine_03", T( Vector3( -.075, 1.44, -.255 ), Vector3( .50, -.86, .02 ), Vector3( 0, .05, -1 ) ) ], revolver = [ "thigh_r", T( Vector3( -.262, .965, .0 ), Vector3( -.02, -1, .10 ), Vector3( .0, .1, 1 ) ) ], axe = [ "pelvis", T( Vector3( .20, .72, -.17 ), Vector3( .55, 0, -.85 ), Vector3( .0, 1, .06 ) ) ], torch = [ "pelvis", T( Vector3( -.225, .83, -.115 ), Vector3( -1, .1, -.2 ), Vector3( .10, 1, .22 ) ) ], shield = [ "spine_03", T( Vector3( .0, 1.20, -.250 ), Vector3( 0, .06, -1 ), Vector3( 0, 1, 0 ) ) ] }
 func _init() -> void: super( "knight" )
 func _ready() -> void:
 	super()
 	for n: String in [ "sword", "scabbard", "holster", "shotgun", "revolver", "axe", "torch", "shield" ]:
 		var m: Node3D = load( "res://chars/arm_%s.glb" % n ).instantiate(); sk.add_child( m ); skins.append_array( Wardrobe.dress( m, "knight" ) ); arms[ n ] = m
 		for c in m.find_children( "*", "MeshInstance3D", true, false ): nodes[ n + "/" + c.name ] = [ c, ( c as Node3D ).transform ]
+	for i: MeshInstance3D in model.find_children( "helm_*", "MeshInstance3D", true, false ):  # the same helmet once more, free of the head, to be carried and hung up
+		hat = MeshInstance3D.new(); hat.mesh = i.mesh; for s in i.mesh.get_surface_count(): hat.set_surface_override_material( s, i.get_active_material( s ) )
+		sk.add_child( hat ); skins.append( hat )
+	for i in 4: var b := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3( .020, 1., .004 ); b.mesh = bm; b.material_override = Wardrobe.get_( "knight", "leather" ); b.visible = false; sk.add_child( b ); straps.append( b )
+	sims[ 0 ].modification_processed.connect( _hat_ride )
 	rig.solve = _solve; set_helm( true )
-func set_helm( on: bool ) -> void:
-	helm = on
-	for i: MeshInstance3D in model.find_children( "*", "MeshInstance3D", true, false ):
-		if i.name.begins_with( "helm_" ): i.visible = on
-		if i.name.begins_with( "hair_" ): i.visible = not on
+# ---- the helmet: the right hand lifts it off, the left helps if it is free, and it hangs on his belt by its strap
+const HAT_C := Vector3( 0, 1.72, .07 ); const HAT_S := 2.1; var hat: MeshInstance3D; var hair_m: MeshInstance3D; var hat_t := -1.; var hat_to := true; var hat_had := ""; var hat_u := 0.
+var straps: Array[ MeshInstance3D ] = []; var ride := 0.
+func _hat_ride() -> void:  # after the cape has moved: the helmet lies on it, and the strap runs round its edge to the belt
+	for b in straps: b.visible = hat_u >= 1. and hat.visible
+	if hat_u < .7 or not hat.visible: return
+	var P := rig.g( "pelvis" ) * rig.rest( "pelvis" ).affine_inverse(); var out := P.basis * Vector3( -.25, 0, -1. ); out.y = 0.; out = out.normalized(); var push := 0.; var h := hat.transform * HAT_C
+	for c in 4: for b in range( 1, 6 ):  # how far the cloth stands out where the helmet hangs
+		var n := "cape_%d_%d" % [ c, b ]; if not rig.B.has( n ): continue
+		var d := rig.g( n ).origin - h; var al := d.dot( out ); var w := 1. - smoothstep( .16, .34, ( d - out * al ).length() ); push = maxf( push, ( al + .125 ) * w )
+	ride = clampf( push, 0., .6 ); hat.position += out * ride * smoothstep( .7, 1., hat_u ); if hat_u < 1.: return
+	var top := hat.transform * ( HAT_C + Vector3( 0, .185, -.06 ) ); var bow := P * Vector3( -.185, 1.02, .03 ); var bend := P * Vector3( -.325, 1.01, -.10 ) + out * ride * .45; var bend2 := bend.lerp( top, .5 ) + out * .02 + Vector3( 0, .012, 0 )
+	for q: Array in [ [ 0, bow, bend ], [ 1, bend, bend2 ], [ 2, bend2, top ], [ 3, top, hat.transform * ( HAT_C + Vector3( 0, .13, .03 ) ) ] ]:
+		var a: Vector3 = q[ 1 ]; var d: Vector3 = q[ 2 ] - a; var L := d.length(); var y := d / maxf( L, .001 ); var z := ( out - y * y.dot( out ) ).normalized(); straps[ q[ 0 ] ].transform = Transform3D( Basis( y.cross( z ), y * ( L + .006 ), z ), a + d * .5 )
+func set_helm( on: bool ) -> void: helm = on; hat_to = on; hat_t = -1.; hat_u = 0. if on else 1.; _hat_show()
+func _hat_show() -> void:
+	var worn := helm and hat_t < 0.; hat.visible = not worn; for i: MeshInstance3D in model.find_children( "*", "MeshInstance3D", true, false ):
+		if i.name.begins_with( "helm_" ): i.visible = worn
+		if i.name.begins_with( "hair_" ): i.visible = hat_u > .10; hair_m = i  # pressed flat for as long as the steel is on it
+func hands_full() -> bool: return draw_t >= 0. or hat_t >= 0.
+func move_helm( on: bool ) -> bool:
+	if hands_full() or load_t >= 0. or pump >= 0.: return false
+	if swimming or in_hand == "": set_helm( on ); return true
+	hat_to = on; hat_t = 0.; hat_had = in_hand; _hat_show(); return true
+func hat_finish() -> void: if hat_t >= 0.: in_hand = hat_had; set_helm( hat_to )
+func _hat_at( u: float ) -> Transform3D:  # where its middle is on the way from his head to his belt
+	var K := [ rig.on( "head", Transform3D( Basis(), HAT_C ) ) ]; if u <= 0.: return K[ 0 ]
+	var P := rig.g( "pelvis" ) * rig.rest( "pelvis" ).affine_inverse(); var a: Vector3 = hang.helm.x; var S_: Transform3D = STOW.helm[ 1 ]; var fw := P.basis.z; fw.y = 0.; var sw := Basis.from_euler( a ); var h := Transform3D( sw * Basis.looking_at( -fw.normalized(), Y ) * S_.basis, P * ( S_.origin + Vector3( 0, .15, 0 ) ) + sw * Vector3( 0, -.15, 0 ) ); if u >= 1.: return h
+	K.append( K[ 0 ] * Transform3D( Basis( X, .10 ), Vector3( 0, .30, .0 ) ) ); K.append( chest() * E( Vector3( -.27, .02, .40 ), .10, -.35 ) ); K.append( h ); var T_ := [ 0., .30, .62, 1. ]; var i := 0 if u < T_[ 1 ] else 1 if u < T_[ 2 ] else 2; var f: float = ( u - T_[ i ] ) / ( T_[ i + 1 ] - T_[ i ] )
+	var p0: Vector3 = K[ i - 1 ].origin if i > 0 else 2. * K[ 0 ].origin - K[ 1 ].origin; var p3: Vector3 = K[ i + 2 ].origin if i < 2 else h.origin + Vector3( .1, .1, -.1 ); var o: Vector3 = ( K[ i ].origin as Vector3 ).cubic_interpolate( K[ i + 1 ].origin, p0, p3, f ); if i > 0: o += chest().basis * ( Vector3( -.16, 0, 0 ) if i == 2 else Vector3( -.15, .03, .13 ) ) * sin( f * PI )
+	return Transform3D( Basis( ( K[ i ].basis as Basis ).get_rotation_quaternion().slerp( ( K[ i + 1 ].basis as Basis ).get_rotation_quaternion(), smoothstep( 0., 1., f ) ) ), o )
+func _hat( C: Transform3D ) -> void:
+	if hat_t < 0.:
+		if hat.visible: hat.transform = _hat_at( hat_u ) * Transform3D( Basis(), -HAT_C )
+		return
+	var k := smoothstep( .28, .82, hat_t ); hat_u = 1. - k if hat_to else k; hair_m.visible = hat_u > .10; var x := _hat_at( hat_u ); hat.transform = x * Transform3D( Basis(), -HAT_C ); var pole := C.basis * Vector3( -.75, -.55, -.30 ); rig.head_add = Vector3( .22 * smoothstep( .10, .30, hat_t ) * ( 1. - smoothstep( .45, .65, hat_t ) ) if not hat_to else .22 * smoothstep( .45, .65, hat_t ) * ( 1. - smoothstep( .80, .95, hat_t ) ), 0, 0 )
+	var w := smoothstep( .12, .28, hat_t ) * ( 1. - smoothstep( .82, .90, hat_t ) ); rig.hold( "r", x * Vector3( -.128, -.085, .055 ), x.basis * Vector3( .12, .80, .58 ), x.basis * Vector3( -1., .05, .1 ), pole, w ); rig.curl_w.r = 1.; rig.curl.r = [ .55, .6, .62, .62, .35 ]
+	if not shield_on: rig.hold( "l", x * Vector3( .128, -.085, .055 ), x.basis * Vector3( -.12, .80, .58 ), x.basis * Vector3( 1., .05, .1 ), C.basis * Vector3( .75, -.55, -.30 ), w * ( 1. - smoothstep( .34, .56, hat_u ) ) ); rig.curl_w.l = 1.; rig.curl.l = [ .55, .6, .62, .62, .35 ]
+	if hat_had != "": _reach_stowed( mode, smoothstep( 0., .10, hat_t ) * ( 1. - smoothstep( .13, .20, hat_t ) ) + smoothstep( .84, .90, hat_t ) * ( 1. - smoothstep( .93, 1., hat_t ) ) )
+func _reach_stowed( n: String, w: float ) -> void:  # the hand travels to where the thing hangs
+	if w < .001: return
+	var gp: Vector3 = { sword = Vector3( 0, 0, -.075 ), shotgun = Vector3( 0, -.045, -.08 ), revolver = Vector3( 0, -.06, -.03 ), axe = Vector3( 0, .20, 0 ), torch = Vector3( 0, -.16, 0 ) }[ n ]
+	var f := Vector3( .5, -.2, -.6 ) if n in [ "shotgun" ] else Vector3( .5, -.5, -.3 ) if n in [ "sword", "axe" ] else Vector3( 0, -1, -.1 ); var nn := Vector3( -.3, .9, -.2 ) if n == "shotgun" else Vector3( 0, .3, 1 ) if n == "sword" else Vector3( -1, 0, 0 ); rig.hold( "r", stowed( n ) * gp, f, nn, Vector3( -1., -.1, -.3 ), w )
 func part( n: String, offset: Transform3D ) -> void: if nodes.has( n ): nodes[ n ][ 0 ].transform = nodes[ n ][ 1 ] * offset
 func want( m: String ) -> void: if m != mode and draw_t < 0.: next_mode = m; draw_t = 0.; load_t = -1.; pump = -1.
 func fire_kick( hard: float ) -> void:
 	kick.v += Vector3( randf_range( -.4, .4 ), randf_range( .3, .9 ), -4.4 ) * hard; kick_r.v += Vector3( -randf_range( 7.5, 9.5 ), randf_range( -2.2, 1.6 ), randf_range( -2., 2. ) ) * hard; body_kick.v += Vector3( -1.5, randf_range( -.9, -.4 ), randf_range( -.2, .2 ) ) * hard
 func _physics_nothing() -> void: pass
 func handle( dt: float ) -> void:  # timers of the hands; called once per frame before the tree
+	if hat_t >= 0.:
+		var was := hat_t; hat_t += dt / HAT_S
+		if was < .12 and hat_t >= .12: in_hand = ""; event.emit( "stow", Transform3D() )
+		if was < .28 and hat_t >= .28: event.emit( "grip", Transform3D() )
+		if was < .82 and hat_t >= .82: event.emit( "hang", Transform3D() )
+		if was < .91 and hat_t >= .91: in_hand = hat_had; event.emit( "draw", Transform3D() )
+		if hat_t >= 1.: hat_finish()
 	aim = move_toward( lerpf( aim, 1. if aiming and draw_t < 0. else 0., 1. - exp( -11. * dt ) ), 1. if aiming and draw_t < 0. else 0., dt * .4 ); block = lerpf( block, 1. if blocking else 0., 1. - exp( -16. * dt ) ); trig = maxf( 0., trig - dt * 7. ); ham = move_toward( ham, 0., dt * 5. ) if mode == "revolver" else ham; cyl = lerpf( cyl, cyl_to, 1. - exp( -22. * dt ) )
 	if draw_t >= 0.:
 		var was := draw_t; draw_t += dt / .62
@@ -79,9 +129,9 @@ func _solve( dt: float ) -> void:
 		"shotgun": _shotgun( C, B_, dt )
 		"revolver": _revolver( C, B_, dt )
 		"sword", "axe", "torch": _blade( C, dt )
-	if pulling:  # the hand travels to where the thing hangs
-		var n := mode if draw_t < .47 else next_mode; var s := stowed( n ); var w := smoothstep( 0., .28, draw_t ) * ( 1. - smoothstep( .66, 1., draw_t ) ); var gp: Vector3 = { sword = Vector3( 0, 0, -.075 ), shotgun = Vector3( 0, -.045, -.08 ), revolver = Vector3( 0, -.06, -.03 ), axe = Vector3( 0, .20, 0 ), torch = Vector3( 0, -.16, 0 ) }[ n ]
-		var at := s * gp; var f := Vector3( .5, -.2, -.6 ) if n in [ "shotgun" ] else Vector3( .5, -.5, -.3 ) if n in [ "sword", "axe" ] else Vector3( 0, -1, -.1 ); var nn := Vector3( -.3, .9, -.2 ) if n == "shotgun" else Vector3( 0, .3, 1 ) if n == "sword" else Vector3( -1, 0, 0 ); rig.hold( "r", at, f, nn, Vector3( -1., -.1, -.3 ), w )
+	_hat( C )
+	if pulling:
+		var n := mode if draw_t < .47 else next_mode; var w := smoothstep( 0., .28, draw_t ) * ( 1. - smoothstep( .66, 1., draw_t ) ); _reach_stowed( n, w )
 		if in_hand == next_mode and in_hand != "" and draw_t > .6 and in_hand in [ "sword", "axe", "torch" ]: _blade( C, 0. )
 func stowed( n: String ) -> Transform3D:
 	var s: Array = STOW[ n ]; var x := rig.on( s[ 0 ], s[ 1 ] ); var k: String = "holster" if n == "revolver" else n

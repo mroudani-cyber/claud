@@ -62,6 +62,7 @@ func show_pose() -> void:  # pose=1 mode=shotgun aim block v=x,z act=slash_a at=
 	var b := Vector3( float( args.get( "x", "30" ) ), 0, float( args.get( "z", "300" ) ) ); b.y = Land.height( b.x, b.z ); set_process( false ); var who: String = args.get( "who", "knight" ); var k: Actor = Knight.new() if who == "knight" else Actor.new( who ); add_child( k ); k.position = b; var v := Vector3.ZERO
 	if args.has( "v" ): var q: PackedStringArray = args.v.split( "," ); v = Vector3( float( q[ 0 ] ), 0, float( q[ 1 ] ) )
 	if who == "knight": k.mode = args.get( "mode", "sword" ); k.in_hand = k.mode; k.shield_on = k.mode in [ "sword", "revolver", "torch" ]; k.aiming = args.has( "aim" ); k.blocking = args.has( "block" ); k.two = float( args.get( "two", "0" ) ); if args.has( "nohelm" ): k.set_helm( false )
+	if args.has( "hat" ): var q: PackedStringArray = args.hat.split( "," ); k.STOW.helm[ 1 ] = Knight.E( Vector3( float( q[ 0 ] ), float( q[ 1 ] ), float( q[ 2 ] ) ), float( q[ 3 ] ), float( q[ 4 ] ), float( q[ 5 ] ) )
 	k.rig.pitch = float( args.get( "pitch", "0" ) ); var at := float( args.get( "at", "0.8" ) ); var n := 70 + int( at * 60 ); var fire := int( args.get( "fire", "-1" ) ); await get_tree().physics_frame; await get_tree().physics_frame
 	if args.has( "nosim" ): k.sims[ 0 ].active = false
 	if args.has( "nocol" ): for q in k.sims[ 0 ].get_children(): q.queue_free()
@@ -73,6 +74,7 @@ func show_pose() -> void:  # pose=1 mode=shotgun aim block v=x,z act=slash_a at=
 			if args.has( "act" ): k.act( args.act, 1., args.has( "upper" ) )
 			if args.has( "load" ): k.load_t = 0.; k.shells = 2; k.loads = 9
 			if args.has( "to" ): k.want( args.to )
+			if args.has( "helmet" ): k.set_helm( args.helmet == "on" ); k.move_helm( args.helmet == "off" )
 		if fire >= 0 and i == n - fire: k.fire_kick( 1. ); k.pump = 0. if args.has( "pump" ) else -1.
 		k.vel = v; k.rig.aim_w = 1. if args.has( "aim" ) else 0.; k.locomotion( 1. / 60., v, 0. ); if who == "knight": k.handle( 1. / 60. )
 		k.tick( 1. / 60. ); k.weather( 1. / 60., float( args.get( "rain", "0" ) ), 0., -999., 1. ); await get_tree().process_frame if i % 12 == 0 else get_tree().physics_frame

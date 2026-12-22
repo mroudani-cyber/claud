@@ -45,8 +45,8 @@ func _legs( dt: float ) -> void:
 	for q: String in [ "l", "r" ]:
 		var want := 0.; var nn := Vector3.UP
 		if foot_w > .01 and ground.is_valid(): var r: Array = ground.call( keep[ q ].origin ); want = clampf( r[ 0 ], -.45, .45 ); nn = r[ 1 ]
-		fo[ q ] = lerpf( fo[ q ], want * foot_w, 1. - exp( -14. * dt ) ); fn[ q ] = ( fn[ q ] as Vector3 ).lerp( nn, 1. - exp( -12. * dt ) ).normalized(); low = minf( low, fo[ q ] )
-	pelvis_off = lerpf( pelvis_off, low, 1. - exp( -10. * dt ) ); P.origin.y += pelvis_off; put( "pelvis", P )
+		fo[ q ] = lerpf( fo[ q ], want * foot_w, 1. - exp( -26. * dt ) ); fn[ q ] = ( fn[ q ] as Vector3 ).lerp( nn, 1. - exp( -12. * dt ) ).normalized(); low = minf( low, fo[ q ] )
+	pelvis_off = lerpf( pelvis_off, low, 1. - exp( -( 20. if low < pelvis_off else 10. ) * dt ) ); P.origin.y += pelvis_off; put( "pelvis", P )
 	for q: String in [ "l", "r" ]:
 		var F: Transform3D = keep[ q ]; var lift := clampf( ( F.origin.y - rest( "foot_" + q ).origin.y ) / .16, 0., 1. ); F.origin.y += fo[ q ] - 0.; var tilt := Quaternion( Vector3.UP, ( fn[ q ] as Vector3 ).lerp( Vector3.UP, lift * .8 + ( 1. - foot_w ) * .2 ).normalized() ); F.basis = Basis( tilt ) * F.basis
 		var T := g( "thigh_" + q ); var kd := ( g( "calf_" + q ).origin - ( T.origin + F.origin ) * .5 ); var fwd: Vector3 = F.basis * ( toe[ q ] as Basis ) * Vector3( 0, 0, 1 ); var pole: Vector3 = kd.normalized() * 1.2 + fwd * .5 if kd.length() > .03 else fwd

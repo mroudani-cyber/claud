@@ -2,9 +2,10 @@ class_name Actor extends CharacterBody3D
 # A person: body, clips, rig, springs, and what the weather does to them.
 var who := "knight"; var model: Node3D; var sk: Skeleton3D; var rig: Rig; var tree: AnimationTree; var ap: AnimationPlayer; var bt: AnimationNodeBlendTree; var skins: Array[ MeshInstance3D ] = []; var sims: Array[ SpringBoneSimulator3D ] = []; var gait := {}
 var afloat := 0.; var was_wet := false; const grav := { 5: .62, 8: .40, 7: .5 }; var gown_k := 1.7; var slip := Node3D.new(); var faced := 0.; var seen := Vector3.ZERO  # the air cloth and hair feel: dragged along by the body, so a run streams them a little and not flat
-var yaw := 0.; var vel := Vector3.ZERO; var speed := 0.; var phase := 0.; var state := "move"; var crouching := false; var swimming := false; var airborne := false; var air_t := 0.; var act_until := 0.; var act_name := ""; var slot := 0; var now := 0.
+var yaw := 0.; var vel := Vector3.ZERO; var speed := 0.; var phase := 0.; var state := "move"; var crouching := false; var swimming := false; var airborne := false; var air_t := 0.; var act_until := 0.; var act_name := ""; var act_whole := false; var slot := 0; var now := 0.
 var soak := 0.; var line := -99.; var mud := 0.; var soot := 0.; var breath := 0.; var cold := 0.; var acc := Vector3.ZERO; var last_v := Vector3.ZERO; var step_side := 0; var health := 100.; var dead := false; var sat := false
 const LOOPS := [ "idle", "talk", "walk", "walkback", "jogback", "stroll", "jog", "sprint", "crouch", "sneak", "fall", "swim", "tread", "sitting", "sittalk", "folded", "guard", "shield", "chop", "pistol", "dance", "lantern", "lean", "carry" ]
+const CROUCH := -.62  # the clip folds at the waist; a man in plate keeps his back up
 signal stepped( foot: Vector3, hard: float )
 func _init( w := "knight" ) -> void: who = w
 func _ready() -> void:
@@ -27,7 +28,7 @@ func _tree() -> void:
 		var p := an.track_get_path( t ); var bn := String( p.get_concatenated_subnames() )
 		if not ( bn in [ "pelvis", "Root" ] or bn.begins_with( "thigh" ) or bn.begins_with( "calf" ) or bn.begins_with( "foot" ) or bn.begins_with( "ball" ) ): flt.append( p )
 	for i in 3:
-		var o := AnimationNodeOneShot.new(); o.fadein_time = .10; o.fadeout_time = .28; for p: NodePath in flt: o.set_filter_path( p, true )
+		var o := AnimationNodeOneShot.new(); o.sync = true; o.fadein_time = .10; o.fadeout_time = .28; for p: NodePath in flt: o.set_filter_path( p, true )
 		add.call( "a%d" % i, clip( "interact" ), [] ); add.call( "t%d" % i, AnimationNodeTimeScale.new(), [ "a%d" % i ] ); add.call( "o%d" % i, o, [ last, "t%d" % i ] ); last = "o%d" % i
 	bt.connect_node( "output", 0, last ); tree = AnimationTree.new(); tree.tree_root = bt; model.add_child( tree ); tree.anim_player = tree.get_path_to( ap ); tree.active = true; tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL; tree.set( "parameters/base/transition_request", "move" )
 func has_clip( n: String ) -> bool: return ap.has_animation( n )
@@ -37,8 +38,12 @@ func act( n: String, rate := 1., upper := false, fin := .10, fout := .28 ) -> fl
 	# later layers win: fade the older ones when a lower layer starts
 	for i in 3: if i != slot and tree.get( "parameters/o%d/active" % i ): tree.set( "parameters/o%d/request" % i, AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT )
 	old = old; var o: AnimationNodeOneShot = bt.get_node( "o%d" % slot ); o.fadein_time = fin; o.fadeout_time = fout; o.filter_enabled = upper; ( bt.get_node( "a%d" % slot ) as AnimationNodeAnimation ).animation = n; tree.set( "parameters/t%d/scale" % slot, rate ); tree.set( "parameters/o%d/request" % slot, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE )
-	var L := ap.get_animation( n ).length / rate; act_until = now + L - fout * .5; act_name = n; return L
-func stop_act() -> void: for i in 3: tree.set( "parameters/o%d/request" % i, AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT )
+	# a clip that goes round has no end of its own: it is danced for a few rounds and then stopped by hand (tick)
+	var L := ap.get_animation( n ).length / rate; act_round = n in LOOPS; if act_round: L *= ceilf( ( 5.6 if n == "dance" else 2.4 ) / L )
+	act_until = now + L - fout * .5; act_name = n; act_whole = not upper; return L
+func stop_act( quick := 0. ) -> void:
+	for i in 3: if quick > 0.: ( bt.get_node( "o%d" % i ) as AnimationNodeOneShot ).fadeout_time = quick
+	for i in 3: tree.set( "parameters/o%d/request" % i, AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT )
 func busy() -> bool: return now < act_until
 func to_state( s: String ) -> void: if s != state: state = s; tree.set( "parameters/base/transition_request", s )
 func P( k: String, v: float ) -> void: tree.set( "parameters/" + k, v )
@@ -47,11 +52,15 @@ func locomotion( dt: float, v: Vector3, face: float ) -> void:  # v in the world
 	if speed > .25: tw = atan2( L.x, L.z ); if absf( tw ) > 1.75: tw = wrapf( tw + PI, -PI, PI ); back = 1.
 	rig.twist = lerp_angle( rig.twist, clampf( tw, -1.3, 1.3 ), 1. - exp( -9. * dt ) ); var cad := .74 + .095 * speed; var sw: float = gait.walk.speed * gait.walk.length; var sj: float = gait.jog.speed * gait.jog.length; var ss: float = gait.sprint.speed * gait.sprint.length; var stride := speed / cad; var a := clampf( ( stride - sw ) / ( sj - sw ), 0., 1. ); var run := smoothstep( 4.6, 7., speed ); var tot := lerpf( sw, lerpf( sj, ss, run ), a ); cad = speed / maxf( tot, .1 ); var m := smoothstep( .05, .7, speed )
 	P( "fwd/blend_amount", a ); P( "back/blend_amount", a ); P( "run/blend_amount", run ); P( "dir/blend_amount", lerpf( tree.get( "parameters/dir/blend_amount" ), back, 1. - exp( -12. * dt ) ) ); P( "ts/scale", cad if speed > .05 else .0 ); P( "move/blend_amount", lerpf( tree.get( "parameters/move/blend_amount" ), m, 1. - exp( -10. * dt ) ) ); var sn: float = gait.sneak.speed * gait.sneak.length; P( "low/blend_amount", m ); P( "cts/scale", clampf( speed / sn, 0., 1.6 ) ); P( "wet/blend_amount", smoothstep( .2, 1.2, speed ) ); P( "sts/scale", clampf( .5 + speed * .35, .5, 1.5 ) )
-	rig.spine_add.x = lerpf( rig.spine_add.x, -( .13 + .20 * smoothstep( 1., 6., speed ) ) if state == "move" and not busy() else 0., 1. - exp( -6. * dt ) )
+	rig.spine_add.x = lerpf( rig.spine_add.x, -( .13 + .20 * smoothstep( 1., 6., speed ) ) if state == "move" and not busy() else CROUCH if state == "crouch" else 0., 1. - exp( -6. * dt ) )
 	if state in [ "move", "crouch" ] and speed > .3:
 		phase += ( cad if state == "move" else speed / sn ) * dt; var s := int( floor( phase * 2. ) )
 		if s != step_side: step_side = s; stepped.emit( to_global( Vector3( .13 if s % 2 == 0 else -.13, 0, .12 ) ), clampf( speed / 6., .15, 1. ) * ( .4 if crouching else 1. ) )
 	var A := ( vel - last_v ) / maxf( dt, .001 ); last_v = vel; acc = acc.lerp( A.limit_length( 25. ), 1. - exp( -7. * dt ) ); var la := acc.rotated( Vector3.UP, -face ); rig.lean = rig.lean.lerp( Vector2( clampf( -la.x * .012, -.16, .16 ), clampf( la.z * .010, -.10, .14 ) + ( .04 if speed > 5. else 0. ) ), 1. - exp( -8. * dt ) )
+func step_up( dt: float, hv: Vector3 ) -> void:  # roots, stairs and stones are stepped on, not walked into
+	var x := global_transform; var d := hv.normalized() * maxf( hv.length() * dt, .06 ); if not test_move( x, d ): return
+	var up := x.translated( Vector3( 0, .46, 0 ) ); if test_move( x, Vector3( 0, .46, 0 ) ) or test_move( up, d * 1.5 ): return
+	var c := KinematicCollision3D.new(); if test_move( up.translated( d * 1.5 ), Vector3( 0, -.46, 0 ), c ): if c.get_normal().y > .7: var h := .46 + c.get_travel().y; if h > .03: global_position.y += h * ( 1. - exp( -22. * dt ) ) + .012
 func _foot( p: Vector3 ) -> Array:  # height of the ground under a foot, relative to the body's own floor
 	var w := to_global( p ); var y := Land.height( w.x, w.z ); var n: Vector3 = Land.normal( w.x, w.z ); var q := PhysicsRayQueryParameters3D.create( Vector3( w.x, global_position.y + .7, w.z ), Vector3( w.x, global_position.y - .6, w.z ), 1 ); var h: Dictionary = get_world_3d().direct_space_state.intersect_ray( q ) if is_inside_tree() else {}
 	if h: y = h.position.y; n = h.normal
@@ -61,7 +70,7 @@ func _springs() -> void:
 	if who == "knight":
 		var c := Wardrobe.springs( sk, [ "cape_0", "cape_1", "cape_2", "cape_3", "cape_4" ], .55, .42, .62, .035, slip ); sims.append( c )
 		for q: String in [ "l", "r" ]: Wardrobe.capsule( c, "thigh_" + q, .155, .5, Vector3( 0, .22, 0 ) ); Wardrobe.capsule( c, "calf_" + q, .115, .5, Vector3( 0, .2, 0 ) ); Wardrobe.capsule( c, "upperarm_" + q, .09, .3, Vector3( 0, .12, 0 ) )
-		Wardrobe.capsule( c, "pelvis", .245, .50, Vector3( 0, -.03, 0 ), Vector3.RIGHT ); Wardrobe.capsule( c, "spine_02", .20, .46, Vector3( 0, .04, -.0 ), Vector3.RIGHT )
+		Wardrobe.capsule( c, "pelvis", .295, .66, Vector3( 0, -.05, 0 ), Vector3.RIGHT ); Wardrobe.capsule( c, "spine_02", .20, .46, Vector3( 0, .04, -.0 ), Vector3.RIGHT )
 	else:
 		var L := []; for i in 8: L.append( "skirt_%d" % i )
 		var c := Wardrobe.springs( sk, L, 1.7, .45, .40, .02, slip ); sims.append( c )
@@ -78,7 +87,8 @@ func weather( dt: float, rain: float, sheltered: float, wl: float, sun: float ) 
 	elif line > -50.: line -= dt * ( .012 + sun * .02 ); if line < y - .1: line = -99.
 	var up_ := 0.
 	if swimming and wl > -50.: var hy := rig.g( "head" ).origin.y; var tall := clampf( ( hy - rig.g( "pelvis" ).origin.y ) / .5, 0., 1. ); up_ = clampf( lerpf( -.01, .15, tall ) + wl - y - hy, 0., 2. )
-	afloat = lerpf( afloat, up_, 1. - exp( -5. * dt ) ); model.position.y = afloat if afloat > .002 else 0.
+	afloat = lerpf( afloat, up_, 1. - exp( -( 5. if swimming else 11. ) * dt ) ); if not swimming: afloat = minf( afloat, maxf( wl - y - .25, 0. ) )  # out of the water nothing holds a body up
+	model.position.y = afloat if afloat > .002 else 0.
 	if swimming != was_wet:
 		was_wet = swimming
 		for s in sims:
@@ -117,6 +127,13 @@ func stir( dt: float, n: Node3D, wl: float ) -> void:
 		elif sub <= .01 and o[ 1 ] > .01 and v.y > .5: n.fx.kick_up( Vector3( q.x, wl + .05, q.z ), Vector3( v.x * .5, v.y * .5, v.z * .5 ), .25 )  # comes out dripping
 		part_[ i ] = [ q, sub, v ]
 	if deep < -.6: part_.clear()
+var act_round := false; var leg_q := Quaternion(); var stiff_t := 0.; var thaws := 0
+func _thaw( dt: float ) -> void:  # legs that stand still under a moving body: whatever holds them lets go
+	if speed < .8 or swimming or airborne or state == "sit" or ( busy() and act_whole ): stiff_t = 0.; return
+	var q := sk.get_bone_pose_rotation( rig.B.calf_l ); stiff_t = stiff_t + dt if q.angle_to( leg_q ) < .3 * dt else 0.; leg_q = q
+	if stiff_t > .20:
+		stiff_t = -.4; thaws += 1; tree.active = false; tree.active = true
+		for i in 3: tree.set( "parameters/o%d/request" % i, AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT )
 func tick( dt: float ) -> void:
 	now += dt; var d := global_position - seen; seen = global_position
 	if d.length() > 1.5:
@@ -124,4 +141,5 @@ func tick( dt: float ) -> void:
 	else:
 		slip.global_position += d * Vector3( .78, .70, .78 ); var q := Basis( Vector3.UP, wrapf( rotation.y - faced, -PI, PI ) * .82 ); slip.global_transform = Transform3D( q * slip.global_basis, seen + q * ( slip.global_position - seen ) )
 	faced = rotation.y
-	tree.advance( dt )
+	if act_round and not busy(): act_round = false; stop_act()
+	tree.advance( dt ); _thaw( dt )

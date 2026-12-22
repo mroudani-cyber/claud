@@ -186,6 +186,17 @@ func logic() -> void:
 	ok( "jump height", top > .5 and top < 1.2, top ); a = k.global_position; p.tap( "roll" ); await wait( 1.2 ); ok( "roll distance", k.global_position.distance_to( a ) > 2. and k.global_position.distance_to( a ) < 6.5, k.global_position.distance_to( a ) )
 	# every weapon change
 	for m: String in [ "shotgun", "revolver", "axe", "torch", "sword" ]: p.pick( m ); await wait( .9 ); ok( "draws the " + m, k.in_hand == m and k.mode == m, k.in_hand )
+	# the helmet comes off by hand, hangs at his hip in every stance, and goes back on
+	p.tap( "helm" ); await wait( .5 ); ok( "hand free for the helmet", k.in_hand == "" and k.hat_t > 0., [ k.in_hand, k.hat_t ] ); p.pick( "revolver" ); await wait( 2.6 ); ok( "face shows, helmet on the belt", not k.helm and k.hat_u >= 1. and k.hat.visible and k.hair_m.visible, k.hat_u ); await wait( .8 ); ok( "a weapon asked for meanwhile is drawn after", k.in_hand == "revolver", k.in_hand ); p.pick( "sword" ); await wait( .9 )
+	for c: bool in [ false, true ]: p.crouch_on = c; await wait( 1.2 ); var hp: Vector3 = k.hat.transform * Knight.HAT_C - k.rig.g( "pelvis" ).origin; ok( "helmet outside the body " + ( "crouched" if c else "standing" ), Vector2( hp.x, hp.z ).length() > .27 and k.hat.position.y + 1.72 > .2, hp )
+	p.crouch_on = false; p.tap( "helm" ); await wait( 1. ); p.tap( "roll" ); await wait( .1 ); ok( "a roll in the middle ends it cleanly", k.helm and k.hat_t < 0. and k.in_hand == "sword" and not k.hat.visible, [ k.helm, k.in_hand ] ); await wait( 1.3 )
+	# she never slides along in a pose, and hangs in no air
+	var glide := 0; var hover := 0.; var leg_ := Quaternion()
+	g.wife.act( "dance", 1., false, .35, .5 ); await wait( 7.4 ); ok( "a dance ends", not [ 0, 1, 2 ].any( func( i_: int ) -> bool: return g.wife.act_name == "dance" and g.wife.tree.get( "parameters/o%d/internal_active" % i_ ) ), g.wife.act_name )
+	for c: String in [ "gather", "plant", "dance" ]:
+		g.wife.stop_act(); g.wife.act( c, 1., false, .35, .5 ); await wait( .6 ); p.stick = Vector2( 0, 1 ); p.held.sprint = true; var t_ := 0.; while t_ < 1.6: await get_tree().process_frame; t_ += get_process_delta_time(); var lq: Quaternion = g.wife.sk.get_bone_pose_rotation( g.wife.rig.B.calf_l ); glide += int( g.wife.speed > 1.2 and lq.angle_to( leg_ ) < .002 or g.wife.speed > 1.2 and g.wife.tree.get( "parameters/o0/internal_active" ) or g.wife.thaws > 0 ); leg_ = lq; hover = maxf( hover, g.wife.global_position.y - Land.height( g.wife.global_position.x, g.wife.global_position.z ) + g.wife.afloat )
+		p.held.clear(); p.stick = Vector2.ZERO; await wait( 1.4 )
+	ok( "she gets up before she runs", glide == 0, glide ); ok( "she runs on the ground", hover < .35, hover )
 	if g.args.has( "only" ): await trees(); return
 	# shoot the lake
 	at( -39.5, 30, -1. ); arm( "shotgun" ); await wait( .4 ); await aim_at( Vector3( -42, 5.9, 33 ) ); var e0: float = n.core.water_energy(); p.tap( "attack" ); await wait( .25 ); ok( "shot leaves rings", n.core.water_energy() > e0 * 1.5 + .0001, [ e0, n.core.water_energy() ] ); ok( "one shell spent", k.shells == 5, k.shells ); ok( "journal noted it", g.journal.has( "shot_Water" ), g.journal.keys() ); var nb := n.bodies.size(); await wait( .6 ); ok( "a case flew out", n.bodies.size() > nb, n.bodies.size() )

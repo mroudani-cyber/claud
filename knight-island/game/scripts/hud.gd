@@ -5,7 +5,7 @@ const PLACES := { "Cottage" = Vector3( 117, 0, -46 ), "Falls" = Vector3( 74, 0, 
 var pl: Player; var n: Nature; var c := Pad.new(); var under := ColorRect.new(); var black := ColorRect.new(); var sub := Label.new(); var note := Label.new(); var note2 := Label.new(); var sub_t := 0.; var note_t := 0.; var fade := 0.; var touch := false; var show := false; var tex := {}; var title_f: Font; var text_f: Font; var fps_l := Label.new(); var show_fps := false
 func buzz( ms: int ) -> void: if touch and Settings.opt.vibrate: Input.vibrate_handheld( ms, .6 )
 func _ready() -> void:
-	layer = 5; title_f = load( "res://ui/title.woff2" ); text_f = load( "res://ui/text.woff2" ); for i: String in Knight.MODES + [ "dagger", "shield" ]: tex[ i ] = load( "res://ui/%s.png" % i )
+	layer = 5; title_f = load( "res://ui/title.woff2" ); text_f = load( "res://ui/text.woff2" ); for i: String in Knight.MODES + [ "dagger", "shield", "helm" ]: tex[ i ] = load( "res://ui/%s.png" % i )
 	touch = Settings.phone(); var m := ShaderMaterial.new(); m.shader = load( "res://shaders/under.gdshader" ); under.material = m; under.set_anchors_preset( Control.PRESET_FULL_RECT ); under.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child( under ); c.h = self; c.set_anchors_preset( Control.PRESET_FULL_RECT ); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child( c )
 	for a: Array in [ [ sub, 40, text_f, -210, BONE ], [ note, 34, title_f, 0, BONE ], [ note2, 32, text_f, 0, BONE ] ]:
 		var l: Label = a[ 0 ]; l.add_theme_font_override( "font", a[ 2 ] ); l.add_theme_font_size_override( "font_size", a[ 1 ] ); l.add_theme_color_override( "font_color", a[ 4 ] ); l.add_theme_color_override( "font_shadow_color", Color( 0, 0, 0, .55 ) ); l.add_theme_constant_override( "shadow_offset_x", 0 ); l.add_theme_constant_override( "shadow_offset_y", 2 ); l.add_theme_constant_override( "shadow_outline_size", 14 ); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; l.anchor_left = .22; l.anchor_right = .78; add_child( l )
@@ -23,7 +23,7 @@ func _input( e: InputEvent ) -> void:
 class Pad extends Control:
 	var h: Hud; var B := {}; var on := {}; var stick_i := -1; var s0 := Vector2.ZERO; var s1 := Vector2.ZERO; var look_i := -1; var lock := false; var hit := 0.; var wheel := false; var glow := {}
 	func at( n: String ) -> Vector2: var b: Array = B[ n ]; return Vector2( size.x + b[ 0 ] if b[ 0 ] < 0 else b[ 0 ], size.y + b[ 1 ] if b[ 1 ] < 0 else b[ 1 ] )
-	func _init() -> void: B = { attack = [ -235, -235, 100 ], aim = [ -455, -150, 72 ], roll = [ -430, -345, 62 ], jump = [ -240, -455, 64 ], reload = [ -88, -385, 54 ], crouch = [ -630, -110, 54 ], throw = [ -88, -520, 54 ], swap = [ -100, -690, 74 ], use = [ -640, -290, 66 ], menu = [ 90, 80, 46 ], call = [ 210, 80, 46 ] }
+	func _init() -> void: B = { attack = [ -235, -235, 100 ], aim = [ -455, -150, 72 ], roll = [ -430, -345, 62 ], jump = [ -240, -455, 64 ], reload = [ -88, -385, 54 ], crouch = [ -630, -110, 54 ], throw = [ -88, -520, 54 ], swap = [ -100, -690, 74 ], use = [ -640, -290, 66 ], menu = [ 90, 80, 46 ], call = [ 210, 80, 46 ], helm = [ 330, 80, 46 ] }
 	func act( n: String, down: bool ) -> void:
 		var p := h.pl; if down: glow[ n ] = 1.
 		match n:
@@ -99,4 +99,5 @@ class Pad extends Control:
 				"reload": draw_arc( o, r * .42, PI * .1, PI * 1.6, 28, c, 4.5, true ); var e := o + Vector2( cos( PI * 1.6 ), sin( PI * 1.6 ) ) * r * .42; draw_colored_polygon( [ e + Vector2( -4, -15 ), e + Vector2( 19, -2 ), e + Vector2( -4, 13 ) ], c )
 				"menu": for q in 3: draw_line( o + Vector2( -16, -12 + q * 12 ), o + Vector2( 16, -12 + q * 12 ), c, 3.5, true )
 				"call": draw_arc( o + Vector2( 0, -7 ), 9., 0, TAU, 20, c, 3.5, true ); draw_arc( o + Vector2( 0, 21 ), 17., PI * 1.12, PI * 1.88, 20, c, 3.5, true )
+				"helm": pic( h.tex.helm, o, r * 1.35, Color( Hud.GOLD if not k.helm else b, .92 ) )
 				"use": draw_circle( o, r * .16, Color( Hud.GOLD, .95 ) ); draw_arc( o, r * .42, 0, TAU, 32, Color( Hud.GOLD, .9 ), 3., true ); words( h.text_f, o + Vector2( 0, r + 34 ), p.hint.text, 32, b )

@@ -24,3 +24,14 @@ for n, ( u, v, rot ) in dict( sword=( 2, 0, 38 ), shotgun=( 2, 1, 12 ), revolver
 	im = Image.new( 'L', ( S, S ), 0 ); d = ImageDraw.Draw( im )
 	for x in q: d.polygon( [ tuple( w ) for w in x ], fill=255 )
 	im = im.resize( ( 192, 192 ), Image.LANCZOS ); o = Image.new( 'RGBA', ( 192, 192 ), ( 255, 255, 255, 0 ) ); o.putalpha( im ); o.save( f'{G}/ui/{n}.png' )
+
+# the helmet from the front, with its slits and ridges, from the light on each face
+b = open( f'{G}/chars/knight.glb', 'rb' ).read(); n = struct.unpack( '<I', b[ 12:16 ] )[ 0 ]; j = json.loads( b[ 20:20 + n ] ); B = b[ 28 + n: ]; m = [ m for m in j[ 'meshes' ] if m[ 'name' ] == 'helm_' ][ 0 ][ 'primitives' ][ 0 ]
+def acc( i ):
+	a = j[ 'accessors' ][ i ]; v = j[ 'bufferViews' ][ a[ 'bufferView' ] ]; T = { 5126: 'f4', 5123: 'u2', 5125: 'u4' }[ a[ 'componentType' ] ]; c = { 'SCALAR': 1, 'VEC3': 3 }[ a[ 'type' ] ]; return np.frombuffer( B, T, a[ 'count' ] * c, v.get( 'byteOffset', 0 ) + a.get( 'byteOffset', 0 ) ).reshape( -1, c )
+t = acc( m[ 'attributes' ][ 'POSITION' ] )[ acc( m[ 'indices' ] ).ravel().astype( int ) ].reshape( -1, 3, 3 ).astype( float ); a = np.radians( 38 ); R = np.array( [ [ np.cos( a ), 0, -np.sin( a ) ], [ 0, 1, 0 ], [ np.sin( a ), 0, np.cos( a ) ] ] ); t = ( t - [ 0, 1.73, .07 ] ) @ R.T
+N = np.cross( t[ :, 1 ] - t[ :, 0 ], t[ :, 2 ] - t[ :, 0 ] ); N /= np.linalg.norm( N, axis=1, keepdims=True ) + 1e-9; o = np.argsort( t[ :, :, 2 ].mean( 1 ) ); S = 1536; im = Image.new( 'L', ( S, S ), 0 ); d = ImageDraw.Draw( im )
+for k in o:
+	if N[ k, 2 ] < .02: continue
+	d.polygon( [ ( S / 2 + x * S / .48, S / 2 - y * S / .48 ) for x, y, _ in t[ k ] ], fill=int( 255 * np.clip( .22 + .85 * max( N[ k ] @ np.array( [ .30, .45, .84 ] ), 0 ) ** 1.6, 0, 1 ) ) )
+im = im.resize( ( 192, 192 ), Image.LANCZOS ); o = Image.new( 'RGBA', ( 192, 192 ), ( 255, 255, 255, 0 ) ); o.putalpha( im ); o.save( f'{G}/ui/helm.png' )

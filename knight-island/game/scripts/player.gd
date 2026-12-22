@@ -38,14 +38,18 @@ func tap( a: String ) -> void:
 		"throw": throw()
 		"next": cycle( 1 )
 		"side": side = -side; Settings.opt.side = side
-		"helm": k.set_helm( not k.helm ); k.act( "yes", 3., true, .15, .4 ); Sound.play( "armour", head(), -6. ); did.emit( "helm" )
+		"helm": helmet()
 		"call": wife.call_()
 		_: if a.begins_with( "w" ): pick( Knight.MODES[ a.substr( 1 ).to_int() - 1 ] )
+func helmet() -> void:
+	if roll >= 0. or swinging or k.dead or not k.move_helm( not k.helm ): return
+	if not k.hat_to: did.emit( "helm" ); show_t = 3.6 if hv.length() < .3 and not pressed( "aim" ) else 0.; wife.sees_face()
+var show_t := 0.; var show_w := 0.; var moved := false  # the camera comes round to his face when he takes it off standing still
 var wish := ""  # a weapon asked for while the hands were still busy with the last one
 func cycle( d: int ) -> void: var m := wish if wish else k.next_mode if k.draw_t >= 0. else k.mode; pick( Knight.MODES[ posmod( Knight.MODES.find( m ) + d, 5 ) ] )
 func pick( m: String ) -> void:
-	wish = m if k.draw_t >= 0. and not swim else ""
-	if swim or k.draw_t >= 0. or m == k.mode: return
+	wish = m if k.hands_full() and not swim else ""
+	if swim or k.hands_full() or m == k.mode: return
 	k.want( m ); swinging = false; k.two = 0.
 	if m == "torch" and n.rain < .3: torch_lit = true; torch_wet = 0.
 func head() -> Vector3: return k.global_position + Vector3( 0, 1.7, 0 )
@@ -56,7 +60,7 @@ func step( dt: float ) -> void:
 	if hitstop > 0.: hitstop -= dt; dt *= .12
 	dt = minf( dt, .05 ); hurt = move_toward( hurt, 0., dt * .7 ); var S: Dictionary = Settings.opt
 	var js := Vector2( Input.get_joy_axis( 0, JOY_AXIS_RIGHT_X ), Input.get_joy_axis( 0, JOY_AXIS_RIGHT_Y ) ); if js.length() > .15 and not frozen: look += js * js.length() * dt * 2.6
-	var z := cam.fov / 62.; cy = wrapf( cy - look.x * S.sens * z, -PI, PI ); cp = clampf( cp - look.y * S.sens * z * ( -1. if S.invert else 1. ), -1.25, 1.2 ); k.sway = k.sway.lerp( Vector2( clampf( look.x * 1.6, -.10, .10 ), clampf( look.y * 1.6, -.08, .08 ) ), 1. - exp( -10. * dt ) ); look = Vector2.ZERO
+	moved = look.length() > .004; var z := cam.fov / 62.; cy = wrapf( cy - look.x * S.sens * z, -PI, PI ); cp = clampf( cp - look.y * S.sens * z * ( -1. if S.invert else 1. ), -1.25, 1.2 ); k.sway = k.sway.lerp( Vector2( clampf( look.x * 1.6, -.10, .10 ), clampf( look.y * 1.6, -.08, .08 ) ), 1. - exp( -10. * dt ) ); look = Vector2.ZERO
 	kick_p *= exp( -7. * dt ); kick_y *= exp( -7. * dt ); var mv := stick
 	if not frozen:
 		mv += Input.get_vector( "left", "right", "back", "fwd" )
@@ -64,7 +68,7 @@ func step( dt: float ) -> void:
 		if jl.length() > .15: mv += jl
 	else: mv = Vector2.ZERO
 	mv = mv.limit_length( 1. ); if k.dead: mv = Vector2.ZERO; _dead( dt )
-	var gun: bool = k.mode in [ "shotgun", "revolver" ]; var aimk := pressed( "aim" ) and not k.dead and not swim and roll < 0.; aim_hold = maxf( 0., aim_hold - dt ); k.aiming = gun and ( aimk or aim_hold > 0. ) and k.load_t < 0.; k.blocking = k.mode in [ "sword", "torch" ] and aimk and not swinging; var strafe := k.aiming or k.blocking or ( aimk and k.mode == "axe" )
+	var gun: bool = k.mode in [ "shotgun", "revolver" ]; var aimk := pressed( "aim" ) and not k.dead and not swim and roll < 0.; aim_hold = maxf( 0., aim_hold - dt ); k.aiming = gun and ( aimk or aim_hold > 0. ) and k.load_t < 0. and k.hat_t < 0.; k.blocking = k.mode in [ "sword", "torch" ] and aimk and not swinging and k.hat_t < 0.; var strafe := k.aiming or k.blocking or ( aimk and k.mode == "axe" )
 	k.two = move_toward( k.two, 1. if k.mode == "axe" and k.draw_t < 0. and ( aimk or swinging or combo_until > k.now ) else 0., dt * 5. ); var sprint := pressed( "sprint" ) and mv.y > .3 and not strafe and stamina > .02 and not crouch_on and not swinging
 	# ---- where to and how fast
 	var p := k.global_position; var wl := Land.water_level( p.x, p.z ); var gy := Land.height( p.x, p.z ); var dep := maxf( wl - p.y, 0. ); var f := fwd(); var r := Vector3( -f.z, 0, f.x ); var dir := f * mv.y + r * mv.x; var top := lerpf( 1.6, 4.1, smoothstep( .45, .95, mv.length() ) )
@@ -90,7 +94,7 @@ func step( dt: float ) -> void:
 		hv = hv.move_toward( want, ( 13. if want.length() > hv.length() else 17. ) * grip * dt ) if ground else hv.move_toward( want, 2.6 * dt ); vy = maxf( vy - 13. * dt, -40. ) if not ground or vy > 0. else -1.
 	if jump_t >= 0.: jump_t -= dt; if jump_t < 0.: vy = 4.7; ground = false; air = .2
 	# ---- move the body, up small steps too
-	if ground and roll < 0. and hv.length() > .3: _step_up( dt )
+	if ground and roll < 0. and hv.length() > .3: k.step_up( dt, hv )
 	k.floor_snap_length = .45 if ground and vy <= 0. else 0.; k.velocity = hv + Vector3( 0, vy, 0 ); var was := ground; var v0 := vy; k.move_and_slide(); ground = k.is_on_floor() and vy <= .1; p = k.global_position; var rv := k.get_real_velocity(); if k.is_on_wall(): var wn2 := k.get_wall_normal(); wn2.y = 0.; if wn2.length() > .1: hv = hv.slide( wn2.normalized() ) if hv.dot( wn2 ) < 0. else hv
 	if p.y < gy - .5 and p.y < Land.height( p.x, p.z ) - .5: k.global_position.y = Land.height( p.x, p.z ) + .02; vy = 0.
 	for i in k.get_slide_collision_count():
@@ -114,12 +118,8 @@ func step( dt: float ) -> void:
 	k.locomotion( dt, hv, k.yaw ); k.handle( dt ); k.tick( dt ); k.weather( dt, n.rain, n.sheltered( p ), wl, maxf( Skies.sun_v.y, 0. ) * ( 1. - n.storm ) )
 	k.stir( dt, n, wl ); _weapons( dt ); _flying( dt ); _torch( dt ); _breath( dt ); _hints( dt ); camera( dt )
 	k.health = minf( 100., k.health + dt * ( 2.2 if hurt <= 0. else 0. ) ) if not k.dead else 0.
-func _step_up( dt: float ) -> void:
-	var x := k.global_transform; var d := hv.normalized() * maxf( hv.length() * dt, .06 ); if not k.test_move( x, d ): return
-	var up := x.translated( Vector3( 0, .46, 0 ) ); if k.test_move( x, Vector3( 0, .46, 0 ) ) or k.test_move( up, d * 1.5 ): return
-	var c := KinematicCollision3D.new(); if k.test_move( up.translated( d * 1.5 ), Vector3( 0, -.46, 0 ), c ): if c.get_normal().y > .7: var h := .46 + c.get_travel().y; if h > .03: k.global_position.y += h * ( 1. - exp( -22. * dt ) ) + .012
 func _into_water( on: bool ) -> void:
-	swim = on; swinging = false; k.swimming = on; crouch_on = false
+	k.hat_finish(); swim = on; swinging = false; k.swimming = on; crouch_on = false
 	if on:
 		vy *= .3
 		if k.in_hand != "": k.set_meta( "had", k.mode ); k.in_hand = ""; k.shield_on = false; Sound.play( "splash", k.global_position + Vector3.UP, -8. ); did.emit( "swim" )
@@ -129,7 +129,7 @@ func jump() -> void:
 	jump_t = .09; stamina -= .07; crouch_on = false; k.act( "jump", 1.6, false, .06, .3 ); Sound.play( "grunt", head(), -12. ); Sound.play( "armour", head(), -8. )
 func dodge() -> void:
 	if not ground or roll >= 0. or stamina < .15 or swim: return
-	var d := hv if hv.length() > .4 else Vector3( sin( k.yaw ), 0, cos( k.yaw ) ); roll_v = d.normalized() * 5.6; roll = 0.; stamina -= .16; swinging = false; k.load_t = -1.; crouch_on = false; k.act( "roll", 1.44, false, .07, .22 ); Sound.play( "armour", head(), -3. ); Sound.play( "thump", k.global_position, -10. ); did.emit( "roll" )
+	var d := hv if hv.length() > .4 else Vector3( sin( k.yaw ), 0, cos( k.yaw ) ); roll_v = d.normalized() * 5.6; roll = 0.; k.hat_finish(); stamina -= .16; swinging = false; k.load_t = -1.; crouch_on = false; k.act( "roll", 1.44, false, .07, .22 ); Sound.play( "armour", head(), -3. ); Sound.play( "thump", k.global_position, -10. ); did.emit( "roll" )
 	get_tree().create_timer( .42 ).timeout.connect( func() -> void: if roll >= 0.: n.footstep( k, k.global_position, .9 ); n.core.ground_stamp( k.global_position.x, k.global_position.z, .45, .30, k.yaw, .3, 1., 0. ) )
 func _landed( v: float, dep: float ) -> void:
 	var h := top_y - k.global_position.y; var hard := clampf( -v / 9., .15, 1. ); n.footstep( k, k.global_position + k.global_basis.x * .14, hard ); n.footstep( k, k.global_position - k.global_basis.x * .14, hard ); n.shake = maxf( n.shake, hard * .25 ); k.act( "land", 1.9, false, .05, .35 ); if dep > .3: n.splash( k.global_position, 60., -v )
@@ -144,7 +144,7 @@ func _dead( dt: float ) -> void:
 	if dead_t > 5.2: k.dead = false; k.health = 100.; k.act_until = 0.; k.stop_act(); place( spawn, spawn_yaw ); wife.warp( k.global_position ); hud.fade = 0.; hud.say( "Easy. I pulled you out of there. Rest a little." )
 # ---------------------------------------------------------------- weapons
 func attack() -> void:
-	if swim or k.dead or roll >= 0. or k.draw_t >= 0.: return
+	if swim or k.dead or roll >= 0. or k.hands_full(): return
 	match k.mode:
 		"sword", "axe", "torch":
 			if k.blocking and k.mode == "sword": bash(); return
@@ -176,7 +176,7 @@ func blade() -> Array:  # points along the edge, in the world
 		"torch": var t: Transform3D = X * k.arms.torch.transform; return [ t * Vector3( 0, 0, 0 ), t * Vector3( 0, .24, 0 ) ]
 	return []
 func _weapons( dt: float ) -> void:
-	if wish and k.draw_t < 0.: pick( wish )
+	if wish and not k.hands_full(): pick( wish )
 	cool = maxf( 0., cool - dt ); k.push_l = move_toward( k.push_l, 0., dt * 9. ); fire_want -= dt; if pump_in >= 0.: pump_in -= dt; if pump_in < 0.: k.pump = 0.; k.pumped = false; Sound.play( "pump", k.sk.global_transform * k.gun_x.origin, -4. )
 	if k.mode in [ "sword", "axe", "torch" ]:
 		if not swinging: return
@@ -221,7 +221,7 @@ func shoot() -> void:
 func cam_dir() -> Vector3: return -cam.global_basis.z
 func reload() -> void:
 	if k.mode == "torch": if not torch_lit: if n.rain < .5 and not swim: torch_lit = true; torch_wet = 0.; Sound.play( "ignite", head(), -4. ); k.act( "interact", 2., true ); return
-	if k.load_t >= 0. or k.draw_t >= 0. or k.pump >= 0. or swim: return
+	if k.load_t >= 0. or k.hands_full() or k.pump >= 0. or swim: return
 	if k.mode == "shotgun" and k.shells < 6: k.loads = 6 - k.shells; k.load_t = 0.; aim_hold = 0.
 	elif k.mode == "revolver" and k.rounds < 6: Sound.play( "break", head(), -6. ); k.loads = 1; k.load_t = 0.; aim_hold = 0.
 	did.emit( "reload" )
@@ -232,6 +232,8 @@ func _event( w: String, x: Transform3D ) -> void:
 		"dump": for i in 6: _brass( CASE, X.origin + X.basis * Vector3( randf_range( -.02, .02 ), .03, 0 ), X.basis * Vector3( randf_range( -.8, .4 ), 1.1, -1.2 ) + Vector3( randf_range( -.3, .3 ), 0, randf_range( -.3, .3 ) ), .006, .032 ); 
 		"load": Sound.play( "shell_in", X.origin, -7. ); if k.mode == "revolver": Sound.play( "break", X.origin, -8., 1.2 )
 		"stow": Sound.play( "cloth", head(), -8. )
+		"grip": Sound.play( "armour", head(), -8., 1.25 )
+		"hang": Sound.play( "clang", head(), -20., .8 ); Sound.play( "armour", head(), -12. )
 		"draw": Sound.play( { sword = "clang", axe = "armour", torch = "cloth" }.get( k.mode, "draw_gun" ), head(), -13. if k.mode == "sword" else -7., 1.35 if k.mode == "sword" else 1. ); if k.mode == "torch" and torch_lit: Sound.play( "ignite", head(), -8. )
 func _brass( s: PackedScene, p: Vector3, v: Vector3, mass: float, long: float ) -> void:
 	var b := RigidBody3D.new(); b.collision_layer = 8; b.collision_mask = 1; b.mass = mass; b.continuous_cd = true; b.set_meta( "mat", "Brass" ); b.set_meta( "vol", mass / 3000. ); b.set_meta( "h", .02 ); b.set_meta( "die", n.time + 30. ); var m: Node3D = s.instantiate(); Wardrobe.dress( m, "knight" ); b.add_child( m ); var c := CollisionShape3D.new(); var y := CylinderShape3D.new(); y.radius = .0095 if long > .05 else .006; y.height = long; c.shape = y; c.rotation.x = PI * .5; b.add_child( c ); var pm := PhysicsMaterial.new(); pm.bounce = .45; pm.friction = .4; b.physics_material_override = pm
@@ -239,7 +241,7 @@ func _brass( s: PackedScene, p: Vector3, v: Vector3, mass: float, long: float ) 
 	n.add_child( b ); b.global_position = p; b.linear_velocity = v + hv; b.angular_velocity = Vector3( randf_range( -20, 20 ), randf_range( -20, 20 ), randf_range( -20, 20 ) ); n.bodies.append( b )
 # ---------------------------------------------------------------- thrown dagger
 func throw() -> void:
-	if daggers <= 0 or throw_t >= 0. or swim or roll >= 0. or k.draw_t >= 0.: return
+	if daggers <= 0 or throw_t >= 0. or swim or roll >= 0. or k.hands_full(): return
 	k.act( "throw", 1.7, true, .08, .25 ); throw_t = .34; daggers -= 1; k.yaw = lerp_angle( k.yaw, cy, .7 )
 func _flying( dt: float ) -> void:
 	if throw_t >= 0.:
@@ -303,4 +305,9 @@ func camera( dt: float ) -> void:
 	pass
 	for i in 8: var t := want * ( i + 1 ) / 8.; var c := piv - d * t; var g := Land.height( c.x, c.z ) + .22; if c.y < g: free = minf( free, want * i / 8. + .05 ); break
 	dist_now = minf( lerpf( dist_now, free, 1. - exp( -6. * dt ) ), free ) if free < dist_now else lerpf( dist_now, free, 1. - exp( -4.5 * dt ) ); var c := piv - d * maxf( dist_now, .12 ); var sk: float = n.shake * n.shake * S.shake; var t := n.time; var b := Basis.looking_at( d, Vector3.UP ); b = b * Basis.from_euler( Vector3( sin( t * 41. ) * .020, sin( t * 37. + 1. ) * .020, sin( t * 29. + 2. ) * .030 ) * sk )
-	c.y = maxf( c.y, Land.height( c.x, c.z ) + .16 ); cam.global_transform = Transform3D( b, c ); fov_now = lerpf( fov_now, S.fov * lerpf( 1., .72, a ) + smoothstep( 4.8, 7., hv.length() ) * 5., 1. - exp( -8. * dt ) ); cam.fov = fov_now; var near := cam.global_position.distance_to( cam_at ) < .55; k.model.visible = not near
+	show_t -= dt; if hv.length() > .4 or moved or pressed( "aim" ) or swinging: show_t = 0.
+	show_w = move_toward( show_w, 1. if show_t > 0. else 0., dt * ( 1.1 if show_t > 0. else 1.8 ) ); if show_w > 0.:
+		var e := k.sk.global_transform * k.rig.g( "head" ).origin + Vector3( 0, .10, 0 ); var sw := smoothstep( 0., 1., show_w ); var back := c - e; var a0 := atan2( back.x, back.z ); var turn_ := wrapf( k.yaw + .42 - a0, -PI, PI ); var wv := wife.global_position - k.global_position; var wa := wrapf( atan2( wv.x, wv.z ) - a0, -PI, PI ); if wv.length() < 2.6 and wa * turn_ > 0. and absf( wa ) < absf( turn_ ) + .35: turn_ -= signf( turn_ ) * TAU  # the way round that does not run into her
+		var a1 := a0 + turn_ * sw; var R_ := lerpf( Vector2( back.x, back.z ).length(), 1.05, sw ); var o := e + Vector3( sin( a1 ) * R_, lerpf( back.y, .03, sw ), cos( a1 ) * R_ ); var rq := PhysicsRayQueryParameters3D.create( e, o, 1 ); var rh := sp.intersect_ray( rq ); if rh: o = e + ( rh.position - e ) * .85
+		b = b.orthonormalized().slerp( Basis.looking_at( ( e - o ).normalized(), Vector3.UP ), sw ); c = o
+	moved = false; c.y = maxf( c.y, Land.height( c.x, c.z ) + .16 ); cam.global_transform = Transform3D( b, c ); fov_now = lerpf( fov_now, S.fov * lerpf( 1., .72, a ) + smoothstep( 4.8, 7., hv.length() ) * 5., 1. - exp( -8. * dt ) ); cam.fov = fov_now; var near := cam.global_position.distance_to( cam_at ) < .55; k.model.visible = not near

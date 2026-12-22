@@ -1,6 +1,6 @@
 class_name Wife extends Actor
 # She goes where he goes, in her own way: keeps her side, minds the weather and the wolves, warms her hands, picks flowers, holds the light at night.
-var n: Nature; var kn: Player; var stay := false; var moving := false; var hv := Vector3.ZERO; var vy := 0.; var idle_t := 6.; var line_t := 12.; var fear := 0.; var lamp: Node3D; var lamp_on := 0.; var lamp_l: OmniLight3D; var lamp_p := Knight.Pend.new( 70., 5. ); var probe_t := 0.; var steer := Vector3.ZERO; var fold := 0.; var said := {}; var stuck_t := 0.; var wake := 0.; var side := 1.; var spot := Vector3.INF; var ground := true; var near_fire := false; var skid := 0.
+var n: Nature; var kn: Player; var stay := false; var moving := false; var hv := Vector3.ZERO; var vy := 0.; var idle_t := 6.; var line_t := 12.; var fear := 0.; var lamp: Node3D; var lamp_on := 0.; var lamp_l: OmniLight3D; var lamp_p := Knight.Pend.new( 70., 5. ); var probe_t := 0.; var steer := Vector3.ZERO; var fold := 0.; var said := {}; var stuck_t := 0.; var wake := 0.; var side := 1.; var spot := Vector3.INF; var ground := true; var near_fire := false; var skid := 0.; var rise := 0.; var fell_t := 0.
 signal says( t: String )
 func _init() -> void: super( "wife" )
 func _ready() -> void:
@@ -15,6 +15,9 @@ func call_() -> void:
 	if stay: stay = false; say( "Coming.", "" ); moving = true
 	elif global_position.distance_to( kn.k.global_position ) > 9.: say( [ "Wait for me!", "I'm coming!" ].pick_random(), "wave" ); moving = true
 	else: stay = true; say( "I'll wait here for you.", "yes" )
+func sees_face() -> void:
+	var d := global_position.distance_to( kn.k.global_position ); if d > 8. or line_t > 22. and said.has( "face" ): return
+	said.face = 1; await get_tree().create_timer( 1.6 ).timeout; say( [ "There you are.", "I missed that face.", "Better. Now I can see who I'm talking to." ].pick_random(), "" )
 func startle( p: Vector3 ) -> void:
 	var d := global_position.distance_to( p ); if d < 14.: fear = maxf( fear, 1. - d / 14. ); if fear > .55 and randf() < .30 and line_t < 6.: act( "cower", .6, true, .08, .5 ); say( [ "By the saints, that's loud!", "Warn me first!", "My ears..." ].pick_random(), "" )
 func say( t: String, clip_ := "" ) -> void: says.emit( t ); line_t = randf_range( 26., 55. ); if clip_ != "" and not busy(): act( clip_, 1., speed > .4, .2, .4 )
@@ -54,18 +57,20 @@ func step( dt: float ) -> void:
 			if sc > bs: bs = sc; best = v
 		steer = best
 	var swim_ := wl - p.y > 1.18 and wl - gy > 1.2; var want := steer * top if moving else Vector3.ZERO; if swim_ != swimming: swimming = swim_; if swim_: n.splash( Vector3( p.x, wl, p.z ), 30., 1.5 ); did_swim()
+	if want.length() > .2 and busy() and act_whole: act_until = now; stop_act( .26 ); rise = .34  # up from the flowers first, then after him
+	if rise > 0.: rise -= dt; want *= 1. - smoothstep( .10, .30, rise )
 	if swimming:
 		hv = hv.lerp( want.limit_length( 1.9 ), 1. - exp( -2.5 * dt ) )
 		vy = lerpf( vy, clampf( ( wl - 1.22 - p.y ) * 5., -3., 3. ), 1. - exp( -6. * dt ) )
 	else: want *= 1. - .6 * smoothstep( .15, 1.1, dep ); hv = hv.move_toward( want, ( 9. if moving else 12. ) * dt ); vy = -1. if ground else maxf( vy - 13. * dt, -30. );
-	velocity = hv + Vector3( 0, vy, 0 ); move_and_slide(); ground = is_on_floor() or p.y < gy + .03; var rv := get_real_velocity(); rv.y = 0.; if moving and rv.length() < top * .3:
+	if ground and not swimming and hv.length() > .3: step_up( dt, hv )
+	floor_snap_length = .45 if ground and not swimming else 0.; velocity = hv + Vector3( 0, vy, 0 ); move_and_slide(); ground = is_on_floor() or p.y < gy + .03; fell_t = 0. if ground or swimming else fell_t + dt; var rv := get_real_velocity(); rv.y = 0.; if moving and rv.length() < top * .3:
 		stuck_t += dt
-		if ground and not swimming and stuck_t > .25: global_position.y += dt * 1.6
 	else: stuck_t = maxf( 0., stuck_t - dt * 2. )
 	if global_position.y < Land.height( p.x, p.z ) - .4: global_position.y = Land.height( p.x, p.z )
 	hv = hv.lerp( Vector3( rv.x, 0, rv.z ), .3 ); vel = hv; if hv.length() > .35: yaw = lerp_angle( yaw, atan2( hv.x, hv.z ), 1. - exp( -8. * dt ) )
 	elif d < 5. and d > .4 and not busy(): var a := atan2( kp.x - p.x, kp.z - p.z ); if absf( wrapf( a - yaw, -PI, PI ) ) > 1.1: yaw = lerp_angle( yaw, a, 1. - exp( -2.6 * dt ) )
-	rotation.y = yaw; crouching = k.crouching and d < 12. and wolf == Vector3.INF and not swimming; to_state( "swim" if swimming else "crouch" if crouching else "air" if not ground and vy < -4. else "move" ); rig.foot_w = lerpf( rig.foot_w, 0. if swimming else 1., 1. - exp( -9. * dt ) )
+	rotation.y = yaw; crouching = k.crouching and d < 12. and wolf == Vector3.INF and not swimming and speed < ( 2.3 if crouching else 1.7 ); to_state( "swim" if swimming else "crouch" if crouching else "air" if fell_t > .16 else "move" ); rig.foot_w = lerpf( rig.foot_w, 0. if swimming or fell_t > .1 else 1., 1. - exp( -9. * dt ) )
 	var lk := kp + Vector3( 0, 1.6, 0 ) if wolf == Vector3.INF else wolf + Vector3( 0, .6, 0 ); if speed > 1.5: lk = p + hv.normalized() * 8. + Vector3( 0, 1.4, 0 )
 	rig.look = rig.look.lerp( to_local( lk ), 1. - exp( -4. * dt ) ); rig.look_w = lerpf( rig.look_w, 0. if swimming else .8, 1. - exp( -4. * dt ) ); rig.effort = lerpf( rig.effort, clampf( speed / 7., 0., .8 ), 1. - exp( -.6 * dt ) ); var lamp_want := night and not swimming and not ( busy() and act_name != "talk" ); lamp_on = move_toward( lamp_on, 1. if lamp_want else 0., dt * 2. ); lamp.visible = lamp_on > .3; lamp_l.light_energy = lamp_on * ( 1.5 + .12 * sin( now * 13. ) + .08 * sin( now * 29. ) ); fold = move_toward( fold, 1. if ( n.rain > .1 or n.wind > 12. ) and speed < .3 and lamp_on < .1 else 0., dt * 1.4 ); P( "stand/blend_amount", smoothstep( 0., 1., fold ) )
 	_idle( dt, k, d ); locomotion( dt, hv, yaw ); tick( dt ); stir( dt, n, wl ); weather( dt, n.rain, n.sheltered( p ), wl, maxf( Skies.sun_v.y, 0. ) * ( 1. - n.storm ) ); if lamp_on < .01: rig.curl_w.r = .8; rig.curl.r = [ .22, .28, .34, .40, .12 ]
