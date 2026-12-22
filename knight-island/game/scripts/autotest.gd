@@ -2,12 +2,12 @@ extends Node
 # Plays the game by itself: auto=logic checks behaviour, auto=<scene,scene> takes pictures. Not used in normal play.
 var g: Game; var p: Player; var n: Nature; var k: Knight; var bad := 0; var good := 0; var said := {}
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS; p = g.player; n = g.nature; k = p.k; await wait( .2 ); g.menu( false ); g.hud.fade = 0.; if g.args.has( "touch" ): g.hud.touch = true
+	process_mode = Node.PROCESS_MODE_ALWAYS; p = g.player; n = g.nature; k = p.k; await wait( .2 ); g.menu( false ); g.hud.fade = 0.; if g.args.has( "touch" ): Settings.as_phone = true; g.hud.touch = true
 	if g.args.has( "hour" ): g.skies.hour = float( g.args.hour )
 	g.nature.hour_rate = 0.; n.set_weather( g.args.get( "sky", "clear" ), true ); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; var L: PackedStringArray = g.args.auto.split( "," ); if L[ 0 ] == "logic": await logic()
 	else:
 		g.set_process( false ); g.skies.sun.shadow_enabled = false; p.cam.global_transform = Transform3D( Basis.looking_at( Vector3( .01, 1, 0 ) ), Vector3( 0, 900, 0 ) )
-		for i in 16: await RenderingServer.frame_post_draw  # let the sky's light settle
+		if DisplayServer.get_name() != "headless": for i in 16: await RenderingServer.frame_post_draw  # let the sky's light settle
 		g.skies.sun.shadow_enabled = true; g.set_process( true )
 		get_viewport().disable_3d = true
 		for s in L: await call( "s_" + s )
@@ -90,6 +90,35 @@ func s_cloth() -> void:
 	p.stick = Vector2( 0, 1 ); p.held.sprint = true; await wait( 2.6 ); await around( "sprint", k, 2.9, 1., [ 200. ] ); await around( "wsprint", g.wife, 2.9, .9, [ 20., 100. ] ); p.stick = Vector2.ZERO; p.held.clear()
 func s_swimside() -> void:
 	at( -30, 35, .6 ); p.stick = Vector2( 0, 1 ); await wait( 2.5 ); print( "swim ", p.swim, " feet ", k.global_position.y, " water ", Land.fresh( k.global_position.x, k.global_position.z ), " hips ", ( k.sk.global_transform * k.rig.g( "pelvis" ) ).origin.y, " head ", ( k.sk.global_transform * k.rig.g( "head" ) ).origin.y, " wife ", g.wife.global_position.y, " ", ( g.wife.sk.global_transform * g.wife.rig.g( "head" ) ).origin.y ); await around( "swim", k, 3.2, 1.5, [ 60., 180. ] ); await around( "wswim", g.wife, 3., 1.4, [ 60. ] ); p.stick = Vector2.ZERO; await wait( 1.5 ); await around( "tread", k, 3., 1.5, [ 30. ] )
+func s_barrel() -> void:
+	var c2: RigidBody3D; for b in n.bodies: if is_instance_valid( b ) and b.get_meta( "tag", "" ) == "barrel": c2 = b
+	var q := c2.global_position; at( q.x + 1.2, q.z + .3 ); arm( "sword" ); await wait( .4 )
+	for i in 14: if is_instance_valid( c2 ): turn( c2.global_position ); p.stamina = 1.; p.tap( "attack" ); await wait( .5 ); if is_instance_valid( c2 ): print( i, " me ", k.global_position, " it ", c2.global_position, " hurt ", c2.get_meta( "hurt", 0. ), " mark ", p.mark_, " floor ", Land.height( q.x, q.z ), " yaw ", k.yaw, " cy ", p.cy )
+func count( t: String ) -> void:
+	for i in 2: await RenderingServer.frame_post_draw
+	var R := RenderingServer; var v := get_viewport().get_viewport_rid(); var L := [ t ]; for kind in [ R.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, R.VIEWPORT_RENDER_INFO_TYPE_SHADOW ]: for what in [ R.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME, R.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME ]: L.append( R.viewport_get_render_info( v, kind, what ) )
+	print( "COUNT %-12s seen %8d tris %5d draws   shadow %8d tris %5d draws" % L )
+func s_budget() -> void:  # what each part of the picture costs
+	for w: Array in [ [ "home", 104., -52., .4 ], [ "forest", -270., 66., 1. ] ]:
+		g.set_process( true ); at( w[ 1 ], w[ 2 ], w[ 3 ] ); await wait( .5 ); g.set_process( false ); get_viewport().disable_3d = false; await count( w[ 0 ] + " all" )
+		g.grass.visible = false; await count( "-grass" ); k.visible = false; g.wife.visible = false; await count( "-people" )
+		for key: String in [ "0", "1", "2" ]:
+			for q in g.scatter.get_children(): if q is MultiMeshInstance3D and q.get_meta( "lod", "" ) == key: q.visible = false
+			await count( "-trees" + key )
+		for q in g.scatter.get_children(): if q is MultiMeshInstance3D: q.visible = false
+		await count( "-plants" ); g.places.visible = false; await count( "-buildings" ); g.land.visible = false; await count( "-land,water" ); g.land.visible = true; g.places.visible = true; g.grass.visible = true; k.visible = true; g.wife.visible = true; get_viewport().disable_3d = true
+		for q in g.scatter.get_children(): if q is MultiMeshInstance3D: q.visible = true
+func s_cpu() -> void:  # how long the game's own thinking takes, frame by frame (run without a screen)
+	Engine.max_fps = 0
+	for w: Array in [ [ "home", 104., -52., .4 ], [ "forest", -270., 66., 1. ], [ "shore", 20., 424., 2.6 ] ]:
+		at( w[ 1 ], w[ 2 ], w[ 3 ] ); p.stick = Vector2( 0, 1 ); await wait( 2. ); var L: Array[ float ] = []; var t0 := Time.get_ticks_usec()
+		for i in 600: await get_tree().process_frame; var t1 := Time.get_ticks_usec(); L.append( ( t1 - t0 ) / 1000. ); t0 = t1
+		L.sort(); print( "CPU ", w[ 0 ], "  middle ", snappedf( L[ 300 ], .01 ), " ms   worst 5% ", snappedf( L[ 570 ], .01 ), "   worst ", snappedf( L[ 599 ], .01 ) ); p.stick = Vector2.ZERO
+		for who: Node in [ g.fauna, g.wife, p, n, g.scatter, g.grass, g.skies, g.hud ]:
+			if not who: continue
+			var was := who.process_mode; who.process_mode = Node.PROCESS_MODE_DISABLED; await get_tree().process_frame; var Q: Array[ float ] = []; t0 = Time.get_ticks_usec()
+			for i in 200: await get_tree().process_frame; var t1 := Time.get_ticks_usec(); Q.append( ( t1 - t0 ) / 1000. ); t0 = t1
+			Q.sort(); who.process_mode = was; print( "   without ", who.name, " ", who.get_script().get_global_name(), "  ", snappedf( Q[ 100 ], .01 ) )
 func s_poses() -> void:
 	at( 100, -30, 2.6 ); g.wife.warp( k.global_position + Vector3( 4, 0, 4 ) )
 	for w: String in g.args.get( "arms", "shotgun+revolver" ).split( "+" ):

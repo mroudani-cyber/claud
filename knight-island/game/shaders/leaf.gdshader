@@ -4,7 +4,7 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx, depth_prepass_a
 #include "plantmove.gdshaderinc"
 uniform sampler2D tc : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tn : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform vec3 tint = vec3( 1. ); uniform float back = .6; uniform float vary = .12; uniform float stiff = 1.; uniform float touch = 0.; uniform float cut = .42; uniform float falls = 0.;
+uniform vec3 tint = vec3( 1. ); uniform float back = .6; uniform float vary = .12; uniform float stiff = 1.; uniform float touch = 0.; uniform float cut = .42; uniform float falls = 0.; uniform float fill = .32; uniform float thin = 0.;
 uniform vec2 range = vec2( 0., 1e5 );  // each plant draws itself only between these distances
 varying vec3 gn; varying float seed; varying float fade; varying float burnt; varying float vl;
 void vertex() {
@@ -16,10 +16,12 @@ void vertex() {
 	}
 }
 void fragment() {
-	vec4 c = texture( tc, UV ), n = texture( tn, UV ); float a = c.a * ( 1. + max( textureQueryLod( tc, UV ).x, 0. ) * .32 );
-	float fd = min( touch > 0. ? 1. : fade, vl ); if ( fd < .999 && fract( 52.9829 * fract( dot( FRAGCOORD.xy, vec2( .06711056, .00583715 ) ) ) ) > fd ) discard;
+	vec4 c = texture( tc, UV, -.7 ), n = texture( tn, UV, -.7 ); float a = c.a * ( 1. + max( textureQueryLod( tc, UV ).x - .7, 0. ) * fill );
+	float fd = min( touch > 0. ? 1. : fade, vl ); if ( thin > .5 ) { vec3 fn = normalize( cross( dFdx( VERTEX ), dFdy( VERTEX ) ) ); fd *= smoothstep( .06, .26, abs( dot( fn, VIEW ) ) ); }  // a spray seen on edge is not a blade
+	 if ( fd < .999 && fract( 52.9829 * fract( dot( FRAGCOORD.xy, vec2( .06711056, .00583715 ) ) ) ) > fd ) discard;
 	ALPHA = a; ALPHA_SCISSOR_THRESHOLD = cut; vec3 al = c.rgb * tint * ( 1. + ( seed - .5 ) * 2. * vary ); al = mix( al, al * vec3( 1.25, 1.02, .55 ), clamp( season * ( fract( seed * 7.3 ) * 1.4 - .5 ), 0., .6 ) );
-	al = mix( al, vec3( .025, .022, .02 ), burnt ); float ao = COLOR.a; ALBEDO = al * mix( 1., .72, wet ) * mix( .55, 1., ao ); ROUGHNESS = mix( n.b, .32, wet * .75 ); SPECULAR = mix( .28, .5, wet );
+	al = mix( al, vec3( .025, .022, .02 ), burnt ); float ao = COLOR.a; ALBEDO = al * mix( 1., .72, wet ) * mix( .55, 1., ao ); ROUGHNESS = mix( max( n.b, .55 ), .32, wet * .75 ); SPECULAR = mix( .16, .5, wet ) * mix( 1., .10, smoothstep( 2., 15., length( VERTEX ) ) );  // a far crown shades its own gloss
+	
 	vec3 nm = vec3( n.xy * 2. - 1., 0. ); nm.z = sqrt( max( 1. - dot( nm.xy, nm.xy ), .05 ) ); vec3 g = normalize( gn ), T = normalize( TANGENT ), B = normalize( BINORMAL ); NORMAL = normalize( T * nm.x + B * nm.y + g * nm.z );
 	BACKLIGHT = al * back * ( 1. - burnt ) * vec3( 1.05, 1.1, .55 ); AO = mix( .35, 1., ao ); AO_LIGHT_AFFECT = .25;
 }

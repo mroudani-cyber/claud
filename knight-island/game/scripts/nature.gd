@@ -141,7 +141,7 @@ func hit( r: Dictionary, dir: Vector3, b: Dictionary ) -> int:  # b: mat, mass, 
 		"Iron", "Steel", "Brass", "Gold": fx.puff( "spark", p, n ); Sound.play( "clang", p, db ); fx.mark( p, n, .05, hole(), Color( .08, .08, .08 ) ); if bullet: Sound.play( "ricochet", p, -10. )
 		"Glass": fx.puff( "stone", p, n, .6, Color( .8, .9, .9 ) ); Sound.play( "case", p, 0., .8 ); Sound.play( "case", p, -3., 1.2 )
 		_: fx.puff( "fur", p, n, .8, Color( .5, .45, .38 ) ); Sound.play( "thump", p, db )
-	if r.node is RigidBody3D: var rb: RigidBody3D = r.node; var J: float = b.mass * b.speed * ( 1.6 if not bullet else 1. ); rb.sleeping = false; rb.apply_impulse( dir * minf( J, rb.mass * 9. ), p - rb.global_position ); if E > 900. * rb.mass * .10 and rb.has_meta( "breaks" ): shatter( rb, dir )
+	if r.node is RigidBody3D: var rb: RigidBody3D = r.node; var J: float = b.mass * b.speed * ( 1.6 if not bullet else 1. ); rb.sleeping = false; rb.apply_impulse( dir * minf( J, rb.mass * 9. ), p - rb.global_position ); rb.set_meta( "hurt", rb.get_meta( "hurt", 0. ) + E ); if rb.has_meta( "breaks" ) and rb.get_meta( "hurt" ) > 22. * rb.mass: shatter( rb, dir )  # blows add up; staves give in the end
 	return out
 static var hole_: ImageTexture; static var slit_: ImageTexture
 static func hole() -> ImageTexture:

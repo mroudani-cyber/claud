@@ -12,7 +12,11 @@ static func scan( name: String, r: Vector2, single := false ) -> ShaderMaterial:
 	if tex( n + "_c" ) == null and n.ends_with( "_glass" ): n = n
 	var m := ShaderMaterial.new(); var leaf := LEAF.has( n ); m.shader = load( "res://shaders/leaf.gdshader" if leaf else "res://shaders/solid.gdshader" ); m.resource_name = n; var c := tex( n + "_c" ); if c == null: push_warning( "no scan for " + n )
 	m.set_shader_parameter( "tc", c ); m.set_shader_parameter( "tn", tex( n + "_n" ) ); m.set_shader_parameter( "range", r )
-	if leaf: var L: Array = LEAF[ n ]; m.set_shader_parameter( "tint", L[ 0 ] ); m.set_shader_parameter( "back", L[ 1 ] ); m.set_shader_parameter( "stiff", L[ 2 ] ); m.set_shader_parameter( "touch", L[ 3 ] )
+	if leaf:
+		var L: Array = LEAF[ n ]
+		if n in [ "spray_a", "spray_b" ]: m.set_shader_parameter( "fill", .05 ); m.set_shader_parameter( "cut", .5 )
+		if n in [ "spray_a", "spray_b", "fir_tree_01_twig", "fir_sapling_medium_twigs" ]: m.set_shader_parameter( "thin", 1. )
+		m.set_shader_parameter( "tint", L[ 0 ] ); m.set_shader_parameter( "back", L[ 1 ] ); m.set_shader_parameter( "stiff", L[ 2 ] ); m.set_shader_parameter( "touch", L[ 3 ] )
 	else:
 		var tree := "bark" in n or "trunk" in n or "branches" in n or "twigs" in n; tree = tree and not "dead_tree" in n and not "debris" in n and not "dry_" in n
 		if SOLID.has( n ): var L: Array = SOLID[ n ]; m.set_shader_parameter( "tint", L[ 0 ] ); m.set_shader_parameter( "gray", L[ 1 ] ); m.set_shader_parameter( "moss", L[ 2 ] )

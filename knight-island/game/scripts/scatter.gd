@@ -38,6 +38,22 @@ func quality( q: Dictionary ) -> void:
 				var m := ShaderMaterial.new(); m.shader = load( "res://shaders/impostor.gdshader" ); m.set_shader_parameter( "tc", Mats.tex( "imp_c" ) ); m.set_shader_parameter( "tn", Mats.tex( "imp_n" ) ); m.set_shader_parameter( "row", float( cards[ v ].row ) ); m.set_shader_parameter( "rows", float( cards.size() ) ); m.set_shader_parameter( "card", Vector2( cards[ v ].w, cards[ v ].h ) ); m.set_shader_parameter( "near", mid * f )
 				var L: Array = Mats.LEAF[ { fir = "fir_tree_01_twig", broad = "spray_b", small = "spray_a", sap = "fir_sapling_medium_twigs" }[ n ] ]; m.set_shader_parameter( "tint", L[ 0 ] ); m.set_shader_parameter( "back", L[ 1 ] ); C.append( card_mesh( m, cards[ v ].w, cards[ v ].h ) )
 		meshes[ n + "0" ] = A; meshes[ n + "1" ] = B; meshes[ n + "2" ] = C
+	far_forest()
+var blocks: Array = []; var place_ := {}
+func far_forest() -> void:  # every tree as a picture of itself, in blocks of 160 m: few calls for the whole island
+	blocks.clear(); place_.clear(); var nc := int( info.nc )
+	for n: String in TREE:
+		if meshes[ n + "2" ].is_empty(): continue
+		var at_ := PackedInt32Array(); at_.resize( data[ n ].size() / 8 ); at_.fill( -1 ); var G := {}
+		for c: int in parts[ n ]:
+			for p: Array in parts[ n ][ c ]:
+				var key := Vector3i( ( c % nc ) / 4, ( c / nc ) / 4, p[ 0 ] ); if not G.has( key ): G[ key ] = [ PackedFloat32Array(), [] ]
+				( G[ key ][ 0 ] as PackedFloat32Array ).append_array( data[ n ].slice( p[ 1 ] * 16, ( p[ 1 ] + p[ 2 ] ) * 16 ) ); G[ key ][ 1 ].append( p )
+		for key: Vector3i in G:
+			var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = meshes[ n + "2" ][ key.z ]; var buf: PackedFloat32Array = G[ key ][ 0 ]; m.instance_count = buf.size() / 16; m.buffer = buf
+			var j := 0; for p: Array in G[ key ][ 1 ]: for q: int in p[ 2 ]: at_[ ( p[ 1 ] + q ) * 2 ] = blocks.size(); at_[ ( p[ 1 ] + q ) * 2 + 1 ] = j; j += 1
+			var i := MultiMeshInstance3D.new(); i.multimesh = m; i.set_meta( "lod", "2" ); add_child( i ); blocks.append( [ i, Vector2( key.x * 160. - 635. + 80., key.y * 160. - 635. + 80. ) ] )
+		place_[ n ] = at_
 func card_mesh( m: Material, w: float, h: float ) -> ArrayMesh:
 	var A := []; A.resize( Mesh.ARRAY_MAX ); A[ Mesh.ARRAY_VERTEX ] = PackedVector3Array( [ Vector3( -w / 2, 0, 0 ), Vector3( w / 2, 0, 0 ), Vector3( -w / 2, h, 0 ), Vector3( w / 2, h, 0 ) ] ); A[ Mesh.ARRAY_NORMAL ] = PackedVector3Array( [ Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP ] ); A[ Mesh.ARRAY_TEX_UV ] = PackedVector2Array( [ Vector2( 0, 1 ), Vector2( 1, 1 ), Vector2( 0, 0 ), Vector2( 1, 0 ) ] ); A[ Mesh.ARRAY_INDEX ] = PackedInt32Array( [ 0, 2, 1, 1, 2, 3 ] )
 	var a := ArrayMesh.new(); a.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, A ); a.surface_set_material( 0, m ); a.custom_aabb = AABB( Vector3( -w / 2, 0, -w / 2 ), Vector3( w, h, w ) ); return a
@@ -50,7 +66,8 @@ func follow( e: Vector3, all := false ) -> void:
 	if e.distance_to( eye ) > 5. or all:
 		eye = e; var want := {}
 		for n: String in REACH: _near( n, REACH[ n ] * reach, n, want )
-		for n: String in TREE: var f := .55 if n in [ "sap", "small" ] else 1.4 if n == "broad" else 1.; _near( n, near * f, n + "0", want ); _near( n, mid * f, n + "1", want ); _near( n, 1500., n + "2", want )
+		for n: String in TREE: var f := .55 if n in [ "sap", "small" ] else 1.4 if n == "broad" else 1.; _near( n, near * f, n + "0", want ); _near( n, mid * f, n + "1", want )
+		for b: Array in blocks: var c := Vector2( absf( e.x - b[ 1 ].x ) - 80., absf( e.z - b[ 1 ].y ) - 80. ).max( Vector2.ZERO ).length(); ( b[ 0 ] as MultiMeshInstance3D ).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tier > 0 and c < 150. else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for k: String in live.keys(): if not want.has( k ): for i: Node in live[ k ]: i.queue_free()
 			
 		for k: String in live.keys(): if not want.has( k ): live.erase( k )
@@ -60,7 +77,8 @@ func follow( e: Vector3, all := false ) -> void:
 	var t := Time.get_ticks_usec()
 	while queue.size() and ( all or Time.get_ticks_usec() - t < 1500 ):
 		var q: Array = queue.pop_front(); var L := []; var key: String = q[ 0 ]; var last := key.right( 1 )
-		for p: Array in parts[ q[ 1 ] ][ q[ 2 ] ]: var i := mm( key, q[ 1 ], p, key in SHADOW or last in [ "0", "1" ] or ( last == "2" and tier > 0 and q[ 3 ] < 200. ) ); if i: L.append( i )
+		for p: Array in parts[ q[ 1 ] ][ q[ 2 ] ]: var i := mm( key, q[ 1 ], p, key in SHADOW or last in [ "0", "1" ] ); if i: L.append( i )
+		for i: Node in L: i.set_meta( "lod", last if TREE.has( q[ 1 ] ) else "p" )
 		live[ key + str( q[ 2 ] ) ] = L
 func _near( n: String, r: float, key: String, want: Dictionary ) -> void:
 	var nc := int( info.nc ); var R := int( ceil( r / 40. ) ); var cx := int( ( eye.x + 635. ) / 40. ); var cz := int( ( eye.z + 635. ) / 40. ); var P: Dictionary = parts[ n ]
@@ -75,7 +93,8 @@ func variant( set_: String, i: int ) -> int:
 	return 0
 func mark( set_: String, i: int, slot: int, v: float ) -> void:  # 1 hidden, 2 burnt, 3 wet: remembered, and shown wherever it is drawn now
 	data[ set_ ][ i * 16 + 12 + slot ] = v; var t := xform( set_, i ).origin; var c := cell_of( t.x, t.z ); var P: Array = parts[ set_ ].get( c, [] )
-	for key: String in ( [ set_ + "0", set_ + "1", set_ + "2" ] if TREE.has( set_ ) else [ set_ ] ):
+	if place_.has( set_ ): var q := i * 2; var w: int = place_[ set_ ][ q ]; if w >= 0: var o := i * 16 + 12; ( blocks[ w ][ 0 ] as MultiMeshInstance3D ).multimesh.set_instance_custom_data( place_[ set_ ][ q + 1 ], Color( data[ set_ ][ o ], data[ set_ ][ o + 1 ], data[ set_ ][ o + 2 ], data[ set_ ][ o + 3 ] ) )
+	for key: String in ( [ set_ + "0", set_ + "1" ] if TREE.has( set_ ) else [ set_ ] ):
 		var L: Array = live.get( key + str( c ), [] )
 		for k in P.size(): if i >= P[ k ][ 1 ] and i < P[ k ][ 1 ] + P[ k ][ 2 ] and k < L.size():
 			var m: MultiMesh = L[ k ].multimesh; var j: int = i - P[ k ][ 1 ]; if j < m.instance_count: var o := i * 16 + 12; m.set_instance_custom_data( j, Color( data[ set_ ][ o ], data[ set_ ][ o + 1 ], data[ set_ ][ o + 2 ], data[ set_ ][ o + 3 ] ) )

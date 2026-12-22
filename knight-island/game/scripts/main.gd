@@ -66,6 +66,7 @@ func show_pose() -> void:  # pose=1 mode=shotgun aim block v=x,z act=slash_a at=
 	if args.has( "nosim" ): k.sims[ 0 ].active = false
 	if args.has( "nocol" ): for q in k.sims[ 0 ].get_children(): q.queue_free()
 	if args.has( "nocape" ): for i: MeshInstance3D in k.find_children( "*cape*", "MeshInstance3D", true, false ): i.visible = false
+	if args.has( "hide" ): for i: MeshInstance3D in k.find_children( "*%s*" % args.hide, "MeshInstance3D", true, false ): i.visible = false; print( "hidden ", i.name )
 	if args.has( "state" ): k.to_state( args.state ); k.rig.foot_w = 0. if args.state in [ "swim", "air" ] else 1.
 	for i in n:
 		if i == 70:

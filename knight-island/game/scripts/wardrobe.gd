@@ -4,7 +4,7 @@ static var cache := {}
 static func t( n: String ) -> Texture2D: return load( "res://chars/%s.png" % n )
 static func wear( key: String, c: String, n: String, p := {}, drape := false ) -> ShaderMaterial:
 	if cache.has( key ): return cache[ key ]
-	var m := ShaderMaterial.new(); m.resource_name = key; m.shader = load( "res://shaders/drape.gdshader" if drape else "res://shaders/wear.gdshader" ); m.set_shader_parameter( "tc", t( c + "_c" ) ); m.set_shader_parameter( "tn", t( n + "_n" ) ); m.set_shader_parameter( "td", t( str( p.get( "td", "steel" ) ) + "_n" ) )
+	var m := ShaderMaterial.new(); m.resource_name = key; m.shader = load( "res://shaders/hose.gdshader" if key == "hose" else "res://shaders/mail.gdshader" if key == "mail" else "res://shaders/drape.gdshader" if drape else "res://shaders/wear.gdshader" ); m.set_shader_parameter( "tc", t( c + "_c" ) ); m.set_shader_parameter( "tn", t( n + "_n" ) ); m.set_shader_parameter( "td", t( str( p.get( "td", "steel" ) ) + "_n" ) )
 	for k: String in p:
 		if k != "td": m.set_shader_parameter( k, p[ k ] )
 	cache[ key ] = m; return m
@@ -21,15 +21,15 @@ static func get_( who: String, n: String ) -> Material:
 		"brass", "brass_worn": return wear( "brass", "steel", "steel", { metal = 1., bump = .45, tint = Vector3( .95, .67, .30 ), rough_mul = .95 } )
 		"mail": return wear( n, "mail", "mail", { metal = 1., weave = 1., tint = Vector3( .86, .86, .88 ), rough_mul = 1. } )
 		"leather", "leather_dark": return wear( n, "leather", "leather", { tint = Vector3( .30, .29, .34 ) if n == "leather" else Vector3( .16, .16, .2 ), rough_mul = 1., bump = 1.2 } )
-		"cloth": return wear( n, "wool", "wool", { tint = Vector3( .16, .13, .11 ), cloth = 1., rep = Vector2( .8, .8 ) } )
-		"tabard": return wear( n, "cloth", "wool", { tint = Vector3( .55, .06, .055 ) * .9, cloth = 1., rep = Vector2( 1.4, 1.4 ) }, true )
+		"cloth": return wear( n, "cloth", "linen", { tint = Vector3( .21, .17, .14 ), bump = 2., cloth = 1., rep = Vector2( .8, .8 ) } )
+		"tabard": return wear( n, "cloth", "linen", { bump = 2.2, tint = Vector3( .55, .06, .055 ) * .9, cloth = 1., rep = Vector2( 1.4, 1.4 ) }, true )
 		"walnut": return wear( n, "walnut", "walnut", { tint = Vector3( .50, .27, .14 ), rough_mul = .62, bump = .6 } )
 		"shield": return wear( n, "shield", "shield", {} )
 		"oak": return wear( n, "walnut", "walnut", { tint = Vector3( .62, .42, .24 ), rough_add = .1 } )
 		"ash": return wear( n, "walnut", "walnut", { tint = Vector3( .95, .70, .42 ), rough_mul = .9, rep = Vector2( 3, 1 ) } )
 		"pitch": return wear( n, "linen", "linen", { tint = Vector3( .10, .075, .05 ), cloth = 1., rep = Vector2( 1.5, 2 ), bump = 2. } )
 		"hull", "shell_red": return wear( "hull", "linen", "skin", { tint = Vector3( .75, .07, .05 ), rough_add = -.1 } )
-		"cape": return wear( n, "cloth", "wool", { tint = Vector3( .55, .06, .055 ) * 1.1, cloth = 1., rep = Vector2( 2.2, 2.2 ), back = .35, has_hem = 1., flutter = 1. }, true )
+		"cape": return wear( n, "cloth", "linen", { bump = 2.2, tint = Vector3( .55, .06, .055 ) * 1.1, cloth = 1., rep = Vector2( 2.2, 2.2 ), back = .35, has_hem = 1., flutter = 1. }, true )
 		"gown": return wear( n, "gown", "gown", { cloth = 1., td = "linen", detail = .30, detail_rep = 16., back = .12, flutter = .8 }, true )
 		"hose": return wear( n, "linen", "linen", { tint = Vector3( 1.9, 1.62, 1.22 ), cloth = 1., rep = Vector2( 1., 1. ) } )
 		"boots": return wear( n, "boots", "boots", {} )

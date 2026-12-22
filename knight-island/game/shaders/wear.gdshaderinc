@@ -9,6 +9,9 @@ void vertex() {
 	highp vec3 w = ( MODEL_MATRIX * vec4( VERTEX, 1. ) ).xyz;
 	if ( flutter > 0. ) { float k = COLOR.g * COLOR.g * flutter * clamp( wind.z * .06, .05, 1. ); w += ( vec3( wind.x, .25, wind.y ) * sin( TIME * ( 5. + wind.z * .35 ) + w.x * 9. + w.y * 7. ) + vec3( -wind.y, 0., wind.x ) * sin( TIME * 7.3 + w.y * 11. + w.z * 6. ) * .6 ) * k * .02; VERTEX = ( inverse( MODEL_MATRIX ) * vec4( w, 1. ) ).xyz; }
 	wp = w; ft = w.y - MODEL_MATRIX[ 3 ].y;
+#ifdef SINK
+	vec4 vs = VIEW_MATRIX * vec4( w, 1. ), p0 = PROJECTION_MATRIX * vs, p1 = PROJECTION_MATRIX * ( vs - vec4( 0., 0., SINK, 0. ) ); POSITION = vec4( p0.xy, p1.z / p1.w * p0.w, p0.w );  // an under layer never shows through the one above
+#endif
 }
 void fragment() {
 	vec2 uv = UV * rep; vec4 n = texture( tn, uv ); vec3 c = texture( tc, uv ).rgb * tint; vec2 b = ( n.xy * 2. - 1. ) * bump;
