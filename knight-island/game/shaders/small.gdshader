@@ -5,7 +5,7 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 uniform int kind = 0; varying float seed; varying vec3 lp; varying vec3 vx; varying vec3 vz;
 // an ivy leaf round the point where its stalk joins: five lobes, a vein down each, small ones branching off; x: inside > 0, y: height of the skin, z: vein
 vec3 ivy( vec2 p, float s ) {
-	vec2 q = vec2( p.x * ( 1. + ( s - .5 ) * .3 ), .24 - p.y ); float r = length( q ), t = atan( q.x, q.y ), a = abs( t ); float R = .27 + .60 * exp( - pow( a / .34, 2. ) ) + .36 * exp( - pow( ( a - 1.08 ) / .33, 2. ) ) + .13 * exp( - pow( ( a - 2.15 ) / .42, 2. ) ) - .13 * smoothstep( 2.7, 3.14, a );
+	vec2 q = vec2( p.x * ( 1. + ( s - .5 ) * .3 ), .24 - p.y ); float r = length( q ), t = atan( q.x, q.y ), a = abs( t ); float R = .27 + .60 * exp( - sq( a / .34 ) ) + .36 * exp( - sq( ( a - 1.08 ) / .33 ) ) + .13 * exp( - sq( ( a - 2.15 ) / .42 ) ) - .13 * smoothstep( 2.7, 3.14, a );
 	float c = a < .54 ? 0. : a < 1.62 ? 1.08 : 2.15, side = r * sin( a - c ), along = r * cos( a - c ), w = .016 * ( 1. - .7 * r / R ); float v = smoothstep( w * 1.6, w * .3, abs( side ) ), k = fract( ( along - abs( side ) * .9 ) * 9. + s * 3. ) - .5; v = max( v, smoothstep( .10, .02, abs( k ) ) * .55 * smoothstep( .02, .06, abs( side ) ) * smoothstep( R, R * .7, r ) );
 	return vec3( R - r, clamp( abs( side ) * 5., 0., 1. ) * .5 - v * .42, v );
 }

@@ -34,6 +34,7 @@ float canyon( highp vec3 w ) {  // share of the sky that is left between the hou
 	return h < 14. ? mix( v.r, v.g, h / 14. ) : h < 45. ? mix( v.g, v.b, ( h - 14. ) / 31. ) : h < 120. ? mix( v.b, v.a, ( h - 45. ) / 75. ) : mix( v.a, 1., clamp( ( h - 120. ) / 200., 0., 1. ) );
 }
 vec3 bounce( float left ) { return sun_color.rgb * vec3( 1., .93, .82 ) * amb_light.a * ( .3 + .7 * max( sun_dir.y, 0. ) ) * ( 1. - left ) * .070 + vec3( dot( amb_light.rgb, vec3( .33 ) ) ) * vec3( 1.05, 1., .92 ) * .14 * ( 1. - left ); }  // light handed on from wall to wall
+float sq( float x ) { return x * x; }  // pow() of something below nothing is not defined
 float hash1( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * .1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
 vec2 hash2( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * vec3( .1031, .1030, .0973 ) ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.xx + q.yz ) * q.zy ); }
 float sunlit( highp vec3 w ) {
@@ -65,8 +66,11 @@ float water_at( highp vec2 p ) { return texelFetch( water_map, clamp( ivec2( rou
 float gust( vec2 p ) { vec2 q = p - wind.xy * wind.w; return textureLod( noise_map, q * .011, 0. ).a * .65 + textureLod( noise_map, q * .037 + .3, 0. ).a * .35; }
 
 global uniform sampler2D grass_map : filter_linear, repeat_disable;  // what grows here: height /1.3 m, how close, how dry, which kind
-vec4 sward( highp vec2 p ) { if ( in_town( p ) ) {  // out of cracks and corners first: tufts with bare ground between them, closing up where there is soil enough
-		vec4 v = textureLod( town_veg, ( p - TOWN.xy ) / TOWN.zw, 0. ); float n = textureLod( noise_map, p * .19, 0. ).b * .55 + textureLod( noise_map, p * .71 + .3, 0. ).b * .45, k = smoothstep( .66 - v.g * .62, .78 - v.g * .50, n + .10 * v.g ); v.g = clamp( v.g * 2.1, 0., 1. ) * mix( k, 1., smoothstep( .7, .95, v.g ) ); v.r *= mix( .45, 1.15, n ); return v; }
+global uniform sampler2D town_crack : filter_linear_mipmap_anisotropic, repeat_enable; global uniform sampler2D town_kind : filter_linear, repeat_disable;
+const float CRACK = 40.96;  // how near a crack, tone of the plate, where soil gathers first, how high it stands
+float loam( vec4 b, float want, float kerb ) { return b.b * .86 + smoothstep( .45, .92, b.r ) * .34 + exp( -sq( ( kerb + .22 ) / .30 ) ) * .42 * smoothstep( .15, .6, b.b ) - .80 + want; }  // above nothing there is soil, and more of it the higher
+vec4 sward( highp vec2 p ) { if ( in_town( p ) ) {  // grass stands where the street itself shows soil: in cracks, along the kerb, in the hollows
+		vec4 v = textureLod( town_veg, ( p - TOWN.xy ) / TOWN.zw, 0. ), b = textureLod( town_crack, p / CRACK, 0. ); float d = loam( b, v.g, town_at( p ).y ); v.g = step( .004, v.g ) * smoothstep( -.06, .03, d ); v.r = max( v.r, .10 ) * mix( .75, 2.3, smoothstep( -.02, .42, d ) ); return v; }
 	return textureLod( grass_map, land_uv( p ), 0. ); }
 global uniform float grass_end;  // where the last blade stands
 vec3 turf( highp vec2 p, vec4 g, float n ) {  // the colour of a field seen from above; blades and the land under and beyond them share it
