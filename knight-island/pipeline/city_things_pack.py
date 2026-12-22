@@ -30,6 +30,18 @@ def sheets( n ):
 	c = c * ( 1 - gl[ ..., None ] * .8 ) if g == 'cars' else c; q8 = lambda x: Image.fromarray( np.clip( x * 255 + .5, 0, 255 ).astype( np.uint8 ) ); half = lambda x: np.asarray( Image.fromarray( x ).resize( ( H, H ), Image.BOX ) ); kind = np.clip( .5 + half( gl.astype( np.float32 ) ) * .5 - half( k.astype( np.float32 ) ) * .5, 0, 1 ); mt = half( m ) * ( half( gl.astype( np.float32 ) ) < .5 ); op = np.where( mt > .5, .56 + .44 * a, .44 * a ); big = 0; i = layer[ n ]
 	for t, im, ql in ( ( 'c', q8( c ), 82 ), ( 'x', q8( nn[ ..., 0 ] ), 66 ), ( 'y', q8( nn[ ..., 1 ] ), 66 ), ( 'm', q8( np.concatenate( ( kind, r, op ), 0 ) ), 84 ) ): f = f'{OUT}/{g}/{i:02d}_{t}.scan'; im.save( f, 'webp', quality=ql, method=4 ); big += os.path.getsize( f )
 	return n, g, i, round( big / 1e6, 2 )
+def thin( V, N, U, I, want ):  # the far weight: points close together within one patch of the picture become one, small parts vanish
+	from scipy.sparse import coo_matrix
+	from scipy.sparse.csgraph import connected_components
+	T = I.reshape( -1, 3 )
+	if len( T ) <= want: return V, N, U, I
+	e = np.concatenate( ( T[ :, :2 ], T[ :, 1: ] ) ); _, ch = connected_components( coo_matrix( ( np.ones( len( e ) ), ( e[ :, 0 ], e[ :, 1 ] ) ), shape=( len( V ), len( V ) ) ), directed=False ); size = ( V.max( 0 ) - V.min( 0 ) ).max(); lo, hi, best = .004, .25, None
+	for _ in range( 11 ):
+		h = ( lo * hi ) ** .5 * size; key = np.concatenate( ( np.floor( ( V - V.min( 0 ) ) / h + .37 ), ch[ :, None ] ), 1 ); _, inv = np.unique( key, axis=0, return_inverse=True ); inv = inv.ravel(); m = inv.max() + 1; c = np.stack( [ np.bincount( inv, V[ :, i ], m ) for i in range( 3 ) ], 1 ) / np.bincount( inv )[ :, None ]; d = np.linalg.norm( V - c[ inv ], axis=1 ); o = np.lexsort( ( d, inv ) ); first = o[ np.concatenate( ( [ True ], inv[ o ][ 1: ] != inv[ o ][ :-1 ] ) ) ]
+		t = inv[ T ]; t = t[ ( t[ :, 0 ] != t[ :, 1 ] ) & ( t[ :, 1 ] != t[ :, 2 ] ) & ( t[ :, 0 ] != t[ :, 2 ] ) ]; t = t[ np.unique( np.sort( t, 1 ), axis=0, return_index=True )[ 1 ] ]
+		if len( t ) > want: lo = h / size
+		else: hi = h / size; best = ( first, t )
+	f, t = best; u, t2 = np.unique( t, return_inverse=True ); f = f[ u ]; return V[ f ], N[ f ], U[ f ], t2.ravel()
 def mesh( n ):
 	b = open( f'{SRC}/{n}.glb', 'rb' ).read(); L = struct.unpack( '<I', b[ 12:16 ] )[ 0 ]; j = json.loads( b[ 20:20 + L ] ); d = b[ 28 + L: ]; ty = { 5123: ( np.uint16, 1 ), 5125: ( np.uint32, 1 ), 5126: ( np.float32, 1 ), 5121: ( np.uint8, 1 ) }
 	def acc( i ): a = j[ 'accessors' ][ i ]; v = j[ 'bufferViews' ][ a[ 'bufferView' ] ]; w = { 'SCALAR': 1, 'VEC2': 2, 'VEC3': 3 }[ a[ 'type' ] ]; assert 'byteStride' not in v; return np.frombuffer( d, ty[ a[ 'componentType' ] ][ 0 ], a[ 'count' ] * w, v.get( 'byteOffset', 0 ) + a.get( 'byteOffset', 0 ) ).reshape( -1, w )
@@ -37,7 +49,7 @@ def mesh( n ):
 	for k in range( 3 ):
 		nd = next( q for q in j[ 'nodes' ] if q[ 'name' ] == f'{n}_L{k}' ); ps = j[ 'meshes' ][ nd[ 'mesh' ] ][ 'primitives' ]; V, N, U, I = [], [], [], []; o = 0
 		for p in ps: v = acc( p[ 'attributes' ][ 'POSITION' ] ); V.append( v ); N.append( acc( p[ 'attributes' ][ 'NORMAL' ] ) ); U.append( acc( p[ 'attributes' ][ 'TEXCOORD_0' ] ) ); I.append( acc( p[ 'indices' ] )[ :, 0 ].astype( np.int64 ) + o ); o += len( v )
-		V, N, U, I = ( np.concatenate( x ) for x in ( V, N, U, I ) ); V = V * np.array( nd.get( 'scale', ( 1, 1, 1 ) ) ) + np.array( nd.get( 'translation', ( 0, 0, 0 ) ) ); assert len( V ) < 65536, ( n, len( V ) ); lo, hi = V.min( 0 ), V.max( 0 ); sz = np.maximum( hi - lo, 1e-4 ); I = I.reshape( -1, 3 )[ :, ( 0, 2, 1 ) ].ravel()
+		V, N, U, I = ( np.concatenate( x ) for x in ( V, N, U, I ) ); V, N, U, I = thin( V, N, U, I, ( 950 if T[ n ][ 1 ] > 5000 else 700 ) if grp( n ) == 'cars' else 220 ) if k == 2 else ( V, N, U, I ); V = V * np.array( nd.get( 'scale', ( 1, 1, 1 ) ) ) + np.array( nd.get( 'translation', ( 0, 0, 0 ) ) ); assert len( V ) < 65536, ( n, len( V ) ); lo, hi = V.min( 0 ), V.max( 0 ); sz = np.maximum( hi - lo, 1e-4 ); I = I.reshape( -1, 3 )[ :, ( 0, 2, 1 ) ].ravel()
 		s = np.abs( N ).sum( 1, keepdims=True ) + 1e-9; o_ = N / s; f = o_[ :, 2 ] < 0; e = o_[ :, :2 ].copy(); e[ f ] = ( 1 - np.abs( o_[ f ][ :, ( 1, 0 ) ] ) ) * np.where( o_[ f ][ :, :2 ] < 0, -1, 1 )
 		raw = np.round( ( V - lo ) / sz * 65535 ).astype( '<u2' ).tobytes() + np.round( e * 32767 ).astype( '<i2' ).tobytes() + np.round( np.clip( U, 0, 1 ) * 65535 ).astype( '<u2' ).tobytes() + I.astype( '<u2' ).tobytes(); out.append( ( len( V ), len( I ), lo.round( 4 ).tolist(), sz.round( 4 ).tolist(), raw ) )
 	return out

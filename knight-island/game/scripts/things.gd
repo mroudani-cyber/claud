@@ -19,7 +19,7 @@ func quality( q: Dictionary ) -> void:
 	if info.is_empty(): return
 	reach.resize( info.size() * 3 ); var f: float = [ .40, .62, 1., 1.5 ][ q.tier ]
 	for k in info.size(): for l in 3: reach[ k * 3 + l ] = info[ k ].reach[ l ] * f
-	for k in sets.size(): sets[ k ].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if q.tier > 1 or q.tier == 1 and k % 3 < 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for k in sets.size(): sets[ k ].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if k % 3 < ( 2 if q.tier > 1 else 1 ) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for m in mats: m.set_shader_parameter( "full", 1. if q.tier > 0 else 0. )
 	was = Vector3( 9e9, 0, 0 )
 func show_( eye: Vector3 ) -> void:
