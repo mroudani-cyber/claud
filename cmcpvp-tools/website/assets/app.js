@@ -20,7 +20,7 @@ const tierCol = t => {
 };
 const points = t => { const i = CM.tiers.indexOf(t); return i < 0 ? 0 : (CM.tiers.length - i) * 10; };
 const tierTag = t => t ? `<span class="tier" style="--tc:${tierCol(t)};color:${LIGHT(tierGroup(t)) ? '#0a0a0a' : '#fff'}">${t}</span>` : `<span class="tier none">UNTESTED</span>`;
-const kitName = id => (CM.kits.find(k => k.id === id) || {}).name || id;
+const kitName = id => (CM.kits.find(k => k.id === id) || CM.roleKits.find(k => k.id === id) || {}).name || id;
 const kitImg = (id, w) => `<img class="px" src="${CM.item(id)}" alt="${kitName(id)}" data-tip="${kitName(id)}"${w ? ` style="width:${w}px"` : ''}>`;
 const hue = s => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
 const initial = n => ([...n.replace(/[^\p{L}\p{N}]/gu, '')][0] || '?').toUpperCase();
@@ -33,7 +33,7 @@ const real = D.players.map(p => ({ ...p, kits: p.kits || [] }));
 
 /* ---------- small helpers ---------- */
 const fill = (root = document) => {
-  $$('[data-ip]', root).forEach(e => e.textContent = CM.ip || 'Get it in our Discord');
+  $$('[data-ip]', root).forEach(e => { e.textContent = CM.ip || 'Get it in our Discord'; e.style.setProperty('--n', e.textContent.length); });
   $$('[data-discord]', root).forEach(e => e.href = CM.discord);
   $$('[data-versions]', root).forEach(e => e.textContent = CM.versions);
   $$('[data-goal]', root).forEach(e => e.textContent = CM.goal);
@@ -62,7 +62,7 @@ const burst = (el, colors = ['#E3172B', '#ffffff', '#8f0c18']) => {
   const r = el.getBoundingClientRect();
   confetti({ particleCount: 70, spread: 70, startVelocity: 38, scalar: .9, shapes: ['square'], colors, origin: { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight } });
 };
-document.addEventListener('cm:copied', e => { toast(`Copied <b>${esc(CM.ip)}</b>. Paste it in Multiplayer.`); burst(e.detail); });
+document.addEventListener('cm:copied', e => { toast(`Copied <b>${esc(e.detail.dataset.copyIp || CM.ip)}</b>. Paste it in Multiplayer.`); burst(e.detail); });
 
 /* ---------- smooth scroll ---------- */
 let lenis = null;
@@ -91,8 +91,28 @@ const goal = () => {
   $('#goaltxt').textContent = n >= CM.goal ? 'Goal reached. Thanks for inviting your friends.' : `${CM.goal - n} more to reach the goal.`;
 };
 const SRV_D = { online: false, count: 0, max: 0, version: '', list: [], checked: false };
+/* the regions of the network, straight from the game servers */
+const REGION = r => { const parts = String(r.name || r.id).split(' '); return (parts.length > 1 ? parts.map(w => w[0]).join('') : parts[0].slice(0, 2)).toUpperCase(); };
+const drawRegions = list => {
+  const box = $('#regions'); if (!box) return;
+  box.hidden = !list.length;
+  box.innerHTML = list.map(r => `<div class="rgn${r.up ? '' : ' down'}"><b class="rt">${esc(REGION(r))}</b><span class="rn"><b>${esc(r.name)}</b>${r.address ? `<code>${esc(r.address)}</code>` : ''}</span><span class="rs"><i class="dot ${r.up ? 'on' : 'off'}"></i>${r.up ? `${r.online} playing` : 'Offline'}</span>${r.address ? `<button class="btn g sm" data-copy-ip="${esc(r.address)}" aria-label="Copy the address of ${esc(r.name)}"><i data-lucide="copy"></i></button>` : ''}</div>`).join('');
+  if (window.lucide) lucide.createIcons({ nodes: [box] });
+};
+let netWas = '';
+const network = async () => {
+  const n = await getJSON('/api/network'); if (!n || !Array.isArray(n.regions)) throw new Error('no network');
+  const up = n.regions.some(r => r.up);
+  setM('status', up ? 'Online' : 'Offline'); if (M.players !== String(n.online || 0)) setM('players', String(n.online || 0));
+  SRV_D.online = up; SRV_D.count = n.online || 0; SRV_D.checked = true;
+  SRV_D.list = n.regions.flatMap(r => (r.players || []).map(name => ({ name, region: r.name })));
+  $$('[data-dot]').forEach(x => x.className = 'dot ' + (up ? 'on' : 'off'));
+  const now = JSON.stringify(n.regions); if (now === netWas) return; netWas = now;
+  drawRegions(n.regions); if (rendered.tiers) drawSrc();
+};
 const live = async () => {
-  try {
+  if (CM.live) { try { await network(); } catch { setM('status', 'Unknown'); } }
+  else try {
     const url = CM.status || (CM.ip ? 'https://api.mcsrvstat.us/3/' + encodeURIComponent(CM.ip) : '');
     if (!url) throw new Error('no status source');
     const d = await (await fetch(url)).json();
@@ -104,7 +124,7 @@ const live = async () => {
   try {
     // through the site's own /dinv forward first (Netlify, no browser block), then Discord directly
     const code = CM.discord.split('/').pop(), get = async u => { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); };
-    const d = await get('/dinv').catch(() => get('https://discord.com/api/v10/invites/' + code + '?with_counts=true'));
+    const d = await get('/dinv').catch(e => { if (CM.live) throw e; return get('https://discord.com/api/v10/invites/' + code + '?with_counts=true'); });
     if (d.approximate_member_count != null) { setM('members', String(d.approximate_member_count)); setM('online', String(d.approximate_presence_count)); return; }
     throw 0;
   } catch { if (!M.members) { setM('members', String(real.length + 1)); setM('online', '–'); } }   // fallback: the last Discord export
@@ -115,9 +135,9 @@ const clock = () => { try { $('#clock').textContent = new Intl.DateTimeFormat('e
 const hotbar = (el, hideHero) => {
   const hot = ['sword', 'axe', 'mace', 'crystal', 'uhc', 'pot', 'nethpot', 'sumo', ''];
   el.innerHTML = hot.map((k, i) => {
-    const kit = CM.kits.find(x => x.id == k);
+    const kit = CM.roleKits.find(x => x.id == k);
     const tip = kit ? `<div class="mctip">${kit.name}<em>${kit.tag}</em></div>` : '';
-    return `<div class="sl${i == 0 ? ' sel' : ''}" data-i="${i}"${kit ? ` data-mctip="${esc(tip)}"` : ''}>${k ? `<img src="${CM.item(k)}" alt="${kit.name}"${hideHero && (i == 0 || i == 2) ? ' style="opacity:0"' : ''}>` : ''}<i class="slf"></i></div>`;
+    return `<div class="sl${i == 0 ? ' sel' : ''}" data-i="${i}"${kit ? ` data-mctip="${esc(tip)}"` : ''}>${k ? `<img src="assets/items/${k}.png" alt="${kit.name}"${hideHero && (i == 0 || i == 2) ? ' style="opacity:0"' : ''}>` : ''}<i class="slf"></i></div>`;
   }).join('');
   // number keys and clicks select a slot, like in game
   el.addEventListener('click', e => { const s = e.target.closest('.sl'); if (!s) return; $$('.sl', el).forEach(x => x.classList.toggle('sel', x === s)); });
@@ -183,13 +203,17 @@ const cmKit = (id, name) => CM.kits.find(k => norm(k.id) === norm(id) || norm(k.
 const kitIcon = (id, w) => { const k = CM.kits.find(x => x.id === id); return `<img class="px" src="${CM.item(id)}" alt="${esc(k ? k.name : id)}" data-tip="${esc(k ? k.name : id)}"${w ? ` style="width:${w}px"` : ''} onerror="this.style.visibility='hidden'">`; };
 const tierLabel = t => { if (!t || t.index < 0 || !t.label) return null; const l = String(t.label).toUpperCase().replace(/\s+/g, ''); return CM.tiers.includes(l) ? l : null; };
 const getJSON = async path => { const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 8000); try { const r = await fetch(CM.api + path, { signal: ac.signal }); if (!r.ok) throw new Error(r.status); return await r.json(); } finally { clearTimeout(tm); } };
+let gameWas = '';
 const loadGame = async () => {
   if (!CM.api) { GAME.tried = true; return; }
   try {
     const kd = await getJSON('/api/kits');
     const kits = (Array.isArray(kd) ? kd : kd.kits || []).map(k => { const c = cmKit(k.id, k.name); return { api: k.id, id: c ? c.id : norm(k.id), name: c ? c.name : k.name }; });
     GAME.kits = kits;
-    const boards = await Promise.all(kits.map(k => getJSON('/api/leaderboard?kit=' + encodeURIComponent(k.api)).catch(() => [])));
+    const every = await getJSON('/api/boards').catch(() => null);
+    const boards = every ? kits.map(k => every[k.api] || []) : await Promise.all(kits.map(k => getJSON('/api/leaderboard?kit=' + encodeURIComponent(k.api)).catch(() => [])));
+    const now = JSON.stringify(boards); if (GAME.ok && now === gameWas) { GAME.err = false; return; }   // nothing changed: leave the page alone
+    gameWas = now; gameCache.clear();
     const P = new Map();
     boards.forEach((b, i) => {
       const k = kits[i];
@@ -205,6 +229,7 @@ const loadGame = async () => {
       });
     });
     GAME.players = P; GAME.ok = true;
+    if (CM.live) dispatchEvent(new CustomEvent('cm-ladders', { detail: Object.fromEntries(kits.map((k, i) => [k.id, boards[i].filter(e => e && tierLabel(e.tier)).length])) }));
   } catch { GAME.err = true; }
   GAME.tried = true;
   podium();
@@ -230,7 +255,8 @@ const podium = () => {
 };
 $('#ladder').innerHTML = [...LADDER].reverse().map(t => `<span style="--tc:${tierCol(t)};color:${LIGHT(tierGroup(t)) ? '#0a0a0a' : '#fff'}" data-tip="${t}: ${points(t)} points">${t}</span>`).join('');
 const newsCard = n => `<article class="ncard"><div class="meta"><span class="chip ${n.type === 'Announcement' ? 'r' : ''}">${esc(n.type)}</span><span data-tip="${esc(n.date)}">${window.dayjs ? dayjs(n.date).fromNow() : n.date}</span></div><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p></article>`;
-const news = D.news.length ? D.news : [{ date: D.updated || '', type: 'Update', title: 'News coming soon', body: 'Posts from the Discord appear here.' }];
+const allNews = [...(CM.news || []), ...D.news].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+const news = allNews.length ? allNews : [{ date: D.updated || '', type: 'Update', title: 'News coming soon', body: 'Posts from the Discord appear here.' }];
 $('#newsSlides').innerHTML = news.map(n => `<div class="swiper-slide">${newsCard(n)}</div>`).join('');
 if (window.Swiper) new Swiper('#newsSwiper', { slidesPerView: 1.1, spaceBetween: 14, grabCursor: true, navigation: { nextEl: '.snav .nn', prevEl: '.snav .np' }, breakpoints: { 700: { slidesPerView: 2.1 }, 1000: { slidesPerView: 3 } } });
 // the real launcher: a frame from the client's own showcase video
@@ -363,8 +389,10 @@ const pages = {
   server() {
     pings(); globe('globe2');
     if (!rendered.server) {
-      $('#kitGrid').innerHTML = CM.kits.map((k, i) => { const n = real.filter(p => p.kits.includes(k.id)).length; return `<a class="kitc" href="#leaderboard" data-kitc="${k.id}" data-i="${i}"><img class="px" src="${CM.item(k.id)}" alt=""><b>${k.name}</b><span>${k.tag}</span><em>${n} player${n === 1 ? '' : 's'} on Discord</em></a>`; }).join('');
-      const pick = i => $$('#kitGrid .kitc').forEach(c => c.classList.toggle('on', c.dataset.i == i));
+      $('#kitGrid').innerHTML = CM.kits.map((k, i) => { const n = CM.live ? [...GAME.players.values()].filter(g => g.kits[k.id] && g.kits[k.id].tier).length : real.filter(p => p.kits.includes(k.id)).length; return `<a class="kitc" href="#leaderboard" data-kitc="${k.id}" data-i="${i}"><img class="px" src="${CM.item(k.id)}" alt="" onerror="this.style.visibility='hidden'"><b>${esc(k.name)}</b><span>${esc(k.tag)}</span><em>${n} ${CM.live ? 'ranked' : `player${n === 1 ? '' : 's'} on Discord`}</em></a>`; }).join('');
+      $('#kitCount').textContent = CM.words(CM.kits.length) + ' kits';
+      if (CM.rules && CM.rules.length) $('.rules').innerHTML = CM.rules.map(r => `<li><b>${esc(r.title)}</b>${r.text ? ` ${esc(r.text)}` : ''}</li>`).join('');
+      const pick = i => { const k = CM.roleKits[i]; $$('#kitGrid .kitc').forEach(c => c.classList.toggle('on', !!k && c.dataset.kitc === k.id)); };
       $('#hot2').addEventListener('mouseover', e => { const s = e.target.closest('.sl'); if (s) pick(s.dataset.i); });
       $('#hot2').addEventListener('click', e => { const s = e.target.closest('.sl'); if (s) pick(s.dataset.i); });
       $('#kitGrid').addEventListener('click', e => { const c = e.target.closest('.kitc'); if (c) { lbKit = c.dataset.kitc; if (rendered.leaderboard) $$('#lbkits .fbtn').forEach(x => x.classList.toggle('on', x.dataset.kit === lbKit)); } });
@@ -478,9 +506,9 @@ const loadProfile = async () => {
     id: user.id, avatar: user.avatar, name: member?.nick || user.global_name || user.username, user: user.username, inGuild: !!member,
     joined: member?.joined_at?.slice(0, 10) || '',
     tier: CM.tiers.find(t => names.includes(t)) || null,
-    kits: CM.kits.filter(k => names.includes(k.name)).map(k => k.id),
+    kits: CM.roleKits.filter(k => names.includes(k.name)).map(k => k.id),
     region: CM.regions.find(x => names.includes(x)) || null,
-    badges: names.filter(n => !CM.tiers.includes(n) && !CM.kits.some(k => k.name === n) && !CM.regions.includes(n))
+    badges: names.filter(n => !CM.tiers.includes(n) && !CM.roleKits.some(k => k.name === n) && !CM.regions.includes(n))
   };
   localStorage.setItem(PROF, JSON.stringify(prof));
   return prof;
@@ -709,7 +737,7 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- router ---------- */
-const VIEWS = ['home', 'tiers', 'leaderboard', 'client', 'server', 'news', 'login'];
+const VIEWS = ['home', 'tiers', 'leaderboard', 'client', 'server', 'news', 'login', ...(CM.api ? ['ranks', 'team', 'apply'] : [])];
 let cur = null;
 const moveInd = () => {
   const a = $(`#tabs a[data-tab="${cur}"]`), ind = $('#ind');
@@ -727,6 +755,7 @@ const show = v => {
   moveInd();
   if (lenis) lenis.scrollTo(0, { immediate: true }); else scrollTo(0, 0);
   pages[v] && pages[v](); rendered[v] = true;
+  window.COMMUNITY && COMMUNITY[v] && COMMUNITY[v]();
   if (v === 'home' && window.HERO) HERO.on();
   if (v === 'home' && window.SCENES) SCENES.on();
   document.title = v === 'home' ? 'CMCPVP' : `${v[0].toUpperCase() + v.slice(1)} · CMCPVP`;
@@ -744,10 +773,11 @@ const route = () => {
 const ads = () => {
   if (!window.MicroModal) return;
   MicroModal.init({ disableScroll: true, awaitCloseAnimation: false, onClose: () => { sessionStorage.setItem('cm_ad', '1'); setTimeout(corner, 9000); } });
-  const corner = () => { if (sessionStorage.getItem('cm_adc') || cur === 'client') return; const c = $('#adCard'); c.classList.add('show', 'animate__fadeInUp'); };
+  const quiet = () => cur === 'client' || cur === 'apply' || cur === 'login';   // nobody wants an advert in the middle of a form
+  const corner = () => { if (sessionStorage.getItem('cm_adc') || quiet()) return; const c = $('#adCard'); c.classList.add('show', 'animate__fadeInUp'); };
   $('#adX').addEventListener('click', e => { e.stopPropagation(); sessionStorage.setItem('cm_adc', '1'); $('#adCard').classList.remove('show'); });
   $('#adCard a').addEventListener('click', () => { sessionStorage.setItem('cm_adc', '1'); $('#adCard').classList.remove('show'); });
-  if (!sessionStorage.getItem('cm_ad')) setTimeout(() => { if (cur !== 'client' && !document.querySelector('.modal.is-open')) MicroModal.show('adModal'); }, 14000);
+  if (!sessionStorage.getItem('cm_ad')) setTimeout(() => { if (!quiet() && !document.querySelector('.modal.is-open')) MicroModal.show('adModal'); }, 14000);
   else setTimeout(corner, 6000);
 };
 
@@ -755,14 +785,20 @@ const ads = () => {
 /* ---------- start ---------- */
 window.APP = {
   start() {
+    $$('[data-kits]').forEach(e => e.textContent = CM.kits.length);
     fill(); podium(); pings(); clock(); setInterval(clock, 15000);
-    live(); setInterval(live, 60000);
-    loadGame(); setInterval(loadGame, 120000);
+    // with the game server behind the site: who is online every 10 seconds, the ladders every 20
+    live(); setInterval(() => document.hidden || live(), CM.live ? 10000 : 60000);
+    loadGame(); setInterval(() => document.hidden || loadGame(), CM.live ? 20000 : 120000);
+    if (CM.links && CM.links.length) $('#flinks').innerHTML = CM.links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)}</a>`).join('');
+    if (CM.tagline) $('.fbrand p').textContent = CM.tagline;
+    const who = /^\/@([A-Za-z0-9_.]{2,17})$/.exec(location.pathname);
+    if (who) setTimeout(() => openPlayer(who[1], null), 600);   // shared links to one player
     $('#burger').addEventListener('click', () => $('#sheet').classList.toggle('open'));
     $('#sheet').addEventListener('click', e => { if (e.target === $('#sheet')) $('#sheet').classList.remove('open'); });
     addEventListener('hashchange', () => window.XFER ? XFER.run(route) : route()); addEventListener('resize', moveInd);
     if (window.Typed && !still) new Typed('#typed', { strings: CM.kits.map(k => k.name), typeSpeed: 55, backSpeed: 30, backDelay: 1300, loop: true, showCursor: false });
-    else $('#typed').textContent = 'eight kits';
+    else $('#typed').textContent = CM.words(CM.kits.length).toLowerCase() + ' kits';
     if (window.tsParticles && !still) tsParticles.load({ id: 'embers', options: { fullScreen: { enable: false }, detectRetina: true, fpsLimit: 60, particles: { number: { value: 46 }, color: { value: ['#ff3b4e', '#ffffff', '#E3172B'] }, shape: { type: 'square' }, size: { value: { min: 1, max: 3 } }, opacity: { value: { min: .15, max: .7 } }, move: { enable: true, direction: 'top', speed: { min: .4, max: 1.4 }, outModes: 'out', random: true } } } });
     route();
     if (auth()) loadProfile().then(navMe).catch(() => { });

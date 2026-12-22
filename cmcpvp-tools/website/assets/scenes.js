@@ -14,9 +14,9 @@ const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math
 const el = (h, parent) => { const t = document.createElement('template'); t.innerHTML = h.trim(); const n = t.content.firstChild; parent && parent.appendChild(n); return n; };
 const M = () => (window.APP && APP.M) || {};
 const num = v => { const n = parseInt(v, 10); return isNaN(n) ? '–' : n.toLocaleString('en'); };
-const KITS = CM.kits;
+const KITS = CM.roleKits;
 // real counts: Discord members with each kit role
-const KITN = Object.fromEntries(CM.kits.map(k => [k.id, ((window.CMDATA || {}).players || []).filter(p => (p.kits || []).includes(k.id)).length]));
+const KITN = Object.fromEntries(CM.roleKits.map(k => [k.id, ((window.CMDATA || {}).players || []).filter(p => (p.kits || []).includes(k.id)).length]));
 const LOC = CM.location;
 const css = `
 #scenes{position:relative}
@@ -76,15 +76,21 @@ function dashboard() {
   const stats = [['Playing now', 'players'], ['Discord online', 'online'], ['Members', 'members']].map(([l, k]) => { const c = el(`<div class="sc-win" style="padding:14px;background:#141417"><div class="sc-k">${l}</div><div style="font:700 48px/1 Teko;margin-top:4px">–</div></div>`, $('.stats', w)); c.k = k; return c; });
   const tick = () => stats.forEach(c => { const v = num(M()[c.k]); if (c.lastChild.textContent !== v) { c.lastChild.textContent = v; if (!still) gsap.fromTo(c.lastChild, { y: -8, opacity: .3 }, { y: 0, opacity: 1, duration: .4 }); } });
   tick(); setInterval(tick, 2000);
-  const rows = $('.rows', w), item = CM.item;
+  const rows = $('.rows', w), item = id => 'assets/items/' + id + '.png';
   // each kit with its real player count; the highlight walks down the list
-  const kr = KITS.map(k => el(`<div style="display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;background:#0f0f11;margin-bottom:7px;font:600 14px Inter;transition:background .4s,box-shadow .4s"><img class="sc-px" src="${item(k.id)}" alt="" style="width:22px"><span>${k.name}</span><span style="margin-left:auto;color:#a1a1aa;font-size:12px">${KITN[k.id]} player${KITN[k.id] === 1 ? '' : 's'}</span></div>`, rows));
-  let hi = 0; const step = () => { kr.forEach((r, i) => { r.style.background = i === hi ? '#E3172B22' : '#0f0f11'; r.style.boxShadow = i === hi ? 'inset 0 0 0 1px #E3172B88' : 'none'; }); hi = (hi + 1) % kr.length; };
-  step();
-  const top = Math.max(1, ...Object.values(KITN));
-  const bs = KITS.map(k => el(`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end"><i style="width:100%;border-radius:6px 6px 2px 2px;background:linear-gradient(#ff3b4e,#9f0f1c);height:${Math.max(4, KITN[k.id] / top * 92)}%"></i><img class="sc-px" src="${item(k.id)}" alt="" style="width:18px"></div>`, $('.bars', w)).firstChild);
+  let kr = [], bs = [], hi = 0;
+  const step = () => { hi %= kr.length; kr.forEach((r, i) => { r.style.background = i === hi ? '#E3172B22' : '#0f0f11'; r.style.boxShadow = i === hi ? 'inset 0 0 0 1px #E3172B88' : 'none'; }); hi++; };
+  const board = (kits, n) => {
+    const top = Math.max(1, ...kits.map(k => n[k.id] || 0)); kr.forEach(r => r.remove()); bs.forEach(b => b.parentNode.remove());
+    kr = kits.map(k => el(`<div style="display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;background:#0f0f11;margin-bottom:7px;font:600 14px Inter;transition:background .4s,box-shadow .4s"><img class="sc-px" src="${CM.item(k.id)}" alt="" style="width:22px"><span>${k.name}</span><span style="margin-left:auto;color:#a1a1aa;font-size:12px">${n[k.id] || 0} player${n[k.id] === 1 ? '' : 's'}</span></div>`, rows));
+    bs = kits.map(k => el(`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end"><i style="width:100%;border-radius:6px 6px 2px 2px;background:linear-gradient(#ff3b4e,#9f0f1c);height:${Math.max(4, (n[k.id] || 0) / top * 92)}%"></i><img class="sc-px" src="${CM.item(k.id)}" alt="" style="width:18px"></div>`, $('.bars', w)).firstChild);
+    step();
+  };
+  board(KITS, KITN);
+  // the server's own ladders: the eight kits with the most ranked players
+  addEventListener('cm-ladders', e => board([...CM.kits].sort((a, b) => (e.detail[b.id] || 0) - (e.detail[a.id] || 0)).slice(0, 8), e.detail));
   if (!still) setInterval(step, 1400);
-  const cap = caption(scn, [['Live, all the time', 'Who is playing and who is on the Discord, right now.'], ['Eight kits', 'Each kit has its own ladder, from LT5 to HT1.'], ['Find your kit', 'See which kits the community plays most.']]);
+  const cap = caption(scn, [['Live, all the time', 'Who is playing and who is on the Discord, right now.'], [CM.words(CM.kits.length) + ' kits', 'Each kit has its own ladder, from LT5 to HT1.'], ['Find your kit', 'See which kits the community plays most.']]);
   el(`<div class="sc-note">Live data · refreshes every minute</div>`, scn);
   if (still) return;
 

@@ -28,6 +28,8 @@
   <a href="#client" data-tab="client"><i data-lucide="monitor-down"></i><span>Client</span></a>
   <a href="#server" data-tab="server"><i data-lucide="server"></i><span>Server</span></a>
   <a href="#news" data-tab="news"><i data-lucide="newspaper"></i><span>News</span></a>
+  <a href="#ranks" data-tab="ranks" class="lk"><i data-lucide="gem"></i><span>Ranks</span></a>
+  <a href="#team" data-tab="team" class="lk"><i data-lucide="shield"></i><span>Team</span></a>
  </div>
  <div class="navr">
   <span class="livepill" data-tip="Live from the Minecraft server"><i class="dot" data-dot></i><span><b data-m="players">–</b> playing</span></span>
@@ -43,6 +45,8 @@
  <a href="#client" data-tab="client"><i data-lucide="monitor-down"></i>Client</a>
  <a href="#server" data-tab="server"><i data-lucide="server"></i>Server</a>
  <a href="#news" data-tab="news"><i data-lucide="newspaper"></i>News</a>
+ <a href="#ranks" data-tab="ranks" class="lk"><i data-lucide="gem"></i>Ranks</a>
+ <a href="#team" data-tab="team" class="lk"><i data-lucide="shield"></i>Team</a>
  <a href="#login" data-tab="login"><i data-lucide="log-in"></i>Login</a>
 </div>
 
@@ -69,7 +73,7 @@
   <div id="info">
    <h2 class="h2">One server.<br>Every version.</h2>
    <p>Cracked Minecraft PvP practice with official tier tests. Join from any client and climb from LT5 to HT1 in each kit.</p>
-   <div class="minis"><div><b data-m="players">–</b><span><i class="dot" data-dot></i>playing now</span></div><div><b data-m="members">–</b><span>on Discord</span></div><div><b>8</b><span>kits</span></div></div>
+   <div class="minis"><div><b data-m="players">–</b><span><i class="dot" data-dot></i>playing now</span></div><div><b data-m="members">–</b><span>on Discord</span></div><div><b data-kits>8</b><span>kits</span></div></div>
    <div class="inv"><small>Kits</small><div class="hot" id="hot"></div></div>
    <div class="cta" style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn r" data-copy-ip><span data-label>Copy IP</span><span class="ip" data-ip></span></button><a class="btn g" href="#tiers">See the tiers<i data-lucide="arrow-right" class="go"></i></a></div>
   </div>
@@ -222,12 +226,14 @@
     <div class="fact"><span>Accounts</span><b>Cracked + premium</b></div>
    </div>
    <p class="note" data-ipnote style="margin:0"></p>
+   <div class="regions" id="regions" hidden></div>
    <div class="howto"><span class="eyebrow">How to join</span>
     <ol><li><b>Open Minecraft</b><span>Any version from <span data-versions></span>, cracked or premium.</span></li><li><b>Add the server</b><span>Multiplayer, Add Server, then paste the IP.</span></li><li><b>Join and queue</b><span>Pick a kit at spawn and start a duel.</span></li></ol></div>
   </div>
   <div class="mapcard"><div class="hd"><div><span class="eyebrow">Location</span><div class="h3" style="margin-top:8px" data-city></div></div><span class="note">Drag to spin</span></div><svg class="globe" id="globe2"></svg><div class="pings" data-pings></div></div>
  </div>
- <div class="sec" style="padding-top:70px"><div class="sec-head"><div><h2 class="h2">Eight kits</h2></div></div><div class="inv"><small>Hover a kit</small><div class="hot" id="hot2"></div></div><div class="kitgrid" id="kitGrid"></div></div>
+ <div class="sec lk" style="padding-top:70px"><div class="sec-head"><div><h2 class="h2">On the server</h2></div></div><div id="arenaNow"></div></div>
+ <div class="sec" style="padding-top:70px"><div class="sec-head"><div><h2 class="h2" id="kitCount">Eight kits</h2></div></div><div class="inv"><small>Hover a kit</small><div class="hot" id="hot2"></div></div><div class="kitgrid" id="kitGrid"></div></div>
  <div class="sec" style="padding-top:30px"><div class="sec-head"><div><h2 class="h2">Play fair</h2></div></div>
   <ol class="rules"><li>No hacked clients, macros or unfair mods.</li><li>Respect every player and staff member.</li><li>No exploiting bugs. Report them to staff.</li><li>Tier test results are final. You can retest after the cooldown.</li><li>No alt accounts to dodge punishments or tier results.</li><li>No spam, advertising or begging for ranks in chat.</li><li>Teaming in free-for-all modes is not allowed.</li><li>Staff decisions can be appealed in a ticket, not in chat.</li></ol></div>
  <div class="sec" style="padding-top:60px"><div class="sec-head"><div><h2 class="h2">Server FAQ</h2></div></div>
@@ -247,14 +253,33 @@
  <div class="band" style="margin-top:60px;grid-template-columns:1fr auto"><div><h2 class="h2">Get pinged</h2><p class="lead" style="margin:0">Pick the Announcements, Updates or Tier results ping roles in the Discord.</p></div><a class="btn r" data-discord href="#">Join the Discord<i data-lucide="arrow-right" class="go"></i></a></div>
 </div></section>
 
+<!-- ================= RANKS ================= -->
+<section class="view" data-view="ranks"><div class="wrap page">
+ <div class="page-head"><h1 class="h1">Ranks</h1><p class="lead">Ranks keep the server running. They give looks and comfort, never an advantage in a fight.</p></div>
+ <div id="rankList"><div class="emptybox">Loading…</div></div>
+</div></section>
+
+<!-- ================= TEAM ================= -->
+<section class="view" data-view="team"><div class="wrap page">
+ <div class="page-head"><h1 class="h1">The team</h1><p class="lead">Need help? Write to anyone who is in game, or open a ticket on our Discord.</p></div>
+ <div id="teamList"><div class="emptybox">Loading…</div></div>
+ <div class="band" style="margin-top:60px;grid-template-columns:1fr auto"><div><h2 class="h2">Join the team</h2><p class="lead" style="margin:0">We look for helpers, moderators, testers and builders who like this server.</p></div><a class="btn r" href="#apply">Apply<i data-lucide="arrow-right" class="go"></i></a></div>
+</div></section>
+
+<!-- ================= APPLY ================= -->
+<section class="view" data-view="apply"><div class="wrap page" style="max-width:860px">
+ <div class="page-head"><h1 class="h1" id="applyTitle">Join the team</h1><p class="lead" id="applyIntro"></p></div>
+ <div id="applyBox"><div class="emptybox">Loading…</div></div>
+</div></section>
+
 <!-- ================= LOGIN ================= -->
 <section class="view" data-view="login"><div class="wrap page" id="loginBox"></div></section>
 </main>
 
 <footer><div class="wrap">
  <div class="fbrand"><img src="assets/brand/logo.png" alt="CMCPVP" width="134" height="96"><p>Cracked Minecraft PvP practice with official tier tests.</p></div>
- <div><h5>Site</h5><a href="#tiers">Tiers</a><a href="#leaderboard">Leaderboard</a><a href="#client">Client</a><a href="#server">Server</a><a href="#news">News</a></div>
- <div><h5>Community</h5><a data-discord href="#">Discord</a><a href="#login">Login</a><a href="#home" data-copy-ip><span data-label>Copy IP</span></a></div>
+ <div><h5>Site</h5><a href="#tiers">Tiers</a><a href="#leaderboard">Leaderboard</a><a href="#client">Client</a><a href="#server">Server</a><a href="#news">News</a><a href="#ranks" class="lk">Ranks</a><a href="#team" class="lk">Team</a></div>
+ <div><h5>Community</h5><a data-discord href="#">Discord</a><a href="#apply" class="lk">Apply for staff</a><a href="#login">Login</a><a href="#home" data-copy-ip><span data-label>Copy IP</span></a><span id="flinks"></span></div>
  <div class="legal"><span>© 2026 CMCPVP · Not affiliated with Mojang AB</span><span>Made for the CMCPVP community</span></div>
 </div></footer>
 
@@ -298,10 +323,12 @@
 <script src="https://cdn.jsdelivr.net/npm/@tsparticles/slim@3.5.0/tsparticles.slim.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/countup.js@2.8.0/dist/countUp.umd.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/micromodal@0.4.10/dist/micromodal.min.js"></script>
+<script src="assets/live.js"></script>
 <script src="assets/cm.js"></script>
 <script src="assets/data.js"></script>
 <script src="assets/world.js"></script>
 <script src="assets/app.js"></script>
+<script src="assets/community.js"></script>
 <script src="assets/motion.js"></script>
 <script src="assets/fx.js"></script>
 <script src="assets/hero.js"></script>

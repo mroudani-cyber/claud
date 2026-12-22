@@ -40,18 +40,35 @@ window.CM = {
   ],
   tiers: ["HT1", "MT1", "LT1", "HT2", "MT2", "LT2", "HT3", "MT3", "LT3", "HT4", "MT4", "LT4", "HT5", "MT5", "LT5", "LT6"],
   regions: ["Europe", "North America", "South America", "Asia", "Oceania", "Africa", "Middle East"],
-  item: (id) => "assets/items/" + id + ".png"
+  item: (id) => { const k = CM.kits.find((x) => x.id === id && x.icon); return k ? CM.texture(k.icon) : "assets/items/" + id + ".png"; },
+  // a Minecraft item picture for the kits the server sends
+  texture: (icon) => { const odd = { creeper_head: "item/creeper_spawn_egg", tnt: "block/tnt_side", crossbow: "item/crossbow_standby", enchanted_golden_apple: "item/golden_apple", grass_block: "block/grass_block_side", anvil: "block/anvil_top", crafting_table: "block/crafting_table_front", respawn_anchor: "block/respawn_anchor_top", obsidian: "block/obsidian" }; return "https://assets.mcasset.cloud/1.21.11/assets/minecraft/textures/" + (odd[icon] || "item/" + icon) + ".png"; }
 };
+CM.roleKits = CM.kits;   // the kits that are roles in the Discord; CM.kits can be replaced by the server's own below
+
+// The game server hosts this site: take what it is really running with.
+if (window.CM_LIVE) {
+  const L = window.CM_LIVE;
+  CM.api = location.origin; CM.live = true;
+  if (L.ip) CM.ip = L.ip;
+  if (L.discord) CM.discord = L.discord;
+  CM.region = L.region; CM.tagline = L.tagline;
+  const kits = (L.kits || []).filter((k) => k.ranked).map((k) => { const own = CM.roleKits.find((r) => r.id === k.id); return { id: k.id, name: k.name, tag: k.tag || (own ? own.tag : ""), icon: own ? "" : k.icon }; });
+  if (kits.length) CM.kits = kits;
+  CM.news = (L.news || []).map((n) => ({ date: n.date, type: "Update", title: n.title, body: n.text }));
+  CM.rules = L.rules || []; CM.links = L.links || [];
+}
+CM.words = (n) => ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"][n] || String(n);
 
 // Any element with data-copy-ip copies the server address and says so.
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-copy-ip]");
   if (!b) return;
   const label = b.querySelector("[data-label]") || b;
-  const old = label.textContent;
-  if (!CM.ip) { window.open(CM.discord, "_blank", "noopener"); return; }   // address kept private: send them to the Discord
-  try { await navigator.clipboard.writeText(CM.ip); label.textContent = "Copied"; document.dispatchEvent(new CustomEvent("cm:copied", { detail: b })); }
-  catch { label.textContent = CM.ip; }
+  const old = label.textContent, ip = b.dataset.copyIp || CM.ip;
+  if (!ip) { window.open(CM.discord, "_blank", "noopener"); return; }   // address kept private: send them to the Discord
+  try { await navigator.clipboard.writeText(ip); label.textContent = "Copied"; document.dispatchEvent(new CustomEvent("cm:copied", { detail: b })); }
+  catch { label.textContent = ip; }
   setTimeout(() => (label.textContent = old), 1600);
 });
 document.querySelectorAll("[data-ip]").forEach((el) => (el.textContent = CM.ip || "Get it in our Discord"));
