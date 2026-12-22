@@ -1,0 +1,109 @@
+class_name Scatter extends Node3D
+# Trees, undergrowth, flowers, rocks: streamed in 40 m cells around the eye, each with its own reach. Trees have near mesh, far mesh and photographs.
+const REACH := { fern = 34., shrub = 75., dandelion = 26., celandine = 26., gazania = 28., periwinkle = 26., ursinia = 28., tuft = 30., tuft2 = 28., nettle = 40., weed = 32., searsia = 60., rooibos = 60., stone = 48., shell = 22., branch = 34., bark = 26., mossrock = 260., boulder = 700., coastrock = 700., log = 130., stump = 110., stump2 = 110., driftwood = 140. }
+const TREE := { fir = [ "fir_a", "fir_b", "fir_c" ], broad = [ "broad", "broad2" ], small = [ "small", "small2" ], sap = [ "sap_a", "sap_b", "sap_c" ] }
+const SHADOW := [ "shrub", "mossrock", "boulder", "coastrock", "log", "stump", "stump2", "driftwood", "searsia", "rooibos", "fern" ]
+const LOOSE := { stone = "Stone", shell = "Shell", branch = "Wood", bark = "Bark", driftwood = "Wood" }  # picked up or knocked about when touched
+const ROCKY := [ "mossrock", "boulder", "coastrock", "log", "stump", "stump2" ]
+var info: Dictionary; var data := {}; var meshes := {}; var live := {}; var bodies := {}; var parts := {}; var reach := 1.; var near := 16.; var mid := 42.; var eye := Vector3( 1e9, 0, 0 ); var queue: Array = []; var hulls := {}; var imp := {}; var dens := 1.; var body_info := {}; var tier := 2
+static func glb( p: String ) -> Dictionary:
+	var out := {}; var s: Node = ( load( p ) as PackedScene ).instantiate()
+	for m: MeshInstance3D in s.find_children( "*", "MeshInstance3D", true, false ): out[ String( m.name ) ] = m.mesh
+	s.free(); return out
+func _init() -> void:
+	info = JSON.parse_string( FileAccess.get_file_as_string( "res://place/place.json" ) )
+	for n: String in info.sets:
+		data[ n ] = Land.f32( "res://place/%s.f32" % n ); parts[ n ] = {}
+		for p: Array in info.sets[ n ].parts: var c := int( p[ 0 ] ); if not parts[ n ].has( c ): parts[ n ][ c ] = []
+			
+		for p: Array in info.sets[ n ].parts: parts[ n ][ int( p[ 0 ] ) ].append( [ int( p[ 1 ] ), int( p[ 2 ] ), int( p[ 3 ] ) ] )
+func dress( mesh: Mesh, r: Vector2 ) -> ArrayMesh:
+	var m: ArrayMesh = mesh.duplicate()
+	for s in m.get_surface_count(): m.surface_set_material( s, Mats.scan( mesh.surface_get_material( s ).resource_name, r ) )
+	return m
+func quality( q: Dictionary ) -> void:
+	tier = q.tier; reach = q.reach; near = q.near; mid = q.mid; dens = q.plants
+	for k: Node in get_children(): k.queue_free()
+	live.clear(); meshes.clear(); queue.clear(); eye = Vector3( 1e9, 0, 0 )
+	for n: String in REACH:
+		var g := glb( "res://models/%s.glb" % n ); var L := []; var names := g.keys(); names.sort()
+		for k: String in names: L.append( dress( g[ k ], Vector2( 0, REACH[ n ] * reach ) ) )
+		meshes[ n ] = L
+	var row := 0; var cards := {}; if FileAccess.file_exists( "res://tex/imp.json" ): cards = JSON.parse_string( FileAccess.get_file_as_string( "res://tex/imp.json" ) )
+	for n: String in TREE:
+		var A := []; var B := []; var C := []; var f := .55 if n in [ "sap", "small" ] else 1.4 if n == "broad" else 1.
+		for v: String in TREE[ n ]:
+			var g := glb( "res://models/%s.glb" % v ); A.append( dress( g[ v + "_L0" ], Vector2( 0, near * f ) ) ); B.append( dress( g[ v + "_L1" ], Vector2( near * f, mid * f ) ) )
+			if cards.has( v ):
+				var m := ShaderMaterial.new(); m.shader = load( "res://shaders/impostor.gdshader" ); m.set_shader_parameter( "tc", Mats.tex( "imp_c" ) ); m.set_shader_parameter( "tn", Mats.tex( "imp_n" ) ); m.set_shader_parameter( "row", float( cards[ v ].row ) ); m.set_shader_parameter( "rows", float( cards.size() ) ); m.set_shader_parameter( "card", Vector2( cards[ v ].w, cards[ v ].h ) ); m.set_shader_parameter( "near", mid * f )
+				var L: Array = Mats.LEAF[ { fir = "fir_tree_01_twig", broad = "jacaranda_tree_leaves", small = "tree_small_02_leaves", sap = "fir_sapling_medium_twigs" }[ n ] ]; m.set_shader_parameter( "tint", L[ 0 ] ); m.set_shader_parameter( "back", L[ 1 ] ); C.append( card_mesh( m, cards[ v ].w, cards[ v ].h ) )
+		meshes[ n + "0" ] = A; meshes[ n + "1" ] = B; meshes[ n + "2" ] = C
+func card_mesh( m: Material, w: float, h: float ) -> ArrayMesh:
+	var A := []; A.resize( Mesh.ARRAY_MAX ); A[ Mesh.ARRAY_VERTEX ] = PackedVector3Array( [ Vector3( -w / 2, 0, 0 ), Vector3( w / 2, 0, 0 ), Vector3( -w / 2, h, 0 ), Vector3( w / 2, h, 0 ) ] ); A[ Mesh.ARRAY_NORMAL ] = PackedVector3Array( [ Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP ] ); A[ Mesh.ARRAY_TEX_UV ] = PackedVector2Array( [ Vector2( 0, 1 ), Vector2( 1, 1 ), Vector2( 0, 0 ), Vector2( 1, 0 ) ] ); A[ Mesh.ARRAY_INDEX ] = PackedInt32Array( [ 0, 2, 1, 1, 2, 3 ] )
+	var a := ArrayMesh.new(); a.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, A ); a.surface_set_material( 0, m ); a.custom_aabb = AABB( Vector3( -w / 2, 0, -w / 2 ), Vector3( w, h, w ) ); return a
+func cell_of( x: float, z: float ) -> int: return int( ( z + 635. ) / 40. ) * int( info.nc ) + int( ( x + 635. ) / 40. )
+func mm( key: String, set_: String, part: Array, shadow: bool ) -> MultiMeshInstance3D:
+	var L: Array = meshes[ key ]; if part[ 0 ] >= L.size(): return null
+	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = L[ part[ 0 ] ]; var n: int = part[ 2 ]; if REACH.has( set_ ) and not set_ in ROCKY: n = maxi( 1, roundi( n * dens ) )
+	m.instance_count = n; m.buffer = data[ set_ ].slice( part[ 1 ] * 16, ( part[ 1 ] + n ) * 16 ); var i := MultiMeshInstance3D.new(); i.multimesh = m; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child( i ); return i
+func follow( e: Vector3, all := false ) -> void:
+	if e.distance_to( eye ) > 5. or all:
+		eye = e; var want := {}
+		for n: String in REACH: _near( n, REACH[ n ] * reach, n, want )
+		for n: String in TREE: var f := .55 if n in [ "sap", "small" ] else 1.4 if n == "broad" else 1.; _near( n, near * f, n + "0", want ); _near( n, mid * f, n + "1", want ); _near( n, 1500., n + "2", want )
+		for k: String in live.keys(): if not want.has( k ): for i: Node in live[ k ]: i.queue_free()
+			
+		for k: String in live.keys(): if not want.has( k ): live.erase( k )
+		queue.clear()
+		for k: String in want: if not live.has( k ): queue.append( want[ k ] )
+		queue.sort_custom( func( a: Array, b: Array ) -> bool: return a[ 3 ] < b[ 3 ] )
+	var t := Time.get_ticks_usec()
+	while queue.size() and ( all or Time.get_ticks_usec() - t < 1500 ):
+		var q: Array = queue.pop_front(); var L := []; var key: String = q[ 0 ]; var last := key.right( 1 )
+		for p: Array in parts[ q[ 1 ] ][ q[ 2 ] ]: var i := mm( key, q[ 1 ], p, key in SHADOW or last in [ "0", "1" ] or ( last == "2" and tier > 0 and q[ 3 ] < 200. ) ); if i: L.append( i )
+		live[ key + str( q[ 2 ] ) ] = L
+func _near( n: String, r: float, key: String, want: Dictionary ) -> void:
+	var nc := int( info.nc ); var R := int( ceil( r / 40. ) ); var cx := int( ( eye.x + 635. ) / 40. ); var cz := int( ( eye.z + 635. ) / 40. ); var P: Dictionary = parts[ n ]
+	for j in range( maxi( cz - R, 0 ), mini( cz + R + 1, nc ) ): for i in range( maxi( cx - R, 0 ), mini( cx + R + 1, nc ) ):
+		var c := j * nc + i; if not P.has( c ): continue
+		var d := Vector2( maxf( absf( eye.x - ( i * 40. - 615. ) ) - 20., 0. ), maxf( absf( eye.z - ( j * 40. - 615. ) ) - 20., 0. ) ).length(); if d < r + 3.: want[ key + str( c ) ] = [ key, n, c, d ]
+func xform( set_: String, i: int ) -> Transform3D:
+	var a: PackedFloat32Array = data[ set_ ]; var o := i * 16; return Transform3D( Vector3( a[ o ], a[ o + 4 ], a[ o + 8 ] ), Vector3( a[ o + 1 ], a[ o + 5 ], a[ o + 9 ] ), Vector3( a[ o + 2 ], a[ o + 6 ], a[ o + 10 ] ), Vector3( a[ o + 3 ], a[ o + 7 ], a[ o + 11 ] ) )
+func variant( set_: String, i: int ) -> int:
+	var t := xform( set_, i ).origin
+	for p: Array in parts[ set_ ].get( cell_of( t.x, t.z ), [] ): if i >= p[ 1 ] and i < p[ 1 ] + p[ 2 ]: return p[ 0 ]
+	return 0
+func mark( set_: String, i: int, slot: int, v: float ) -> void:  # 1 hidden, 2 burnt, 3 wet: remembered, and shown wherever it is drawn now
+	data[ set_ ][ i * 16 + 12 + slot ] = v; var t := xform( set_, i ).origin; var c := cell_of( t.x, t.z ); var P: Array = parts[ set_ ].get( c, [] )
+	for key: String in ( [ set_ + "0", set_ + "1", set_ + "2" ] if TREE.has( set_ ) else [ set_ ] ):
+		var L: Array = live.get( key + str( c ), [] )
+		for k in P.size(): if i >= P[ k ][ 1 ] and i < P[ k ][ 1 ] + P[ k ][ 2 ] and k < L.size():
+			var m: MultiMesh = L[ k ].multimesh; var j: int = i - P[ k ][ 1 ]; if j < m.instance_count: var o := i * 16 + 12; m.set_instance_custom_data( j, Color( data[ set_ ][ o ], data[ set_ ][ o + 1 ], data[ set_ ][ o + 2 ], data[ set_ ][ o + 3 ] ) )
+# ---- things you can bump into, near the player only
+func hull( n: String, v: int ) -> Shape3D:
+	var k := n + str( v ); if not hulls.has( k ): var m: ArrayMesh = meshes[ n ][ v ]; hulls[ k ] = m.create_convex_shape( true, true )
+	return hulls[ k ]
+func solids( p: Vector3 ) -> void:
+	var nc := int( info.nc ); var want := {}; var cx := int( ( p.x + 635. ) / 40. ); var cz := int( ( p.z + 635. ) / 40. )
+	for j in range( cz - 1, cz + 2 ): for i in range( cx - 1, cx + 2 ): if i >= 0 and j >= 0 and i < nc and j < nc: want[ j * nc + i ] = true
+	for c: int in bodies.keys(): if not want.has( c ): bodies[ c ].queue_free(); bodies.erase( c )
+	for c: int in want:
+		if bodies.has( c ): continue
+		var b := StaticBody3D.new(); b.collision_layer = 1; var L := []
+		for n: String in TREE: for q: Array in parts[ n ].get( c, [] ): for i in range( q[ 1 ], q[ 1 ] + q[ 2 ] ):
+			if data[ n ][ i * 16 + 13 ] > .5: continue
+			var t := xform( n, i ); var s := t.basis.y.length(); var r := trunk_r( n, q[ 0 ] ) * s; if r < .05: continue
+			var cs := CollisionShape3D.new(); var cy := CylinderShape3D.new(); cy.radius = r; cy.height = 6. * minf( s, 1.2 ); cs.shape = cy; cs.position = t.origin + Vector3( 0, cy.height * .5 - .4, 0 ); b.add_child( cs ); L.append( [ n, i, q[ 0 ] ] )
+		for n: String in ROCKY: for q: Array in parts[ n ].get( c, [] ): for i in range( q[ 1 ], q[ 1 ] + q[ 2 ] ):
+			if data[ n ][ i * 16 + 13 ] > .5: continue
+			var t := xform( n, i ); var s := t.basis.y.length(); var cs := CollisionShape3D.new(); var h := hull( n, q[ 0 ] ) as ConvexPolygonShape3D; var hp := h.points; for k in hp.size(): hp[ k ] *= s
+			var h2 := ConvexPolygonShape3D.new(); h2.points = hp; cs.shape = h2; cs.transform = Transform3D( t.basis.orthonormalized(), t.origin ); b.add_child( cs ); L.append( [ n, i, q[ 0 ] ] )
+		b.set_meta( "list", L ); add_child( b ); bodies[ c ] = b
+static func trunk_r( n: String, v: int ) -> float: return { fir = [ .30, .30, .29 ][ v % 3 ], broad = .50, small = .085, sap = .045 }[ n ]
+func rebuild_solids( set_: String, i: int ) -> void:
+	var t := xform( set_, i ).origin; var c := cell_of( t.x, t.z ); if bodies.has( c ): bodies[ c ].queue_free(); bodies.erase( c )
+func around( set_: String, p: Vector3, r: float ) -> Array:  # indices of loose things near a point
+	var out := []; var A: PackedFloat32Array = data[ set_ ]
+	for q: Array in parts[ set_ ].get( cell_of( p.x, p.z ), [] ): for i in range( q[ 1 ], q[ 1 ] + q[ 2 ] ):
+		var o := i * 16; if A[ o + 13 ] < .5 and Vector2( A[ o + 3 ] - p.x, A[ o + 11 ] - p.z ).length() < r and absf( A[ o + 7 ] - p.y ) < 1.5: out.append( i )
+	return out

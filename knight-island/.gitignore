@@ -1,0 +1,6 @@
+pipeline/build/
+pipeline/*.npy
+game/.godot/
+game/android/
+out/
+*.o

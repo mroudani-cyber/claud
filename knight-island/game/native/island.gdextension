@@ -1,0 +1,8 @@
+[configuration]
+entry_symbol = "island_init"
+compatibility_minimum = "4.7"
+
+[libraries]
+linux.x86_64 = "res://native/libisland.linux.so"
+windows.x86_64 = "res://native/island.windows.dll"
+android.arm64 = "res://native/libisland.android.arm64.so"

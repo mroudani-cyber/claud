@@ -1,0 +1,65 @@
+class_name Wardrobe
+# Materials for everything a character wears or carries, and the springs that make cloth, hair and soft things move.
+static var cache := {}
+static func t( n: String ) -> Texture2D: return load( "res://chars/%s.png" % n )
+static func wear( key: String, c: String, n: String, p := {}, drape := false ) -> ShaderMaterial:
+	if cache.has( key ): return cache[ key ]
+	var m := ShaderMaterial.new(); m.resource_name = key; m.shader = load( "res://shaders/drape.gdshader" if drape else "res://shaders/wear.gdshader" ); m.set_shader_parameter( "tc", t( c + "_c" ) ); m.set_shader_parameter( "tn", t( n + "_n" ) ); m.set_shader_parameter( "td", t( str( p.get( "td", "steel" ) ) + "_n" ) )
+	for k: String in p:
+		if k != "td": m.set_shader_parameter( k, p[ k ] )
+	cache[ key ] = m; return m
+static func strand( key: String, c: String, a: Color, b: Color, brow := false, flutter := 0. ) -> ShaderMaterial:
+	if cache.has( key ): return cache[ key ]
+	var m := ShaderMaterial.new(); m.shader = load( "res://shaders/hair.gdshader" ); m.set_shader_parameter( "tc", t( c + "_c" ) ); m.set_shader_parameter( "tn", t( "hair_n" ) ); m.set_shader_parameter( "root_color", a ); m.set_shader_parameter( "tip_color", b ); m.set_shader_parameter( "brow", 1. if brow else 0. ); m.set_shader_parameter( "flutter", flutter ); m.set_shader_parameter( "cut", .3 if brow else .34 ); cache[ key ] = m; return m
+static func get_( who: String, n: String ) -> Material:
+	n = n.get_slice( ".", 0 )
+	match n:
+		"armour": return wear( n, "armour", "armour", { metal = 1., detail = .16, detail_rep = 9., tint = Vector3( 1.06, 1.05, 1.04 ) } )
+		"steel": return wear( n, "steel", "steel", { metal = 1., bump = .35, tint = Vector3( .80, .805, .82 ), rough_mul = .95 } )
+		"gunmetal": return wear( n, "steel", "steel", { metal = 1., bump = .3, rep = Vector2( 2, 2 ), tint = Vector3( .20, .205, .22 ), rough_mul = 1.05 } )
+		"steel_bright", "blade": return wear( "blade", "steel", "steel", { metal = 1., bump = .22, tint = Vector3( .92, .93, .95 ), rough_mul = .62 } )
+		"brass", "brass_worn": return wear( "brass", "steel", "steel", { metal = 1., bump = .45, tint = Vector3( .95, .67, .30 ), rough_mul = .95 } )
+		"mail": return wear( n, "mail", "mail", { metal = 1., tint = Vector3( .86, .86, .88 ), rough_mul = 1. } )
+		"leather", "leather_dark": return wear( n, "leather", "leather", { tint = Vector3( .30, .29, .34 ) if n == "leather" else Vector3( .16, .16, .2 ), rough_mul = 1., bump = 1.2 } )
+		"cloth": return wear( n, "wool", "wool", { tint = Vector3( .16, .13, .11 ), cloth = 1., rep = Vector2( .8, .8 ) } )
+		"tabard": return wear( n, "cloth", "wool", { tint = Vector3( .55, .06, .055 ) * .9, cloth = 1., rep = Vector2( 1.4, 1.4 ) } )
+		"walnut": return wear( n, "walnut", "walnut", { tint = Vector3( .50, .27, .14 ), rough_mul = .62, bump = .6 } )
+		"shield": return wear( n, "shield", "shield", {} )
+		"oak": return wear( n, "walnut", "walnut", { tint = Vector3( .62, .42, .24 ), rough_add = .1 } )
+		"ash": return wear( n, "walnut", "walnut", { tint = Vector3( .95, .70, .42 ), rough_mul = .9, rep = Vector2( 3, 1 ) } )
+		"pitch": return wear( n, "linen", "linen", { tint = Vector3( .10, .075, .05 ), cloth = 1., rep = Vector2( 1.5, 2 ), bump = 2. } )
+		"hull", "shell_red": return wear( "hull", "linen", "skin", { tint = Vector3( .75, .07, .05 ), rough_add = -.1 } )
+		"cape": return wear( n, "cloth", "wool", { tint = Vector3( .55, .06, .055 ) * 1.1, cloth = 1., rep = Vector2( 2.2, 2.2 ), back = .35, has_hem = 1., flutter = 1. }, true )
+		"gown": return wear( n, "gown", "gown", { cloth = 1., td = "linen", detail = .30, detail_rep = 16., back = .12, flutter = .8 }, true )
+		"boots": return wear( n, "boots", "boots", {} )
+		"teeth": return wear( n, "teeth", "skin", { rough_add = -.25 } )
+		"bore": var b := StandardMaterial3D.new(); b.albedo_color = Color( .01, .01, .01 ); b.roughness = .9; return b
+		"hair": return strand( who + "_hair", "hair", Color( .175, .12, .09 ), Color( .34, .24, .175 ), false, 1. ) if who == "wife" else strand( who + "_hair", "hair", Color( .20, .145, .11 ), Color( .36, .27, .20 ) )
+		"brow", "lash":
+			if not cache.has( n ): var m := ShaderMaterial.new(); m.shader = load( "res://shaders/lash.gdshader" ); m.set_shader_parameter( "tc", t( n + "_c" ) ); m.set_shader_parameter( "tint", Color( .10, .06, .04 ) if n == "brow" else Color( .03, .02, .015 ) ); m.set_shader_parameter( "amount", .72 if n == "brow" else .9 ); m.render_priority = 1; cache[ n ] = m
+			return cache[ n ]
+		"skin":
+			var k := who + "_skin"
+			if not cache.has( k ): var m := ShaderMaterial.new(); m.shader = load( "res://shaders/skin.gdshader" ); m.set_shader_parameter( "tc", t( k + "_c" ) ); m.set_shader_parameter( "tn", t( k + "_n" ) ); m.set_shader_parameter( "td", t( "skin_n" ) ); m.set_shader_parameter( "tint", Vector3( .60, .53, .50 ) if who == "wife" else Vector3( .64, .58, .55 ) ); cache[ k ] = m
+			return cache[ k ]
+		"eye":
+			var k := who + "_eye"
+			if not cache.has( k ): var m := ShaderMaterial.new(); m.shader = load( "res://shaders/eye.gdshader" ); m.set_shader_parameter( "tc", t( k + "_c" ) ); cache[ k ] = m
+			return cache[ k ]
+	push_warning( "no material " + n ); return Mats.house( n )
+static func dress( root: Node, who: String ) -> Array[ MeshInstance3D ]:
+	var out: Array[ MeshInstance3D ] = []
+	for i: MeshInstance3D in root.find_children( "*", "MeshInstance3D", true, false ):
+		for s in i.mesh.get_surface_count(): var m := i.mesh.surface_get_material( s ); i.set_surface_override_material( s, get_( who, m.resource_name if m else "steel" ) )
+		i.set_instance_shader_parameter( "soak", Vector4( 0, -99, 0, 0 ) ); out.append( i )
+	return out
+# ---- springs. Chains are bone runs name_0..name_n
+static func capsule( sim: Node3D, bone: String, r: float, h: float, at := Vector3.ZERO, along := Vector3.UP ) -> void:
+	var c := SpringBoneCollisionCapsule3D.new(); c.bone_name = bone; c.radius = r; c.height = h; c.position_offset = at; c.rotation_offset = Quaternion( Vector3.UP, along.normalized() ) if along.normalized().distance_to( Vector3.UP ) > .01 else Quaternion.IDENTITY; sim.add_child( c )
+static func springs( sk: Skeleton3D, chains: Array, stiff: float, drag: float, grav: float, radius: float, center: String ) -> SpringBoneSimulator3D:
+	var s := SpringBoneSimulator3D.new(); sk.add_child( s ); s.setting_count = chains.size()
+	for i in chains.size():
+		var c: String = chains[ i ]; var n := 0
+		while sk.find_bone( "%s_%d" % [ c, n ] ) >= 0: n += 1
+		s.set_root_bone_name( i, c + "_0" ); s.set_end_bone_name( i, "%s_%d" % [ c, n - 1 ] ); s.set_extend_end_bone( i, true ); s.set_end_bone_length( i, .12 ); s.set_stiffness( i, stiff ); s.set_drag( i, drag ); s.set_gravity( i, grav ); s.set_radius( i, radius ); s.set_enable_all_child_collisions( i, true )
+	return s

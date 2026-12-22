@@ -1,0 +1,28 @@
+class_name Places extends Node3D
+# Temple, bridge, cottage, camp and jetty, with their ivy, tiles and lilies.
+const INST := { temple = [ [ "ivy_temple_0", "l", 26000 ], [ "pads_0", "p", 0 ], [ "lilies_0", "f", 0 ], [ "lilies_1", "f1", 0 ], [ "lilies_2", "f2", 0 ] ], cottage = [ [ "tiles_0", "t", 0 ], [ "ivy_cottage_0", "l", 0 ] ] }
+func build() -> void:
+	for v: String in [ "temple", "cottage", "camp" ]:
+		var s: Node = ( load( "res://places/%s.glb" % v ) as PackedScene ).instantiate(); var inst := {}
+		for m: MeshInstance3D in s.find_children( "*", "MeshInstance3D", true, false ):
+			var n := String( m.name ); if n.begins_with( "inst_" ) or m.mesh.get_aabb().size.length() < 2.0 and v != "camp" and m.mesh.get_surface_count() == 1 and m.mesh.surface_get_material( 0 ).resource_name.split( "." )[ 0 ] in [ "ivy", "pad", "petal", "tile" ]: inst[ n.trim_prefix( "inst_" ) ] = m.mesh; continue
+			var o := MeshInstance3D.new(); o.mesh = m.mesh; o.transform = m.transform; o.name = v + "_" + n
+			for k in m.mesh.get_surface_count(): o.set_surface_override_material( k, Mats.house( m.mesh.surface_get_material( k ).resource_name ) )
+			add_child( o ); var mt := m.mesh.surface_get_material( 0 ).resource_name.split( "." )[ 0 ]
+			if mt != "rope": var b := StaticBody3D.new(); b.collision_layer = 1; b.set_meta( "mat", { temple_stone = "Marble", fieldstone = "Stone", plaster = "Plaster", wood = "Wood", bark = "Bark", bark2 = "Bark", glass = "Glass", canvas = "Cloth", iron = "Iron" }.get( mt, "Stone" ) ); b.set_meta( "part", o ); var c := CollisionShape3D.new(); c.shape = m.mesh.create_trimesh_shape(); b.add_child( c ); o.add_child( b )
+		for f: String in DirAccess.get_files_at( "res://places" ):
+			if not f.ends_with( ".f32" ) or not f.begins_with( v ): continue
+			var key := f.trim_suffix( ".f32" ); var base: String = key.trim_prefix( v + "_" ); var mesh: Mesh = inst.get( base ); if mesh == null: mesh = inst.get( key ); if mesh == null: print( "no base mesh for ", key, " in ", inst.keys() ); continue
+			var d := Land.f32( "res://places/" + f ); split( d, mesh, Mats.house( mesh.surface_get_material( 0 ).resource_name, "tile" in key ), 12. if "ivy" in key else 30. )
+		s.free()
+	jetty()
+func split( d: PackedFloat32Array, mesh: Mesh, mat: Material, cell: float ) -> void:  # by cells, so what is out of view is not drawn
+	var B := {}; for i in d.size() / 12: var k := Vector2i( int( floorf( d[ i * 12 + 3 ] / cell ) ), int( floorf( d[ i * 12 + 11 ] / cell ) ) ); if not B.has( k ): B[ k ] = PackedFloat32Array(); 
+		
+	for i in d.size() / 12: B[ Vector2i( int( floorf( d[ i * 12 + 3 ] / cell ) ), int( floorf( d[ i * 12 + 11 ] / cell ) ) ) ].append_array( d.slice( i * 12, i * 12 + 12 ) )
+	for k: Vector2i in B: var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = mesh; m.instance_count = B[ k ].size() / 12; m.buffer = B[ k ]; var o := MultiMeshInstance3D.new(); o.multimesh = m; o.material_override = mat; o.visibility_range_end = 115. if cell < 20. else 0.; add_child( o )
+func jetty() -> void:
+	var g := Scatter.glb( "res://models/pier.glb" ); var J: Array = JSON.parse_string( FileAccess.get_file_as_string( "res://places/jetty.json" ) )
+	for i in J.size():
+		var m: ArrayMesh = g[ "pier_%d" % [ 0, 1, 2 ][ i % 3 ] ]; var o := MeshInstance3D.new(); o.mesh = m; o.position = Vector3( J[ i ][ 0 ], J[ i ][ 2 ] - 3.35, -J[ i ][ 1 ] ); for k in m.get_surface_count(): o.set_surface_override_material( k, Mats.scan( m.surface_get_material( k ).resource_name, Vector2( 0, 1e5 ), true ) )
+		add_child( o ); var b := StaticBody3D.new(); b.set_meta( "mat", "Wood" ); var c := CollisionShape3D.new(); c.shape = m.create_trimesh_shape(); b.add_child( c ); o.add_child( b )
