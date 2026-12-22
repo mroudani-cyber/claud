@@ -1,3 +1,6 @@
+float veil( highp vec3 p, highp vec3 eye ) {  // what stands between the eye and the hero thins out: 1 solid, 0 gone
+	highp vec3 ab = hero + vec3( 0., 1.15, 0. ) - eye; float L = length( ab ); if ( L > 7. ) return 1.; vec3 d = ab / L, q = p - eye; float t = dot( q, d ); return t > L - .45 ? 1. : max( smoothstep( .28, .62, length( q - d * t ) ), .0 ) * smoothstep( .15, .6, length( q ) );
+}
 // wind and touch for everything that grows. r = how far it bends, g = how loose, b = its own phase
 vec3 sway( highp vec3 w, highp vec3 root, vec3 c, float scale, float stiff ) {
 	float g = gust( root.xz + w.xz * .15 ), v = wind.z, lean = min( v * v * .0022, .55 ) * ( .35 + g * 1.3 ), t = TIME, ph = root.x * .37 + root.z * .53;

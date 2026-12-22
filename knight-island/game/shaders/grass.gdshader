@@ -20,7 +20,7 @@ void vertex() {
 		float W = wide * mix( .7, 1.35, rnd.z ) * pow( 1. - t, .62 ) * ( 1. + range.x * .045 ); vec3 view = p - CAMERA_POSITION_WORLD; vec2 s2 = normalize( vec2( -view.z, view.x ) ); side = normalize( mix( side, s2 * sign( dot( side, s2 ) + .001 ), .45 ) ); p.xz += side * UV.x * W;
 		vec3 T = normalize( vec3( bd.x * sin( ang ), cos( ang ), bd.y * sin( ang ) ) ), N = normalize( cross( vec3( side.x, 0., side.y ), T ) ); if ( dot( N, view ) > 0. ) N = -N; N = normalize( mix( N + vec3( side.x, 0., side.y ) * UV.x * .55, gn, .52 + .3 * smoothstep( 8., 40., d ) ) );
 		// the colour of the ground it grows from, so it never looks laid on
-		vec3 base = mix( vec3( .060, .115, .022 ), mix( vec3( .105, .150, .034 ), vec3( .22, .17, .055 ), season ), smoothstep( .3, .7, n2 ) ) * ( .7 + dot( textureLod( colors, vec3( root / 2.6, 0. ), 6. ).rgb, vec3( 1.6 ) ) ); float dry = step( .93 - season * .25, rnd.w ); tone = mix( base * mix( .8, 1.45, rnd.x ), vec3( .30, .235, .11 ), dry * .7 ); lum = mix( .38, 1.35, t ) * mix( 1., .8, press );
+		vec3 base = mix( vec3( .060, .115, .022 ), mix( vec3( .105, .150, .034 ), vec3( .22, .17, .055 ), season ), smoothstep( .3, .7, n2 ) ) * ( .7 + dot( textureLod( colors, vec3( root / 2.6, 0. ), 6. ).rgb, vec3( 1.6 ) ) ); float dry = step( .93 - season * .25, rnd.w ); float far_ = smoothstep( 6., 38., d ); tone = mix( base * mix( mix( .8, 1.45, rnd.x ), 1.12, far_ * .85 ), vec3( .30, .235, .11 ), dry * mix( .7, .2, far_ ) ); lum = mix( mix( .38, 1.35, t ), .97, far_ * .8 ) * mix( 1., .8, press );  // far off, blades blend into a field
 		up_ = ( VIEW_MATRIX * vec4( N, 0. ) ).xyz; NORMAL = up_; VERTEX = ( VIEW_MATRIX * vec4( p, 1. ) ).xyz;
 	}
 }

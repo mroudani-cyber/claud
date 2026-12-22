@@ -1,0 +1,7 @@
+# Tileable barks for every trunk: barks.py <dir with bark_brown_02 / bark_willow_02 scans>. Colour, and normal xy + rough + (1 - metal).
+import sys, os, numpy as np
+from PIL import Image
+H = os.path.dirname( os.path.abspath( __file__ ) ); T = H + '/../game/tex/'; D = sys.argv[ 1 ]; P = H + '/../../island/raw/tex/'
+for out, d, n, r, sz in ( ( 'bark_pine', P + 'pine_bark_diff.jpg', P + 'pine_bark_nor.jpg', P + 'pine_bark_rough.jpg', 1024 ), ( 'bark_broad', D + '/bark_brown_02_diff_2k.jpg', D + '/bark_brown_02_nor_gl_2k.jpg', D + '/bark_brown_02_rough_2k.jpg', 1024 ), ( 'bark_small', D + '/bark_willow_02_diff_2k.jpg', D + '/bark_willow_02_nor_gl_2k.jpg', D + '/bark_willow_02_rough_2k.jpg', 512 ) ):
+	f = lambda p, m: np.array( Image.open( p ).convert( m ).resize( ( sz, sz ), Image.LANCZOS ) ); c = f( d, 'RGB' ); q = f( n, 'RGB' ); g = f( r, 'L' ); a = np.full_like( g, 255 ); print( out, Image.open( d ).size, c.mean( ( 0, 1 ) ) )
+	Image.fromarray( c ).save( T + out + '_c.png' ); Image.fromarray( np.dstack( [ q[ ..., 0 ], q[ ..., 1 ], g, a ] ), 'RGBA' ).save( T + out + '_n.png' )

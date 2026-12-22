@@ -5,7 +5,7 @@ from mathutils import Vector
 G = os.path.join( os.path.dirname( os.path.abspath( __file__ ) ), '../game/models/' )
 UP = np.array( ( 0, 0, 1. ) ); nrm = lambda v: v / max( np.linalg.norm( v ), 1e-9 )
 # leaf sprays: material, u0, u1, v0, v1 (from the top), stem at bottom (0) / left (1) / right (2), size along the stem, width
-SPRAY = { 'oak': [ ( 'tree_small_02_leaves', .555, .862, .02, .69, 0, 1.0, .47 ) ], 'frond': [ ( 'jacaranda_tree_leaves', .16, .995, .02, .475, 1, 1.0, .54 ), ( 'jacaranda_tree_leaves', .245, 1.0, .585, .995, 2, .95, .52 ) ] }
+SPRAY = { 'oak': [ ( 'spray_a', 0, 1, 0, 1, 0, 1.0, .64 ) ], 'frond': [ ( 'spray_b', 0, 1, 0, 1, 0, 1.0, .64 ) ] }  # from sprays.py
 class Grow:
 	def __init__( s, seed ): s.r = np.random.default_rng( seed ); s.V, s.F, s.U, s.C, s.N, s.M = [], [], [], [], [], []; s.tips = []; s.H = 1.; s.n = 0
 	def tube( s, P, R, sides, mat, flex ):
@@ -17,6 +17,15 @@ class Grow:
 		for k in range( len( P ) - 1 ):
 			for j in range( sides ): a = b0 + k * ( sides + 1 ) + j; s.F.append( ( a, a + 1, a + sides + 2, a + sides + 1 ) ); s.M.append( mat )
 		s.n += len( P ) * ( sides + 1 )
+	def trunk( s, P, R, sides, mat, root=.7 ):  # a stem that spreads into its roots and goes well under the ground
+		P = np.array( P, float ); R = np.array( R, float ); z = P[ :, 2 ]; hs = [ -.7, -.05, .10, .26, .5, .9, 1.5 ] if s.H > 7 else [ -.4, .0, .12, .35 ]; hs = [ q for q in hs ] + [ q for q in z if q > hs[ -1 ] * 1.25 ]; C = [ np.array( ( np.interp( q, z, P[ :, 0 ] ), np.interp( q, z, P[ :, 1 ] ), q ) ) for q in hs ]; r0 = float( np.interp( 1., z, R ) ); ph = s.r.random( 4 ) * 6.28; b0 = s.n; rep = max( 1, round( r0 * 6.28 / .8 ) ); L = 0.; n_ = int( s.r.integers( 4, 7 ) )
+		for k, q in enumerate( hs ):
+			rr = min( float( np.interp( q, z, R ) ), r0 * 1.12 ) if q < 1.2 else float( np.interp( q, z, R ) ); fl = root * math.exp( -max( q, 0 ) / ( r0 * 1.15 ) ) * ( 1.25 if q < 0 else 1 ); L += np.linalg.norm( C[ k ] - C[ k - 1 ] ) if k else 0; row = []
+			for j in range( sides + 1 ):
+				a = 2 * math.pi * ( j % sides ) / sides; lobe = max( 0, .5 + .5 * math.cos( n_ * a + ph[ 0 ] ) ) ** 1.5 * .8 + .35 * ( .5 + .5 * math.cos( 2 * a + ph[ 1 ] ) ); w = 1 + .045 * math.sin( 3 * a + ph[ 2 ] + q * .5 ) + .03 * math.sin( 5 * a + ph[ 3 ] - q * .8 ); v = C[ k ] + np.array( ( math.cos( a ), math.sin( a ), 0 ) ) * rr * w * ( 1 + fl * lobe ); s.V.append( v ); s.N.append( nrm( np.array( ( math.cos( a ), math.sin( a ), .45 * fl ) ) ) ); s.U.append( ( j / sides * rep, L / .8 / max( 1, 1 ) ) ); s.C.append( ( max( q / s.H, 0 ) ** 1.6, 0., ph[ 0 ] / 6.28, .45 + .55 * min( 1, max( q, 0 ) / 1.2 ) if q < s.H * .4 else .85 - .3 * q / s.H ) )
+		for k in range( len( hs ) - 1 ):
+			for j in range( sides ): a = b0 + k * ( sides + 1 ) + j; s.F.append( ( a, a + 1, a + sides + 2, a + sides + 1 ) ); s.M.append( mat )
+		s.n += len( hs ) * ( sides + 1 )
 	def branch( s, p, d, L, r, segs, wob, lift ):
 		P = [ np.array( p, float ) ]; R = [ r ]; d = nrm( np.array( d, float ) )
 		for k in range( segs ): d = nrm( d + s.r.normal( 0, wob, 3 ) + UP * lift ); P.append( P[ -1 ] + d * L / segs ); R.append( r * ( 1 - .72 * ( k + 1 ) / segs ) )
@@ -37,7 +46,7 @@ class Grow:
 def tree( name, seed, kind, bark, H, spread, trunk, limbs, subs, twigs, cards, size, rad, droop=0. ):
 	out = []
 	for lod in ( 0, 1 ):
-		g = Grow( seed ); r = g.r; g.H = H; sk = []; P, R = g.branch( ( 0, 0, -.15 ), ( .04, .02, 1 ), H * trunk[ 1 ], rad, 9, .07, .05 ); R = [ rad * ( 1.55 if k == 0 else 1.12 if k == 1 else 1 - .62 * k / 9 ) for k in range( 10 ) ]; sk.append( ( P, R, 11, 6, .0 ) ); ends = []
+		g = Grow( seed ); r = g.r; g.H = H; sk = []; P, R = g.branch( ( 0, 0, -.15 ), ( .04, .02, 1 ), H * trunk[ 1 ], rad, 9, .07, .05 ); R = [ rad * ( 1 - .62 * k / 9 ) for k in range( 10 ) ]; g.trunk( P, R, ( ( 18, 8 ) if H > 7 else ( 10, 5 ) )[ lod ], 0 ); ends = []
 		for i in range( limbs ):
 			t = trunk[ 0 ] + ( 1 - trunk[ 0 ] ) * ( ( i + r.random() * .6 ) / limbs ); k = min( t * 9, 8.99 ); a = i * 2.4 + r.normal( 0, .25 ); b = P[ int( k ) ] + ( P[ int( k ) + 1 ] - P[ int( k ) ] ) * ( k % 1 ); el = .35 + 1.0 * t; L = H * spread * ( 1.05 - .45 * t ) * r.uniform( .85, 1.15 ); d = ( math.cos( a ), math.sin( a ), el )
 			Q, S = g.branch( b, d, L, max( R[ int( k ) ] * .58, rad * .20 ), 6, .13, .06 - droop ); sk.append( ( Q, S, 7, 4, .15 ) )
@@ -65,11 +74,12 @@ def bush( name, seed, kind, bark, H, W, stems, cards, size ):
 	return g.mesh( name, mats )
 def save( f, objs ): bpy.ops.object.select_all( action='DESELECT' ); [ o.select_set( True ) for o in objs ]; bpy.ops.export_scene.gltf( filepath=G + f + '.glb', use_selection=True, export_materials='EXPORT', export_image_format='NONE', export_vertex_color='ACTIVE', export_yup=True, export_animations=False ); [ bpy.data.objects.remove( o ) for o in objs ]
 bpy.ops.wm.read_factory_settings( use_empty=True )
-save( 'broad', tree( 'broad', 5, 'oak', 'jacaranda_tree_trunk', 17., .40, ( .30, .74 ), 10, 6, 5, 4, 1.75, .50 ) )
-save( 'broad2', tree( 'broad2', 21, 'frond', 'jacaranda_tree_trunk', 15., .46, ( .26, .62 ), 9, 6, 4, 4, 1.7, .44 ) )
-save( 'small', tree( 'small', 9, 'oak', 'tree_small_02_trunk', 4.6, .26, ( .30, .92 ), 9, 4, 3, 3, .62, .075 ) )
-save( 'small2', tree( 'small2', 14, 'oak', 'tree_small_02_trunk', 5.2, .20, ( .36, .94 ), 12, 3, 3, 3, .58, .07, .06 ) )
-save( 'shrub', [ bush( 'shrub_0', 3, 'oak', 'tree_small_02_trunk', 1.25, 1.2, 9, 70, .46 ), bush( 'shrub_1', 4, 'frond', 'tree_small_02_trunk', 1.0, 1.25, 8, 46, .62 ), bush( 'shrub_2', 5, 'oak', 'tree_small_02_trunk', .8, 1.0, 8, 52, .40 ), bush( 'shrub_3', 6, 'oak', 'tree_small_02_trunk', 1.6, 1.3, 10, 88, .50 ) ] )
+save( 'broad', tree( 'broad', 5, 'oak', 'bark_broad', 17., .40, ( .30, .74 ), 10, 6, 5, 4, 1.75, .50 ) )
+save( 'broad2', tree( 'broad2', 21, 'frond', 'bark_broad', 15., .46, ( .26, .62 ), 9, 6, 4, 4, 1.7, .44 ) )
+save( 'small', tree( 'small', 9, 'oak', 'bark_small', 4.6, .26, ( .30, .92 ), 9, 4, 3, 3, .62, .075 ) )
+save( 'small2', tree( 'small2', 14, 'oak', 'bark_small', 5.2, .20, ( .36, .94 ), 12, 3, 3, 3, .58, .07, .06 ) )
+save( 'shrub', [ bush( 'shrub_0', 3, 'oak', 'bark_small', 1.25, 1.2, 9, 70, .46 ), bush( 'shrub_1', 4, 'frond', 'bark_small', 1.0, 1.25, 8, 46, .62 ), bush( 'shrub_2', 5, 'oak', 'bark_small', .8, 1.0, 8, 52, .40 ), bush( 'shrub_3', 6, 'oak', 'bark_small', 1.6, 1.3, 10, 88, .50 ) ] )
+if '--leafy' in __import__( 'sys' ).argv: raise SystemExit
 # ---- firs: every branch a tapered tube along the scanned one
 def comps( n, e ):
 	l = np.arange( n )
@@ -94,14 +104,20 @@ for t in ( 'fir_a', 'fir_b', 'fir_c' ):
 		for a in q: w = np.exp( -( ( x - a ) / ( L / 7 ) ) ** 2 ); ct = ( Q * w[ :, None ] ).sum( 0 ) / w.sum(); P.append( ct ); w2 = np.abs( x - a ) < L / 6; R.append( float( np.sqrt( ( ( Q[ w2 ] - ct - np.outer( x[ w2 ] - a, vt[ 0 ] ) ) ** 2 ).sum( 1 ) ).mean() ) if w2.any() else .01 )
 		if np.hypot( *P[ 0 ][ :2 ] ) > np.hypot( *P[ -1 ][ :2 ] ): P.reverse(); R.reverse()
 		R = np.clip( R, .006, .09 ) * np.linspace( 1, .35, nb ); T.append( ( L, P, R ) )
+	ti = next( i for i, m in enumerate( me.materials ) if 'trunk' in m.name ); use[ : ] = False
+	for p in me.polygons:
+		if p.material_index == ti: use[ list( p.vertices ) ] = True
+	Q = V[ use ]; TP, TR = [], []; top = Q[ :, 2 ].max()
+	for q in np.linspace( .6, top - .1, 13 ): w = Q[ np.abs( Q[ :, 2 ] - q ) < max( .5, top / 24 ) ]; ct = ( w.min( 0 ) + w.max( 0 ) ) / 2; TP.append( ( ct[ 0 ], ct[ 1 ], q ) ); TR.append( float( np.median( np.hypot( *( w[ :, :2 ] - ct[ :2 ] ).T ) ) ) )
+	TR[ 0 ] = min( TR[ 0 ], TR[ 1 ] * 1.25 ); hz = np.linspace( 0, 1, 13 ); TR = [ float( q ) for q in np.minimum.accumulate( TR ) * .55 + ( .175 * ( 1 - .9 * hz ) ) ]; print( 'TRUNK', t, [ round( q, 2 ) for q in TR ], 'top', round( float( top ), 1 ), 'of', round( float( V[ :, 2 ].max() ), 1 ) )
 	T.sort( key=lambda z: -z[ 0 ] ); print( 'BRANCHES', t, len( T ), round( T[ 0 ][ 0 ], 2 ) ); H = V[ :, 2 ].max(); out = []
 	for lod in ( 0, 1 ):
-		g = Grow( 1 ); g.H = H
+		g = Grow( 1 ); g.H = H; g.trunk( TP, TR, ( 16, 7 )[ lod ], 0 )
 		for L, P, R in T[ :( 150, 46 )[ lod ] ]: g.tube( P if lod == 0 else P[ ::2 ], R if lod == 0 else R[ ::2 ], ( 4, 3 )[ lod ], 0, .5 )
 		o = next( o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith( f'{ t }_L{ lod }' ) ); bpy.ops.object.select_all( action='DESELECT' ); bpy.context.view_layer.objects.active = o; o.select_set( True ); bpy.ops.object.mode_set( mode='EDIT' ); bpy.ops.mesh.separate( type='MATERIAL' ); bpy.ops.object.mode_set( mode='OBJECT' ); K = list( bpy.context.selected_objects )
-		for q in [ q for q in K if not q.data.materials or 'bark' in q.data.materials[ 0 ].name or 'dead' in q.data.materials[ 0 ].name ]: K.remove( q ); bpy.data.objects.remove( q )
+		for q in [ q for q in K if not q.data.materials or 'bark' in q.data.materials[ 0 ].name or 'dead' in q.data.materials[ 0 ].name or 'trunk' in q.data.materials[ 0 ].name ]: K.remove( q ); bpy.data.objects.remove( q )
 		for q in K:
 			for a in list( q.data.color_attributes )[ 1: ]: q.data.color_attributes.remove( a )
 			q.data.color_attributes[ 0 ].name = 'Col'; q.data.uv_layers[ 0 ].name = 'uv0'
-		n = g.mesh( 'b', [ 'fir_tree_01_bark' ] ); K.insert( 0, n ); bpy.ops.object.select_all( action='DESELECT' ); [ q.select_set( True ) for q in K ]; bpy.context.view_layer.objects.active = K[ 1 ]; bpy.ops.object.join(); o = K[ 1 ]; o.name = o.data.name = f'{ t }_L{ lod }'; out.append( o ); print( 'FIR', o.name, len( o.data.polygons ), [ m.name for m in o.data.materials ] )
+		n = g.mesh( 'b', [ 'bark_pine' ] ); K.insert( 0, n ); bpy.ops.object.select_all( action='DESELECT' ); [ q.select_set( True ) for q in K ]; bpy.context.view_layer.objects.active = K[ 1 ]; bpy.ops.object.join(); o = K[ 1 ]; o.name = o.data.name = f'{ t }_L{ lod }'; out.append( o ); print( 'FIR', o.name, len( o.data.polygons ), [ m.name for m in o.data.materials ] )
 	save( t, out ); [ bpy.data.objects.remove( o ) for o in list( bpy.data.objects ) ]

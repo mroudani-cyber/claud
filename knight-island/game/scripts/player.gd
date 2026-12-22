@@ -15,7 +15,7 @@ static func keys() -> void:
 		if J.has( a ): var e := InputEventJoypadButton.new(); e.button_index = J[ a ]; InputMap.action_add_event( a, e )
 	for q: Array in [ [ "attack", MOUSE_BUTTON_LEFT, JOY_AXIS_TRIGGER_RIGHT ], [ "aim", MOUSE_BUTTON_RIGHT, JOY_AXIS_TRIGGER_LEFT ] ]: var e := InputEventMouseButton.new(); e.button_index = q[ 1 ]; InputMap.action_add_event( q[ 0 ], e ); var j := InputEventJoypadMotion.new(); j.axis = q[ 2 ]; j.axis_value = 1.; InputMap.action_add_event( q[ 0 ], j )
 func _ready() -> void:
-	k = Knight.new(); add_child( k ); cam.near = .07; cam.far = 9000.; add_child( cam ); k.stepped.connect( func( p: Vector3, h: float ) -> void: n.footstep( k, p, h ) ); k.event.connect( _event ); flame = Fx.Flame.new( .20, false ); flame.on = 0.; flame.want = 0.; add_child( flame ); place( spawn, spawn_yaw )
+	k = Knight.new(); add_child( k ); cam.near = .07; cam.far = 70000.; add_child( cam ); k.stepped.connect( func( p: Vector3, h: float ) -> void: n.footstep( k, p, h ) ); k.event.connect( _event ); flame = Fx.Flame.new( .20, false ); flame.on = 0.; flame.want = 0.; add_child( flame ); place( spawn, spawn_yaw )
 func place( p: Vector3, yaw: float ) -> void: p.y = floor_at( p ) + .05; k.position = p; k.yaw = yaw; k.rotation.y = yaw; cy = yaw; cam_at = p + Vector3( 0, 1.5, 0 ); hv = Vector3.ZERO; vy = 0.; top_y = p.y; safe = p
 func floor_at( p: Vector3 ) -> float: return Land.height( p.x, p.z )
 func pressed( a: String ) -> bool: return not frozen and ( ( Input.is_action_pressed( a ) and not hud.touch ) or held.get( a, false ) )
@@ -274,7 +274,7 @@ func _hints( dt: float ) -> void:
 	hint_t -= dt; if hint_t > 0.: return
 	hint_t = .2; hint = {}; var p := k.global_position; if frozen or k.dead or swim: return
 	for f: Dictionary in n.fires: if f.at.distance_to( p ) < 2. and f.tended: hint = { do = "douse", text = "Put the fire out", f = f } if f.node.want > 0. and k.in_hand != "torch" else { do = "torch", text = "Light the torch" } if f.node.want > 0. and not torch_lit else { do = "light", text = "Light the fire", f = f } if f.node.want <= 0. else {}; if hint: return
-	if wife.global_position.distance_to( p ) < 2.1: hint = { do = "talk", text = "Talk" }; return
+	if wife.global_position.distance_to( p ) < 2.4 and not held.get( "aim", false ) and not swinging and hv.length() < .6 and absf( fwd().signed_angle_to( ( wife.global_position - cam.global_position ) * Vector3( 1, 0, 1 ), Vector3.UP ) ) < .22: hint = { do = "talk", text = "Talk" }; return
 	var w := Land.fresh( p.x + sin( k.yaw ) * .7, p.z + cos( k.yaw ) * .7 ); if w > p.y - .8 and k.health < 95.: hint = { do = "drink", text = "Drink" }; return
 	for b in n.bodies: if is_instance_valid( b ) and b.has_meta( "tag" ) and b.global_position.distance_to( p ) < 1.6 and b.mass < 40.: hint = { do = "kick", text = "Kick it", b = b }; return
 func use() -> void:
@@ -291,9 +291,14 @@ func use() -> void:
 func camera( dt: float ) -> void:
 	if title: return
 	var S: Dictionary = Settings.opt; var a := k.aim if k.mode in [ "shotgun", "revolver" ] else k.block * .35; var rgt := Vector3( -cos( cy ), 0, sin( cy ) ); var h := 1.52 - .42 * ( 1. if crouch_on and ground else 0. ) + ( .1 if swim else 0. ); var base := k.global_position + Vector3( 0, h, 0 ); cam_at.x = lerpf( cam_at.x, base.x, 1. - exp( -26. * dt ) ); cam_at.z = lerpf( cam_at.z, base.z, 1. - exp( -26. * dt ) ); cam_at.y = lerpf( cam_at.y, base.y, 1. - exp( -11. * dt ) ); if cam_at.distance_to( base ) > 4.: cam_at = base
-	var piv := cam_at + rgt * side * lerpf( .42, .50, a ); var d := Vector3( sin( cy + kick_y ) * cos( cp + kick_p ), sin( cp + kick_p ), cos( cy + kick_y ) * cos( cp + kick_p ) ).normalized(); var want := lerpf( dist, 1.15, a ) + smoothstep( 4., 7., hv.length() ) * .45; var sp := get_world_3d().direct_space_state
-	var q := PhysicsRayQueryParameters3D.create( cam_at, piv + rgt * side * .15, 1 ); var hit := sp.intersect_ray( q ); if hit: piv = cam_at + ( hit.position - cam_at ) * .6
-	var free := want; var sh := SphereShape3D.new(); sh.radius = .17; var pq := PhysicsShapeQueryParameters3D.new(); pq.shape = sh; pq.transform = Transform3D( Basis(), piv ); pq.motion = -d * want; pq.collision_mask = 1; var m := sp.cast_motion( pq ); if m.size() > 0: free = want * m[ 0 ]
+	var piv := cam_at + rgt * side * lerpf( .42, .40, a ) + Vector3( 0, .33 * a, 0 ); var d := Vector3( sin( cy + kick_y ) * cos( cp + kick_p ), sin( cp + kick_p ), cos( cy + kick_y ) * cos( cp + kick_p ) ).normalized(); var want := lerpf( dist, 1.30, a ) + smoothstep( 4., 7., hv.length() ) * .45; var sp := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create( cam_at, piv + rgt * side * .15, 1, n.scatter.trunk_rids() ); var hit := sp.intersect_ray( q ); if hit: piv = cam_at + ( hit.position - cam_at ) * .6
+	var free := want; var sh := SphereShape3D.new(); sh.radius = .17; var pq := PhysicsShapeQueryParameters3D.new(); pq.shape = sh; pq.transform = Transform3D( Basis(), piv ); pq.motion = -d * want; pq.collision_mask = 1; pq.exclude = n.scatter.trunk_rids(); var m := sp.cast_motion( pq ); if m.size() > 0: free = want * m[ 0 ]  # trunks are looked past, not bumped into
+	pq.exclude = []; pq.motion = Vector3.ZERO; for i in 6:
+		pq.transform.origin = piv - d * free
+		if free < .7 or sp.intersect_shape( pq, 1 ).is_empty(): break
+		free -= .3
+	pass
 	for i in 8: var t := want * ( i + 1 ) / 8.; var c := piv - d * t; var g := Land.height( c.x, c.z ) + .22; if c.y < g: free = minf( free, want * i / 8. + .05 ); break
 	dist_now = minf( lerpf( dist_now, free, 1. - exp( -6. * dt ) ), free ) if free < dist_now else lerpf( dist_now, free, 1. - exp( -4.5 * dt ) ); var c := piv - d * maxf( dist_now, .12 ); var sk: float = n.shake * n.shake * S.shake; var t := n.time; var b := Basis.looking_at( d, Vector3.UP ); b = b * Basis.from_euler( Vector3( sin( t * 41. ) * .020, sin( t * 37. + 1. ) * .020, sin( t * 29. + 2. ) * .030 ) * sk )
 	c.y = maxf( c.y, Land.height( c.x, c.z ) + .16 ); cam.global_transform = Transform3D( b, c ); fov_now = lerpf( fov_now, S.fov * lerpf( 1., .72, a ) + smoothstep( 4.8, 7., hv.length() ) * 5., 1. - exp( -8. * dt ) ); cam.fov = fov_now; var near := cam.global_position.distance_to( cam_at ) < .55; k.model.visible = not near

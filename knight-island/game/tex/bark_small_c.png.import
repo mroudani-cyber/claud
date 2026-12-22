@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://4fe8dywek7yu"
-path.s3tc="res://.godot/imported/jacaranda_tree_branches_n.png-80ce5f7085ee8e260390d651a721719b.s3tc.ctex"
-path.etc2="res://.godot/imported/jacaranda_tree_branches_n.png-80ce5f7085ee8e260390d651a721719b.etc2.ctex"
+uid="uid://dotppftk1aert"
+path.bptc="res://.godot/imported/bark_small_c.png-e1732dbe2de706663e580a6e8aed4abe.bptc.ctex"
+path.astc="res://.godot/imported/bark_small_c.png-e1732dbe2de706663e580a6e8aed4abe.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,13 +12,13 @@ metadata={
 
 [deps]
 
-source_file="res://tex/jacaranda_tree_branches_n.png"
-dest_files=["res://.godot/imported/jacaranda_tree_branches_n.png-80ce5f7085ee8e260390d651a721719b.s3tc.ctex", "res://.godot/imported/jacaranda_tree_branches_n.png-80ce5f7085ee8e260390d651a721719b.etc2.ctex"]
+source_file="res://tex/bark_small_c.png"
+dest_files=["res://.godot/imported/bark_small_c.png-e1732dbe2de706663e580a6e8aed4abe.bptc.ctex", "res://.godot/imported/bark_small_c.png-e1732dbe2de706663e580a6e8aed4abe.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

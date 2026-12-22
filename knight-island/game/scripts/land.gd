@@ -88,8 +88,8 @@ func patch( n: int ) -> ArrayMesh:  # a square of ground; the shader lifts it; s
 	var A := []; A.resize( Mesh.ARRAY_MAX ); A[ Mesh.ARRAY_VERTEX ] = V; A[ Mesh.ARRAY_INDEX ] = I; var m := ArrayMesh.new(); m.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, A ); return m
 
 func sea_mesh() -> ArrayMesh:
-	var V := PackedVector3Array(); var C := PackedColorArray(); var I := PackedInt32Array(); var R := 110; var S := 144
-	for r in R + 1: for s in S: var d := pow( r / float( R ), 3.1 ) * 7000. + r * .55; var a := TAU * ( s + ( r % 2 ) * .5 ) / S; V.append( Vector3( cos( a ) * d, 0, sin( a ) * d ) ); C.append( Color( 0, 0, 0 ) )
+	var V := PackedVector3Array(); var C := PackedColorArray(); var I := PackedInt32Array(); var R := 116; var S := 144
+	for r in R + 1: for s in S: var d := ( pow( r / 110., 3.1 ) * 7000. + r * .55 if r <= 110 else 7060. * pow( 1.45, r - 110. ) ); var a := TAU * ( s + ( r % 2 ) * .5 ) / S; V.append( Vector3( cos( a ) * d, 0, sin( a ) * d ) ); C.append( Color( 0, 0, 0 ) )
 	for r in R: for s in S:
 		var o := r * S + s; var q := r * S + ( s + 1 ) % S; I.append_array( [ o, o + S, q, q, o + S, q + S ] if r % 2 == 0 else [ o, o + S, q + S, o, q + S, q ] )
 	var A := []; A.resize( Mesh.ARRAY_MAX ); A[ Mesh.ARRAY_VERTEX ] = V; A[ Mesh.ARRAY_COLOR ] = C; A[ Mesh.ARRAY_INDEX ] = I; var m := ArrayMesh.new(); m.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, A ); return m

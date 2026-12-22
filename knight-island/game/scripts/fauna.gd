@@ -212,9 +212,9 @@ func _beast( b: Beast, dt: float, d: float, night: bool, hero: Vector3, away: Ve
 			if d < 60. and want > 1.5 and sc > bs: if not n.ray( p + Vector3.UP * .5, q + Vector3.UP * .5, 1 ).is_empty() and absf( a ) < 3.: sc -= .8
 			if sc > bs: bs = sc; best = v
 		b.face( best, dt, 4.5 if want < 3. else 3.4 ); var f := Vector3( sin( b.yaw ), 0, cos( b.yaw ) ); var up := Land.normal( p.x, p.z ).dot( f ); b.spd = lerpf( b.spd, want * clampf( 1. + up * .5, .5, 1.15 ), 1. - exp( -2.8 * dt ) ); b.global_position += f * b.spd * dt; var s := b.scale.x; var c := "walk" if b.spd < 1.9 else "trot" if b.spd < 5. else "run"; if A.current_animation != c: var k := A.current_animation_position / maxf( A.current_animation_length, .1 ) if A.current_animation in [ "walk", "trot", "run" ] else 0.; A.play( c, .22 ); A.seek( k * A.current_animation_length )
-		A.speed_scale = clampf( b.spd / ( { doe = { walk = 1.1, trot = 3.4, run = 9.5 }, wolf = { walk = 1., trot = 2.9, run = 8.5 } }[ b.kind ][ c ] * s ), .5, 1.6 )
+		A.speed_scale = clampf( b.spd / ( { doe = { walk = 1.1, trot = 3.4, run = 9.5 }, wolf = { walk = 1., trot = 2.9, run = 8.5 } }[ b.kind ][ c ] * s ), .5, 1.6 ) * 1.25
 		if b.spd > 4. and d < 45.: b.step_ += dt * b.spd; if b.step_ > 3.: b.step_ = 0.; Sound.play( "step_grass", p, -10., .8, 8. ); fx_step( b )
-	else: b.spd = 0.; A.speed_scale = 1.
+	else: b.spd = 0.; A.speed_scale = 1.25
 	var w := Land.water_level( p.x, p.z ); if w > p.y + .1 and b.spd > .3 and randf() < dt * 7.: n.core.water_hit( p.x, p.z, 6., 1.5, .4 ); b.wet_ = 1.
 	b.wet_ = maxf( 0., b.wet_ - dt * .02 ); seat( b, dt )
 func fx_step( b: Beast ) -> void:

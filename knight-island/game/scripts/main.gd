@@ -14,7 +14,7 @@ func _ready() -> void:
 	RenderingServer.global_shader_parameter_set( "wind", Vector4( .95, .3, float( args.get( "wind", "4" ) ), 20 ) ); skies.hour = float( args.get( "hour", "15" ) ); skies.storm = float( args.get( "storm", "0" ) ); RenderingServer.global_shader_parameter_set( "wet", skies.storm )
 	RenderingServer.global_shader_parameter_set( "hero", Vector3( 0, -500, 0 ) ); RenderingServer.global_shader_parameter_set( "mate", Vector3( 0, -500, 0 ) )
 	places = Places.new(); add_child( places ); places.build(); scatter = Scatter.new(); add_child( scatter ); scatter.quality( Q ); grass = Grass.new(); add_child( grass ); grass.quality( Q )
-	cam = Camera3D.new(); cam.far = 9000.; cam.near = .08; cam.fov = 62.; add_child( cam ); skies.put( 0., 5., 0. )
+	cam = Camera3D.new(); cam.far = 70000.; cam.near = .08; cam.fov = 62.; add_child( cam ); skies.put( 0., 5., 0. )
 	for v in args.get( "views", "beach,lake,falls,air,sea" ).split( "," ): shots.append( v )
 const V := { beach = [ [ 42, 2.0, 437 ], [ 0, 2.5, 380 ] ], lake = [ [ -29, 7.4, 34 ], [ -72, 12, 57 ] ], falls = [ [ 88, 38, -76 ], [ 71, 44, -114 ] ], air = [ [ 330, 190, 480 ], [ 5, 25, -10 ] ], sea = [ [ 60, 3, 480 ], [ 160, 1, 560 ] ], path = [ [ 60, 0, 300 ], [ 50, 6, 210 ] ], forest = [ [ -289, 0, 71 ], [ -260, 20, 60 ] ], cottage = [ [ 109, 23.2, -30 ], [ 117, 24.5, -48 ] ], camp = [ [ 38, 9.5, 159 ], [ 29, 9.3, 149 ] ], temple = [ [ -58, 10.2, 74 ], [ -78, 13, 60 ] ], jetty = [ [ -128, 2.6, 390 ], [ -136, 1.5, 412 ] ], meadow = [ [ 60, 0, 90 ], [ 90, 14, 40 ] ], bridge = [ [ 62, 21, -28 ], [ 71, 21, -39 ] ] }
 func _process( dt: float ) -> void:
@@ -43,7 +43,7 @@ func show_chars() -> void:  # chars=knight,wife clip=idle t=0.3 cams=full,face,b
 	if args.has( "arms" ):
 		var j := 0
 		for w: String in args.arms.split( "," ): var m: Node3D = load( "res://chars/arm_%s.glb" % w ).instantiate(); Wardrobe.dress( m, "knight" ); add_child( m ); m.position = b + Vector3( ( j % 3 - 1 ) * .85, 1.75 - .7 * ( j / 3 ), 0 ); m.rotation = Vector3( 0, deg_to_rad( float( args.get( "ay", "90" ) ) ), 0 ); j += 1; P = [ b ]
-	cam = Camera3D.new(); cam.near = .03; cam.far = 9000; add_child( cam ); land.follow( b, .1, 60. ); RenderingServer.global_shader_parameter_set( "hero", b )
+	cam = Camera3D.new(); cam.near = .03; cam.far = 70000; add_child( cam ); land.follow( b, .1, 60. ); RenderingServer.global_shader_parameter_set( "hero", b )
 	for v: String in args.get( "cams", "full" ).split( "," ):
 		var c := P[ 0 ] if P.size() == 1 else ( P[ 0 ] + P[ 1 ] ) * .5; var fc := P[ int( args.get( "who", "0" ) ) ]
 		match v:
@@ -73,6 +73,6 @@ func show_pose() -> void:  # pose=1 mode=shotgun aim block v=x,z act=slash_a at=
 		k.vel = v; k.rig.aim_w = 1. if args.has( "aim" ) else 0.; k.locomotion( 1. / 60., v, 0. ); if who == "knight": k.handle( 1. / 60. )
 		k.tick( 1. / 60. ); k.weather( 1. / 60., float( args.get( "rain", "0" ) ), 0., -999., 1. ); await get_tree().process_frame if i % 12 == 0 else get_tree().physics_frame
 		if i % 12 != 0: k.sk.advance( 1. / 60. ) if k.sk.has_method( "advance" ) else null
-	cam = Camera3D.new(); cam.near = .03; cam.far = 9000; add_child( cam ); land.follow( b, .1, 60. ); var a := deg_to_rad( float( args.get( "a", "25" ) ) ); var hh := float( args.get( "h", "1.35" ) ); var d := float( args.get( "d", "4.4" ) ); var ty := float( args.get( "ty", ".95" ) ); cam.fov = 30.; cam.position = b + Vector3( sin( a ) * d, hh, cos( a ) * d ); cam.look_at( b + Vector3( 0, ty, 0 ) )
+	cam = Camera3D.new(); cam.near = .03; cam.far = 70000; add_child( cam ); land.follow( b, .1, 60. ); var a := deg_to_rad( float( args.get( "a", "25" ) ) ); var hh := float( args.get( "h", "1.35" ) ); var d := float( args.get( "d", "4.4" ) ); var ty := float( args.get( "ty", ".95" ) ); cam.fov = 30.; cam.position = b + Vector3( sin( a ) * d, hh, cos( a ) * d ); cam.look_at( b + Vector3( 0, ty, 0 ) )
 	for f in 2: await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png( OS.get_environment( "OUT" ) + "/%s.png" % args.get( "tag", "c" ) ); get_tree().quit()

@@ -6,7 +6,7 @@ uniform float mixab = 0.; uniform float yaw = 0.; uniform float power_a = 1.; un
 void sky() {
 	vec3 d = EYEDIR; vec2 uv = vec2( atan( d.z, d.x ) / TAU + .5 + yaw, acos( clamp( d.y, -1., 1. ) ) / PI ); uv.x = fract( uv.x );
 	vec3 c = mix( textureLod( a, uv, 0. ).rgb * power_a, textureLod( b, uv, 0. ).rgb * power_b, mixab );
-	float s = dot( d, normalize( sun ) ); if ( ! AT_CUBEMAP_PASS ) c += disc * ( smoothstep( .99988, .99994, s ) * 60. + pow( max( s, 0. ), 900. ) * 1.6 + pow( max( s, 0. ), 60. ) * .10 ); else c += disc * pow( max( s, 0. ), 60. ) * .10;
+	float s = dot( d, normalize( sun ) ); if ( ! AT_CUBEMAP_PASS ) c += disc * ( smoothstep( .99988, .99994, s ) * 60. + pow( max( s, 0. ), 900. ) * 1.6 + pow( max( s, 0. ), 60. ) * .05 ); else c += disc * pow( max( s, 0. ), 60. ) * .10;
 	float hz = exp( -max( d.y, 0. ) * 9. ); c = mix( c, haze, hz * haze_amt ); if ( d.y < 0. ) c = mix( c, haze * .55, smoothstep( 0., -.08, d.y ) );
 	COLOR = c + flash * vec3( .8, .85, 1. ) * ( .3 + .7 * textureLod( a, uv, 0. ).b );
 }

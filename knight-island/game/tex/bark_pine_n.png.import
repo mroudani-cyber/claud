@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c14tj3b6miyy5"
-path.bptc="res://.godot/imported/tree_small_02_trunk_c.png-e6214be3680a5f1446d58a6237a251d5.bptc.ctex"
-path.astc="res://.godot/imported/tree_small_02_trunk_c.png-e6214be3680a5f1446d58a6237a251d5.astc.ctex"
+uid="uid://da5fjjpqbtvyj"
+path.s3tc="res://.godot/imported/bark_pine_n.png-f7204ea0d3f64e856ac8207e73ea4815.s3tc.ctex"
+path.etc2="res://.godot/imported/bark_pine_n.png-f7204ea0d3f64e856ac8207e73ea4815.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,13 +12,13 @@ metadata={
 
 [deps]
 
-source_file="res://tex/tree_small_02_trunk_c.png"
-dest_files=["res://.godot/imported/tree_small_02_trunk_c.png-e6214be3680a5f1446d58a6237a251d5.bptc.ctex", "res://.godot/imported/tree_small_02_trunk_c.png-e6214be3680a5f1446d58a6237a251d5.astc.ctex"]
+source_file="res://tex/bark_pine_n.png"
+dest_files=["res://.godot/imported/bark_pine_n.png-f7204ea0d3f64e856ac8207e73ea4815.s3tc.ctex", "res://.godot/imported/bark_pine_n.png-f7204ea0d3f64e856ac8207e73ea4815.etc2.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

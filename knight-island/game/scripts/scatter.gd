@@ -36,7 +36,7 @@ func quality( q: Dictionary ) -> void:
 			var g := glb( "res://models/%s.glb" % v ); A.append( dress( g[ v + "_L0" ], Vector2( 0, near * f ) ) ); B.append( dress( g[ v + "_L1" ], Vector2( near * f, mid * f ) ) )
 			if cards.has( v ):
 				var m := ShaderMaterial.new(); m.shader = load( "res://shaders/impostor.gdshader" ); m.set_shader_parameter( "tc", Mats.tex( "imp_c" ) ); m.set_shader_parameter( "tn", Mats.tex( "imp_n" ) ); m.set_shader_parameter( "row", float( cards[ v ].row ) ); m.set_shader_parameter( "rows", float( cards.size() ) ); m.set_shader_parameter( "card", Vector2( cards[ v ].w, cards[ v ].h ) ); m.set_shader_parameter( "near", mid * f )
-				var L: Array = Mats.LEAF[ { fir = "fir_tree_01_twig", broad = "jacaranda_tree_leaves", small = "tree_small_02_leaves", sap = "fir_sapling_medium_twigs" }[ n ] ]; m.set_shader_parameter( "tint", L[ 0 ] ); m.set_shader_parameter( "back", L[ 1 ] ); C.append( card_mesh( m, cards[ v ].w, cards[ v ].h ) )
+				var L: Array = Mats.LEAF[ { fir = "fir_tree_01_twig", broad = "spray_b", small = "spray_a", sap = "fir_sapling_medium_twigs" }[ n ] ]; m.set_shader_parameter( "tint", L[ 0 ] ); m.set_shader_parameter( "back", L[ 1 ] ); C.append( card_mesh( m, cards[ v ].w, cards[ v ].h ) )
 		meshes[ n + "0" ] = A; meshes[ n + "1" ] = B; meshes[ n + "2" ] = C
 func card_mesh( m: Material, w: float, h: float ) -> ArrayMesh:
 	var A := []; A.resize( Mesh.ARRAY_MAX ); A[ Mesh.ARRAY_VERTEX ] = PackedVector3Array( [ Vector3( -w / 2, 0, 0 ), Vector3( w / 2, 0, 0 ), Vector3( -w / 2, h, 0 ), Vector3( w / 2, h, 0 ) ] ); A[ Mesh.ARRAY_NORMAL ] = PackedVector3Array( [ Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP ] ); A[ Mesh.ARRAY_TEX_UV ] = PackedVector2Array( [ Vector2( 0, 1 ), Vector2( 1, 1 ), Vector2( 0, 0 ), Vector2( 1, 0 ) ] ); A[ Mesh.ARRAY_INDEX ] = PackedInt32Array( [ 0, 2, 1, 1, 2, 3 ] )
@@ -86,21 +86,23 @@ func hull( n: String, v: int ) -> Shape3D:
 func solids( p: Vector3 ) -> void:
 	var nc := int( info.nc ); var want := {}; var cx := int( ( p.x + 635. ) / 40. ); var cz := int( ( p.z + 635. ) / 40. )
 	for j in range( cz - 1, cz + 2 ): for i in range( cx - 1, cx + 2 ): if i >= 0 and j >= 0 and i < nc and j < nc: want[ j * nc + i ] = true
-	for c: int in bodies.keys(): if not want.has( c ): bodies[ c ].queue_free(); bodies.erase( c )
+	for c: int in bodies.keys(): if not want.has( c ): bodies[ c ].queue_free(); bodies.erase( c ); trunks.erase( c )
 	for c: int in want:
 		if bodies.has( c ): continue
-		var b := StaticBody3D.new(); b.collision_layer = 1; var L := []; var thin := StaticBody3D.new(); thin.collision_layer = 32; var L2 := []
+		var b := StaticBody3D.new(); b.collision_layer = 1; var L := []; var thin := StaticBody3D.new(); thin.collision_layer = 32; var L2 := []; var wood := StaticBody3D.new(); wood.collision_layer = 1; var L3 := []; trunks[ c ] = wood.get_rid()
 		for n: String in TREE: for q: Array in parts[ n ].get( c, [] ): for i in range( q[ 1 ], q[ 1 ] + q[ 2 ] ):
 			if data[ n ][ i * 16 + 13 ] > .5: continue
 			var t := xform( n, i ); var s := t.basis.y.length(); var r := trunk_r( n, q[ 0 ] ) * s
 			if r < .05: var ct := CollisionShape3D.new(); var yt := CylinderShape3D.new(); yt.radius = .05; yt.height = 1.5; ct.shape = yt; ct.position = t.origin + Vector3( 0, .7, 0 ); thin.add_child( ct ); L2.append( [ n, i, q[ 0 ] ] ); continue  # saplings: a blade finds them, a body brushes past
-			var cs := CollisionShape3D.new(); var cy := CylinderShape3D.new(); cy.radius = r; cy.height = 6. * minf( s, 1.2 ); cs.shape = cy; cs.position = t.origin + Vector3( 0, cy.height * .5 - .4, 0 ); b.add_child( cs ); L.append( [ n, i, q[ 0 ] ] )
+			var cs := CollisionShape3D.new(); var cy := CylinderShape3D.new(); cy.radius = r; cy.height = 6. * minf( s, 1.2 ); cs.shape = cy; cs.position = t.origin + Vector3( 0, cy.height * .5 - .4, 0 ); wood.add_child( cs ); L3.append( [ n, i, q[ 0 ] ] )
 		for n: String in ROCKY: for q: Array in parts[ n ].get( c, [] ): for i in range( q[ 1 ], q[ 1 ] + q[ 2 ] ):
 			if data[ n ][ i * 16 + 13 ] > .5: continue
 			var t := xform( n, i ); var s := t.basis.y.length(); var cs := CollisionShape3D.new(); var h := hull( n, q[ 0 ] ) as ConvexPolygonShape3D; var hp := h.points; for k in hp.size(): hp[ k ] *= s
 			var h2 := ConvexPolygonShape3D.new(); h2.points = hp; cs.shape = h2; cs.transform = Transform3D( t.basis.orthonormalized(), t.origin ); b.add_child( cs ); L.append( [ n, i, q[ 0 ] ] )
-		b.set_meta( "list", L ); b.add_child( thin ); thin.set_meta( "list", L2 ); add_child( b ); bodies[ c ] = b
-static func trunk_r( n: String, v: int ) -> float: return { fir = [ .30, .30, .29 ][ v % 3 ], broad = .50, small = .085, sap = .045 }[ n ]
+		b.set_meta( "list", L ); b.add_child( thin ); thin.set_meta( "list", L2 ); b.add_child( wood ); wood.set_meta( "list", L3 ); add_child( b ); bodies[ c ] = b
+var trunks := {}
+func trunk_rids() -> Array[ RID ]: var A: Array[ RID ] = []; A.assign( trunks.values() ); return A
+static func trunk_r( n: String, v: int ) -> float: return { fir = [ .25, .23, .24 ][ v % 3 ], broad = .50, small = .085, sap = .045 }[ n ]
 func rebuild_solids( set_: String, i: int ) -> void:
 	var t := xform( set_, i ).origin; var c := cell_of( t.x, t.z ); if bodies.has( c ): bodies[ c ].queue_free(); bodies.erase( c )
 func around( set_: String, p: Vector3, r: float ) -> Array:  # indices of loose things near a point

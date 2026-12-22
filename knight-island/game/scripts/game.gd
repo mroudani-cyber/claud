@@ -13,7 +13,7 @@ func _ready() -> void:
 	fx = Fx.new(); add_child( fx ); fx.quality( q ); nature = Nature.new(); nature.land = land; nature.skies = skies; nature.scatter = scatter; nature.fx = fx; nature.snd = snd; add_child( nature ); _say( .78 ); await get_tree().process_frame
 	player = Player.new(); player.n = nature; player.fx = fx; add_child( player ); nature.hero = player.k; nature.cam = player.cam; player.cam.make_current(); _say( .84 ); await get_tree().process_frame; wife = Wife.new(); wife.n = nature; wife.kn = player; add_child( wife ); player.wife = wife; nature.mate = wife; wife.warp( player.k.global_position ); _say( .90 ); await get_tree().process_frame
 	hud = Hud.new(); hud.pl = player; hud.n = nature; add_child( hud ); player.hud = hud; fauna = Fauna.new(); add_child( fauna ); fauna.build( nature, q ); nature.animals = fauna.L; fauna.perches( perch_list() ); menu_ = Menu.new(); menu_.game = self; add_child( menu_ ); _say( .96 ); await get_tree().process_frame
-	fx.roofs( [ Vector4( 118, 26.5, -48, 4.9 ), Vector4( 27.4, 10.2, 147.5, 1.5 ) ] ); nature.falls_at = [ Vector3( 74, 46, -112 ) ]; wife.says.connect( hud.say ); player.did.connect( note ); nature.fell.connect( func( _p: Vector3 ) -> void: note( "fell" ) ); nature.bitten.connect( func( w: Node3D, a: float ) -> void: if w.global_position.distance_to( player.k.global_position ) < 2.4: player.harm( a, w.global_position - player.k.global_position ) ); load_(); nature.scatter.follow( player.k.global_position, true ); ready_ = true
+	fx.roofs( [ Vector4( 118, 26.5, -48, 4.9 ), Vector4( 27.4, 10.2, 147.5, 1.5 ) ] ); nature.falls_at = [ Vector3( 74, 46, -112 ) ]; fx.fall_mist( Vector3( 71., Land.fresh( 72., -105. ) + .1 if Land.fresh( 72., -105. ) > 0. else 34.9, -107.2 ), Vector3( 1, 0, 0 ), 4.6 ); wife.says.connect( hud.say ); player.did.connect( note ); nature.fell.connect( func( _p: Vector3 ) -> void: note( "fell" ) ); nature.bitten.connect( func( w: Node3D, a: float ) -> void: if w.global_position.distance_to( player.k.global_position ) < 2.4: player.harm( a, w.global_position - player.k.global_position ) ); load_(); nature.scatter.follow( player.k.global_position, true ); ready_ = true
 	for i in 4: await get_tree().process_frame
 	_say( 1. ); var tw := create_tween(); tw.tween_property( load_l.get_child( 0 ), "modulate:a", 0., .8 ); tw.tween_callback( load_l.queue_free ); menu_.open( "title" )
 	if args.has( "auto" ): var t: Node = load( "res://scripts/autotest.gd" ).new(); t.set( "g", self ); add_child( t )
@@ -80,7 +80,7 @@ func _seen( dt: float ) -> void:
 	if nature.storm > .9: note( "storm" )
 	if skies.hour > 21. or skies.hour < 4.5: note( "night" )
 	if nature.fires.size() > 1 and nature.fires.any( func( f: Dictionary ) -> bool: return not f.tended ): note( "burnt" )
-	for b in fauna.L: if b.visible and JOURNAL.has( b.kind ) and not journal.has( b.kind ) and b.global_position.distance_to( p ) < { doe = 24., wolf = 26., gull2 = 34., owl = 16. }.get( b.kind, 5.5 ): note( b.kind ); break
+	for b in fauna.L: if b.visible and JOURNAL.has( b.kind ) and not journal.has( b.kind ) and b.global_position.distance_to( p ) < { doe = 14., wolf = 24., gull2 = 30., owl = 14. }.get( b.kind, 5. ) and player.cam.is_position_in_frustum( b.global_position + Vector3( 0, .4, 0 ) ): note( b.kind ); break
 func _govern( dt: float ) -> void:  # give up a little sharpness before giving up smoothness
 	ft = lerpf( ft, dt, .05 ); if not Settings.opt.auto_res or args.has( "auto" ): return
 	ease_t -= dt; if ease_t > 0.: return

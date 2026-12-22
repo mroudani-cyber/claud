@@ -19,5 +19,5 @@ void fragment() {
 	c = mix( c, vec3( .015 ), soak.w * .9 ); M *= 1. - soak.w * .8; R = mix( R, .9, soak.w );
 	float w = wetness( W, UV );
 	if ( cloth > .5 ) { c *= mix( 1., .42, w ); R = mix( R, .5, w * .7 ); } else { c *= mix( 1., .72, w * ( 1. - M ) ); vec3 d = beads( abs( W.y ) > .7 ? wp.xz : vec2( wp.x + wp.z, wp.y + TIME * .02 * w ), w ) * smoothstep( 6., 2., length( VERTEX ) ); N = normalize( N + ( TANGENT * d.x + BINORMAL * d.y ) * .7 ); R = mix( R, .08, d.z ); R = mix( R, R * .75, w ); }
-	ALBEDO = c * mix( 1., cav, .35 ); METALLIC = M; ROUGHNESS = R; SPECULAR = cloth > .5 ? .25 : .5; NORMAL = N; AO = cav; AO_LIGHT_AFFECT = .35; if ( cloth > .5 ) { RIM = .25 * ( 1. - w ); RIM_TINT = .7; } if ( back > 0. ) BACKLIGHT = c * back;
+	ALBEDO = c * mix( 1., cav, .35 ); METALLIC = M; ROUGHNESS = R; SPECULAR = cloth > .5 ? .25 : .5; NORMAL = N; if ( M > .3 ) { vec4 lm = land_mirror( ( INV_VIEW_MATRIX * vec4( reflect( -VIEW, N ), 0. ) ).xyz, R ); RADIANCE = lm; } AO = cav; AO_LIGHT_AFFECT = .35; if ( cloth > .5 ) { RIM = .25 * ( 1. - w ); RIM_TINT = .7; } if ( back > 0. ) BACKLIGHT = c * back;
 }

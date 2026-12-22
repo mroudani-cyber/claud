@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bvd5oatfqjswe"
-path.bptc="res://.godot/imported/jacaranda_tree_branches_c.png-69f043b7e4197609716c6ed749715b80.bptc.ctex"
-path.astc="res://.godot/imported/jacaranda_tree_branches_c.png-69f043b7e4197609716c6ed749715b80.astc.ctex"
+uid="uid://cjirmbchj8e7s"
+path.s3tc="res://.godot/imported/spray_a_n.png-26528f9b521e5a56709f62b70e81e88f.s3tc.ctex"
+path.etc2="res://.godot/imported/spray_a_n.png-26528f9b521e5a56709f62b70e81e88f.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,13 +12,13 @@ metadata={
 
 [deps]
 
-source_file="res://tex/jacaranda_tree_branches_c.png"
-dest_files=["res://.godot/imported/jacaranda_tree_branches_c.png-69f043b7e4197609716c6ed749715b80.bptc.ctex", "res://.godot/imported/jacaranda_tree_branches_c.png-69f043b7e4197609716c6ed749715b80.astc.ctex"]
+source_file="res://tex/spray_a_n.png"
+dest_files=["res://.godot/imported/spray_a_n.png-26528f9b521e5a56709f62b70e81e88f.s3tc.ctex", "res://.godot/imported/spray_a_n.png-26528f9b521e5a56709f62b70e81e88f.etc2.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -2,11 +2,14 @@ extends Node
 # Plays the game by itself: auto=logic checks behaviour, auto=<scene,scene> takes pictures. Not used in normal play.
 var g: Game; var p: Player; var n: Nature; var k: Knight; var bad := 0; var good := 0; var said := {}
 func _ready() -> void:
-	p = g.player; n = g.nature; k = p.k; await wait( .2 ); g.menu( false ); g.hud.fade = 0.; if g.args.has( "touch" ): g.hud.touch = true
+	process_mode = Node.PROCESS_MODE_ALWAYS; p = g.player; n = g.nature; k = p.k; await wait( .2 ); g.menu( false ); g.hud.fade = 0.; if g.args.has( "touch" ): g.hud.touch = true
 	if g.args.has( "hour" ): g.skies.hour = float( g.args.hour )
 	g.nature.hour_rate = 0.; n.set_weather( g.args.get( "sky", "clear" ), true ); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; var L: PackedStringArray = g.args.auto.split( "," ); if L[ 0 ] == "logic": await logic()
 	else:
-		RenderingServer.render_loop_enabled = false
+		g.set_process( false ); g.skies.sun.shadow_enabled = false; p.cam.global_transform = Transform3D( Basis.looking_at( Vector3( .01, 1, 0 ) ), Vector3( 0, 900, 0 ) )
+		for i in 16: await RenderingServer.frame_post_draw  # let the sky's light settle
+		g.skies.sun.shadow_enabled = true; g.set_process( true )
+		get_viewport().disable_3d = true
 		for s in L: await call( "s_" + s )
 	if L[ 0 ] == "logic": print( "RESULT good ", good, " bad ", bad )
 	get_tree().quit()
@@ -15,10 +18,12 @@ func ok( t: String, v: bool, info: Variant = "" ) -> void:
 	else: bad += 1
 	print( "ok   " if v else "FAIL ", t, "  ", info )
 func wait( s: float ) -> void:
-	var t := 0.; while t < s: await get_tree().process_frame; t += get_process_delta_time()
+	var t := 0.; var q := 0; var t0 := Time.get_ticks_msec()
+	while t < s: var t1 := Time.get_ticks_msec(); await get_tree().process_frame; t += get_process_delta_time(); q += 1; if g.args.has( "clock" ) and Time.get_ticks_msec() - t1 > 1500: print( "   slow ", q, " ", Time.get_ticks_msec() - t1 )
+	if g.args.has( "clock" ): print( "wait ", s, " frames ", q, " ms ", Time.get_ticks_msec() - t0 )
 func shot( t: String ) -> void:
-	RenderingServer.render_loop_enabled = true; g.set_process( false ); for i in 2: await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png( OS.get_environment( "OUT" ) + "/%s.png" % ( t + g.args.get( "tag", "" ) ) ); print( t, " prims ", Performance.get_monitor( Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME ), " draws ", Performance.get_monitor( Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME ) ); RenderingServer.render_loop_enabled = false; g.set_process( true )
+	get_viewport().disable_3d = false; g.set_process( false ); for i in 2: await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png( OS.get_environment( "OUT" ) + "/%s.png" % ( t + g.args.get( "tag", "" ) ) ); print( t, " prims ", Performance.get_monitor( Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME ), " draws ", Performance.get_monitor( Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME ) ); get_viewport().disable_3d = true; g.set_process( true )
 func at( x: float, z: float, yaw := 0., pitch := -.08 ) -> void: p.place( Vector3( x, 0, z ), yaw ); p.cp = pitch; g.wife.warp( k.global_position ); g.scatter.follow( k.global_position, true ); p.dist_now = p.dist
 func face( q: Vector3 ) -> void: var o := p.cam.global_position; var d := q - o; p.cy = atan2( d.x, d.z ); p.cp = atan2( d.y, Vector2( d.x, d.z ).length() ); k.yaw = p.cy
 func turn( q: Vector3 ) -> void: var d := q - k.global_position; p.cy = atan2( d.x, d.z ); p.cp = -.15
@@ -36,7 +41,7 @@ func s_menu() -> void: g.menu( true ); g.menu_.open( "settings" ); await wait( .
 func s_world() -> void: g.menu( true ); g.menu_.tab = "World"; g.menu_.open( "settings" ); await wait( .1 ); await shot( "world" ); g.menu( false )
 func s_journal() -> void: g.journal = { shoot = 1, Falls = 1, swim = 1 }; g.menu( true ); g.menu_.open( "journal" ); await wait( .1 ); await shot( "journal" ); g.menu( false )
 func s_credits() -> void: g.menu( true ); g.menu_.open( "credits" ); await wait( .1 ); await shot( "credits" ); g.menu( false )
-func s_home() -> void: await wait( 1. ); await shot( "home" )
+func s_home() -> void: g.menu( false ); await wait( 1. ); await shot( "home" )
 func s_walk() -> void: at( 60, 300, 3.3 ); p.stick = Vector2( 0, 1 ); await wait( 2.6 ); await shot( "walk" ); p.stick = Vector2.ZERO
 func s_run() -> void: at( 60, 300, 3.3 ); p.stick = Vector2( 0, 1 ); p.held.sprint = true; await wait( 3. ); p.cy += 2.4; await wait( .02 ); await shot( "run" ); p.stick = Vector2.ZERO; p.held.clear()
 func s_gun() -> void:
@@ -67,6 +72,23 @@ func s_forest() -> void: at( -270, 66, 1. ); await wait( .6 ); await shot( "fore
 func s_temple() -> void: at( -58, 74, -2.2 ); await wait( .6 ); await shot( "temple" )
 func s_camp() -> void: at( 36, 156, -2.4 ); await wait( .8 ); await shot( "camp" )
 func s_meadow() -> void: at( 60, 90, .7 ); await wait( .6 ); await shot( "meadow" )
+func around( t: String, who: Node3D, d: float, up: float, L: Array ) -> void:  # hold the moment and look at someone from several sides
+	var hd: bool = g.hud.visible; g.hud.visible = false; g.set_process( false ); get_tree().paused = true
+	for a: float in L: var c: Vector3 = who.global_position + Vector3( 0, up, 0 ); var y: float = who.yaw + deg_to_rad( a ); var e := c + Vector3( sin( y ), .12, cos( y ) ) * d; p.cam.global_transform = Transform3D( Basis.looking_at( c - e ), e ); await shot( "%s_%d" % [ t, int( a ) ] )
+	get_tree().paused = false; g.hud.visible = hd
+func s_aimside() -> void: at( -39.5, 30, -1. ); arm( "shotgun" ); await wait( .5 ); await aim_at( Vector3( -42, 5.9, 33 ) ); print( "pitch ", k.rig.pitch, " aim ", k.aim, " cp ", p.cp, " muzzle ", k.sk.global_transform * k.muzzle, " d ", p.cam_dir(), " cam ", p.cam.global_position, " hold ", k.rig.aim_w ); await around( "aim", k, 2.4, 1.2, [ 90., 215. ] )
+func s_bark() -> void:
+	g.hud.visible = false; k.visible = false; g.wife.visible = false
+	for n_: String in [ "fir", "broad", "small" ]:
+		var done := {}
+		for c: int in g.scatter.parts[ n_ ]: for q: Array in g.scatter.parts[ n_ ][ c ]:
+			if done.has( q[ 0 ] ) or q[ 2 ] < 1: continue
+			done[ q[ 0 ] ] = 1
+			var x := g.scatter.xform( n_, q[ 1 ] ).origin; g.set_process( true ); at( x.x + 6., x.z + 6., 0. ); await wait( .3 ); g.set_process( false ); var e := x + Vector3( 1.2, 1.3, 1.2 ); p.cam.global_transform = Transform3D( Basis.looking_at( x + Vector3( 0, 1., 0 ) - e ), e ); await shot( "bark_%s_%d" % [ n_, q[ 0 ] ] )
+func s_poses() -> void:
+	at( 100, -30, 2.6 ); g.wife.warp( k.global_position + Vector3( 4, 0, 4 ) )
+	for w: String in g.args.get( "arms", "shotgun+revolver" ).split( "+" ):
+		arm( w ); await wait( .5 ); p.held.aim = true; await wait( .8 ); await around( w, k, 2.1, 1.25, [ 60., 180., 300. ] ); p.held.clear(); await wait( .5 )
 # ---------------------------------------------------------------- behaviour
 func logic() -> void:
 	ok( "stands on the ground at home", absf( k.global_position.y - Land.height( k.global_position.x, k.global_position.z ) ) < .4, k.global_position ); await wait( .6 ); ok( "is on the floor", p.ground, p.ground )

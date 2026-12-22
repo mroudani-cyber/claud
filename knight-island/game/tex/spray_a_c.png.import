@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ceipwc3r0jqdy"
-path.bptc="res://.godot/imported/fir_tree_01_trunk_b_c.png-11ca0fbe1cd2d6d8edb0802401488314.bptc.ctex"
-path.astc="res://.godot/imported/fir_tree_01_trunk_b_c.png-11ca0fbe1cd2d6d8edb0802401488314.astc.ctex"
+uid="uid://dw540lgkr5t6q"
+path.bptc="res://.godot/imported/spray_a_c.png-0f8a09cc332da4f418c533fa4c1b2b95.bptc.ctex"
+path.astc="res://.godot/imported/spray_a_c.png-0f8a09cc332da4f418c533fa4c1b2b95.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://tex/fir_tree_01_trunk_b_c.png"
-dest_files=["res://.godot/imported/fir_tree_01_trunk_b_c.png-11ca0fbe1cd2d6d8edb0802401488314.bptc.ctex", "res://.godot/imported/fir_tree_01_trunk_b_c.png-11ca0fbe1cd2d6d8edb0802401488314.astc.ctex"]
+source_file="res://tex/spray_a_c.png"
+dest_files=["res://.godot/imported/spray_a_c.png-0f8a09cc332da4f418c533fa4c1b2b95.bptc.ctex", "res://.godot/imported/spray_a_c.png-0f8a09cc332da4f418c533fa4c1b2b95.astc.ctex"]
 
 [params]
 

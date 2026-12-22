@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://femqmbypycgm"
-path.s3tc="res://.godot/imported/fir_tree_01_bark_n.png-02aaffbe6d483703bf1165aaf8097ce2.s3tc.ctex"
-path.etc2="res://.godot/imported/fir_tree_01_bark_n.png-02aaffbe6d483703bf1165aaf8097ce2.etc2.ctex"
+uid="uid://m2q6ee01lodh"
+path.bptc="res://.godot/imported/bark_broad_c.png-2f867902588ff7203a67a6e510d76958.bptc.ctex"
+path.astc="res://.godot/imported/bark_broad_c.png-2f867902588ff7203a67a6e510d76958.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,13 +12,13 @@ metadata={
 
 [deps]
 
-source_file="res://tex/fir_tree_01_bark_n.png"
-dest_files=["res://.godot/imported/fir_tree_01_bark_n.png-02aaffbe6d483703bf1165aaf8097ce2.s3tc.ctex", "res://.godot/imported/fir_tree_01_bark_n.png-02aaffbe6d483703bf1165aaf8097ce2.etc2.ctex"]
+source_file="res://tex/bark_broad_c.png"
+dest_files=["res://.godot/imported/bark_broad_c.png-2f867902588ff7203a67a6e510d76958.bptc.ctex", "res://.godot/imported/bark_broad_c.png-2f867902588ff7203a67a6e510d76958.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

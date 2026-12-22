@@ -58,8 +58,8 @@ func _foot( p: Vector3 ) -> Array:  # height of the ground under a foot, relativ
 func _springs() -> void:
 	if who == "knight":
 		var c := Wardrobe.springs( sk, [ "cape_0", "cape_1", "cape_2", "cape_3", "cape_4" ], .55, .42, .62, .035, "" ); sims.append( c )
-		for q: String in [ "l", "r" ]: Wardrobe.capsule( c, "thigh_" + q, .125, .5, Vector3( 0, .22, 0 ) ); Wardrobe.capsule( c, "calf_" + q, .10, .5, Vector3( 0, .2, 0 ) ); Wardrobe.capsule( c, "upperarm_" + q, .09, .3, Vector3( 0, .12, 0 ) )
-		Wardrobe.capsule( c, "pelvis", .19, .42, Vector3( 0, 0, 0 ), Vector3.RIGHT ); Wardrobe.capsule( c, "spine_02", .165, .42, Vector3( 0, .06, -.0 ), Vector3.RIGHT )
+		for q: String in [ "l", "r" ]: Wardrobe.capsule( c, "thigh_" + q, .155, .5, Vector3( 0, .22, 0 ) ); Wardrobe.capsule( c, "calf_" + q, .115, .5, Vector3( 0, .2, 0 ) ); Wardrobe.capsule( c, "upperarm_" + q, .09, .3, Vector3( 0, .12, 0 ) )
+		Wardrobe.capsule( c, "pelvis", .245, .50, Vector3( 0, -.03, 0 ), Vector3.RIGHT ); Wardrobe.capsule( c, "spine_02", .20, .46, Vector3( 0, .04, -.0 ), Vector3.RIGHT )
 	else:
 		var L := []; for i in 8: L.append( "skirt_%d" % i )
 		var c := Wardrobe.springs( sk, L, .85, .45, .55, .02, "" ); sims.append( c )

@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bdy6hb4j8uvde"
-path.bptc="res://.godot/imported/fir_tree_01_dead_branches_c.png-e53a89aec092f54b922f1894d088c210.bptc.ctex"
-path.astc="res://.godot/imported/fir_tree_01_dead_branches_c.png-e53a89aec092f54b922f1894d088c210.astc.ctex"
+uid="uid://d2142s1178bcg"
+path.bptc="res://.godot/imported/bark_pine_c.png-de89cf237efa9c4fb10fc71ea787d0fe.bptc.ctex"
+path.astc="res://.godot/imported/bark_pine_c.png-de89cf237efa9c4fb10fc71ea787d0fe.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://tex/fir_tree_01_dead_branches_c.png"
-dest_files=["res://.godot/imported/fir_tree_01_dead_branches_c.png-e53a89aec092f54b922f1894d088c210.bptc.ctex", "res://.godot/imported/fir_tree_01_dead_branches_c.png-e53a89aec092f54b922f1894d088c210.astc.ctex"]
+source_file="res://tex/bark_pine_c.png"
+dest_files=["res://.godot/imported/bark_pine_c.png-de89cf237efa9c4fb10fc71ea787d0fe.bptc.ctex", "res://.godot/imported/bark_pine_c.png-de89cf237efa9c4fb10fc71ea787d0fe.astc.ctex"]
 
 [params]
 
