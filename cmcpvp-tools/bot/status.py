@@ -23,7 +23,7 @@ SERVERS = [  # name, flag emoji name, host, port
     ("Europe", "cm_eu", "cmcpvpeu.playwithbao.com", 32700),
     ("Asia", "cm_as", "cmcpvp.playwithbao.com", 42123),
 ]
-JOIN = {"Europe": "cmcpvpeu.playwithbao.com", "Asia": "cmcpvp.playwithbao.com"}
+JOIN = {"Europe": "cmcpvpeu.playwithbao.com:32700", "Asia": "cmcpvp.playwithbao.com:42123"}
 client: discord.Client = None
 last = {}          # name -> result dict
 history = {}       # name -> [(time, online, players)] for 24h uptime and peaks

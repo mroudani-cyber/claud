@@ -40,7 +40,7 @@ IGNORE_NAME = ("staff", "management", "tier-test-logs", "preview", "logs")
 
 DEFAULT_REPLIES = [
     ("ip", r"\b(what'?s|what is|whats|send|give|drop)\b.{0,15}\b(ip|address)\b|\bserver ip\b|^ip\??$|\bhow (do|can|to) (i |we )?(join|play)\b",
-     "**How to join CMCPVP**\n🇪🇺 Europe · `cmcpvpeu.playwithbao.com`\n🌏 Asia · `cmcpvp.playwithbao.com`\n"
+     "**How to join CMCPVP**\n🇪🇺 Europe · `cmcpvpeu.playwithbao.com:32700`\n🌏 Asia · `cmcpvp.playwithbao.com:42123`\n"
      "Join either one, you're sent to the closest server. Wrong server? Type `/region eu` or `/region asia` in game."),
     ("version", r"\bwhat (mc |minecraft )?version\b|\bwhich version\b|\bversion\b.{0,10}\?",
      "We run **1.21.11**. Use **Java 1.20.5 or newer** so you're moved to the closest server automatically."),

@@ -6,8 +6,9 @@ window.CM = {
   // Where the live status comes from. "/srv" is forwarded by Netlify (see _redirects) so the address never
   // appears in the site's files. On a host without _redirects, set it to "https://api.mcsrvstat.us/3/" + your address.
   status: "/srv",
-  // The CMCPvP plugin's web address, for in-game ranks, e.g. "http://your-server-address:PORT". Leave empty until the port is open.
-  api: "",
+  // The game server's data: ranks, leaderboards, team and the staff form. This site's own address, because Netlify
+  // forwards /api/... to the server (see _redirects). "" turns those pages off.
+  api: location.protocol.startsWith("http") ? location.origin : "",
   discord: "https://discord.gg/6UTcmJWDhM",
   guild: "1574852051366707240",
   versions: "1.8 – 1.21",
@@ -15,10 +16,8 @@ window.CM = {
   // Discord login: the bot's application id. Add this site's address under
   // Developer Portal > your app > OAuth2 > Redirects, or login will be refused.
   oauthClient: "1574850462199316480",
-  // Where the server is hosted (sample until you set it).
-  // FreezeHost node nl-01 is in the Netherlands; the city is not published, so only the country is shown
-  // (the map pin sits in the middle of the Netherlands).
-  location: { city: "", country: "Netherlands", lat: 52.2, lon: 5.3, tz: "Europe/Amsterdam", sample: false },
+  // Where the server is hosted: the country its IP address is registered in (DB-IP). The city isn't known.
+  location: { city: "", country: "Denmark", lat: 55.9, lon: 10.2, tz: "Europe/Copenhagen", sample: false },
   // Matrex Client collab. Put the real download link here.
   client: {
     name: "Matrex Client", by: "matrex20",
