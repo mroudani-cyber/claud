@@ -40,9 +40,12 @@ def ic(key, fallback):
 ICON = "https://cdn.discordapp.com/icons/1574852051366707240/5c6bfc12a42f832548570bd1d18a027d.png?size=128"
 CATEGORY = "🎫 Tickets"
 STAFF_APPS_AT = 100
-SUPPORT = ["Owner", "Co-Owner", "Client Owner", "Server Manager", "Staff Manager", "Head Admin", "Admin",
-           "Senior Moderator", "Moderator", "Trial Moderator", "Helper", "Support Team"]
-MANAGEMENT = ["Owner", "Co-Owner", "Client Owner", "Server Manager", "Staff Manager"]
+# Discord role names, exactly as they are on the server
+MANAGEMENT = ["Owner", "Co Owner", "Client owner", "Executive", "Manager"]
+SUPPORT = MANAGEMENT + ["Senior Admin", "Admin", "Senior Moderator", "Moderator", "Senior Helper", "Helper",
+                        "Support Team"]
+NO_PING = ("Owner", "Co Owner")
+URGENT = ["Manager", "Senior Admin", "Admin"]
 PRIORITY = {"low": ("🟢", "Low"), "normal": ("⚪", "Normal"), "high": ("🟠", "High"), "urgent": ("🔴", "Urgent")}
 
 # key: (label, emoji, short description, staff roles, form questions [(label, placeholder, long?, required)])
@@ -67,7 +70,7 @@ TYPES = {
         ("What happens?", "And what should happen instead", True, True),
         ("How do we make it happen?", "Steps, if you know them", True, False)]),
     "staff": ("Staff application", ic("staff", "👑"), "Join the team", MANAGEMENT, [
-        ("Position", "Helper / Trial Moderator / Tier Tester / Builder / Media", False, True),
+        ("Position", "Helper / Moderator / Tester / Builder / Media", False, True),
         ("Minecraft name and age", "Name, age", False, True),
         ("Region, timezone, hours a week", "EU, GMT+1, about 10 hours", False, True),
         ("Staff experience", "Servers, roles, how long", True, True),
@@ -82,13 +85,14 @@ STAFF_LOGS = 0
 
 
 def roles_named(guild, names):
-    return [r for r in guild.roles if r.name in names]
+    # managed = a bot's own role, which can share a name with a staff role
+    return [r for r in guild.roles if r.name in names and not r.managed]
 
 
 def is_staff(member, kind=None):
     names = TYPES[kind][3] if kind else SUPPORT
     return isinstance(member, discord.Member) and (
-        member.guild_permissions.administrator or any(r.name in names for r in member.roles))
+        member.guild_permissions.administrator or any(r.name in names and not r.managed for r in member.roles))
 
 
 def ticket_of(channel):
@@ -377,7 +381,7 @@ async def open_ticket(guild, member, kind, answers):
     hours = store.get("support_hours")
     if hours:
         e.add_field(name="Support hours", value=hours, inline=False)
-    ping = " ".join(r.mention for r in staff if r.name not in ("Owner", "Co-Owner")) if store.get("ping_staff") else ""
+    ping = " ".join(r.mention for r in staff if r.name not in NO_PING) if store.get("ping_staff") else ""
     msg = await ch.send(content=f"{member.mention} {ping}".strip(), embed=e, view=Controls(),
                         allowed_mentions=discord.AllowedMentions(users=True, roles=True))
     await msg.pin(reason="Ticket info")
@@ -576,7 +580,7 @@ class PickPriority(ui.View):
             await update_info(inter.channel, "Priority", " ".join(PRIORITY[k]))
             ping = ""
             if k == "urgent":
-                ping = " ".join(r.mention for r in roles_named(inter.guild, ["Server Manager", "Staff Manager", "Head Admin"]))
+                ping = " ".join(r.mention for r in roles_named(inter.guild, URGENT))
             await inter.channel.send(f"{PRIORITY[k][0]} Priority is now **{PRIORITY[k][1]}** ({inter.user.mention}). {ping}".strip(),
                                      allowed_mentions=discord.AllowedMentions(roles=True))
             name = re.sub(r"^[🟢⚪🟠🔴]-?", "", inter.channel.name)
