@@ -8,11 +8,11 @@ uniform vec3 tint = vec3( 1. ); uniform float back = .6; uniform float vary = .1
 uniform vec2 range = vec2( 0., 1e5 );  // each plant draws itself only between these distances
 varying vec3 gn; varying float seed; varying float fade; varying float burnt; varying float vl;
 void vertex() {
-	highp vec3 root = MODEL_MATRIX[ 3 ].xyz; vec4 cu = INSTANCE_CUSTOM; seed = cu.x; burnt = cu.z; float d = distance( root, CAMERA_POSITION_WORLD ); fade = min( smoothstep( range.x - .7, range.x + .7, d ) + step( range.x, .01 ), smoothstep( range.y + .7, range.y - ( touch > 0. ? max( 2., range.y * .2 ) : .7 ), d ) );
+	highp vec3 root = MODEL_MATRIX[ 3 ].xyz; vec4 cu = INSTANCE_CUSTOM; seed = cu.x; burnt = cu.z; float d = distance( root, EYE ); fade = min( smoothstep( range.x - .7, range.x + .7, d ) + step( range.x, .01 ), smoothstep( range.y + .7, range.y - ( touch > 0. ? max( 2., range.y * .2 ) : .7 ), d ) );
 	vl = 1.; if ( cu.y > .5 || fade <= .002 ) VERTEX = vec3( 0. ); else {
 		highp vec3 w = ( MODEL_MATRIX * vec4( VERTEX, 1. ) ).xyz; float sc = length( MODEL_MATRIX[ 1 ].xyz ); if ( touch > 0. ) w = root + ( w - root ) * fade;
 		w = sway( w, root, COLOR.rgb, sc, stiff ); if ( touch > 0. ) w = brush( w, root, min( COLOR.r * 1.6, 1. ), touch );
-		if ( ! IN_SHADOW_PASS ) vl = veil( w, CAMERA_POSITION_WORLD ); VERTEX = ( inverse( MODEL_MATRIX ) * vec4( w, 1. ) ).xyz; gn = normalize( ( VIEW_MATRIX * MODEL_MATRIX * vec4( NORMAL, 0. ) ).xyz );
+		if ( ! IN_SHADOW_PASS ) vl = veil( w, EYE ); VERTEX = ( inverse( MODEL_MATRIX ) * vec4( w, 1. ) ).xyz; gn = normalize( ( VIEW_MATRIX * MODEL_MATRIX * vec4( NORMAL, 0. ) ).xyz );
 	}
 }
 void fragment() {

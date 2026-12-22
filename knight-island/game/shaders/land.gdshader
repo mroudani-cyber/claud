@@ -1,21 +1,48 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 #include "land.gdshaderinc"
+#include "relief.gdshaderinc"
 uniform sampler2DArray colors : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray normals : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float detail = 1.0;  // 0 phone, 1 full
 varying highp vec3 wp;
-varying float skirt;
+uniform vec4 fine = vec4( 0., 0., 0., 0. );  // the raised patch round the hero: middle, half width, 1 = this is it
+// which scan rules a spot: layer, how wide it lies, how deep it goes, how sure; side = it hangs on a cliff
+float rule( vec2 p, float y, vec4 mk, float hollow, float steep, float rk, out float sz, out float deep, out bool side ) {
+	float bank_ = hollow * step( .3, y + 100. * step( mk.b, .4 ) ), sand_ = max( smoothstep( .15, .85, mk.b ), smoothstep( .6, .2, y ) * ( 1. - mk.g ) ), k = 0., sure = 1.; sz = 2.6; deep = .075; side = false;
+	if ( rk > .5 ) { sure = ( rk - .5 ) * 2.; side = steep > .30; k = side ? 4. : 5.; sz = side ? 7. : 5.; deep = side ? .42 : .20; }
+	else if ( sand_ > .5 ) { sure = ( sand_ - .5 ) * 2.; k = 3.; sz = 1.35; deep = .022; }
+	else if ( max( mk.a, bank_ * .9 ) > .5 ) { sure = ( max( mk.a, bank_ * .9 ) - .5 ) * 2.; k = 6.; sz = mk.a > .5 ? 2.2 : 1.9; deep = .085; }
+	else if ( mk.r > .45 ) { sure = clamp( ( mk.r - .45 ) * 3., 0., 1. ); k = 2.; sz = 2.4; deep = .085; }
+	deep *= smoothstep( 0., .5, sure ); return k;
+}
 void vertex() {
-	vec4 w = MODEL_MATRIX * vec4( VERTEX.x, 0., VERTEX.z, 1. ); ivec2 i = clamp( ivec2( round( ( w.xz + LAND * .5 ) / LCELL ) ), ivec2( 0 ), ivec2( LN - 1 ) );
-	w.y = texelFetch( height_map, i, 0 ).r + VERTEX.y; wp = w.xyz; VERTEX = ( inverse( MODEL_MATRIX ) * w ).xyz; NORMAL = vec3( 0., 1., 0. ); TANGENT = vec3( 1., 0., 0. ); BINORMAL = vec3( 0., 0., 1. ); skirt = 0.;
+	vec4 w = MODEL_MATRIX * vec4( VERTEX.x, 0., VERTEX.z, 1. ); NORMAL = vec3( 0., 1., 0. ); TANGENT = vec3( 1., 0., 0. ); BINORMAL = vec3( 0., 0., 1. ); vec2 c = abs( w.xz - fine.xy ); float edge = max( c.x, c.y );
+	if ( fine.w > .5 ) {
+		w.y = height_at( w.xz ); wp = w.xyz; vec2 luv = land_uv( w.xz ); vec4 mk = textureLod( mask_map, luv, 0. ), sh = textureLod( shape_map, luv, 0. ); vec3 b = vec3( sh.r * 2. - 1., 0., sh.g * 2. - 1. ); b.y = sqrt( max( .02, 1. - dot( b.xz, b.xz ) ) ); float steep = 1. - b.y, sz, deep; bool side;
+		float k = rule( w.xz, w.y, mk, sh.a, steep, max( mk.g, smoothstep( .28, .42, steep ) ), sz, deep, side ), fall = smoothstep( fine.z - 1.5, fine.z - 5., edge );
+		if ( ! side ) { vec2 uv = w.xz; if ( k == 6. && mk.a <= .5 ) uv += .3 * sz; float cell = max( length( c ) * .020, .02 ), h = textureLod( colors, vec3( uv / sz, k ), max( log2( cell * 2048. / sz ) - .8, 0. ) ).a; w.xyz += b * ( h - .60 ) * deep * 1.15 * fall; }
+	} else {
+		ivec2 i = clamp( ivec2( round( ( w.xz + LAND * .5 ) / LCELL ) ), ivec2( 0 ), ivec2( LN - 1 ) ); w.y = texelFetch( height_map, i, 0 ).r + VERTEX.y; wp = w.xyz; if ( edge < fine.z - 1.3 ) w.y -= 1.5;  // makes room for the patch
+	}
+	VERTEX = ( inverse( MODEL_MATRIX ) * w ).xyz;
 }
 struct Mat { vec3 c; float h; vec2 n; float r; float o; };
 Mat lay( vec2 uv, float k, vec2 dx, vec2 dy ) { vec4 a = textureGrad( colors, vec3( uv, k ), dx, dy ), b = textureGrad( normals, vec3( uv, k ), dx, dy ); return Mat( a.rgb, a.a, b.xy * 2. - 1., b.z, b.w ); }
 void mixin( inout Mat a, Mat b, float w, float sharp ) { if ( w <= .001 ) return; float d = clamp( ( w * 2. - 1. ) + ( b.h - a.h ) * sharp * ( 1. - abs( w * 2. - 1. ) ) * 2.4, -1., 1. ), k = smoothstep( -.22, .22, d ); a.c = mix( a.c, b.c, k ); a.h = mix( a.h, b.h, k ); a.n = mix( a.n, b.n, k ); a.r = mix( a.r, b.r, k ); a.o = mix( a.o, b.o, k ); }
 void fragment() {
 	vec2 p = wp.xz, luv = land_uv( p ); vec4 mk = texture( mask_map, luv ), sh = texture( shape_map, luv ); vec3 big = vec3( sh.r * 2. - 1., 0., sh.g * 2. - 1. ); big.y = sqrt( max( .02, 1. - dot( big.xz, big.xz ) ) ); { vec3 gn = cross( dFdy( wp ), dFdx( wp ) ); gn = normalize( gn + vec3( 0., 1e-9, 0. ) ) * ( gn.y < 0. ? -1. : 1. ); big = normalize( mix( big, gn, smoothstep( .12, .40, big.y - gn.y ) ) ); }  // a cliff inside one cell shows its own face
-	vec2 dx = dFdx( p ), dy = dFdy( p ); float n1 = texture( noise_map, p * .021 ).b, n2 = texture( noise_map, p * .0043 + .37 ).a, dist = length( VERTEX );
+	vec2 dx = dFdx( p ), dy = dFdy( p ); vec3 wdx = dFdx( wp ), wdy = dFdy( wp ); float n1 = texture( noise_map, p * .021 ).b, n2 = texture( noise_map, p * .0043 + .37 ).a, dist = length( VERTEX );
+	float steep = 1. - big.y, rk = max( mk.g, smoothstep( .28, .42, steep ) ); lit_ = 1.; spec_ = .3; float pit = 0.; highp vec3 wq = wp;
+	{	// relief: the scan that rules here is carved, and carries the others along
+		float sz, deep; bool side; float k = rule( p, wp.y, mk, sh.a, steep, rk, sz, deep, side ); if ( fine.w > .5 ) deep *= mix( 1., .45, smoothstep( 11., 4., dist ) );  // what the mesh already raises need not be dug twice
+		float go = reach_( dist, deep ); deep *= go;
+		if ( deep > .001 ) {
+			vec3 V = normalize( CAMERA_POSITION_WORLD - wp ), a = sink( big, V ) * deep, b = rise( big, sun_dir ) * deep; bool zy = abs( big.x ) > abs( big.z ); vec2 uv, gx, gy, e, s; 
+			if ( side ) { uv = zy ? wp.zy : wp.xy; gx = zy ? wdx.zy : wdx.xy; gy = zy ? wdy.zy : wdy.xy; e = zy ? a.zy : a.xy; s = zy ? b.zy : b.xy; uv.y = -uv.y; gx.y = -gx.y; gy.y = -gy.y; e.y = -e.y; s.y = -s.y; } else { uv = p; gx = dx; gy = dy; e = a.xz; s = b.xz; }
+			if ( k == 6. && mk.a <= .5 ) uv += .3 * sz; float z = carve_many( colors, k, uv / sz, gx / sz, gy / sz, e / sz, s / sz, go * mix( 1.25, .7, abs( dot( big, V ) ) ), lit_ ); wq += a * z; p = wq.xz; pit = z * go;
+		}
+	}
 	mat2 r1 = mat2( vec2( .8, .6 ), vec2( -.6, .8 ) ); float patch_ = smoothstep( .40, .60, n1 );
 	// grassland: two scans, and two sizes of each so the repeat never shows
 	Mat m = lay( p / 2.6, 0., dx / 2.6, dy / 2.6 ), g2 = lay( r1 * p / 9., 1., r1 * dx / 9., r1 * dy / 9. );
@@ -25,21 +52,21 @@ void fragment() {
 	m.c = mix( mix( vec3( g_ * .19 ), m.c, .5 ) * vec3( .56, .60, .32 ), field, max( lush * ( 1. - stand ), .45 ) ); m.c = mix( m.c, mix( tf, vec3( .070, .056, .030 ), .40 ) * clamp( g_ * g_ * .75, .18, 1.5 ) * .60, stand );  // between the blades: thatch and shade
 	m.r = mix( m.r, .95, lush * .6 ); m.n *= mix( 1., .6, lush );
 	if ( mk.r > .02 ) { Mat f = lay( p / 2.4, 2., dx / 2.4, dy / 2.4 ); f.c *= vec3( .44, .38, .29 ); mixin( m, f, smoothstep( .12, .75, mk.r ) * mix( 1., .10, lush * ( 1. - stand ) ), 1. ); }
-	if ( mk.a > .02 ) { Mat q = lay( p / 2.2, 7., dx / 2.2, dy / 2.2 ); q.c *= vec3( 1.02, .92, .8 ); mixin( m, q, mk.a * mix( .62, 1., n1 ), 1. ); }
+	if ( mk.a > .02 ) { Mat q = lay( p / 2.2, 6., dx / 2.2, dy / 2.2 ); q.c *= vec3( 1.02, .92, .8 ); mixin( m, q, mk.a * mix( .62, 1., n1 ), 1. ); }
 	float wl = texelFetch( water_map, clamp( ivec2( round( ( p + LAND * .5 ) / LCELL ) ), ivec2( 0 ), ivec2( LN - 1 ) ), 0 ).r, bank = sh.a * step( .3, wp.y + 100. * step( mk.b, .4 ) );
-	if ( bank > .3 && mk.b < .6 ) { Mat q = lay( p / 1.9 + .3, 7., dx / 1.9, dy / 1.9 ); q.c *= .72; mixin( m, q, smoothstep( .55, .98, bank + ( n1 - .5 ) * .35 ), 1. ); }
+	if ( bank > .3 && mk.b < .6 ) { Mat q = lay( p / 1.9 + .3, 6., dx / 1.9, dy / 1.9 ); q.c *= .72; mixin( m, q, smoothstep( .55, .98, bank + ( n1 - .5 ) * .35 ), 1. ); }
 	if ( mk.b > .02 || wp.y < .6 ) {
 		Mat s = lay( p / 1.35, 3., dx / 1.35, dy / 1.35 ), s2 = lay( r1 * p / 3.3, 3., r1 * dx / 3.3, r1 * dy / 3.3 ); s.c = mix( s.c, s2.c, .45 ); s.n = s.n * .5 + s2.n * .5; s.c *= vec3( 1.06, .98, .86 ) * mix( .86, 1.1, n1 );
 		float rip = sin( dot( p, wind.xy ) * 38. + texture( noise_map, p * .05 ).b * 22. ); s.n += wind.xy * rip * .16 * smoothstep( 4., 9., wind.z ) * step( 1.2, wp.y );  // wind ripples in dry sand
 		mixin( m, s, max( smoothstep( .15, .85, mk.b ), smoothstep( .6, .2, wp.y ) * ( 1. - mk.g ) ), .8 );
 	}
-	float steep = 1. - big.y, rk = max( mk.g, smoothstep( .28, .42, steep ) );
 	vec3 N = big;
 	if ( rk > .02 ) {  // rock faces take the scan from the side they face
-		vec3 a = pow( abs( big ), vec3( 5. ) ); a /= a.x + a.y + a.z; vec3 q = wp; vec2 u = a.x > a.z ? q.zy : q.xy, du = a.x > a.z ? dFdx( q.zy ) : dFdx( q.xy ), dv = a.x > a.z ? dFdy( q.zy ) : dFdy( q.xy ); u.y = -u.y; du.y = -du.y; dv.y = -dv.y;
-		Mat r = lay( u / 7., 5., du / 7., dv / 7. ), t = lay( p / 5., 6., dx / 5., dy / 5. ); vec3 wide_r = textureGrad( colors, vec3( u / 31., 5. ), du / 31., dv / 31. ).rgb; r.c = mix( r.c, wide_r, .4 ) * vec3( .92, .9, .88 ); t.c *= .8; mixin( r, t, smoothstep( .42, .62, a.y + ( n1 - .5 ) * .3 ), 1. );
+		vec3 a = pow( abs( big ), vec3( 5. ) ); a /= a.x + a.y + a.z; vec3 q = wq; vec2 u = a.x > a.z ? q.zy : q.xy, du = a.x > a.z ? wdx.zy : wdx.xy, dv = a.x > a.z ? wdy.zy : wdy.xy; u.y = -u.y; du.y = -du.y; dv.y = -dv.y;
+		Mat r = lay( u / 7., 4., du / 7., dv / 7. ), t = lay( p / 5., 5., dx / 5., dy / 5. ); vec3 wide_r = textureGrad( colors, vec3( u / 31., 4. ), du / 31., dv / 31. ).rgb; r.c = mix( r.c, wide_r, .4 ) * vec3( .92, .9, .88 ); t.c *= .8; mixin( r, t, smoothstep( .42, .62, a.y + ( n1 - .5 ) * .3 ), 1. );
 		float gl = dot( r.c, vec3( .3, .6, .1 ) ); r.c = mix( vec3( gl ), r.c, .62 ) * .78; r.n *= 1.5; mixin( m, r, rk, 1. );
 	}
+	{ float low = 1. - m.h; m.c *= mix( 1., .55, low * low * smoothstep( 60., 10., dist ) ); }
 	{ float sh_ = stand * ( 1. - rk ); float gl = dot( m.c, vec3( .3, .6, .1 ) ); m.c = mix( m.c, mix( m.c, tf * gl * 7., .45 ) * .36, sh_ ); }  // under a stand of grass little light is left
 	// what lies under water
 	bool salt = wp.y < 1.1 && wl < -100. && shore_at( p ) > -26.; vec2 sw = salt ? swash( p ) : vec2( 0. ); float surf = salt ? sw.x * step( shore_at( p ), 6. ) : wl, under = surf - wp.y; float damp = salt ? smoothstep( -.10 - .10 * n1, .03, sw.y - wp.y ) : smoothstep( -.42 - .25 * n1, .02, under ) * step( -90., surf ); float sheen = salt ? smoothstep( -.02, .05, sw.y - wp.y ) * smoothstep( .10, -.02, under ) * mk.b : 0.;  // the film a wave leaves on the sand
@@ -56,6 +83,6 @@ void fragment() {
 	pud = max( pud, sheen * .85 );
 	vec2 rp = vec2( 0. ); if ( pud > .01 && rain > .01 && detail > .5 && dist < 40. ) { for ( int k = 0; k < 2; k++ ) { vec2 c = p * ( 2.4 + float( k ) ) + float( k ) * 7.7, id = floor( c ), h2 = hash2( id ); float t = fract( TIME * .9 + h2.x * 7. ); vec2 d = fract( c ) - .5 - ( h2 - .5 ) * .5; float l = length( d ), wv = sin( ( l - t * .45 ) * 60. ) * exp( -abs( l - t * .45 ) * 26. ) * ( 1. - t ); rp += normalize( d + 1e-4 ) * wv * step( h2.y, .3 + rain ) * .5; } }
 	m.c = mix( m.c, m.c * .45, pud ); m.r = mix( m.r, .03, pud ); m.n = mix( m.n, rp, pud );
-	float fadeN = mix( 1., .35, smoothstep( 30., 220., dist ) ); N = normalize( big + vec3( m.n.x, 0., m.n.y ) * 1.05 * fadeN * ( 1. - pud * .8 ) );
-	ALBEDO = m.c; ROUGHNESS = clamp( m.r, .03, 1. ); SPECULAR = mix( .16, .5, w_ ); NORMAL = normalize( ( VIEW_MATRIX * vec4( N, 0. ) ).xyz ); AO = sh.b * mix( 1., smoothstep( .05, .6, m.o ), .75 ); AO_LIGHT_AFFECT = .35;
+	float fadeN = mix( 1., .35, smoothstep( 30., 220., dist ) ); N = normalize( big + vec3( m.n.x, 0., m.n.y ) * 1.25 * fadeN * ( 1. - pud * .8 ) );
+	ALBEDO = m.c; ROUGHNESS = clamp( m.r, .03, 1. ); SPECULAR = mix( .16, .5, w_ ); spec_ = SPECULAR; NORMAL = normalize( ( VIEW_MATRIX * vec4( N, 0. ) ).xyz ); AO = sh.b * mix( 1., smoothstep( .05, .6, m.o ), .75 ) * ( 1. - .55 * pit ); AO_LIGHT_AFFECT = .35;
 }

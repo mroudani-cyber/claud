@@ -1,4 +1,5 @@
 // The island as every shader sees it: height, water, wind, and what the player's surroundings remember.
+#define EYE ( MAIN_CAM_INV_VIEW_MATRIX[ 3 ].xyz )  // where the player looks from, in the shadow pass too; there CAMERA_POSITION_WORLD is the sun
 global uniform highp vec4 wind;       // direction x,z; speed m/s; time that runs with the wind
 global uniform float wet;
 global uniform float rain;

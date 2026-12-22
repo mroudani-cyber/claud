@@ -24,6 +24,7 @@ func dress( mesh: Mesh, r: Vector2 ) -> ArrayMesh:
 func quality( q: Dictionary ) -> void:
 	tier = q.tier; reach = q.reach; near = q.near; mid = q.mid; dens = q.plants
 	for k: Node in get_children(): k.queue_free()
+	sleeves.clear(); sleeve_mesh.clear()
 	live.clear(); meshes.clear(); queue.clear(); eye = Vector3( 1e9, 0, 0 )
 	for n: String in REACH:
 		var g := glb( "res://models/%s.glb" % n ); var L := []; var names := g.keys(); names.sort()
@@ -130,3 +131,28 @@ func around( set_: String, p: Vector3, r: float ) -> Array:  # indices of loose 
 	for c: int in C: for q: Array in parts[ set_ ].get( c, [] ): for i in range( q[ 1 ], q[ 1 ] + q[ 2 ] ):
 		var o := i * 16; if A[ o + 13 ] < .5 and Vector2( A[ o + 3 ] - p.x, A[ o + 11 ] - p.z ).length() < r and absf( A[ o + 7 ] - p.y ) < 1.5: out.append( i )
 	return out
+
+# ---------------------------------------------------------------- bark in relief on the trunks at hand
+var sleeves := {}; var sleeve_mesh := {}; var sleeve_t := 0.
+func _sleeve( n: String, v: int ) -> ArrayMesh:
+	var key := "%s%d" % [ n, v ]; if sleeve_mesh.has( key ): return sleeve_mesh[ key ]
+	var src: ArrayMesh = meshes[ n + "0" ][ v ]; var out := ArrayMesh.new()
+	for s in src.get_surface_count():
+		var m: ShaderMaterial = src.surface_get_material( s ); if not "bark" in m.resource_name: continue
+		var a := src.surface_get_arrays( s ); if a[ Mesh.ARRAY_TEX_UV ] == null: continue
+		var d: Array = Land.core.dense( a, 3.4, .021 if tier > 2 else .030 ); if ( d[ 12 ] as PackedInt32Array ).is_empty(): continue
+		out.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, d ); var c: ShaderMaterial = m.duplicate(); c.resource_name = m.resource_name; c.set_shader_parameter( "puff", 1. ); c.set_shader_parameter( "loose", 1. ); c.set_shader_parameter( "range", Vector2( 0, 1e5 ) ); out.surface_set_material( out.get_surface_count() - 1, c )
+	sleeve_mesh[ key ] = out; return out
+func close_up( e: Vector3, dt: float ) -> void:
+	sleeve_t -= dt; if sleeve_t > 0. or tier < 1: return
+	sleeve_t = .2; var want := {}; var ci := int( ( e.x + 635. ) / 40. ); var cj := int( ( e.z + 635. ) / 40. )
+	for n: String in [ "fir", "broad" ]:
+		var a: PackedFloat32Array = data[ n ]
+		for j in range( cj - 1, cj + 2 ): for i in range( ci - 1, ci + 2 ):
+			for q: Array in parts[ n ].get( j * int( info.nc ) + i, [] ):
+				for k in range( q[ 1 ], q[ 1 ] + q[ 2 ] ): var o: int = k * 16; if a[ o + 13 ] < .5 and Vector3( a[ o + 3 ] - e.x, ( a[ o + 7 ] - e.y ) * .4, a[ o + 11 ] - e.z ).length_squared() < 90.: want[ n + str( k ) ] = [ n, k, q[ 0 ], Vector2( a[ o + 3 ] - e.x, a[ o + 11 ] - e.z ).length() ]
+	for k: String in sleeves.keys(): if not want.has( k ): ( sleeves[ k ] as Node ).queue_free(); sleeves.erase( k )
+	var made := 0; var L := want.keys(); L.sort_custom( func( x: String, y: String ) -> bool: return want[ x ][ 3 ] < want[ y ][ 3 ] )
+	for k: String in L.slice( 0, 7 ):
+		if sleeves.has( k ) or made > 0: continue
+		var w: Array = want[ k ]; var m := MeshInstance3D.new(); m.mesh = _sleeve( w[ 0 ], w[ 2 ] ); m.transform = xform( w[ 0 ], w[ 1 ] ); add_child( m ); var o: int = w[ 1 ] * 16 + 12; var D: PackedFloat32Array = data[ w[ 0 ] ]; m.set_instance_shader_parameter( "state", Vector4( D[ o ], 0., D[ o + 2 ], D[ o + 3 ] ) ); sleeves[ k ] = m; made += 1

@@ -76,7 +76,7 @@ func tick( dt: float, real: float ) -> void:
 	if player.title:
 		orbit += real * .035; var a := orbit + 2.2; var c := Vector3( -30, 9, 52 ); var p := c + Vector3( cos( a ) * 74., 15. + 5. * sin( a * 1.7 ), sin( a ) * 74. ); p.y = maxf( p.y, Land.height( p.x, p.z ) + 9. ); player.cam.global_transform = Transform3D( Basis.looking_at( Vector3( -70, 13, 58 ) - p ), p ); player.cam.fov = 48.
 	if dt > 0.: player.step( dt ); var s := dt if player.hitstop <= 0. else dt * .2; wife.step( s ); nature.step( s ); fauna.step( s, player.cam.global_position ); fx.step( s ); _seen( dt )
-	var e := player.cam.global_position; land.follow( e, real, Settings.q.reach ); scatter.follow( e ); grass.follow( e ); skies.put( dt, nature.wind, nature.rain ); mirror.follow( player.cam, real ); hud.step( real ); save_t -= dt; if save_t < 0.: save_t = 30.; save_()
+	var e := player.cam.global_position; land.focus = player.k.global_position; land.follow( e, real, Settings.q.reach ); scatter.follow( e ); scatter.close_up( e, real ); grass.follow( e ); skies.put( dt, nature.wind, nature.rain ); mirror.follow( player.cam, real ); hud.step( real ); save_t -= dt; if save_t < 0.: save_t = 30.; save_()
 func _seen( dt: float ) -> void:
 	seen_t -= dt; if seen_t > 0. or player.title: return
 	seen_t = .7; var p := player.k.global_position; for k: String in Hud.PLACES: var v: Vector3 = Hud.PLACES[ k ] - p; v.y = 0.; if v.length() < 17.: note( k )

@@ -6,7 +6,9 @@
 #include "../../island/physics/WorldCore.h"
 #include "../../island/physics/Waves.h"
 #include <godot_cpp/variant/packed_vector2_array.hpp>
+#include <godot_cpp/variant/packed_color_array.hpp>
 #include <memory>
+#include <unordered_map>
 using namespace godot;
 using W = world::World;
 
@@ -114,6 +116,7 @@ public:
 	Color veg_at( double x, double z ) const { if ( veg.empty() ) return Color( 0, 0, 0, 0 ); const double c = lsize / ( ln - 1 ); const int o = std::clamp( (int) std::lround( ( z + lsize * .5 ) / c ), 0, ln - 1 ) * ln + std::clamp( (int) std::lround( ( x + lsize * .5 ) / c ), 0, ln - 1 ); return Color( veg[ o * 4 ] / 255.f * 1.3f, veg[ o * 4 + 1 ] / 255.f, veg[ o * 4 + 2 ] / 255.f, veg[ o * 4 + 3 ] / 255.f ); }
 	// a patch of blades: every blade the same few points, told apart by where it is rooted. kind 0 blade, 1 stalk with an ear, 2 low leaf, 3 flower
 	Array grass_tile( double size, int count, int seg, int kind ) {
+		const bool rich = kind == 5; if ( rich ) kind = 3;  // the same flowers in the same places, with every petal its own curved sheet
 		PackedVector3Array V; PackedVector2Array U, U2; PackedColorArray C; PackedInt32Array I; world::Rng g{ 7717u + (unsigned) kind * 97u + (unsigned) count }; for ( int i = 0; i < 20; i++ ) g.u();
 		auto put = [ & ]( const Vector3& p, float x, float t, const Vector2& r, float a = 0, float b = 0, float d = 0 ) { V.append( p ); U.append( Vector2( x, t ) ); U2.append( r ); C.append( Color( a, b, d, 1 ) ); return (int) V.size() - 1; }; auto tri = [ & ]( int a, int b, int d ) { I.append( a ); I.append( b ); I.append( d ); };
 		// where they root: tufts of every size thrown down anywhere, and single plants between them. No lattice, so no rows from any side; the far edge joins the near one
@@ -124,6 +127,10 @@ public:
 		for ( const Root& R_ : roots ) { const Vector2 r( R_.x, R_.z ); const Vector3 at( r.x, .4f, r.y ); int l = -1, m = -1; const int S = kind == 3 ? 3 : seg; const float ca = R_.r, cb = R_.ox * .5f + .5f, cc = R_.oz * .5f + .5f;
 			for ( int y = 0; y <= S; y++ ) { const float t = (float) y / S; float w = 1; if ( kind == 1 ) { const float e = ( t - .62f ) / .38f; w = e < 0 ? .42f : ( std::sin( std::min( e * 1.12f, 1.f ) * 3.1416f ) * 2.7f * ( y & 1 ? 1.f : .42f ) + .3f ) * ( 1 - .6f * e ); } if ( kind == 2 ) w = std::sin( ( .06f + t * .94f ) * 3.1416f );
 				if ( y == S && kind != 3 ) { const int q = put( at, 0, 1, r, ca, cb, cc ); tri( l, m, q ); } else { const int p = kind == 3 ? put( at, -w, t, r ) : put( at, -w, t, r, ca, cb, cc ), q = kind == 3 ? put( at, w, t, r ) : put( at, w, t, r, ca, cb, cc ); if ( y ) { tri( l, m, p ); tri( m, q, p ); } l = p; m = q; } }
+			if ( rich ) {  // place in the petal instead of a point: which one, across, along
+				static const float al[ 4 ] = { 0, .42f, .80f, 1 }; for ( int q = 0; q < seg; q++ ) { int k[ 12 ]; for ( int y = 0; y < 4; y++ ) for ( int x = 0; x < 3; x++ ) k[ y * 3 + x ] = put( Vector3( q, x - 1.f, al[ y ] ), 0, 1, r, 1, 0, 0 ); for ( int y = 0; y < 3; y++ ) for ( int x = 0; x < 2; x++ ) { const int o = y * 3 + x; tri( k[ o ], k[ o + 1 ], k[ o + 3 ] ); tri( k[ o + 1 ], k[ o + 4 ], k[ o + 3 ] ); } }
+				int d[ 3 ][ 9 ]; for ( int y = 0; y < 3; y++ ) for ( int x = 0; x < 9; x++ ) d[ y ][ x ] = put( Vector3( x * .7853982f, y * .5f, 0 ), 0, 1, r, 1, 1, 1 ); for ( int y = 0; y < 2; y++ ) for ( int x = 0; x < 8; x++ ) { tri( d[ y ][ x ], d[ y ][ x + 1 ], d[ y + 1 ][ x ] ); if ( y == 0 ) tri( d[ y ][ x + 1 ], d[ y + 1 ][ x + 1 ], d[ y + 1 ][ x ] ); }
+			} else
 			if ( kind == 3 ) { const int mid = put( Vector3( 0, 0, 0 ), 0, 1, r, 1, 0, 1 ); const int P = seg; for ( int q = 0; q < P; q++ ) { const float A = 6.2832f * q / P, h = 3.1416f / P; auto at_ = [ & ]( float ang, float rad ) { return Vector3( std::cos( ang ) * rad, 0, std::sin( ang ) * rad ); }; const int c0 = put( at_( A - h * .55f, .30f ), 0, 1, r, 1, .3f, 0 ), c1 = put( at_( A + h * .55f, .30f ), 0, 1, r, 1, .3f, 0 ), e0 = put( at_( A - h * .8f, .82f ), 0, 1, r, 1, .82f, 0 ), e1 = put( at_( A + h * .8f, .82f ), 0, 1, r, 1, .82f, 0 ), tip = put( at_( A, 1.f ), 0, 1, r, 1, 1, 0 ); tri( mid, c0, c1 ); tri( c0, e0, c1 ); tri( c1, e0, e1 ); tri( e0, tip, e1 ); } }
 		}
 		Array A; A.resize( 13 ); A[ 0 ] = V; A[ 4 ] = U; A[ 5 ] = U2; A[ 3 ] = C; A[ 12 ] = I; return A;
@@ -184,8 +191,31 @@ public:
 	void lightning( double x, double y ) { w.lightning( x, y ); }
 	Array world_step( double dt ) { w.step( dt ); Array a; for ( auto& e : w.events ) { Array b; b.append( (int) e.what ); b.append( e.who ); b.append( e.amount ); a.append( b ); } w.events.clear(); return a; }
 protected:
+	// ---- a skin fine enough to be worked in relief: the part of a mesh below `top`, its edges halved until none is longer than `edge`.
+	// Whether an edge is halved depends on that edge alone, so neighbours always agree and no crack opens.
+	Array dense( Array in, double top, double edge ) {
+		const PackedVector3Array V = in[ 0 ], N = in[ 1 ]; const PackedFloat32Array T = in[ 2 ]; const PackedColorArray C = in[ 3 ]; const PackedVector2Array U = in[ 4 ]; const PackedInt32Array I = in[ 12 ];
+		struct P { Vector3 v, n; float t[ 4 ]; Color c; Vector2 u; }; std::vector<P> A( V.size() ); const bool ht = T.size() == V.size() * 4, hc = C.size() == V.size(), hu = U.size() == V.size();
+		for ( int i = 0; i < V.size(); i++ ) { P& p = A[ i ]; p.v = V[ i ]; p.n = N[ i ]; for ( int k = 0; k < 4; k++ ) p.t[ k ] = ht ? T[ i * 4 + k ] : float( k == 0 || k == 3 ); p.c = hc ? C[ i ] : Color( 0, 0, 0, 1 ); p.u = hu ? U[ i ] : Vector2(); }
+		std::vector<int> F; const int n = I.size() ? I.size() : V.size(); for ( int i = 0; i + 2 < n; i += 3 ) { int k[ 3 ]; for ( int j = 0; j < 3; j++ ) k[ j ] = I.size() ? I[ i + j ] : i + j; if ( std::min( { A[ k[ 0 ] ].v.y, A[ k[ 1 ] ].v.y, A[ k[ 2 ] ].v.y } ) < top ) F.insert( F.end(), k, k + 3 ); }
+		for ( int pass = 0; pass < 9; pass++ ) {
+			std::unordered_map<uint64_t, int> M; std::vector<int> G; G.reserve( F.size() * 2 ); bool any = false;
+			auto mid = [ & ]( int a, int b ) -> int { if ( A[ a ].v.distance_to( A[ b ].v ) <= edge ) return -1; const uint64_t key = ( uint64_t( std::min( a, b ) ) << 32 ) | uint32_t( std::max( a, b ) ); auto it = M.find( key ); if ( it != M.end() ) return it->second;
+				const P x = A[ a ], y = A[ b ]; P m; m.v = ( x.v + y.v ) * .5f; m.n = ( x.n + y.n ).normalized(); for ( int k = 0; k < 4; k++ ) m.t[ k ] = k == 3 ? x.t[ 3 ] : ( x.t[ k ] + y.t[ k ] ) * .5f; m.c = x.c.lerp( y.c, .5f ); m.u = ( x.u + y.u ) * .5f; A.push_back( m ); any = true; return M[ key ] = int( A.size() ) - 1; };
+			for ( size_t i = 0; i < F.size(); i += 3 ) {
+				int a = F[ i ], b = F[ i + 1 ], c = F[ i + 2 ], x = mid( a, b ), y = mid( b, c ), z = mid( c, a ); auto t = [ & ]( int p, int q, int r ) { G.push_back( p ); G.push_back( q ); G.push_back( r ); }; const int k = ( x >= 0 ) + ( y >= 0 ) + ( z >= 0 );
+				if ( k == 0 ) t( a, b, c ); else if ( k == 3 ) { t( a, x, z ); t( x, b, y ); t( z, y, c ); t( x, y, z ); }
+				else { while ( ! ( k == 1 ? x >= 0 : z < 0 ) ) { int q = a; a = b; b = c; c = q; q = x; x = y; y = z; z = q; } if ( k == 1 ) { t( a, x, c ); t( x, b, c ); } else { t( x, b, y ); t( a, x, y ); t( a, y, c ); } }
+			}
+			F.swap( G ); if ( ! any || F.size() > 900000 ) break;
+		}
+		PackedVector3Array v, no; PackedFloat32Array ta; PackedColorArray co; PackedVector2Array uv; PackedInt32Array ix; const int m = int( A.size() ); v.resize( m ); no.resize( m ); ta.resize( m * 4 ); co.resize( m ); uv.resize( m ); ix.resize( F.size() );
+		for ( int i = 0; i < m; i++ ) { v[ i ] = A[ i ].v; no[ i ] = A[ i ].n; for ( int k = 0; k < 4; k++ ) ta[ i * 4 + k ] = A[ i ].t[ k ]; co[ i ] = A[ i ].c; uv[ i ] = A[ i ].u; } memcpy( ix.ptrw(), F.data(), F.size() * 4 );
+		Array o; o.resize( 13 ); o[ 0 ] = v; o[ 1 ] = no; o[ 2 ] = ta; o[ 3 ] = co; o[ 4 ] = uv; o[ 12 ] = ix; return o;
+	}
 	static void _bind_methods() {
 #define M( n, ... ) ClassDB::bind_method( D_METHOD( #n, ##__VA_ARGS__ ), &IslandCore::n )
+		M( dense, "arrays", "top", "edge" );
 		M( weather, "wind", "dir", "rain", "air_c", "sun" ); M( sea, "wind", "fetch" ); M( blown_sand, "wind", "wet" ); M( leaf_loss, "wind", "autumn" ); M( drops, "mmh" );
 		M( land_set, "h", "w", "n", "size" ); M( flow_set, "f16" ); M( fields_setup, "pool_n", "pool_dx", "meadow_n", "meadow_dx" ); M( water_wind, "u", "dir", "height", "length", "swell" ); M( water_body, "id", "x", "z", "r", "sub", "vx", "vz" ); M( water_hit, "x", "z", "mass", "speed", "depth" );
 		M( grass_body, "x", "z", "r", "ux", "uz", "weight" ); M( grass_blast, "x", "z", "r", "power", "ux", "uz" ); M( fields_swap ); M( fields_work, "dt", "x", "z", "rain", "rise" ); M( fields_take ); M( water_energy ); M( wave, "x", "z", "a", "b", "c" ); M( shore_image ); M( veg_image, "masks", "shape" ); M( veg_at, "x", "z" ); M( tiles_at, "corners", "size", "kind" ); M( grass_tile, "size", "count", "seg", "kind" ); M( mirror_level, "x", "y", "z", "fx", "fz", "half", "was" ); M( noise_set, "rgba" ); M( sea_look, "t", "lake1", "lake2", "breaker", "dx", "dz", "run" ); M( water_level, "x", "z" ); M( fresh_near, "x", "z", "r" ); M( gust, "x", "z" ); M( shore_at, "x", "z" );

@@ -4,7 +4,7 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 // ivy leaves on walls, lily pads, lily petals: thousands of small shapes, each its own shade
 uniform int kind = 0; varying float seed; varying vec3 lp;
 void vertex() {
-	seed = hash1( MODEL_MATRIX[ 3 ].xz * 7.3 + MODEL_MATRIX[ 3 ].y * 3.1 ); lp = VERTEX; highp vec3 root = MODEL_MATRIX[ 3 ].xyz; float d = distance( root, CAMERA_POSITION_WORLD );
+	seed = hash1( MODEL_MATRIX[ 3 ].xz * 7.3 + MODEL_MATRIX[ 3 ].y * 3.1 ); lp = VERTEX; highp vec3 root = MODEL_MATRIX[ 3 ].xyz; float d = distance( root, EYE );
 	if ( d > 110. || ( d > 45. && fract( seed * 5.7 ) > 1.6 - d / 70. ) ) VERTEX = vec3( 0. ); else { highp vec3 w = ( MODEL_MATRIX * vec4( VERTEX * ( d > 45. ? 1. + ( d - 45. ) / 50. : 1. ), 1. ) ).xyz; float v = wind.z;
 	if ( kind == 0 ) w += normalize( vec3( wind.x, .3, wind.y ) ) * sin( TIME * ( 5. + v * .5 ) + seed * 40. ) * min( .004 + v * .0022, .04 ) * ( .4 + gust( root.xz ) ) * length( VERTEX.xz ) * 2.;
 	else { w.y += textureLod( wave_a, vec3( tile_uv( root.xz, 1 ), 1. ), 0. ).y * swell.x + textureLod( wave_a, vec3( tile_uv( w.xz, 2 ), 2. ), 3. ).y * swell.y; vec2 q = ( root.xz - ripple_rect.xy ) / ripple_rect.z; if ( all( greaterThan( q, vec2( 0. ) ) ) && all( lessThan( q, vec2( 1. ) ) ) ) { vec4 r = textureLod( ripple_map, q, 0. ); w.y += r.r + dot( w.xz - root.xz, r.yz ) * .5; } w.y += .012; }

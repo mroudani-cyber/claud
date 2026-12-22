@@ -1,0 +1,30 @@
+[remap]
+
+importer="2d_array_texture"
+type="CompressedTexture2DArray"
+uid="uid://b32wt0eq5iqov"
+path.bptc="res://.godot/imported/build_normal.webp-0d63bae9c1fb63fe454bf307cc3d404a.bptc.ctexarray"
+path.astc="res://.godot/imported/build_normal.webp-0d63bae9c1fb63fe454bf307cc3d404a.astc.ctexarray"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
+
+[deps]
+
+source_file="res://land/build_normal.webp"
+dest_files=["res://.godot/imported/build_normal.webp-0d63bae9c1fb63fe454bf307cc3d404a.bptc.ctexarray", "res://.godot/imported/build_normal.webp-0d63bae9c1fb63fe454bf307cc3d404a.astc.ctexarray"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=true
+compress/lossy_quality=0.85
+compress/uastc_level=0
+compress/rdo_quality_loss=0.0
+compress/hdr_compression=1
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+slices/horizontal=6
+slices/vertical=1

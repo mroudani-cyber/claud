@@ -13,6 +13,10 @@ static var wind_v := Vector2( 4, 0 )
 var chunks: Array[ MeshInstance3D ] = []
 var meshes: Array[ ArrayMesh ] = []
 var ground_mat: ShaderMaterial
+var fine_mat: ShaderMaterial
+var fine_node: MeshInstance3D
+var fine_r := 0.
+var fine_snap := .32
 var sea_mat: ShaderMaterial
 var fresh_mat: ShaderMaterial
 var sea_node: MeshInstance3D
@@ -59,7 +63,7 @@ func build( q: Dictionary ) -> void:
 	var g := RenderingServer; var R := func( n: String, t: Texture2D ) -> void: g.global_shader_parameter_set( n, t )
 	var hm := tex_of( Image.create_from_data( N, N, false, Image.FORMAT_RF, h.to_byte_array() ) ); var wm := tex_of( Image.create_from_data( N, N, false, Image.FORMAT_RF, w.to_byte_array() ) ); var fm := tex_of( Image.create_from_data( N, N, false, Image.FORMAT_RGBAH, FileAccess.get_file_as_bytes( "res://land/flow.f16" ) ) )
 	for t: Array in [ [ "height_map", hm ], [ "water_map", wm ], [ "flow_map", fm ], [ "shape_map", load( "res://land/shape.png" ) ], [ "mask_map", load( "res://land/masks.png" ) ], [ "noise_map", load( "res://fx/noise.png" ) ], [ "shore_map", tex_of( core.shore_image() ) ], [ "grass_map", tex_of( core.veg_image( _raw( "res://land/masks.png" ), _raw( "res://land/shape.png" ) ) ) ] ]: R.call( t[ 0 ], t[ 1 ] ); keep.append( t[ 1 ] )
-	ground_mat = ShaderMaterial.new(); ground_mat.shader = load( "res://shaders/land.gdshader" ); ground_mat.set_shader_parameter( "colors", load( "res://land/ground_color.png" ) ); ground_mat.set_shader_parameter( "normals", load( "res://land/ground_normal.png" ) )
+	ground_mat = ShaderMaterial.new(); ground_mat.shader = load( "res://shaders/land.gdshader" ); ground_mat.set_shader_parameter( "colors", load( "res://land/ground_color.webp" ) ); ground_mat.set_shader_parameter( "normals", load( "res://land/ground_normal.webp" ) )
 	for q_: int in [ 64, 32, 16, 8, 4 ]: meshes.append( patch( q_ ) )
 	for j in 16: for i in 16:
 		var top := -999.; var low := 999.
@@ -71,10 +75,15 @@ func build( q: Dictionary ) -> void:
 	sea_mat = ShaderMaterial.new(); sea_mat.shader = load( "res://shaders/water.gdshader" ); sea_mat.set_shader_parameter( "foam_tex", load( "res://fx/foam.png" ) ); fresh_mat = sea_mat.duplicate(); fresh_mat.set_shader_parameter( "kind", 2 ); fresh_mat.set_shader_parameter( "churn", Vector4( 70., -107.5, 0., 13. ) ); near_mat = fresh_mat.duplicate(); near_mat.set_shader_parameter( "kind", 1 )
 	sea_node = MeshInstance3D.new(); sea_node.material_override = sea_mat; sea_node.custom_aabb = AABB( Vector3( -60000, -40, -60000 ), Vector3( 120000, 80, 120000 ) ); sea_node.sorting_offset = -50.; sea_node.layers = Mirror.HIDE; add_child( sea_node )
 	var f := MeshInstance3D.new(); f.mesh = fresh_mesh(); f.material_override = fresh_mat; f.extra_cull_margin = 4.; f.layers = Mirror.HIDE; add_child( f ); near_node = MeshInstance3D.new(); near_node.material_override = near_mat; near_node.custom_aabb = AABB( Vector3( -70, -200, -70 ), Vector3( 140, 600, 140 ) ); near_node.layers = Mirror.HIDE; add_child( near_node )
+	fine_mat = ground_mat.duplicate(); fine_node = MeshInstance3D.new(); fine_node.material_override = fine_mat; fine_node.custom_aabb = AABB( Vector3( -16, -200, -16 ), Vector3( 32, 600, 32 ) ); add_child( fine_node )
 	apply( q )
 var keep: Array = []
 func apply( q: Dictionary ) -> void:
+	RenderingServer.global_shader_parameter_set( "carve", [ 0, 10, 18, 32 ][ q.tier ] )
 	for m: ShaderMaterial in [ sea_mat, fresh_mat, near_mat ]: m.set_shader_parameter( "steps", [ 0, 8, 12, 20 ][ q.reflect ] ); m.set_shader_parameter( "taps", [ 1, 1, 2, 3 ][ q.reflect ] )
+	var F: Array = [ [], [ .030, 40, 4 ], [ .022, 64, 4 ], [ .017, 80, 4 ] ][ q.tier ]; fine_node.visible = F.size() > 0; fine_r = 0.  # stones, roots and leaves near the hero are raised for real
+	if F: fine_node.mesh = net( F[ 0 ], F[ 1 ], F[ 2 ], false ); fine_r = F[ 0 ] * F[ 1 ] * 8.; fine_snap = F[ 0 ] * 16.
+	fine_mat.set_shader_parameter( "detail", 1. )
 	ground_mat.set_shader_parameter( "detail", 1. if q.tier > 0 else 0. ); grid_ = [ .32, .20, .16, .12 ][ q.tier ]; var M: int = [ 32, 40, 48, 64 ][ q.tier ]; sea_node.mesh = net( grid_, M, 11, true ); near_node.mesh = net( grid_, M, 4, false ); half_ = grid_ * M * 8.
 var half_ := 61.
 
@@ -120,9 +129,12 @@ func fresh_mesh() -> ArrayMesh:  # river and lake: twice as fine as the land, sm
 		var a: int = vert.call( i, j ); var b: int = vert.call( i + 1, j ); var c: int = vert.call( i, j + 1 ); var d: int = vert.call( i + 1, j + 1 ); I.append_array( [ a, b, c, b, d, c ] )
 	var A := []; A.resize( Mesh.ARRAY_MAX ); A[ Mesh.ARRAY_VERTEX ] = V; A[ Mesh.ARRAY_COLOR ] = C; A[ Mesh.ARRAY_INDEX ] = I; var m := ArrayMesh.new(); m.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, A, [], {}, Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS * 0 ); return m
 
+var focus := Vector3( 1e9, 0, 0 )  # what the eye looks at: the hero
 func follow( eye: Vector3, dt: float, reach: float ) -> void:
 	var g2 := grid_ * 2.; sea_node.position = Vector3( snappedf( eye.x, g2 ), 0, snappedf( eye.z, g2 ) ); near_node.position = sea_node.position; tick -= dt
 	for m: ShaderMaterial in [ fresh_mat, near_mat ]: m.set_shader_parameter( "net", Vector4( near_node.position.x, near_node.position.z, half_, 0 ) if near_node.visible else Vector4( 0, 0, -9, 0 ) )
+	var mid := Vector2( snappedf( focus.x, fine_snap ), snappedf( focus.z, fine_snap ) ) if focus.distance_to( eye ) < 12. else Vector2( snappedf( eye.x, fine_snap ), snappedf( eye.z, fine_snap ) )
+	fine_node.position = Vector3( mid.x, 0, mid.y ); fine_mat.set_shader_parameter( "fine", Vector4( mid.x, mid.y, fine_r, 1. ) ); ground_mat.set_shader_parameter( "fine", Vector4( mid.x, mid.y, fine_r if fine_node.visible else -9., 0. ) )
 	if tick > 0.: return
 	tick = .25; near_node.visible = core.fresh_near( eye.x, eye.z, half_ ) and eye.y < 260.
 	for c in chunks:

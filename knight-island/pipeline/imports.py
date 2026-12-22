@@ -6,7 +6,7 @@ def w( f, imp, typ, P ):
 	if os.path.exists( p ) and '--force' not in sys.argv: return
 	open( p, 'w' ).write( f'[remap]\n\nimporter="{ imp }"\ntype="{ typ }"\n\n[deps]\n\nsource_file="{ rel }"\n\n[params]\n\n' + ''.join( f'{ k }={ v }\n' for k, v in P.items() ) )
 def tex( f, hq=False, nrm=False, mode=2, mips=True, hdr=1, lim=0 ): w( f, 'texture', 'CompressedTexture2D', { 'compress/mode': mode, 'compress/high_quality': str( hq ).lower(), 'compress/lossy_quality': .85, 'compress/hdr_compression': hdr, 'compress/normal_map': 2, 'mipmaps/generate': str( mips ).lower(), 'mipmaps/limit': -1, 'process/fix_alpha_border': 'true', 'process/size_limit': lim, 'detect_3d/compress_to': 0 } )
-for f in glob.glob( G + '/land/ground_*.png' ) + glob.glob( G + '/land/build_*.png' ): w( f, '2d_array_texture', 'CompressedTexture2DArray', { 'compress/mode': 2, 'compress/high_quality': 'true', 'compress/lossy_quality': .85, 'compress/hdr_compression': 1, 'compress/channel_pack': 0, 'mipmaps/generate': 'true', 'mipmaps/limit': -1, 'slices/horizontal': 4, 'slices/vertical': 2 } )
+for f in glob.glob( G + '/land/ground_*.webp' ) + glob.glob( G + '/land/build_*.webp' ): w( f, '2d_array_texture', 'CompressedTexture2DArray', { 'compress/mode': 2, 'compress/high_quality': 'true', 'compress/lossy_quality': .85, 'compress/hdr_compression': 1, 'compress/channel_pack': 0, 'mipmaps/generate': 'true', 'mipmaps/limit': -1, 'slices/horizontal': 7 if 'ground' in f else 6, 'slices/vertical': 1 } )
 for f in ( 'shape', 'masks' ): tex( f'{ G }/land/{ f }.png', mode=0, mips=False )
 for f in glob.glob( G + '/fx/*.png' ): tex( f, mode=0 )
 for f in glob.glob( G + '/sky/*.hdr' ): tex( f, hq=True, mips=False )
