@@ -25,5 +25,5 @@ void vertex() {
 	}
 }
 void fragment() {
-	vec3 c = tone * lum * ( 1. - .12 * abs( UV.x ) ); ALBEDO = c * mix( 1., .72, wet ); ROUGHNESS = mix( .62, .30, wet ); SPECULAR = mix( .22, .5, wet ); NORMAL = normalize( up_ ); BACKLIGHT = c * vec3( .9, 1., .45 ) * ( .25 + along * .55 ); AO = mix( .32, 1., along ); AO_LIGHT_AFFECT = .3;
+	vec3 c = tone * lum * ( 1. - .12 * abs( UV.x ) ); ALBEDO = c * mix( 1., .72, wet ); ROUGHNESS = mix( .62, .30, wet ); SPECULAR = mix( .14, .5, wet ); NORMAL = normalize( up_ ); BACKLIGHT = c * vec3( .9, 1., .45 ) * ( .25 + along * .55 ); AO = mix( .32, 1., along ); AO_LIGHT_AFFECT = .3;
 }

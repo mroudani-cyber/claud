@@ -7,7 +7,7 @@ var sk: Skeleton3D; var B := {}; var hinge := {}; var hand := {}; var knee := {}
 var twist := 0.; var pitch := 0.; var aim_yaw := 0.; var aim_w := 0.; var look := Vector3.ZERO; var look_w := 0.; var lean := Vector2.ZERO; var crouch := 0.; var foot_w := 1.; var ground: Callable; var root_y := 0.; var flinch := Vector3.ZERO; var breath := 0.; var effort := 0.; var drop := 0.; var spine_add := Vector3.ZERO; var head_add := Vector3.ZERO
 var curl := { r = [ .25, .3, .34, .38, .2 ], l = [ .25, .3, .34, .38, .2 ] }; var curl_w := { r = 0., l = 0. }
 var solve: Callable   # called once the torso is posed: the actor places weapons from the chest and fills in the arms
-var clock := 0.; var fo := { l = 0., r = 0. }; var fn := { l = Vector3.UP, r = Vector3.UP }; var pelvis_off := 0.
+var gown := []; var clock := 0.; var fo := { l = 0., r = 0. }; var fn := { l = Vector3.UP, r = Vector3.UP }; var pelvis_off := 0.
 static func fr( d: Vector3, s: Vector3 ) -> Basis: d = d.normalized(); s = ( s - d * s.dot( d ) ); s = s.normalized() if s.length_squared() > 1e-8 else d.cross( Vector3( .3, .5, .8 ) ).normalized(); return Basis( d, s, d.cross( s ) )
 func setup( s: Skeleton3D ) -> void:
 	sk = s
@@ -37,6 +37,7 @@ func _process_modification_with_delta( dt: float ) -> void:
 	_legs( dt ); _torso()
 	if solve.is_valid(): solve.call( dt )
 	for q: String in [ "l", "r" ]: if curl_w[ q ] > .002: _curl( q )
+	if B.has( "skirt_0_4" ): _skirt()
 func _legs( dt: float ) -> void:
 	var P := g( "pelvis" ); if absf( twist ) > .001: P.basis = Basis( Vector3.UP, twist ) * P.basis
 	P.basis = Basis( Vector3( 1, 0, 0 ), lean.y * .5 ) * Basis( Vector3( 0, 0, 1 ), lean.x * .5 ) * P.basis; P.origin += Vector3( 0, -drop, 0 ); var low := 0.; var A := {}
@@ -50,6 +51,35 @@ func _legs( dt: float ) -> void:
 		var F: Transform3D = keep[ q ]; var lift := clampf( ( F.origin.y - rest( "foot_" + q ).origin.y ) / .16, 0., 1. ); F.origin.y += fo[ q ] - 0.; var tilt := Quaternion( Vector3.UP, ( fn[ q ] as Vector3 ).lerp( Vector3.UP, lift * .8 + ( 1. - foot_w ) * .2 ).normalized() ); F.basis = Basis( tilt ) * F.basis
 		var T := g( "thigh_" + q ); var kd := ( g( "calf_" + q ).origin - ( T.origin + F.origin ) * .5 ); var fwd: Vector3 = F.basis * ( toe[ q ] as Basis ) * Vector3( 0, 0, 1 ); var pole: Vector3 = kd.normalized() * 1.2 + fwd * .5 if kd.length() > .03 else fwd
 		_two( "thigh_" + q, "calf_" + q, "foot_" + q, F.origin, pole, knee[ q ], len_[ "k" + q ], F.basis, 1., 1., true )
+func _skirt() -> void:  # a long skirt goes where knees and calves push it; the springs then make cloth of that
+	var M := g( "pelvis" ) * rest( "pelvis" ).affine_inverse()
+	if gown.is_empty():
+		for c in 8:
+			var r := PackedVector3Array(); var n := PackedInt32Array(); var b: Array[ Basis ] = []
+			for j in 5: var t := rest( "skirt_%d_%d" % [ c, j ] ); r.append( t.origin ); b.append( t.basis ); n.append( B[ "skirt_%d_%d" % [ c, j ] ] )
+			r.append( r[ 4 ] * 2. - r[ 3 ] ); gown.append( [ r, b, n ] )
+	var P := PackedVector3Array(); var F := PackedVector3Array(); var side := PackedFloat32Array(); var ax := M.basis.x; var mid := M * Vector3( 0, .8, .0 )  # points down each leg, and how far each has left the line under its hip
+	for q: String in [ "l", "r" ]:
+		var h := g( "thigh_" + q ).origin; var k := g( "calf_" + q ).origin; var a := g( "foot_" + q ).origin; var hr := rest( "thigh_" + q ).origin; var fr_ := rest( "foot_" + q ).origin - hr
+		for l: Vector3 in [ h.lerp( k, .45 ), h.lerp( k, .75 ), k, k.lerp( a, .35 ), k.lerp( a, .7 ), a + ( a - k ) * .1 ]: var f := l - h - M.basis * ( fr_ * clampf( ( h.y - l.y ) / -fr_.y, 0., 1. ) ); f.y = 0.; P.append( l ); F.append( f ); side.append( 1. if q == "l" else -1. )
+	for c in 8:
+		var G: Array = gown[ c ]; var r: PackedVector3Array = G[ 0 ]; var o := M * r[ 5 ] - mid; o.y = 0.; o = o.normalized(); var sx := o.dot( ax ); var D := PackedVector3Array(); D.resize( 6 )
+		for j in range( 1, 6 ):
+			var y := ( M * r[ j ] ).y; var push := [ Vector3.ZERO, Vector3.ZERO ]
+			for i in 12:
+				var dy := absf( P[ i ].y - y )
+				if dy > .19: continue
+				var f := F[ i ]; var n := f.length()
+				if n < .01: continue
+				var v := f * ( 1. + .045 * smoothstep( .02, .12, n ) / n ) * smoothstep( -.62, .05, o.dot( f ) / n ) * ( .25 + .75 * smoothstep( -.55, .15, sx * side[ i ] ) ) * ( 1. - smoothstep( .11, .19, dy ) ); var w := i / 6
+				if v.length_squared() > ( push[ w ] as Vector3 ).length_squared(): push[ w ] = v
+			var d: Vector3 = push[ 0 ] + push[ 1 ]; var up_ := D[ j - 1 ] * .94; D[ j ] = ( d if d.length_squared() > up_.length_squared() else up_ ).limit_length( .62 ) * 1.06
+		for j in range( 4, 0, -1 ):
+			var u := D[ j + 1 ] * ( j / ( j + 1. ) * .95 ); if u.length_squared() > D[ j ].length_squared(): D[ j ] = u
+		var at := M * r[ 0 ]
+		for j in 5:
+			var v := M.basis * ( r[ j + 1 ] - r[ j ] ); var w := M * r[ j + 1 ] + D[ j + 1 ] - at; w = ( w.normalized() if w.length() > .01 else v.normalized() ) * v.length()
+			sk.set_bone_global_pose( G[ 2 ][ j ], Transform3D( Basis( Quaternion( v.normalized(), w.normalized() ) ) * M.basis * G[ 1 ][ j ], at ) ); at += w
 func _torso() -> void:
 	var up := Vector3.UP; var br := sin( clock * ( 1.55 + effort * 2.8 ) ) * ( .006 + .016 * effort ); var share := [ .30, .34, .36 ]; var yaw := -twist + aim_yaw * aim_w
 	for i in 3:

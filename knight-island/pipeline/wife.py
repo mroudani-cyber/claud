@@ -25,9 +25,12 @@ def hidden( q ):  # skin that the gown covers with room to spare
 	if z < .72: return z > .16 and abs( c.x ) < .3
 	if z > 1.325: return False
 	h = bv.ray_cast( c + q.normal * .001, q.normal, .16 ); return h[ 0 ] is not None and all( bv.ray_cast( v.co + v.normal * .001, v.normal, .16 )[ 0 ] is not None for v in q.verts )
+# knitted wool stockings to above the knee, from the shape of her own legs: the gown opens when she runs
+hose = body.copy(); hose.data = body.data.copy(); bpy.context.scene.collection.objects.link( hose ); bz = arr( boots.data.vertices, 'co', 3 )[ :, 2 ].max(); print( 'BOOT TOP', bz ); cull( hose, lambda q: not ( bz - .06 < q.calc_center_median().z < .525 ) or abs( q.calc_center_median().x ) > .3 )
+hv = arr( hose.data.vertices, 'co', 3 ); hn_ = arr( hose.data.vertices, 'normal', 3 ); hv += hn_ * ( .0045 - .003 * np.clip( ( bz + .02 - hv[ :, 2 ] ) / .06, 0, 1 ) - .003 * np.clip( ( hv[ :, 2 ] - .46 ) / .10, 0, 1 ) )[ :, None ]; hose.data.vertices.foreach_set( 'co', hv.ravel() ); cube_uv( hose, .22 ); print( 'HOSE', len( hose.data.polygons ) )
 n0 = len( body.data.polygons ); cull( body, hidden ); print( 'SKIN', n0, len( body.data.polygons ) ); cull( eye, lambda q: q.material_index == 1 )
 # gown: outside only a hair larger than the body where they touch
-for o, m in ( ( body, 'skin' ), ( dress, 'gown' ), ( boots, 'boots' ), ( eye, 'eye' ), ( lash, 'lash' ), ( teeth, 'teeth' ), ( brow, 'brow' ) ):
+for o, m in ( ( hose, 'hose' ), ( body, 'skin' ), ( dress, 'gown' ), ( boots, 'boots' ), ( eye, 'eye' ), ( lash, 'lash' ), ( teeth, 'teeth' ), ( brow, 'brow' ) ):
 	if o: setmat( o, m ); smooth( o, 180 )
 # the skirt: from the waist down it hangs on eight chains
 V = arr( dress.data.vertices, 'co', 3 ); z0, z1 = .86, .10; H = 8; seg = 5; c0 = np.array( ( 0, -.035 ) ); W0 = np.zeros( ( len( V ), len( dress.vertex_groups ) ), np.float32 )
@@ -74,6 +77,6 @@ add_bones( rig, BL ); Wh = { 'head': 1 - hz }; u = ( np.clip( ang, -1, 1 ) + 1 )
 for c in range( K ):
 	for j in range( ks ): Wh[ f'hair_{ c }_{ j }' ] = np.clip( 1 - np.abs( u - c ), 0, 1 ) * np.clip( 1 - np.abs( np.clip( t, 0, ks - 1 ) - j ), 0, 1 ) * hz
 weights( h, Wh )
-[ rigid( o, 'head' ) for o in ( eye, lash, teeth, brow ) if o ]; parts = [ join( [ o ], n ) for o, n in ( ( body, 'body_' ), ( dress, 'gown_' ), ( boots, 'boots_' ), ( eye, 'eyes_' ), ( lash, 'lashes_' ), ( teeth, 'teeth_' ), ( brow, 'brow_' ), ( h, 'hair_' ) ) if o ]
+[ rigid( o, 'head' ) for o in ( eye, lash, teeth, brow ) if o ]; parts = [ join( [ o ], n ) for o, n in ( ( hose, 'hose_' ), ( body, 'body_' ), ( dress, 'gown_' ), ( boots, 'boots_' ), ( eye, 'eyes_' ), ( lash, 'lashes_' ), ( teeth, 'teeth_' ), ( brow, 'brow_' ), ( h, 'hair_' ) ) if o ]
 for o in parts: skin( o, rig ); print( 'PART', o.name, ntris( o ), [ m.name for m in o.data.materials ] )
 rig.name = 'rig'; retarget( rig, WIFE if 'noanim' not in sys.argv else { k: WIFE[ k ] for k in ( 'idle', 'jog' ) }, splay=.06, opt_name='wife' ); rig.data.pose_position = 'POSE'; export( 'wife.glb', [ rig ] + parts ); bpy.ops.wm.save_as_mainfile( filepath=HOME + '/knight-island/pipeline/build/wife.blend' )

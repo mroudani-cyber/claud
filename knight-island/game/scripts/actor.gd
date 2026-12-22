@@ -1,6 +1,7 @@
 class_name Actor extends CharacterBody3D
 # A person: body, clips, rig, springs, and what the weather does to them.
 var who := "knight"; var model: Node3D; var sk: Skeleton3D; var rig: Rig; var tree: AnimationTree; var ap: AnimationPlayer; var bt: AnimationNodeBlendTree; var skins: Array[ MeshInstance3D ] = []; var sims: Array[ SpringBoneSimulator3D ] = []; var gait := {}
+var afloat := 0.; var was_wet := false; const grav := { 5: .62, 8: .40, 7: .5 }; var gown_k := 1.7; var slip := Node3D.new(); var faced := 0.; var seen := Vector3.ZERO  # the air cloth and hair feel: dragged along by the body, so a run streams them a little and not flat
 var yaw := 0.; var vel := Vector3.ZERO; var speed := 0.; var phase := 0.; var state := "move"; var crouching := false; var swimming := false; var airborne := false; var air_t := 0.; var act_until := 0.; var act_name := ""; var slot := 0; var now := 0.
 var soak := 0.; var line := -99.; var mud := 0.; var soot := 0.; var breath := 0.; var cold := 0.; var acc := Vector3.ZERO; var last_v := Vector3.ZERO; var step_side := 0; var health := 100.; var dead := false; var sat := false
 const LOOPS := [ "idle", "talk", "walk", "walkback", "jogback", "stroll", "jog", "sprint", "crouch", "sneak", "fall", "swim", "tread", "sitting", "sittalk", "folded", "guard", "shield", "chop", "pistol", "dance", "lantern", "lean", "carry" ]
@@ -56,16 +57,17 @@ func _foot( p: Vector3 ) -> Array:  # height of the ground under a foot, relativ
 	if h: y = h.position.y; n = h.normal
 	return [ y - global_position.y, n.rotated( Vector3.UP, -rotation.y ) ]
 func _springs() -> void:
+	slip.top_level = true; add_child( slip ); slip.global_position = global_position; seen = global_position
 	if who == "knight":
-		var c := Wardrobe.springs( sk, [ "cape_0", "cape_1", "cape_2", "cape_3", "cape_4" ], .55, .42, .62, .035, "" ); sims.append( c )
+		var c := Wardrobe.springs( sk, [ "cape_0", "cape_1", "cape_2", "cape_3", "cape_4" ], .55, .42, .62, .035, slip ); sims.append( c )
 		for q: String in [ "l", "r" ]: Wardrobe.capsule( c, "thigh_" + q, .155, .5, Vector3( 0, .22, 0 ) ); Wardrobe.capsule( c, "calf_" + q, .115, .5, Vector3( 0, .2, 0 ) ); Wardrobe.capsule( c, "upperarm_" + q, .09, .3, Vector3( 0, .12, 0 ) )
 		Wardrobe.capsule( c, "pelvis", .245, .50, Vector3( 0, -.03, 0 ), Vector3.RIGHT ); Wardrobe.capsule( c, "spine_02", .20, .46, Vector3( 0, .04, -.0 ), Vector3.RIGHT )
 	else:
 		var L := []; for i in 8: L.append( "skirt_%d" % i )
-		var c := Wardrobe.springs( sk, L, .85, .45, .55, .02, "" ); sims.append( c )
-		for q: String in [ "l", "r" ]: Wardrobe.capsule( c, "thigh_" + q, .088, .46, Vector3( 0, .2, 0 ) ); Wardrobe.capsule( c, "calf_" + q, .075, .48, Vector3( 0, .2, 0 ) )
+		var c := Wardrobe.springs( sk, L, 1.7, .45, .40, .02, slip ); sims.append( c )
+		for q: String in [ "l", "r" ]: Wardrobe.capsule( c, "thigh_" + q, .070, .40, Vector3( 0, .2, 0 ) ); Wardrobe.capsule( c, "calf_" + q, .055, .40, Vector3( 0, .2, 0 ) )
 		var H := []; for i in 7: H.append( "hair_%d" % i )
-		var h := Wardrobe.springs( sk, H, .7, .4, .5, .012, "" ); sims.append( h ); Wardrobe.capsule( h, "spine_03", .115, .34, Vector3( 0, .17, .01 ), Vector3.RIGHT ); Wardrobe.capsule( h, "neck_01", .055, .2, Vector3( 0, .06, 0 ) ); Wardrobe.capsule( h, "head", .088, .2, Vector3( 0, .085, -.005 ) )
+		var h := Wardrobe.springs( sk, H, .7, .4, .5, .012, slip ); sims.append( h ); Wardrobe.capsule( h, "spine_03", .115, .34, Vector3( 0, .17, .01 ), Vector3.RIGHT ); Wardrobe.capsule( h, "neck_01", .055, .2, Vector3( 0, .06, 0 ) ); Wardrobe.capsule( h, "head", .088, .2, Vector3( 0, .085, -.005 ) )
 		for q: String in [ "l", "r" ]: Wardrobe.capsule( h, "upperarm_" + q, .06, .26, Vector3( 0, .06, 0 ) )
 		var b := SpringBoneSimulator3D.new(); sk.add_child( b ); b.setting_count = 2
 		for i in 2: var n: String = "breast_" + [ "l", "r" ][ i ]; b.set_root_bone_name( i, n ); b.set_end_bone_name( i, n ); b.set_extend_end_bone( i, true ); b.set_end_bone_length( i, .1 ); b.set_stiffness( i, 5. ); b.set_drag( i, .5 ); b.set_gravity( i, 0. )
@@ -74,7 +76,26 @@ func weather( dt: float, rain: float, sheltered: float, wl: float, sun: float ) 
 	soak = clampf( soak + ( rain * ( 1. - sheltered ) * .16 - ( .012 + sun * .02 ) * ( 1. - rain ) ) * dt, 0., 1. ); var y := global_position.y
 	if wl > y + .03: line = maxf( line, wl ) if line > -50. else wl; mud = maxf( 0., mud - dt * .5 ); soot = maxf( 0., soot - dt * .3 ) if wl > y + 1. else soot
 	elif line > -50.: line -= dt * ( .012 + sun * .02 ); if line < y - .1: line = -99.
+	var up_ := 0.
+	if swimming and wl > -50.: var hy := rig.g( "head" ).origin.y; var tall := clampf( ( hy - rig.g( "pelvis" ).origin.y ) / .5, 0., 1. ); up_ = clampf( lerpf( -.01, .15, tall ) + wl - y - hy, 0., 2. )
+	afloat = lerpf( afloat, up_, 1. - exp( -5. * dt ) ); model.position.y = afloat if afloat > .002 else 0.
+	if swimming != was_wet:
+		was_wet = swimming
+		for s in sims:
+			for i in s.setting_count: if s.setting_count > 2: s.set_gravity( i, .03 if swimming else grav[ s.setting_count ] ); s.set_drag( i, .8 if swimming else .43 )
 	for i in skins: i.set_instance_shader_parameter( "soak", Vector4( soak, line, mud, soot ) )
 	var w := Vector4( Land.wind_v.x, Land.wind_v.y, Land.wind_v.length(), 0 ); var f := Vector3( w.x, 0, w.y ).rotated( Vector3.UP, -rotation.y ) * ( .035 + .02 * sin( now * 2.3 ) + .015 * sin( now * 5.1 ) ) * .55
+	if who == "wife":
+		var firm := lerpf( 1.7, 7., smoothstep( .6, 3.6, speed ) )  # striding legs carry the skirt with them
+		if absf( firm - gown_k ) > .2:
+			gown_k = firm; for i in 8: sims[ 0 ].set_stiffness( i, firm )
+	f.x *= .3; f.z *= .25 if f.z > 0. else 1.; f = f.limit_length( .34 )  # broadside wind presses cloth on the body more than it carries it off
 	for s in sims: s.external_force = f if s.setting_count > 2 else Vector3.ZERO
-func tick( dt: float ) -> void: now += dt; tree.advance( dt )
+func tick( dt: float ) -> void:
+	now += dt; var d := global_position - seen; seen = global_position
+	if d.length() > 1.5:
+		slip.global_position = seen; for s in sims: s.reset()
+	else:
+		slip.global_position += d * Vector3( .78, .70, .78 ); var q := Basis( Vector3.UP, wrapf( rotation.y - faced, -PI, PI ) * .82 ); slip.global_transform = Transform3D( q * slip.global_basis, seen + q * ( slip.global_position - seen ) )
+	faced = rotation.y
+	tree.advance( dt )

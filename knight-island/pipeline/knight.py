@@ -123,6 +123,30 @@ for c_ in range( ch ):
 	wc = np.clip( 1 - np.abs( cu - c_ ), 0, 1 )
 	for j in range( seg ): wj = np.clip( 1 - np.abs( np.clip( tj, 0, seg - 1 ) - j ), 0, 1 ); Wt[ f'cape_{ c_ }_{ j }' ] = wc * wj * ( 1 - Wt[ 'spine_03' ] )
 weights( cape, Wt ); parts.append( cape )
+# ---- the skirt of the surcoat: from hip to hip round the back, over the mail, moving as the mail under it moves
+mail = next( o for o in parts if o.name == 'mail_' ); pl = next( o for o in parts if o.name == 'plates' ); A = np.concatenate( [ arr( o.data.vertices, 'co', 3 ) for o in ( mail, pl ) ] ); mv = arr( mail.data.vertices, 'co', 3 ); gn = { g.index: g.name for g in mail.vertex_groups }
+nx, ny = 44, 9; zt, zb = .985, .60; cy = .02; R = np.zeros( ( ny + 1, nx + 1 ) ); th = np.linspace( -math.radians( 128 ), math.radians( 128 ), nx + 1 )
+for j in range( ny + 1 ):
+	z = zt + ( zb - zt ) * j / ny; Q = A[ np.abs( A[ :, 2 ] - z ) < .03 ]; q = Q[ np.abs( Q[ :, 0 ] ) < .30 ]; an = np.arctan2( q[ :, 0 ], q[ :, 1 ] - cy ); rr = np.hypot( q[ :, 0 ], q[ :, 1 ] - cy )
+	for i in range( nx + 1 ): d = np.abs( ( an - th[ i ] + np.pi ) % ( 2 * np.pi ) - np.pi ); m = d < .12; R[ j, i ] = rr[ m ].max() if m.any() else 0
+	for i in range( nx + 1 ):
+		if R[ j, i ] == 0: k = np.nonzero( R[ j ] )[ 0 ]; R[ j, i ] = R[ j, k[ np.abs( k - i ).argmin() ] ]
+R = np.minimum( np.maximum.accumulate( R, 0 ), .245 )
+for _ in range( 3 ): R[ :, 1:-1 ] = np.maximum( R[ :, 1:-1 ], ( R[ :, :-2 ] + R[ :, 2: ] ) / 2 )  # cloth spans the hollows
+V, F, U = [], [], []
+for j in range( ny + 1 ):
+	for i in range( nx + 1 ): t = j / ny; r = R[ j, i ] + .013 + .012 * t + .012 * t * math.sin( th[ i ] * 13 + .7 * math.sin( th[ i ] * 5 ) ); V.append( ( math.sin( th[ i ] ) * r, cy + math.cos( th[ i ] ) * r, zt + ( zb - zt ) * t + .015 * math.sin( th[ i ] * 3 ) * t ) ); U.append( ( th[ i ] * .22 / .45, t * ( zt - zb ) / .45 ) )
+for j in range( ny ):
+	for i in range( nx ): q = j * ( nx + 1 ) + i; F.append( ( q, q + nx + 1, q + nx + 2, q + 1 ) )
+C = np.ones( ( len( V ), 4 ), np.float32 ); T = np.repeat( np.arange( ny + 1 ) / ny, nx + 1 ); C[ :, 1 ] = 0; C[ :, 2 ] = T > .93; sk_ = build( 'skirt_', V, [ q[ ::-1 ] for q in F ], U, None, C, 'tabard' ); names = [ 'pelvis', 'spine_01', 'thigh_l', 'thigh_r' ]; Wm = np.zeros( ( len( mv ), 4 ) )
+for v in mail.data.vertices:
+	for g in v.groups:
+		if gn[ g.group ] in names: Wm[ v.index, names.index( gn[ g.group ] ) ] = g.weight
+W4 = np.zeros( ( len( V ), 4 ) )
+for i, v in enumerate( np.array( V ) ): d = np.linalg.norm( mv - v, axis=1 ); k = np.argsort( d )[ :6 ]; W4[ i ] = Wm[ k ].mean( 0 )
+W4 = W4.reshape( ny + 1, nx + 1, 4 )
+for _ in range( 6 ): W4[ :, 1:-1 ] = ( W4[ :, :-2 ] + W4[ :, 2: ] + W4[ :, 1:-1 ] ) / 3; W4[ 1:-1 ] = ( W4[ :-2 ] + W4[ 2: ] + W4[ 1:-1 ] ) / 3
+W4 = W4.reshape( -1, 4 ); W4 /= np.maximum( W4.sum( 1, keepdims=True ), 1e-6 ); weights( sk_, { n: W4[ :, k ] for k, n in enumerate( names ) } ); parts.append( sk_ ); print( 'SKIRT', R[ 0 ].round( 2 )[ ::6 ], R[ -1 ].round( 2 )[ ::6 ], W4.mean( 0 ).round( 2 ) )
 for o in parts: skin( o, rig ); print( 'PART', o.name, ntris( o ), [ m.name for m in o.data.materials ] )
 def unweb( o, lim=2.1 ):  # move the arms; skin that has to stretch between arm and body was never two parts: cut it
 	rig.data.pose_position = 'POSE'; me = o.data; ed = np.empty( len( me.edges ) * 2, np.int32 ); me.edges.foreach_get( 'vertices', ed ); ed = ed.reshape( -1, 2 ); V = arr( me.vertices, 'co', 3 ); L0 = np.linalg.norm( V[ ed[ :, 0 ] ] - V[ ed[ :, 1 ] ], axis=1 ); worst = np.ones( len( ed ) ); H = lambda b: rig.matrix_world @ rig.data.bones[ b ].head_local

@@ -13,6 +13,6 @@ void vertex() {
 void fragment() {
 	vec3 c; float r = .5, vein = 0.; if ( kind == 0 ) { c = mix( vec3( .022, .050, .012 ), vec3( .085, .135, .030 ), seed ); if ( seed > .93 ) c = vec3( .22, .13, .03 ); vein = smoothstep( .03, .0, abs( lp.x ) ) + smoothstep( .025, .0, abs( abs( lp.x ) - ( lp.z + .5 ) * .6 ) ) * .6; c = mix( c, c * 1.9, vein * .4 ); r = .38; }
 	else if ( kind == 1 ) { float a = atan( lp.z, lp.x ), l = length( lp.xz ) * 2.; c = mix( vec3( .035, .085, .020 ), vec3( .10, .16, .035 ), seed ); c = mix( c, c * 1.5, smoothstep( .93, 1., abs( sin( a * 9. ) ) ) * ( 1. - l * .5 ) * .6 ); c = mix( c, vec3( .16, .09, .03 ), smoothstep( .86, 1.02, l ) * .5 + step( .92, seed ) * .5 ); r = .22; }
-	else { float l = clamp( length( lp ) * 2.2, 0., 1. ); c = mix( vec3( .80, .55, .12 ), mix( vec3( .85, .82, .80 ), vec3( .82, .50, .60 ), step( .6, seed ) ), smoothstep( .10, .42, l ) ); r = .5; }
-	if ( ! FRONT_FACING ) c = mix( c, c * 1.3 + .02, .5 ); ALBEDO = c * mix( 1., .75, wet * float( kind == 0 ) ); ROUGHNESS = mix( r, .15, wet ); SPECULAR = .45; BACKLIGHT = c * vec3( .8, .9, .3 ) * ( kind == 2 ? .8 : .5 );
+	else { float l = clamp( length( lp ) * 2.2, 0., 1. ); c = mix( vec3( .80, .55, .12 ), mix( vec3( .62, .60, .57 ), vec3( .62, .34, .43 ), step( .6, seed ) ), smoothstep( .10, .42, l ) ); r = .5; }
+	if ( ! FRONT_FACING ) c = mix( c, c * 1.3 + .02, kind == 2 ? 0. : .5 ); ALBEDO = c * mix( 1., .75, wet * float( kind == 0 ) ); ROUGHNESS = mix( r, .15, wet ); SPECULAR = .45; BACKLIGHT = c * vec3( .8, .9, .3 ) * ( kind == 2 ? .35 : .5 );
 }

@@ -8,5 +8,6 @@ void sky() {
 	vec3 c = mix( textureLod( a, uv, 0. ).rgb * power_a, textureLod( b, uv, 0. ).rgb * power_b, mixab );
 	float s = dot( d, normalize( sun ) ); if ( ! AT_CUBEMAP_PASS ) c += disc * ( smoothstep( .99988, .99994, s ) * 60. + pow( max( s, 0. ), 900. ) * 1.6 + pow( max( s, 0. ), 60. ) * .05 ); else c += disc * pow( max( s, 0. ), 60. ) * .10;
 	float hz = exp( -max( d.y, 0. ) * 9. ); c = mix( c, haze, hz * haze_amt ); if ( d.y < 0. ) c = mix( c, haze * .55, smoothstep( 0., -.08, d.y ) );
+	float l = max( c.r, max( c.g, c.b ) ); if ( ! AT_CUBEMAP_PASS && l > .85 ) { float near_ = smoothstep( .955, .9995, s ); c = mix( c, vec3( l, l * .985, l * .95 ), near_ * .9 ) * ( .85 + mix( .75, 7., near_ * near_ ) * ( 1. - exp( -( l - .85 ) * mix( .55, .3, near_ ) ) ) ) / l; }  // the sky keeps its colour near the sun, as an eye sees it
 	COLOR = c + flash * vec3( .8, .85, 1. ) * ( .3 + .7 * textureLod( a, uv, 0. ).b );
 }

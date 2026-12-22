@@ -58,10 +58,10 @@ func s_wolf() -> void:
 	g.skies.hour = 20.; var b: Fauna.Beast; for c in g.fauna.L: if c.kind == "wolf": b = c; break
 	var q := b.global_position; at( q.x + 7., q.z + 3., 0. ); await wait( 1.2 ); face( b.global_position + Vector3( 0, .6, 0 ) ); p.held.aim = true; await wait( .5 ); await shot( "wolf" ); p.held.clear()
 func s_fauna() -> void:
-	for kd: String in g.args.get( "kinds", "gull,crab,carp,pintail,frog,puffin,pheasant" ).split( "+" ):
+	for kd: String in g.args.get( "kinds", "gull+crab+carp+pintail+frog+puffin+pheasant" ).split( "+" ):
 		for b in g.fauna.L:
 			if b.kind == kd and not b.dead: var q := b.global_position; k.global_position = q + Vector3( 0, -40, 0 ); k.visible = false; g.wife.visible = false; p.title = true; g.menu_.open( "" ); var d := 1.3 if Fauna.K[ kd ][ 1 ] < .35 else 3.; await wait( .1 ); q = b.global_position; n.hero.global_position = q + Vector3( 60, 0, 60 ); p.cam.global_transform = Transform3D( Basis.looking_at( Vector3( -.7, -.45, -.7 ) ), q + Vector3( .7, .55, .7 ) * d ); g.set_process( false ); g.land.follow( p.cam.global_position, .3, 1. ); g.scatter.follow( p.cam.global_position, true ); g.grass.follow( p.cam.global_position ); b.visible = true; await shot( "f_" + kd ); g.set_process( true ); break
-func s_dagger() -> void: at( 100, -36, 0. ); await wait( .3 ); p.cy = 2.1; p.tap( "throw" ); await wait( .5 ); await shot( "dagger" )
+func s_dagger() -> void: at( 100, -36, 0. ); await wait( .3 ); p.cy = 2.1; p.tap( "throw" ); await wait( .3 ); await around( "throw_a", k, 3., 1., [ 90., 200. ] ); await wait( .2 ); await around( "throw_b", k, 3., 1., [ 90., 200. ] )
 func s_sword() -> void: at( 60, 300, 0. ); await wait( .4 ); p.tap( "attack" ); await wait( .22 ); p.cy += 2.6; await wait( .02 ); await shot( "sword_a" ); p.cy -= 2.6; p.tap( "attack" ); await wait( .5 ); p.cy += 2.6; await wait( .02 ); await shot( "sword_b" ); p.cy -= 2.6
 func s_roll() -> void: at( 60, 300, 0. ); p.stick = Vector2( 0, 1 ); await wait( .8 ); p.tap( "roll" ); await wait( .42 ); await shot( "roll" ); await wait( .8 ); p.tap( "jump" ); await wait( .42 ); await shot( "jump" ); p.stick = Vector2.ZERO
 func s_reload() -> void: at( 60, 300, 0. ); arm( "shotgun" ); k.shells = 2; await wait( .4 ); p.tap( "reload" ); await wait( .4 ); p.cy += 2.7; await wait( .05 ); await shot( "reload" )
@@ -85,6 +85,11 @@ func s_bark() -> void:
 			if done.has( q[ 0 ] ) or q[ 2 ] < 1: continue
 			done[ q[ 0 ] ] = 1
 			var x := g.scatter.xform( n_, q[ 1 ] ).origin; g.set_process( true ); at( x.x + 6., x.z + 6., 0. ); await wait( .3 ); g.set_process( false ); var e := x + Vector3( 1.2, 1.3, 1.2 ); p.cam.global_transform = Transform3D( Basis.looking_at( x + Vector3( 0, 1., 0 ) - e ), e ); await shot( "bark_%s_%d" % [ n_, q[ 0 ] ] )
+func s_cloth() -> void:
+	at( 60, 300, 3.3 ); await wait( 1.2 ); await around( "still", k, 2.7, 1., [ 180. ] ); await around( "wstill", g.wife, 2.7, .9, [ 60. ] )
+	p.stick = Vector2( 0, 1 ); p.held.sprint = true; await wait( 2.6 ); await around( "sprint", k, 2.9, 1., [ 200. ] ); await around( "wsprint", g.wife, 2.9, .9, [ 20., 100. ] ); p.stick = Vector2.ZERO; p.held.clear()
+func s_swimside() -> void:
+	at( -30, 35, .6 ); p.stick = Vector2( 0, 1 ); await wait( 2.5 ); print( "swim ", p.swim, " feet ", k.global_position.y, " water ", Land.fresh( k.global_position.x, k.global_position.z ), " hips ", ( k.sk.global_transform * k.rig.g( "pelvis" ) ).origin.y, " head ", ( k.sk.global_transform * k.rig.g( "head" ) ).origin.y, " wife ", g.wife.global_position.y, " ", ( g.wife.sk.global_transform * g.wife.rig.g( "head" ) ).origin.y ); await around( "swim", k, 3.2, 1.5, [ 60., 180. ] ); await around( "wswim", g.wife, 3., 1.4, [ 60. ] ); p.stick = Vector2.ZERO; await wait( 1.5 ); await around( "tread", k, 3., 1.5, [ 30. ] )
 func s_poses() -> void:
 	at( 100, -30, 2.6 ); g.wife.warp( k.global_position + Vector3( 4, 0, 4 ) )
 	for w: String in g.args.get( "arms", "shotgun+revolver" ).split( "+" ):

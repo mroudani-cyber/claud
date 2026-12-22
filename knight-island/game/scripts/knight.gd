@@ -86,6 +86,7 @@ func _solve( dt: float ) -> void:
 func stowed( n: String ) -> Transform3D:
 	var s: Array = STOW[ n ]; var x := rig.on( s[ 0 ], s[ 1 ] ); var k: String = "holster" if n == "revolver" else n
 	if hang.has( k ): var a: Vector3 = ( hang[ k ] as Spring ).x; var top := x.origin; x = Transform3D( Basis.from_euler( a ), Vector3.ZERO ) * Transform3D( x.basis, Vector3.ZERO ); x.origin = top
+	if n == "shield" and in_hand != "shotgun": x.origin += ( rig.g( "spine_03" ) * rig.rest( "spine_03" ).affine_inverse() ).basis * Vector3( 0, .01, -.085 )  # room for the gun slung under it
 	return x
 func _shotgun( C: Transform3D, b: Vector3, dt: float ) -> void:
 	var low := C * E( Vector3( -.115, -.075, .30 ), -.62, .52, .15 ); var port := C * E( Vector3( -.02, -.03, .34 ), .62, .95, -.25 ); var A := Transform3D( Basis( Vector3.UP, rig.aim_yaw * ( 1. - rig.aim_w ) ), C.origin ); var sh := rig.g( "upperarm_r" ).origin; var up_ := Transform3D( Basis( Vector3.UP, rig.aim_yaw * rig.aim_w ) * Basis( X, -pitch_() ), Vector3( sh.x + .055, sh.y + .035, sh.z + .015 ) ) * E( Vector3( 0, 0, .385 ), 0., 0. ); A = A
