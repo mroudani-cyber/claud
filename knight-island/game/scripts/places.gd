@@ -30,8 +30,11 @@ func split( d: PackedFloat32Array, mesh: Mesh, mat: Material, cell: float ) -> v
 		
 	for i in d.size() / 12: B[ Vector2i( int( floorf( d[ i * 12 + 3 ] / cell ) ), int( floorf( d[ i * 12 + 11 ] / cell ) ) ) ].append_array( d.slice( i * 12, i * 12 + 12 ) )
 	for k: Vector2i in B: var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = mesh; m.instance_count = B[ k ].size() / 12; m.buffer = B[ k ]; var o := MultiMeshInstance3D.new(); o.multimesh = m; o.material_override = mat; o.visibility_range_end = 115. if cell < 20. else 0.; add_child( o )
-func jetty() -> void:
-	var g := Scatter.glb( "res://models/pier.glb" ); var J: Array = JSON.parse_string( FileAccess.get_file_as_string( "res://places/jetty.json" ) )
-	for i in J.size():
-		var m: ArrayMesh = g[ "pier_%d" % [ 0, 1, 2 ][ i % 3 ] ]; var o := MeshInstance3D.new(); o.mesh = m; o.position = Vector3( J[ i ][ 0 ], J[ i ][ 2 ] - 3.35, -J[ i ][ 1 ] ); for k in m.get_surface_count(): o.set_surface_override_material( k, Mats.scan( m.surface_get_material( k ).resource_name, Vector2( 0, 1e5 ), true ) )
+func jetty() -> void:  # one in the south, and in the north the one the skiff lies at
+	pier( Vector3( -135., 1.42, 393.3 ), 9, PI ); pier( Vector3( Boat.PIER.x, 1.42, Boat.PIER.z + 1.6 ), 11, 0. )
+func pier( shore: Vector3, many: int, yaw: float ) -> void:  # sections butted end to end with their planks at one height
+	var g := Scatter.glb( "res://models/pier.glb" ); var E := [ [ -1.76, 1.72, 3.21 ], [ -1.69, 1.23, 3.585 ], [ -1.69, 1.25, 3.32 ] ]; var z := 0.; var B := Basis( Vector3.UP, yaw )
+	for i in many:
+		var e: Array = E[ i % 3 ]; var m: ArrayMesh = g[ "pier_%d" % ( i % 3 ) ]; var o := MeshInstance3D.new(); o.mesh = m; o.transform = Transform3D( B, shore + B * Vector3( 0, -e[ 2 ], z - e[ 1 ] ) ); z -= e[ 1 ] - e[ 0 ] + .015; for k in m.get_surface_count(): o.set_surface_override_material( k, Mats.scan( m.surface_get_material( k ).resource_name, Vector2( 0, 1e5 ), true ) )
 		add_child( o ); var b := StaticBody3D.new(); b.set_meta( "mat", "Wood" ); var c := CollisionShape3D.new(); c.shape = m.create_trimesh_shape(); b.add_child( c ); o.add_child( b )
+	var w := StaticBody3D.new(); w.set_meta( "mat", "Wood" ); var bx := BoxShape3D.new(); bx.size = Vector3( 2.3, .06, -z ); var cs := CollisionShape3D.new(); cs.shape = bx; w.add_child( cs ); add_child( w ); w.transform = Transform3D( B, shore + B * Vector3( 0, -.028, z * .5 ) )  # no foot between two planks

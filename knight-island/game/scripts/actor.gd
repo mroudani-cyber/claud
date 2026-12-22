@@ -9,10 +9,12 @@ const CROUCH := -.62  # the clip folds at the waist; a man in plate keeps his ba
 signal stepped( foot: Vector3, hard: float )
 func _init( w := "knight" ) -> void: who = w
 func _ready() -> void:
-	collision_layer = 2; collision_mask = 1 | 8; floor_max_angle = deg_to_rad( 50 ); floor_snap_length = .45; safe_margin = .02; var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = .34 if who == "knight" else .27; s.height = 1.86 if who == "knight" else 1.6; c.shape = s; c.position.y = s.height * .5; add_child( c )
+	collision_layer = 2; collision_mask = 1 | 8; floor_max_angle = deg_to_rad( 50 ); floor_snap_length = .45; safe_margin = .02; var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = .34 if who == "knight" else .27; s.height = 1.86 if who == "knight" else 1.6; c.shape = s; cap = c; c.position.y = s.height * .5; add_child( c )
 	model = load( "res://chars/%s.glb" % who ).instantiate(); add_child( model ); skins = Wardrobe.dress( model, who ); sk = model.find_children( "*", "Skeleton3D", true, false )[ 0 ]; ap = model.find_children( "*", "AnimationPlayer", true, false )[ 0 ]; gait = JSON.parse_string( FileAccess.get_file_as_string( "res://chars/%s.json" % who ) )
 	for a in ap.get_animation_list(): ap.get_animation( a ).loop_mode = Animation.LOOP_LINEAR if String( a ) in LOOPS else Animation.LOOP_NONE
 	_tree(); rig = Rig.new(); rig.look_w = .8; rig.look = Vector3( 0, 1.72 if who == "knight" else 1.5, 8 ); rig.curl_w = { r = .8, l = .8 }; rig.curl = { r = [ .22, .28, .34, .40, .12 ], l = [ .22, .28, .34, .40, .12 ] }; sk.add_child( rig ); rig.setup( sk ); rig.ground = _foot; _springs()
+var cap: CollisionShape3D
+func lie( on: bool ) -> void: var s: CapsuleShape3D = cap.shape; var h := 1.86 if who == "knight" else 1.6; s.height = .9 if on else h; cap.position.y = 1.2 if on else h * .5  # a swimmer is not a post
 func clip( n: String ) -> AnimationNodeAnimation: var a := AnimationNodeAnimation.new(); a.animation = n; return a
 func _tree() -> void:
 	bt = AnimationNodeBlendTree.new(); var add := func( n: String, node: AnimationNode, L: Array ) -> void:
@@ -57,10 +59,11 @@ func locomotion( dt: float, v: Vector3, face: float ) -> void:  # v in the world
 		phase += ( cad if state == "move" else speed / sn ) * dt; var s := int( floor( phase * 2. ) )
 		if s != step_side: step_side = s; stepped.emit( to_global( Vector3( .13 if s % 2 == 0 else -.13, 0, .12 ) ), clampf( speed / 6., .15, 1. ) * ( .4 if crouching else 1. ) )
 	var A := ( vel - last_v ) / maxf( dt, .001 ); last_v = vel; acc = acc.lerp( A.limit_length( 25. ), 1. - exp( -7. * dt ) ); var la := acc.rotated( Vector3.UP, -face ); rig.lean = rig.lean.lerp( Vector2( clampf( -la.x * .012, -.16, .16 ), clampf( la.z * .010, -.10, .14 ) + ( .04 if speed > 5. else 0. ) ), 1. - exp( -8. * dt ) )
+var climb := 0.; var nose := 0.; var nose_to := 0.; var sunk := false  # diving: which way the body points, up or down
 func step_up( dt: float, hv: Vector3 ) -> void:  # roots, stairs and stones are stepped on, not walked into
 	var x := global_transform; var d := hv.normalized() * maxf( hv.length() * dt, .06 ); if not test_move( x, d ): return
 	var up := x.translated( Vector3( 0, .46, 0 ) ); if test_move( x, Vector3( 0, .46, 0 ) ) or test_move( up, d * 1.5 ): return
-	var c := KinematicCollision3D.new(); if test_move( up.translated( d * 1.5 ), Vector3( 0, -.46, 0 ), c ): if c.get_normal().y > .7: var h := .46 + c.get_travel().y; if h > .03: global_position.y += h * ( 1. - exp( -22. * dt ) ) + .012
+	var c := KinematicCollision3D.new(); if test_move( up.translated( d * 1.5 ), Vector3( 0, -.46, 0 ), c ): if c.get_normal().y > .7: var h := .46 + c.get_travel().y; if h > .03: global_position.y += h * ( 1. - exp( -22. * dt ) ) + .012; climb = .07  # and not pulled back down before the foot is over the edge
 func _foot( p: Vector3 ) -> Array:  # height of the ground under a foot, relative to the body's own floor
 	var w := to_global( p ); var y := Land.height( w.x, w.z ); var n: Vector3 = Land.normal( w.x, w.z ); var q := PhysicsRayQueryParameters3D.create( Vector3( w.x, global_position.y + .7, w.z ), Vector3( w.x, global_position.y - .6, w.z ), 1 ); var h: Dictionary = get_world_3d().direct_space_state.intersect_ray( q ) if is_inside_tree() else {}
 	if h: y = h.position.y; n = h.normal
@@ -88,7 +91,8 @@ func weather( dt: float, rain: float, sheltered: float, wl: float, sun: float ) 
 	var up_ := 0.
 	if swimming and wl > -50.: var hy := rig.g( "head" ).origin.y; var tall := clampf( ( hy - rig.g( "pelvis" ).origin.y ) / .5, 0., 1. ); up_ = clampf( lerpf( -.01, .15, tall ) + wl - y - hy, 0., 2. )
 	afloat = lerpf( afloat, up_, 1. - exp( -( 5. if swimming else 11. ) * dt ) ); if not swimming: afloat = minf( afloat, maxf( wl - y - .25, 0. ) )  # out of the water nothing holds a body up
-	model.position.y = afloat if afloat > .002 else 0.
+	if sunk: up_ = 0.; afloat = lerpf( afloat, 0., 1. - exp( -3. * dt ) )
+	nose = lerpf( nose, nose_to if swimming else 0., 1. - exp( -4. * dt ) ); var B_ := Basis( Vector3( 1, 0, 0 ), -nose ); var pv := Vector3( 0, 1.25, 0 ); model.transform = Transform3D( B_, pv - B_ * pv + Vector3( 0, afloat if afloat > .002 else 0., 0 ) ) if absf( nose ) > .003 else Transform3D( Basis(), Vector3( 0, afloat if afloat > .002 else 0., 0 ) )
 	if swimming != was_wet:
 		was_wet = swimming
 		for s in sims:
@@ -110,7 +114,7 @@ func stir( dt: float, n: Node3D, wl: float ) -> void:
 		if not airborne and not n.hero == null: n.core.grass_body( global_position.x, global_position.z, .62 if who == "knight" else .60, vel.x, vel.z, clampf( dt * ( 2. + speed * 3. ), 0., 1. ) )
 		if part_.is_empty(): return
 	var L := []; var hip: Vector3 = X * rig.g( "pelvis" ).origin; var chest: Vector3 = X * rig.g( "spine_03" ).origin
-	if swimming: L = [ [ chest, .19 * big, .40 ], [ hip, .17 * big, .30 ], [ X * rig.g( "head" ).origin, .10, .12 ] ]
+	var hd: Vector3 = X * rig.g( "head" ).origin; if swimming: L = [ [ chest, .19 * big, .40 * smoothstep( .75, .2, wl - chest.y ) ], [ hip, .17 * big, .30 * smoothstep( .75, .2, wl - hip.y ) ], [ hd, .10, .12 * smoothstep( .6, .1, wl - hd.y ) ] ]
 	else:
 		if wl > hip.y: L.append( [ hip.lerp( chest, clampf( ( wl - hip.y ) / maxf( chest.y - hip.y, .05 ), 0., 1. ) ), .22 * big, minf( wl - hip.y + .35, .8 ) ] )
 		else: L.append( [ hip, .2, 0. ] )
@@ -118,7 +122,7 @@ func stir( dt: float, n: Node3D, wl: float ) -> void:
 		var f: Vector3 = X * rig.g( "foot_" + s ).origin; var c: Vector3 = X * rig.g( "calf_" + s ).origin; var t: Vector3 = X * rig.g( "thigh_" + s ).origin; var q := f; var r := .085 * big; f.y -= .08
 		if wl > c.y: q = c.lerp( t, clampf( ( wl - c.y ) / maxf( absf( t.y - c.y ), .05 ), 0., 1. ) ); r = .115 * big
 		elif wl > f.y: q = f.lerp( c, clampf( ( wl - f.y ) / maxf( absf( c.y - f.y ), .05 ), 0., 1. ) )
-		L.append( [ q, r, clampf( wl - f.y, 0., .8 ) if wl > f.y else 0. ] ); var h: Vector3 = X * rig.g( "hand_" + s ).origin; L.append( [ h, .07 * big, clampf( wl - h.y + .05, 0., .3 ) if absf( wl - h.y ) < .35 else 0. ] )
+		L.append( [ q, r, clampf( wl - f.y, 0., .8 ) * ( smoothstep( .8, .25, wl - q.y ) if swimming else 1. ) if wl > f.y else 0. ] ); var h: Vector3 = X * rig.g( "hand_" + s ).origin; L.append( [ h, .07 * big, clampf( wl - h.y + .05, 0., .3 ) if absf( wl - h.y ) < .35 else 0. ] )
 	for i in L.size():
 		var q: Vector3 = L[ i ][ 0 ]; var sub: float = L[ i ][ 2 ]; var o: Array = part_.get( i, [ q, 0., Vector3.ZERO ] ); var v: Vector3 = ( q - o[ 0 ] ) / dt; if v.length() > 14.: v = Vector3.ZERO
 		v = ( o[ 2 ] as Vector3 ).lerp( v, .6 ); n.core.water_body( id + i, q.x, q.z, L[ i ][ 1 ], sub, v.x, v.z ); var flat := Vector2( v.x, v.z ).length()

@@ -1,6 +1,6 @@
 class_name Wife extends Actor
 # She goes where he goes, in her own way: keeps her side, minds the weather and the wolves, warms her hands, picks flowers, holds the light at night.
-var n: Nature; var kn: Player; var stay := false; var moving := false; var hv := Vector3.ZERO; var vy := 0.; var idle_t := 6.; var line_t := 12.; var fear := 0.; var lamp: Node3D; var lamp_on := 0.; var lamp_l: OmniLight3D; var lamp_p := Knight.Pend.new( 70., 5. ); var probe_t := 0.; var steer := Vector3.ZERO; var fold := 0.; var said := {}; var stuck_t := 0.; var wake := 0.; var side := 1.; var spot := Vector3.INF; var ground := true; var near_fire := false; var skid := 0.; var rise := 0.; var fell_t := 0.
+var n: Nature; var kn: Player; var stay := false; var moving := false; var hv := Vector3.ZERO; var vy := 0.; var idle_t := 6.; var line_t := 12.; var fear := 0.; var lamp: Node3D; var lamp_on := 0.; var lamp_l: OmniLight3D; var lamp_p := Knight.Pend.new( 70., 5. ); var probe_t := 0.; var steer := Vector3.ZERO; var fold := 0.; var said := {}; var stuck_t := 0.; var wake := 0.; var side := 1.; var boat: Boat; var spot := Vector3.INF; var ground := true; var near_fire := false; var skid := 0.; var rise := 0.; var fell_t := 0.
 signal says( t: String )
 func _init() -> void: super( "wife" )
 func _ready() -> void:
@@ -8,6 +8,7 @@ func _ready() -> void:
 	var b := m.get_aabb(); var i := MeshInstance3D.new(); i.mesh = m; var s := .30 / b.size.y; i.scale = Vector3.ONE * s; i.position = -Vector3( b.get_center().x, b.end.y, b.get_center().z ) * s; lamp.add_child( i ); lamp_l = OmniLight3D.new(); lamp_l.light_color = Color( 1., .64, .32 ); lamp_l.omni_range = 11.; lamp_l.omni_attenuation = 1.25; lamp_l.position.y = -.17; lamp.add_child( lamp_l ); _light(); lamp.visible = false; rig.solve = _solve
 func warp( p: Vector3 ) -> void: var q := p + Vector3( 1.2, 0, -1. ); q.y = Land.height( q.x, q.z ); global_position = q; hv = Vector3.ZERO; vy = 0.
 func _solve( dt: float ) -> void:
+	if boat and boat.here( self ) and not boat.hop.has( self ): boat.legs( self, false )
 	if lamp_on < .01: return
 	var g := rig.g( "spine_03" ); var C := Transform3D( g.basis.orthonormalized() * rig.rest( "spine_03" ).basis.orthonormalized().inverse(), g.origin ); var at := C * Vector3( -.25, -.02, .27 ); rig.hold( "r", at, C.basis * Vector3( .15, .1, 1. ), Vector3( 0, 1, 0 ), Vector3( -.7, -.8, -.2 ), lamp_on, .72, .02 ); rig.curl_w.r = 1.; rig.curl.r = [ 1.1, 1.2, 1.25, 1.25, .8 ]
 	var h := rig.palm_frame( "r", .72, .02 ); var la := acc.rotated( Vector3.UP, -rotation.y ); lamp_p.step( dt, Vector3( clampf( la.z * .06, -.5, .5 ), 0, clampf( -la.x * .06, -.5, .5 ) ) + Vector3( sin( phase * TAU ) * .10, 0, cos( phase * TAU ) * .06 ) * clampf( speed / 3., 0., 1. ) ); lamp.transform = Transform3D( Basis.from_euler( lamp_p.x ), h.origin )
@@ -34,8 +35,15 @@ func talk() -> void:
 	elif Land.masks( p.x, p.z ).r > .5: L = [ "Quiet. There are deer in here if you tread softly.", "If you fell one, mind which way it leans." ]
 	else: L = [ "Lead on. I'm right behind you.", "The wind's turning. Look at the grass.", "What would you do without me?" ]
 	say( L.pick_random(), "talk" ); idle_t = 9.
+func _aboard( dt: float ) -> void:  # in the stern, facing him
+	var up := boat.ride( self, dt ); hv = Vector3.ZERO; vel = hv; vy = 0.; swimming = false; crouching = false; moving = false; ground = true; stuck_t = 0.; line_t -= dt; if not up: yaw = boat.yaw
+	to_state( "sit" ); rig.foot_w = 0.; var night := n.skies.hour > 18.9 or n.skies.hour < 6.; lamp_on = move_toward( lamp_on, 1. if night and not up else 0., dt * 2. ); lamp.visible = lamp_on > .3; lamp_l.light_energy = lamp_on * ( 1.5 + .12 * sin( now * 13. ) )
+	var lk := kn.k.global_position + Vector3( 0, 1.1, 0 ) if fmod( now, 19. ) < 8. or boat.v < .4 else boat.global_position + Vector3( sin( boat.yaw + sin( now * .13 ) * .9 ), .02, cos( boat.yaw + sin( now * .13 ) * .9 ) ) * 60.; rig.look = rig.look.lerp( to_local( lk ), 1. - exp( -1.8 * dt ) ); rig.look_w = lerpf( rig.look_w, .8, 1. - exp( -4. * dt ) ); rig.effort = lerpf( rig.effort, .05, 1. - exp( -dt ) )
+	locomotion( dt, hv, yaw ); tick( dt ); weather( dt, n.rain, 0., -999., maxf( Skies.sun_v.y, 0. ) * ( 1. - n.storm ) ); rig.curl_w.r = .8; rig.curl.r = [ .22, .28, .34, .40, .12 ]
+	if line_t < 0.: say( ( [ "Look at the size of it.", "No smoke. No bells. Nobody.", "They built so high, and nobody is home.", "Keep it quiet when we land." ] if boat.global_position.z < -700. else [ "I can see the bottom here.", "The gulls think we have fish.", "Is that really all glass?" ] ).pick_random() )
 func step( dt: float ) -> void:
-	dt = minf( dt, .05 ); var k := kn.k; var p := global_position; var kp := k.global_position; var d := Vector2( p.x - kp.x, p.z - kp.z ).length(); var wl := Land.water_level( p.x, p.z ); var gy := Land.height( p.x, p.z ); var dep := maxf( wl - p.y, 0. ); fear = move_toward( fear, 0., dt * .22 ); line_t -= dt
+	if boat and ( boat.here( self ) or boat.hop.has( self ) ): _aboard( minf( dt, .05 ) ); return
+	dt = minf( dt, .05 ); var k := kn.k; var p := global_position; var kp := k.global_position; var d := Vector2( p.x - kp.x, p.z - kp.z ).length(); var wl := Land.calm( p.x, p.z ); var gy := Land.height( p.x, p.z ); var dep := maxf( wl - p.y, 0. ); fear = move_toward( fear, 0., dt * .22 ); line_t -= dt
 	var night := n.skies.hour > 18.9 or n.skies.hour < 6.; var wolf := Vector3.INF; for b in n.animals: if b.kind == "wolf" and not b.dead and b.state == "hunt" and b.global_position.distance_to( p ) < 22.: wolf = b.global_position
 	if wolf != Vector3.INF: fear = 1.; if not said.has( "wolf" ) or n.time - said.wolf > 60.: said.wolf = n.time; say( "Wolves! Behind you!", "" )
 	# ---- where she wants to be
@@ -64,7 +72,8 @@ func step( dt: float ) -> void:
 		vy = lerpf( vy, clampf( ( wl - 1.22 - p.y ) * 5., -3., 3. ), 1. - exp( -6. * dt ) )
 	else: want *= 1. - .6 * smoothstep( .15, 1.1, dep ); hv = hv.move_toward( want, ( 9. if moving else 12. ) * dt ); vy = -1. if ground else maxf( vy - 13. * dt, -30. );
 	if ground and not swimming and hv.length() > .3: step_up( dt, hv )
-	floor_snap_length = .45 if ground and not swimming else 0.; velocity = hv + Vector3( 0, vy, 0 ); move_and_slide(); ground = is_on_floor() or p.y < gy + .03; fell_t = 0. if ground or swimming else fell_t + dt; var rv := get_real_velocity(); rv.y = 0.; if moving and rv.length() < top * .3:
+	climb -= dt; if climb > 0. and ground: vy = 0.
+	floor_snap_length = .45 if ground and not swimming and climb <= 0. else 0.; velocity = hv + Vector3( 0, vy, 0 ); move_and_slide(); ground = is_on_floor() or p.y < gy + .03 or climb > 0.; fell_t = 0. if ground or swimming else fell_t + dt; var rv := get_real_velocity(); rv.y = 0.; if moving and rv.length() < top * .3:
 		stuck_t += dt
 	else: stuck_t = maxf( 0., stuck_t - dt * 2. )
 	if global_position.y < Land.height( p.x, p.z ) - .4: global_position.y = Land.height( p.x, p.z )

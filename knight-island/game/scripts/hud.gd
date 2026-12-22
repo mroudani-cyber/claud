@@ -1,7 +1,7 @@
 class_name Hud extends CanvasLayer
 # On-screen: crosshair, ammunition, breath and blood, compass, words, and the touch controls. Drawn, not pictured, so it is sharp on any screen.
 const BONE := Color( .94, .90, .82 ); const GOLD := Color( .84, .68, .38 ); const RED := Color( .72, .16, .11 )
-const PLACES := { "Cottage" = Vector3( 117, 0, -46 ), "Falls" = Vector3( 74, 0, -112 ), "Camp" = Vector3( 30, 0, 150 ), "Temple" = Vector3( -78, 0, 60 ), "Jetty" = Vector3( -134, 0, 404 ), "Deep wood" = Vector3( -275, 0, 60 ) }
+const PLACES := { "Cottage" = Vector3( 117, 0, -46 ), "Falls" = Vector3( 74, 0, -112 ), "Camp" = Vector3( 30, 0, 150 ), "Temple" = Vector3( -78, 0, 60 ), "Jetty" = Vector3( -134, 0, 404 ), "The skiff" = Vector3( 214, 0, -398 ), "The City" = Vector3( 74, 0, -1130 ), "Deep wood" = Vector3( -275, 0, 60 ) }
 var pl: Player; var n: Nature; var c := Pad.new(); var under := ColorRect.new(); var black := ColorRect.new(); var sub := Label.new(); var note := Label.new(); var note2 := Label.new(); var sub_t := 0.; var note_t := 0.; var fade := 0.; var touch := false; var show := false; var tex := {}; var title_f: Font; var text_f: Font; var fps_l := Label.new(); var show_fps := false
 func buzz( ms: int ) -> void: if touch and Settings.opt.vibrate: Input.vibrate_handheld( ms, .6 )
 func _ready() -> void:
@@ -37,6 +37,7 @@ class Pad extends Control:
 			"menu":
 				if down: h.get_parent().menu( true )
 			_:
+				if n in [ "jump", "crouch" ]: p.held[ n ] = down
 				if down: p.tap( n )
 	func finger( e: InputEvent ) -> void:
 		if e is InputEventScreenTouch:
@@ -67,6 +68,7 @@ class Pad extends Control:
 		draw_circle( mid, 3.4, Color( 0, 0, 0, .4 ) ); draw_circle( mid, 2., Color( bone, .8 ) )
 		_compass( Vector2( mid.x, 58 ) ); var L := 62. if not h.touch else 62.; var y := size.y - 66. if not h.touch else 150.; var lw := 330.
 		if k.health < 99.5: _bar( Vector2( L, y ), lw, k.health / 100., Hud.RED )
+		if p.under or p.breath < .98: _bar( Vector2( mid.x - 150., size.y * .86 ), 300., p.breath, Color( .55, .82, .92 ) )
 		if p.stamina < .99: _bar( Vector2( L, y + 18. ), lw * .8, p.stamina, Color( .78, .74, .60 ) )
 		if h.touch: _touch()
 		else:

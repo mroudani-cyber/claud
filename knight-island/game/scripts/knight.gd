@@ -1,7 +1,7 @@
 class_name Knight extends Actor
 # The knight's arms and how he handles them. Weapons live in body space; each has grips, the hands go to the grips.
 const MODES := [ "sword", "shotgun", "revolver", "axe", "torch" ]
-var arms := {}; var nodes := {}; var mode := "sword"; var next_mode := ""; var draw_t := -1.; var in_hand := "sword"; var shield_on := true; var helm := true
+var boat: Boat; var arms := {}; var nodes := {}; var mode := "sword"; var next_mode := ""; var draw_t := -1.; var in_hand := "sword"; var shield_on := true; var helm := true
 var aim := 0.; var aiming := false; var block := 0.; var blocking := false; var ready_w := 1.; var kick := Spring.new( 260., 19. ); var kick_r := Spring.new( 210., 15. ); var body_kick := Spring.new( 120., 14. ); var hang := { sword = Pend.new(), holster = Pend.new(), shotgun = Pend.new( 90., 9. ), axe = Pend.new(), shield = Pend.new( 110., 11. ), helm = Pend.new( 80., 7. ) }
 var pump := -1.; var pumped := false; var load_t := -1.; var loads := 0; var shells := 6; var rounds := 6; var cyl := 0.; var cyl_to := 0.; var ham := 0.; var trig := 0.; var open_ := 0.; var bob := 0.; var sprinting := false; var gun_x := Transform3D(); var muzzle := Transform3D(); var push_l := 0.; var tired := 0.; var two := 0.; var hand_w := 0.; var sway := Vector2.ZERO
 signal event( what: String, at: Transform3D )
@@ -133,6 +133,7 @@ func _solve( dt: float ) -> void:
 	if pulling:
 		var n := mode if draw_t < .47 else next_mode; var w := smoothstep( 0., .28, draw_t ) * ( 1. - smoothstep( .66, 1., draw_t ) ); _reach_stowed( n, w )
 		if in_hand == next_mode and in_hand != "" and draw_t > .6 and in_hand in [ "sword", "axe", "torch" ]: _blade( C, 0. )
+	if boat and boat.here( self ) and not boat.hop.has( self ): boat.legs( self, true ); boat.hands( self )
 func stowed( n: String ) -> Transform3D:
 	var s: Array = STOW[ n ]; var x := rig.on( s[ 0 ], s[ 1 ] ); var k: String = "holster" if n == "revolver" else n
 	if hang.has( k ): var a: Vector3 = ( hang[ k ] as Spring ).x; var top := x.origin; x = Transform3D( Basis.from_euler( a ), Vector3.ZERO ) * Transform3D( x.basis, Vector3.ZERO ); x.origin = top

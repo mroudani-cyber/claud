@@ -119,8 +119,9 @@ struct Pool {
 		}
 	}
 	void press( const Body& q, float sign ) {  // the hollow a body makes; put in at the new place, taken out at the old one
-		const float deep = q.r * .9f * ( 1 - std::exp( -q.sub / std::max( q.r, .02f ) ) ), r = std::max( q.r * 1.25f, dx * 1.6f ), gx = ( q.x - ox ) / dx, gz = ( q.z - oz ) / dx, R = r / dx; const int i0 = std::max( 0, (int) ( gx - R ) ), i1 = std::min( n - 1, (int) ( gx + R + 1 ) ), j0 = std::max( 0, (int) ( gz - R ) ), j1 = std::min( n - 1, (int) ( gz + R + 1 ) );
-		for ( int j = j0; j <= j1; j++ ) for ( int i = i0; i <= i1; i++ ) { const float e = ( ( i + .5f - gx ) * ( i + .5f - gx ) + ( j + .5f - gz ) * ( j + .5f - gz ) ) / ( R * R ); if ( e < 1 && d[ j * n + i ] > 0 ) { const float s = ( 1 - e ) * ( 1 - e ) * deep * sign; h[ j * n + i ] -= s; p[ j * n + i ] -= s * .55f; } }
+		const float v2 = q.vx * q.vx + q.vz * q.vz, head = v2 / ( 2 * G_ ) * .55f, lim = q.r * .27f, deep = lim * ( 1 - std::exp( -head / lim ) ) * ( 1 - std::exp( -q.sub / std::max( q.r, .02f ) ) ),  // the pressure of water that meets it: v2/2g, and nothing for one that stands still
+			  r = std::max( q.r * 1.25f, dx * 1.6f ), gx = ( q.x - ox ) / dx, gz = ( q.z - oz ) / dx, R = r / dx; const int i0 = std::max( 0, (int) ( gx - R ) ), i1 = std::min( n - 1, (int) ( gx + R + 1 ) ), j0 = std::max( 0, (int) ( gz - R ) ), j1 = std::min( n - 1, (int) ( gz + R + 1 ) );
+		for ( int j = j0; j <= j1; j++ ) for ( int i = i0; i <= i1; i++ ) { const float e = ( ( i + .5f - gx ) * ( i + .5f - gx ) + ( j + .5f - gz ) * ( j + .5f - gz ) ) / ( R * R ); if ( e < 1 && d[ j * n + i ] > 0 ) { const float s = ( 1 - e ) * ( 1 - e ) * deep * sign; h[ j * n + i ] -= s; p[ j * n + i ] -= s; } }  // moved, not thrown: a hollow that also gives the water a push pumps itself up
 	}
 	void bodies( const std::vector<Body>& L, float dt ) {
 		for ( const Body& q : L ) {
@@ -129,8 +130,8 @@ struct Pool {
 			if ( ! had ) was.push_back( q );
 			if ( o.sub <= 0 && q.sub <= 0 ) continue;
 			press( o, -1 ); press( q, 1 );
-			const float v = std::hypot( q.vx, q.vz ), k = std::min( ( v - .75f ) * .55f, 1.f ) * std::min( q.sub / .12f, 1.f ) * std::min( q.r / .16f, 1.f ); if ( k <= 0 ) continue;  // fast legs drag air under: white water behind them
-			const float gx = ( q.x - ox ) / dx, gz = ( q.z - oz ) / dx, R = q.r * 1.5f / dx + 1.2f; const int c = (int) R + 1; for ( int j = (int) gz - c; j <= (int) gz + c; j++ ) for ( int i = (int) gx - c; i <= (int) gx + c; i++ ) { if ( i < 0 || j < 0 || i >= n || j >= n ) continue; const float e = std::hypot( i + .5f - gx, j + .5f - gz ) / R; if ( e < 1 ) { float& f = foam[ j * n + i ]; f = std::min( 1.f, f + k * ( 1 - e ) * dt * 9 * ( .5f + u() ) ); } }
+			const float v = std::hypot( q.vx, q.vz ), k = std::min( ( v - .9f ) * .30f, .7f ) * std::min( q.sub / .12f, 1.f ) * std::min( q.r / .16f, 1.f ); if ( k <= 0 ) continue;  // fast legs drag air under: white water behind them
+			const float gx = ( q.x - ox ) / dx, gz = ( q.z - oz ) / dx, R = q.r * 1.5f / dx + 1.2f; const int c = (int) R + 1; for ( int j = (int) gz - c; j <= (int) gz + c; j++ ) for ( int i = (int) gx - c; i <= (int) gx + c; i++ ) { if ( i < 0 || j < 0 || i >= n || j >= n ) continue; const float e = std::hypot( i + .5f - gx, j + .5f - gz ) / R; if ( e < 1 ) { float& f = foam[ j * n + i ]; f = std::max( f, std::min( .62f, f + k * ( 1 - e ) * dt * 5 * ( .4f + 1.2f * u() ) ) ); } }
 		}
 	}
 	void hit( float x, float z, float radius, float depth, float churn ) {  // something fell in: a bowl with a rim, and the volume kept
@@ -150,12 +151,12 @@ struct Pool {
 			for ( int j = 0; j < n; j++ ) { const int ej = std::min( j, n - 1 - j ); for ( int i = 0; i < n; i++ ) { const int o = j * n + i, e = std::min( ej, std::min( i, n - 1 - i ) ); const float D = d[ o ]; if ( D <= 0 ) { b[ o ] = 0; h[ o ] = 0; continue; }
 				const float sh = 7 * D, th = sh > 3 ? 1.f : sh / ( 1 + .34f * sh ); float v = h[ o ] * k1 - p[ o ] * k2 - a[ o ] * k0 * std::min( th, 1.f ); if ( e < 10 ) v *= .80f + .02f * e;
 				const float cap = std::min( .42f, .15f + D * .6f ), g = v < 0 ? -v : v; if ( g > cap * .6f ) { const float c = cap * .6f + ( cap * .4f ) * std::tanh( ( g - cap * .6f ) / ( cap * .4f ) ); v = v < 0 ? -c : c; }
-				const float bend = a[ o ] < 0 ? 0 : a[ o ]; if ( bend > .10f ) foam[ o ] = std::min( 1.f, foam[ o ] + ( bend - .10f ) * s * 26 );  // a crest that leans too far breaks
+				const float bend = a[ o ] < 0 ? 0 : a[ o ]; if ( bend > .16f ) foam[ o ] = std::min( 1.f, foam[ o ] + ( bend - .16f ) * s * 20 );  // a crest that leans too far breaks
 				b[ o ] = v; } }
 			p.swap( h ); h.swap( b );
 			// surface tension and grit: take the grid's own noise out
 			for ( int j = 1; j < n - 1; j++ ) for ( int i = 1; i < n - 1; i++ ) { const int o = j * n + i; b[ o ] = .25f * ( h[ o - 1 ] + h[ o + 1 ] + h[ o - n ] + h[ o + n ] ) - h[ o ]; } for ( int j = 1; j < n - 1; j++ ) for ( int i = 1; i < n - 1; i++ ) { const int o = j * n + i; if ( d[ o ] > 0 ) h[ o ] += b[ o ] * .012f; }
-			const float ff = std::exp( -.55f * s ); for ( auto& f : foam ) f *= ff;
+			const float ff = std::exp( -.85f * s ); for ( auto& f : foam ) f *= ff;
 		}
 		drift( dt ); left += dt;
 		if ( left > .05f ) { left = 0; for ( int j = 1; j < n - 1; j++ ) for ( int i = 1; i < n - 1; i++ ) { const int o = j * n + i; b[ o ] = .25f * ( foam[ o - 1 ] + foam[ o + 1 ] + foam[ o - n ] + foam[ o + n ] ); } for ( int j = 1; j < n - 1; j++ ) for ( int i = 1; i < n - 1; i++ ) { const int o = j * n + i; foam[ o ] += ( b[ o ] - foam[ o ] ) * .06f; } }

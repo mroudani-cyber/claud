@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_always, cull_disabled, diffuse_burley, specular_schlick_ggx, shadows_disabled;
 #include "land.gdshaderinc"
+global uniform vec4 boat_at;
 // kind 0: the sea. 1: river and lake near the eye, a fine net that really moves. 2: river and lake further off.
 uniform int kind = 0; uniform int steps = 20; uniform vec4 churn = vec4( 0. ); uniform highp vec4 net = vec4( 0., 0., 0., 0. );  // middle of the near net, half its width
 uniform sampler2D foam_tex : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -37,6 +38,7 @@ float lace( highp vec2 p, float cover, vec2 drift, float s ) {  // torn foam tha
 	if ( cover < .004 ) return 0.; float t = wtime * .31, a = fract( t ), b = fract( t + .5 ), w = abs( a * 2. - 1. ); vec4 A = texture( foam_tex, ( p - drift * a * 3.2 ) * s ), B = texture( foam_tex, ( p - drift * b * 3.2 ) * s + .37 ); vec2 q = mix( A.rg, B.rg, w ); float v = q.x * .74 + q.y * .26, th = 1. - cover; return smoothstep( th - .06, th + .22, v + cover * .12 ) * mix( .55, 1., cover );
 }
 void fragment() {
+	if ( boat_at.w > 0. ) { vec2 b = wp.xz - boat_at.xy; float bs = sin( boat_at.z ), bc = cos( boat_at.z ); b = vec2( b.x * bc - b.y * bs, b.x * bs + b.y * bc ); float bt = b.y / 2.35; if ( abs( bt ) < 1. && abs( b.x ) < .70 * ( bt > 0. ? pow( 1. - pow( bt, 2.7 ), .6 ) : 1. - pow( -bt, 3.2 ) * .46 ) ) discard; }  // no sea inside the skiff
 	if ( miss > 0. ) discard; if ( kind == 2 ) { vec2 a = abs( rp - net.xy ); if ( max( a.x, a.y ) < net.z - 2.6 ) discard; }
 	bool salt = kind == 0; float dist = length( VERTEX ); highp vec2 p = wp.xz; vec4 fl = salt ? vec4( 0. ) : texture( flow_map, land_uv( p ) ); float lake = salt ? 0. : clamp( fl.a, 0., 1. ), fast = length( fl.xy ), falls = salt ? 0. : smoothstep( .55, 1.1, steepv );
 	// the slope of the water: every wave in the engine's three tiles, and the pool of moving water round the hero
@@ -45,6 +47,7 @@ void fragment() {
 	if ( gain.y > .01 ) { e = texture( wave_b, vec3( tile_uv( rp, 1 ), 1. ) ); sl += e.xy * gain.y; var += max( e.z - dot( e.xy, e.xy ), 0. ) * gain.y * gain.y; white += texture( wave_a, vec3( tile_uv( rp, 1 ), 1. ) ).a * gain.y * .8; }
 	if ( salt || fast < .05 ) { e = texture( wave_b, vec3( tile_uv( rp, 2 ), 2. ) ); sl += e.xy * gain.z; var += max( e.z - dot( e.xy, e.xy ), 0. ) * gain.z * gain.z; }
 	else for ( int k = 0; k < 2; k++ ) { float ph = fract( wtime / PER + float( k ) * .5 ), w = 1. - abs( ph * 2. - 1. ); e = texture( wave_b, vec3( tile_uv( rp - fl.xy * ( ph - .5 ) * PER, 2 ), 2. ) ); sl += e.xy * gain.z * w; var += max( e.z - dot( e.xy, e.xy ), 0. ) * gain.z * gain.z * w; }
+	{ float nr = smoothstep( 46., 5., dist ) * gain.z; if ( nr > .02 ) { highp vec2 g = rp - wind.xy * wtime * .10; vec2 a = texture( wave_b, vec3( tile_uv( g * 3.1, 2 ), 2. ) ).xy, b = texture( wave_b, vec3( tile_uv( vec2( g.y, -g.x ) * 6.7 + 1.7, 2 ), 2. ) ).xy; sl += ( a * .52 + vec2( -b.y, b.x ) * .34 ) * nr; } }  // cat's paws and the finest wrinkles
 	if ( salt && brk.x + brk.y > .002 ) { float d = shore_at( rp ), h1 = breaker( rp, d + .25 ).x, h0 = breaker( rp, d - .25 ).x; vec2 g = vec2( shore_at( rp + vec2( 2., 0. ) ) - shore_at( rp - vec2( 2., 0. ) ), shore_at( rp + vec2( 0., 2. ) ) - shore_at( rp - vec2( 0., 2. ) ) ); sl += normalize( g + 1e-4 ) * clamp( ( h1 - h0 ) * 2., -1.1, 1.1 ); }
 	vec2 q; float foam = 0., pk = in_pool( p, q ); if ( pk > 0. ) { vec4 r = texture( ripple_map, q ); sl += r.yz * pk; foam = r.a * pk; }
 	if ( rain > .01 && dist < 60. ) for ( int k = 0; k < 3; k++ ) {  // rings of the rain

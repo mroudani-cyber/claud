@@ -5,13 +5,14 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS; p = g.player; n = g.nature; k = p.k; await wait( .2 ); g.menu( false ); g.hud.fade = 0.; if g.args.has( "touch" ): Settings.as_phone = true; g.hud.touch = true
 	if g.args.has( "hour" ): g.skies.hour = float( g.args.hour )
 	g.nature.hour_rate = 0.; n.set_weather( g.args.get( "sky", "clear" ), true ); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; var L: PackedStringArray = g.args.auto.split( "," ); if L[ 0 ] == "logic": await logic()
+	elif L[ 0 ] == "boat": await boat()
 	else:
 		g.set_process( false ); g.skies.sun.shadow_enabled = false; p.cam.global_transform = Transform3D( Basis.looking_at( Vector3( .01, 1, 0 ) ), Vector3( 0, 900, 0 ) )
 		get_viewport().disable_3d = false; if DisplayServer.get_name() != "headless": for i in 9: await RenderingServer.frame_post_draw  # let the sky's light settle
 		g.skies.sun.shadow_enabled = true; g.set_process( true )
 		get_viewport().disable_3d = true
 		for s in L: await call( "s_" + s )
-	if L[ 0 ] == "logic": print( "RESULT good ", good, " bad ", bad )
+	if L[ 0 ] in [ "logic", "boat" ]: print( "RESULT good ", good, " bad ", bad )
 	get_tree().quit()
 func ok( t: String, v: bool, info: Variant = "" ) -> void:
 	if v: good += 1
@@ -235,6 +236,17 @@ func logic() -> void:
 		p.stick = Vector2.ZERO; ok( "walks " + s[ 0 ], best < s[ 3 ], [ "nearest", best, "above ground", ys ] )
 	n.set_weather( "storm", true ); at( 40, 420 ); await wait( 8. ); ok( "storm raises the sea", Land.sea_state.height > .3, Land.sea_state ); ok( "all animals finite", g.fauna.L.all( func( b: Fauna.Beast ) -> bool: return b.global_position.is_finite() and b.global_position.y > -60. ), "" ); ok( "no lost bodies", n.bodies.all( func( b: Variant ) -> bool: return not is_instance_valid( b ) or ( b.global_position as Vector3 ).is_finite() ), n.bodies.size() )
 
+func boat() -> void:  # down the pier, over the water, onto the quay, and back home by the short way
+	var b := g.boat; at( 217., -384., PI, -.1 ); g.wife.stay = false; await wait( .6 ); var i := 0; while p.hint.get( "do", "" ) != "board" and i < 700: turn( Vector3( 217.8, 0, -418. ) ); p.stick = Vector2( 0, .8 ); await get_tree().process_frame; i += 1
+	p.stick = Vector2.ZERO; await wait( .5 ); ok( "down the pier to the skiff", p.hint.get( "do", "" ) == "board", [ k.global_position, b.global_position, p.hint ] ); if p.hint.get( "do", "" ) != "board": return
+	ok( "the pier is above the water", k.global_position.y > .6, k.global_position.y )
+	p.use(); await wait( 1.2 ); ok( "he is in the boat", b.on and k.global_position.distance_to( b.global_position ) < 1.2, k.global_position - b.global_position ); await wait( 6.5 ); ok( "she came along", b.mate and g.wife.global_position.distance_to( b.global_position ) < 2.6, [ b.mate, g.wife.global_position - b.global_position ] )
+	var a := b.global_position; p.stick = Vector2( 0, 1 ); p.held.sprint = true; await wait( 9. ); var d := b.global_position - a; ok( "rowing takes him north", d.z < -18., [ d, b.v ] ); var hp := k.sk.global_transform * k.rig.palm_frame( "r" ).origin; var gr := b.global_transform * ( b.oars[ 0 ].transform * Vector3( .655, 0, 0 ) ); ok( "his hand is on the oar", hp.distance_to( gr ) < .07, hp.distance_to( gr ) )
+	var y0 := b.yaw; p.stick = Vector2( 1, .3 ); await wait( 4. ); ok( "right turns him right", wrapf( b.yaw - y0, -PI, PI ) < -.35, b.yaw - y0 ); p.stick = Vector2( -1, .3 ); await wait( 4. ); p.stick = Vector2.ZERO; ok( "floats level with the sea", absf( b.global_position.y - Land.water_level( b.global_position.x, b.global_position.z ) ) < .25, b.global_position.y )
+	p.use(); ok( "the short way is offered", true, p.hint ); await wait( 3.5 ); ok( "the city shore lies ahead", b.global_position.z < -1000., b.global_position ); i = 0; while p.hint.get( "do", "" ) != "leave" and i < 1500: var q := Boat.quay() - b.global_position; p.stick = Vector2( clampf( wrapf( b.yaw - atan2( q.x, q.z ), -PI, PI ) * 2., -1, 1 ), .7 if b.v < 1.4 else 0. ); await get_tree().process_frame; i += 1
+	p.stick = Vector2.ZERO; ok( "a place to step ashore", p.hint.get( "do", "" ) == "leave", [ b.global_position, b.shore(), i ] ); p.use(); await wait( 3. ); ok( "he stands in the city", not b.on and Land.height( k.global_position.x, k.global_position.z ) > .2 and absf( k.global_position.y - Land.height( k.global_position.x, k.global_position.z ) ) < .6 and k.state == "move", [ k.global_position, k.state ] ); ok( "so does she", not b.mate and g.wife.global_position.distance_to( k.global_position ) < 5. and not g.wife.swimming, g.wife.global_position - k.global_position ); ok( "sword back in his hand", k.in_hand == k.mode, k.in_hand )
+	a = k.global_position; turn( a + Vector3( 0, 0, -20 ) ); p.stick = Vector2( 0, 1 ); await wait( 4. ); p.stick = Vector2.ZERO; ok( "he walks into the city", k.global_position.distance_to( a ) > 5., k.global_position ); await wait( 1.5 ); ok( "she follows him there", g.wife.global_position.distance_to( k.global_position ) < 5., g.wife.global_position - k.global_position )
+	g.travel( false ); await wait( 4. ); ok( "home from the menu", k.global_position.distance_to( Vector3( 214, 1, -386 ) ) < 9., k.global_position ); g.travel( true ); await wait( 4. ); ok( "and to the city again", k.global_position.z < -1100. and k.global_position.y > .2, k.global_position )
 func trees() -> void:
 	n.loud = false
 	for w: String in [ "axe", "sword", "shotgun" ]:

@@ -41,6 +41,7 @@ static func masks( x: float, z: float ) -> Color:  # forest, rock, sand, path
 	if z < Town.Z: return Color( .2, 0, 0, 0 ) if Town.on and Town.surface( x, z ) == "leaves" else Color( 0, .6, 0, 0 )
 	return mask.get_pixel( clampi( roundi( ( x + SIZE * .5 ) / CELL ), 0, N - 1 ), clampi( roundi( ( z + SIZE * .5 ) / CELL ), 0, N - 1 ) )
 static var sea_state := { height = .3, period = 4., length = 24., white = .02 }
+static func calm( x: float, z: float ) -> float: return core.water_calm( x, z )  # the same without the rings and wakes round whoever swims there
 static func water_level( x: float, z: float ) -> float: return core.water_level( x, z )  # the surface the shader draws, felt by whatever floats
 static func surface( x: float, z: float ) -> String:
 	if z < Town.Z and Town.on: return Town.surface( x, z )
@@ -81,9 +82,12 @@ func build( q: Dictionary ) -> void:
 	sea_node = MeshInstance3D.new(); sea_node.material_override = sea_mat; sea_node.custom_aabb = AABB( Vector3( -60000, -40, -60000 ), Vector3( 120000, 80, 120000 ) ); sea_node.sorting_offset = -50.; sea_node.layers = Mirror.HIDE; add_child( sea_node )
 	var f := MeshInstance3D.new(); f.mesh = fresh_mesh(); f.material_override = fresh_mat; f.extra_cull_margin = 4.; f.layers = Mirror.HIDE; add_child( f ); near_node = MeshInstance3D.new(); near_node.material_override = near_mat; near_node.custom_aabb = AABB( Vector3( -70, -200, -70 ), Vector3( 140, 600, 140 ) ); near_node.layers = Mirror.HIDE; add_child( near_node )
 	fine_mat = ground_mat.duplicate(); fine_node = MeshInstance3D.new(); fine_node.material_override = fine_mat; fine_node.custom_aabb = AABB( Vector3( -16, -200, -16 ), Vector3( 32, 600, 32 ) ); add_child( fine_node )
+	deep_node = MeshInstance3D.new(); var qm := QuadMesh.new(); qm.size = Vector2.ONE; deep_node.mesh = qm; deep_mat = ShaderMaterial.new(); deep_mat.shader = load( "res://shaders/depths.gdshader" ); deep_mat.render_priority = 100; deep_node.material_override = deep_mat; deep_node.custom_aabb = AABB( Vector3.ONE * -1e5, Vector3.ONE * 2e5 ); deep_node.layers = Mirror.HIDE; deep_node.visible = false; add_child( deep_node )
 	apply( q )
+var deep_node: MeshInstance3D; var deep_mat: ShaderMaterial
 var keep: Array = []
 func apply( q: Dictionary ) -> void:
+	if deep_mat: deep_mat.set_shader_parameter( "marches", [ 0, 6, 10, 16 ][ q.tier ] )
 	RenderingServer.global_shader_parameter_set( "carve", [ 0, 10, 18, 32 ][ q.tier ] )
 	for m: ShaderMaterial in [ sea_mat, fresh_mat, near_mat ]: m.set_shader_parameter( "steps", [ 0, 8, 12, 20 ][ q.reflect ] ); m.set_shader_parameter( "taps", [ 1, 1, 2, 3 ][ q.reflect ] )
 	var F: Array = [ [], [ .030, 40, 4 ], [ .022, 64, 4 ], [ .017, 80, 4 ] ][ q.tier ]; fine_node.visible = F.size() > 0; fine_r = 0.  # stones, roots and leaves near the hero are raised for real
@@ -136,6 +140,7 @@ func fresh_mesh() -> ArrayMesh:  # river and lake: twice as fine as the land, sm
 
 var focus := Vector3( 1e9, 0, 0 )  # what the eye looks at: the hero
 func follow( eye: Vector3, dt: float, reach: float ) -> void:
+	var wl := water_level( eye.x, eye.z ); deep_node.visible = wl > -100. and eye.y < wl + .02; if deep_node.visible: deep_mat.set_shader_parameter( "level", wl ); deep_mat.set_shader_parameter( "fresh", 1. if fresh( eye.x, eye.z ) > -100. else 0. )
 	var g2 := grid_ * 2.; sea_node.position = Vector3( snappedf( eye.x, g2 ), 0, snappedf( eye.z, g2 ) ); near_node.position = sea_node.position; tick -= dt
 	for m: ShaderMaterial in [ fresh_mat, near_mat ]: m.set_shader_parameter( "net", Vector4( near_node.position.x, near_node.position.z, half_, 0 ) if near_node.visible else Vector4( 0, 0, -9, 0 ) )
 	var mid := Vector2( snappedf( focus.x, fine_snap ), snappedf( focus.z, fine_snap ) ) if focus.distance_to( eye ) < 12. else Vector2( snappedf( eye.x, fine_snap ), snappedf( eye.z, fine_snap ) )
