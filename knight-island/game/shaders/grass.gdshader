@@ -74,5 +74,5 @@ void fragment() {
 		ALBEDO = c * mix( 1., .75, wet ); ROUGHNESS = mix( r, .18, wet ); SPECULAR = mix( .30, .5, wet ); NORMAL = N; BACKLIGHT = c * thin_; AO = petal.w > .5 ? .8 : mix( .45, 1., petal.y ); AO_LIGHT_AFFECT = .3;
 	} else {
 	float rib = kind == 0 ? mix( .80, 1.06, smoothstep( .0, .35, abs( across ) ) ) : kind == 2 ? mix( 1.25, .95, smoothstep( .0, .2, abs( across ) ) ) : 1.; vec3 c = tone * shade * mix( rib, 1., afar ) * mix( 1., .86, afar ); ALBEDO = c * mix( 1., .72, wet ); ROUGHNESS = mix( heart > .5 ? .8 : .58, .28, wet ); SPECULAR = mix( .16, .5, wet ) * mix( 1., .3, afar ); NORMAL = normalize( up_ ); BACKLIGHT = c * ( heart > .5 ? vec3( .7 ) : vec3( .95, 1.05, .40 ) * ( .25 + along * .6 ) ) * mix( 1., .25, afar ); AO = heart > .5 ? 1. : mix( mix( .30, .85, afar ), 1., along ); AO_LIGHT_AFFECT = .35;
-	} skyl = sunlit( ( INV_VIEW_MATRIX * vec4( VERTEX, 1. ) ).xyz ); spec_ = SPECULAR;
+	} skyl = sunlit( ( INV_VIEW_MATRIX * vec4( VERTEX, 1. ) ).xyz ); spec_ = SPECULAR; TOWN_AIR
 }

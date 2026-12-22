@@ -13,7 +13,7 @@ void fragment() {
 	vec3 C = normalize( N + out_ * r * .42 * smoothstep( 1.12, .92, r ) ), t = refract( -VIEW, C, 1. / 1.336 ); float fall = max( -dot( t, N ), .35 ); vec3 go = ( t + N * dot( -t, N ) ) / fall * rad * .52 * dome; vec2 uv = UV + vec2( dot( gu, go ), dot( gv, go ) );
 	vec3 c = texture( tc, uv ).rgb; float in_ = smoothstep( 1.06, .94, r ), edge = smoothstep( .74, 1., r ) * smoothstep( 1.18, 1.0, r ); c *= mix( vec3( 1. ), vec3( .34, .30, .30 ), edge * .8 ); c *= mix( vec3( 1. ), iris, in_ ); c = mix( c, c * vec3( 1.02, .90, .86 ), ( 1. - in_ ) * smoothstep( 1.2, 2.2, r ) );
 	float up = ( INV_VIEW_MATRIX * vec4( N, 0. ) ).y, lid = smoothstep( .75, .05, up ); ALBEDO = c * mix( .56, .66, in_ ) * mix( .3, 1., lid ); bowl = normalize( N - out_ * r * .85 * in_ ); isl = in_;
-	NORMAL = C; ROUGHNESS = .045; SPECULAR = .5; AO = mix( .4, 1., lid ); AO_LIGHT_AFFECT = .5; skyl = sunlit( ( INV_VIEW_MATRIX * vec4( VERTEX, 1. ) ).xyz );
+	NORMAL = C; ROUGHNESS = .045; SPECULAR = .5; AO = mix( .4, 1., lid ); AO_LIGHT_AFFECT = .5; skyl = sunlit( ( INV_VIEW_MATRIX * vec4( VERTEX, 1. ) ).xyz ); TOWN_AIR
 }
 void light() {
 	float nl = clamp( ( dot( bowl, LIGHT ) + .18 * ( 1. - isl ) ) / ( 1. + .18 * ( 1. - isl ) ), 0., 1. ), glow = isl * pow( clamp( dot( bowl, LIGHT ), 0., 1. ), 3. ) * .7; DIFFUSE_LIGHT += ( LIGHT_COLOR * ( LIGHT_IS_DIRECTIONAL ? skyl : 1. ) ) * ATTENUATION * ( nl + glow ) / 3.14159;

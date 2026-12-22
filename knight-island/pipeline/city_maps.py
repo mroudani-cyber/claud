@@ -37,8 +37,8 @@ y2, k2, r2, p2, f2, d2, a40, a9, a3 = [ h2( np.asarray( a, np.float32 ) ) for a 
 ss = lambda a, b, x: ( lambda t: t * t * ( 3 - 2 * t ) )( np.clip( ( x - a ) / ( b - a ), 0, 1 ) )
 road = ss( .3, -.3, k2 ); walk = ( 1 - road ) * ss( .25, .6, p2 ); soft = ( 1 - road ) * ( 1 - ss( .25, .6, p2 ) ) * ( 1 - f2 )  # yards, parks, lots
 kerbside = np.exp( -( ( k2 + .5 ) / .9 ) ** 2 ); sun = ss( .10, .55, sk ); wild = .5 + .22 * a40 + .16 * a9
-soil = np.clip( soft * ss( -.1, .5, wild + .25 ) + ( road * .85 + walk * .75 ) * ss( .62, .95, wild + kerbside * .24 + r2 * .15 - .06 * road ) , 0, 1 )
-dens = np.clip( soil * 1.0 + ( road + walk ) * ( .10 + .40 * kerbside * ss( .3, .7, wild ) + .16 * ss( .5, .8, wild ) ), 0, 1 ) * ( .35 + .65 * sun ) * ( 1 - f2 ); dens *= 1 - .55 * ss( .3, .9, r2 )
+soil = np.clip( soft * ss( -.1, .5, wild + .25 ) + ( road * .85 + walk * .75 ) * ss( .46, .86, wild + kerbside * .30 + r2 * .15 - .06 * road ) , 0, 1 )
+dens = np.clip( soil * 1.0 + ( road + walk ) * ( .16 + .50 * kerbside * ss( .2, .6, wild ) + .30 * ss( .42, .72, wild ) ), 0, 1 ) * ( .35 + .65 * sun ) * ( 1 - f2 ); dens *= 1 - .55 * ss( .3, .9, r2 )
 H_ = ( .16 + .50 * soil * ( .4 + .6 * sun ) * ss( .2, .9, wild ) + .12 * np.clip( a3, -1, 1 ) * soil ); dry = np.clip( .24 + .22 * a9 * .6 + .16 * road, 0, 1 ); kind = np.zeros_like( dens )
 wet = ss( -.75, -.35, y2 ) * ss( .30, .05, y2 ); reed = wet * ss( .35, .75, wild + .1 * a3 ) * ( 1 - f2 ); dens = np.where( y2 < .02, 0, dens ); dens = np.maximum( dens, reed * .9 ); H_ = np.where( reed > .1, 1.05 + .2 * a3 * .5, H_ ); kind = np.where( reed > .1, .5, 0 ); dens = np.where( ( d2 < 1 ) | ( y2 < -.8 ), 0, dens )
 Image.fromarray( ( np.clip( np.stack( ( H_ / 1.3, dens, dry, kind ), 2 ), 0, 1 ) * 255 ).astype( np.uint8 ), 'RGBA' ).save( OUT + '/town_veg.png' )
@@ -65,14 +65,14 @@ def sow( name, n, want, gap, sc, var, r=1.2, tilt=.05, keep=True, sink=.05 ):  #
 	say( name, len( x ) )
 so, su, wi, ru, kk = [ lambda x, z, a=a: at( a, x, z, .5 ) for a in ( soil, sun, wild, r2, k2 ) ]; sof = lambda x, z: at( soft, x, z, .5 ); rd = lambda x, z: at( kerb, x, z ) < -.4
 sow( 'broad', 900, lambda x, z: sof( x, z ) * ( .15 + .85 * ss( .35, .8, wi( x, z ) ) ), 6.5, ( .6, 1.15 ), 2, 2.5 )
-sow( 'small', 1500, lambda x, z: np.maximum( sof( x, z ) * .8, np.maximum( so( x, z ) * .55, rd( x, z ) * .035 ) ) * ( .3 + .7 * su( x, z ) ), 3.2, ( .55, 1.6 ), 2, 1.4, .09 )
-sow( 'shrub', 6500, lambda x, z: np.clip( so( x, z ) * .8 + ru( x, z ) * .25 + .05, 0, 1 ) * ( .3 + .7 * su( x, z ) ), 1.5, ( .5, 1.3 ), 4, .8 )
-sow( 'fern', 9000, lambda x, z: np.clip( so( x, z ) * .8 + ru( x, z ) * .4 + .03, 0, 1 ), 0, ( .6, 1.3 ), 3, .4, .1, False ); sow( 'nettle', 9000, lambda x, z: np.clip( so( x, z ) + .10, 0, 1 ) * su( x, z ), 0, ( .7, 1.5 ), 2, .4, .1, False )
-sow( 'weed', 22000, lambda x, z: np.clip( so( x, z ) + np.exp( -( ( kk( x, z ) + .3 ) / .7 ) ** 2 ) * .6 + .08, 0, 1 ), 0, ( .7, 1.6 ), 2, .3, .1, False ); sow( 'dandelion', 9000, lambda x, z: np.clip( so( x, z ) + .15, 0, 1 ) * su( x, z ), 0, ( .7, 1.3 ), 2, .3, .1, False ); sow( 'tuft', 14000, lambda x, z: np.clip( so( x, z ) + np.exp( -( ( kk( x, z ) + .3 ) / .6 ) ** 2 ) * .7 + .08, 0, 1 ), 0, ( .7, 1.5 ), 2, .3, .1, False )
+sow( 'small', 2600, lambda x, z: np.maximum( sof( x, z ) * .8, np.maximum( so( x, z ) * .55, rd( x, z ) * .07 ) ) * ( .3 + .7 * su( x, z ) ), 3.2, ( .55, 1.6 ), 2, 1.4, .09 )
+sow( 'shrub', 12000, lambda x, z: np.clip( so( x, z ) * .8 + ru( x, z ) * .25 + .05, 0, 1 ) * ( .3 + .7 * su( x, z ) ), 1.5, ( .5, 1.3 ), 4, .8 )
+sow( 'fern', 15000, lambda x, z: np.clip( so( x, z ) * .8 + ru( x, z ) * .4 + .03, 0, 1 ), 0, ( .6, 1.3 ), 3, .4, .1, False ); sow( 'nettle', 16000, lambda x, z: np.clip( so( x, z ) + .10, 0, 1 ) * su( x, z ), 0, ( .7, 1.5 ), 2, .4, .1, False )
+sow( 'weed', 42000, lambda x, z: np.clip( so( x, z ) + np.exp( -( ( kk( x, z ) + .3 ) / .7 ) ** 2 ) * .6 + .08, 0, 1 ), 0, ( .7, 1.6 ), 2, .3, .1, False ); sow( 'dandelion', 14000, lambda x, z: np.clip( so( x, z ) + .15, 0, 1 ) * su( x, z ), 0, ( .7, 1.3 ), 2, .3, .1, False ); sow( 'tuft', 30000, lambda x, z: np.clip( so( x, z ) + np.exp( -( ( kk( x, z ) + .3 ) / .6 ) ** 2 ) * .7 + .08, 0, 1 ), 0, ( .7, 1.5 ), 2, .3, .1, False )
 sow( 'stone', 9000, lambda x, z: np.clip( ru( x, z ) + .02, 0, 1 ), 0, ( .7, 2.4 ), 4, .3, .4, False ); sow( 'branch', 5000, lambda x, z: np.clip( so( x, z ) * .5 + .1, 0, 1 ), 0, ( .7, 1.5 ), 3, .3, .05, False )
-# into cells of 40 m, as the island has them
-var_n = json.load( open( os.path.dirname( os.path.abspath( __file__ ) ) + '/../game/place/place.json' ) )[ 'sets' ]; NC, NR = math.ceil( W / 40 ), math.ceil( H / 40 ); out = {}; os.makedirs( OUT + '/place', exist_ok=True )
+# into cells of 40 m: one grid over city and island
+var_n = json.load( open( os.path.dirname( os.path.abspath( __file__ ) ) + '/../game/place/place.json' ) )[ 'sets' ]; NC, NR, CX, CZ = 52, 98, -1075., -3275.; out = {}; os.makedirs( OUT + '/place', exist_ok=True )
 for n, L_ in sets.items():
-	m = np.concatenate( [ a for a, _ in L_ ] ); v = np.concatenate( [ b for _, b in L_ ] ); nv = 1 + max( p[ 1 ] for p in var_n[ n ][ 'parts' ] ); v = v % nv; c = ( ( m[ :, 11 ] - GZ - Z0 ) // 40 ).astype( int ) * NC + ( ( m[ :, 3 ] - X0 ) // 40 ).astype( int ); o = np.lexsort( ( v, c ) ); m, v, c = m[ o ], v[ o ], c[ o ]; key = c * 16 + v; b = np.flatnonzero( np.concatenate( ( [ True ], np.diff( key ) != 0 ) ) ); e = np.append( b[ 1: ], len( key ) )
+	m = np.concatenate( [ a for a, _ in L_ ] ); v = np.concatenate( [ b for _, b in L_ ] ); nv = 1 + max( p[ 1 ] for p in var_n[ n ][ 'parts' ] ); v = v % nv; c = ( ( m[ :, 11 ] - CZ ) // 40 ).astype( int ) * NC + ( ( m[ :, 3 ] - CX ) // 40 ).astype( int ); o = np.lexsort( ( v, c ) ); m, v, c = m[ o ], v[ o ], c[ o ]; key = c * 16 + v; b = np.flatnonzero( np.concatenate( ( [ True ], np.diff( key ) != 0 ) ) ); e = np.append( b[ 1: ], len( key ) )
 	out[ n ] = dict( n=len( m ), parts=[ [ int( c[ i ] ), int( v[ i ] ), int( i ), int( j - i ) ] for i, j in zip( b, e ) ] ); m.tofile( f'{ OUT }/place/{ n }.f32' )
-json.dump( dict( cell=40., nc=NC, nr=NR, x0=X0, z0=Z0 + GZ, sets=out ), open( OUT + '/place/place.json', 'w' ) ); say( { k: v[ 'n' ] for k, v in out.items() } )
+json.dump( dict( cell=40., nc=NC, nr=NR, x0=CX, z0=CZ, sets=out ), open( OUT + '/place/place.json', 'w' ) ); say( { k: v[ 'n' ] for k, v in out.items() } )

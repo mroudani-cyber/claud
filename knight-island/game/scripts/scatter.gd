@@ -6,18 +6,23 @@ const TREE := { fir = [ "fir_a", "fir_b", "fir_c" ], broad = [ "broad", "broad2"
 const SHADOW := [ "shrub", "mossrock", "boulder", "coastrock", "log", "stump", "stump2", "driftwood", "searsia", "rooibos", "fern" ]
 const LOOSE := { stone = "Stone", shell = "Shell", branch = "Wood", bark = "Bark", driftwood = "Wood" }  # picked up or knocked about when touched
 const ROCKY := [ "mossrock", "boulder", "coastrock", "log", "stump", "stump2" ]
+const NC := 52; const NR := 98; const OX := 1075.; const OZ := 3275.  # one grid over island and city
 var info: Dictionary; var data := {}; var meshes := {}; var live := {}; var bodies := {}; var parts := {}; var reach := 1.; var near := 16.; var mid := 42.; var eye := Vector3( 1e9, 0, 0 ); var queue: Array = []; var hulls := {}; var imp := {}; var dens := 1.; var body_info := {}; var tier := 2
 static func glb( p: String ) -> Dictionary:
 	var out := {}; var s: Node = ( load( p ) as PackedScene ).instantiate()
 	for m: MeshInstance3D in s.find_children( "*", "MeshInstance3D", true, false ): out[ String( m.name ) ] = m.mesh
 	s.free(); return out
 func _init() -> void:
-	info = JSON.parse_string( FileAccess.get_file_as_string( "res://place/place.json" ) )
+	info = JSON.parse_string( FileAccess.get_file_as_string( "res://place/place.json" ) ); var old := int( info.nc ); info.nc = NC
 	for n: String in info.sets:
 		data[ n ] = Land.f32( "res://place/%s.f32" % n ); parts[ n ] = {}
-		for p: Array in info.sets[ n ].parts: var c := int( p[ 0 ] ); if not parts[ n ].has( c ): parts[ n ][ c ] = []
-			
-		for p: Array in info.sets[ n ].parts: parts[ n ][ int( p[ 0 ] ) ].append( [ int( p[ 1 ] ), int( p[ 2 ] ), int( p[ 3 ] ) ] )
+		for p: Array in info.sets[ n ].parts: _part( n, ( int( p[ 0 ] ) / old + 66 ) * NC + int( p[ 0 ] ) % old + 11, int( p[ 1 ] ), int( p[ 2 ] ), int( p[ 3 ] ) )
+	if Town.on:  # what took root in the streets
+		var T: Dictionary = JSON.parse_string( FileAccess.get_file_as_string( "res://city/place/place.json" ) )
+		for n: String in T.sets: var a: PackedFloat32Array = data[ n ]; var o := a.size() / 16; a.append_array( Land.f32( "res://city/place/%s.f32" % n ) ); data[ n ] = a; for p: Array in T.sets[ n ].parts: _part( n, int( p[ 0 ] ), int( p[ 1 ] ), int( p[ 2 ] ) + o, int( p[ 3 ] ) )
+func _part( n: String, c: int, v: int, from: int, many: int ) -> void:
+	if not parts[ n ].has( c ): parts[ n ][ c ] = []
+	parts[ n ][ c ].append( [ v, from, many ] )
 func dress( mesh: Mesh, r: Vector2 ) -> ArrayMesh:
 	var m: ArrayMesh = mesh.duplicate()
 	for s in m.get_surface_count(): m.surface_set_material( s, Mats.scan( mesh.surface_get_material( s ).resource_name, r ) )
@@ -57,12 +62,12 @@ func far_forest() -> void:  # every tree as a picture of itself, in blocks of 16
 		for key: Vector3i in G:
 			var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = meshes[ n + "2" ][ key.z ]; var buf: PackedFloat32Array = G[ key ][ 0 ]; m.instance_count = buf.size() / 16; m.buffer = buf
 			var j := 0; for p: Array in G[ key ][ 1 ]: for q: int in p[ 2 ]: at_[ ( p[ 1 ] + q ) * 2 ] = blocks.size(); at_[ ( p[ 1 ] + q ) * 2 + 1 ] = j; j += 1
-			var i := MultiMeshInstance3D.new(); i.multimesh = m; i.set_meta( "lod", "2" ); add_child( i ); blocks.append( [ i, Vector2( key.x * 160. - 635. + 80., key.y * 160. - 635. + 80. ) ] )
+			var i := MultiMeshInstance3D.new(); i.multimesh = m; i.set_meta( "lod", "2" ); add_child( i ); blocks.append( [ i, Vector2( key.x * 160. - OX + 80., key.y * 160. - OZ + 80. ) ] )
 		place_[ n ] = at_
 func card_mesh( m: Material, w: float, h: float ) -> ArrayMesh:
 	var A := []; A.resize( Mesh.ARRAY_MAX ); A[ Mesh.ARRAY_VERTEX ] = PackedVector3Array( [ Vector3( -w / 2, 0, 0 ), Vector3( w / 2, 0, 0 ), Vector3( -w / 2, h, 0 ), Vector3( w / 2, h, 0 ) ] ); A[ Mesh.ARRAY_NORMAL ] = PackedVector3Array( [ Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP ] ); A[ Mesh.ARRAY_TEX_UV ] = PackedVector2Array( [ Vector2( 0, 1 ), Vector2( 1, 1 ), Vector2( 0, 0 ), Vector2( 1, 0 ) ] ); A[ Mesh.ARRAY_INDEX ] = PackedInt32Array( [ 0, 2, 1, 1, 2, 3 ] )
 	var a := ArrayMesh.new(); a.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, A ); a.surface_set_material( 0, m ); a.custom_aabb = AABB( Vector3( -w / 2, 0, -w / 2 ), Vector3( w, h, w ) ); return a
-func cell_of( x: float, z: float ) -> int: return int( ( z + 635. ) / 40. ) * int( info.nc ) + int( ( x + 635. ) / 40. )
+func cell_of( x: float, z: float ) -> int: return clampi( int( ( z + OZ ) / 40. ), 0, NR - 1 ) * NC + clampi( int( ( x + OX ) / 40. ), 0, NC - 1 )
 func mm( key: String, set_: String, part: Array, shadow: bool ) -> MultiMeshInstance3D:
 	var L: Array = meshes[ key ]; if part[ 0 ] >= L.size(): return null
 	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = L[ part[ 0 ] ]; var n: int = part[ 2 ]; if REACH.has( set_ ) and not set_ in ROCKY: n = maxi( 1, roundi( n * dens ) )
@@ -88,10 +93,10 @@ func follow( e: Vector3, all := false ) -> void:
 		for i: Node in L: i.set_meta( "lod", last if TREE.has( q[ 1 ] ) else "p" )
 		live[ key + str( q[ 2 ] ) ] = L
 func _near( n: String, r: float, key: String, want: Dictionary ) -> void:
-	var nc := int( info.nc ); var R := int( ceil( r / 40. ) ); var cx := int( ( eye.x + 635. ) / 40. ); var cz := int( ( eye.z + 635. ) / 40. ); var P: Dictionary = parts[ n ]
-	for j in range( maxi( cz - R, 0 ), mini( cz + R + 1, nc ) ): for i in range( maxi( cx - R, 0 ), mini( cx + R + 1, nc ) ):
+	var nc := int( info.nc ); var R := int( ceil( r / 40. ) ); var cx := int( ( eye.x + OX ) / 40. ); var cz := int( ( eye.z + OZ ) / 40. ); var P: Dictionary = parts[ n ]
+	for j in range( maxi( cz - R, 0 ), mini( cz + R + 1, NR ) ): for i in range( maxi( cx - R, 0 ), mini( cx + R + 1, nc ) ):
 		var c := j * nc + i; if not P.has( c ): continue
-		var d := Vector2( maxf( absf( eye.x - ( i * 40. - 615. ) ) - 20., 0. ), maxf( absf( eye.z - ( j * 40. - 615. ) ) - 20., 0. ) ).length(); if d < r + 3.: want[ key + str( c ) ] = [ key, n, c, d ]
+		var d := Vector2( maxf( absf( eye.x - ( i * 40. - OX + 20. ) ) - 20., 0. ), maxf( absf( eye.z - ( j * 40. - OZ + 20. ) ) - 20., 0. ) ).length(); if d < r + 3.: want[ key + str( c ) ] = [ key, n, c, d ]
 func xform( set_: String, i: int ) -> Transform3D:
 	var a: PackedFloat32Array = data[ set_ ]; var o := i * 16; return Transform3D( Vector3( a[ o ], a[ o + 4 ], a[ o + 8 ] ), Vector3( a[ o + 1 ], a[ o + 5 ], a[ o + 9 ] ), Vector3( a[ o + 2 ], a[ o + 6 ], a[ o + 10 ] ), Vector3( a[ o + 3 ], a[ o + 7 ], a[ o + 11 ] ) )
 func variant( set_: String, i: int ) -> int:
@@ -110,8 +115,8 @@ func hull( n: String, v: int ) -> Shape3D:
 	var k := n + str( v ); if not hulls.has( k ): var m: ArrayMesh = meshes[ n ][ v ]; hulls[ k ] = m.create_convex_shape( true, true )
 	return hulls[ k ]
 func solids( p: Vector3 ) -> void:
-	var nc := int( info.nc ); var want := {}; var cx := int( ( p.x + 635. ) / 40. ); var cz := int( ( p.z + 635. ) / 40. )
-	for j in range( cz - 1, cz + 2 ): for i in range( cx - 1, cx + 2 ): if i >= 0 and j >= 0 and i < nc and j < nc: want[ j * nc + i ] = true
+	var nc := int( info.nc ); var want := {}; var cx := int( ( p.x + OX ) / 40. ); var cz := int( ( p.z + OZ ) / 40. )
+	for j in range( cz - 1, cz + 2 ): for i in range( cx - 1, cx + 2 ): if i >= 0 and j >= 0 and i < nc and j < NR: want[ j * nc + i ] = true
 	for c: int in bodies.keys(): if not want.has( c ): bodies[ c ].queue_free(); bodies.erase( c ); trunks.erase( c )
 	for c: int in want:
 		if bodies.has( c ): continue
@@ -151,7 +156,7 @@ func _sleeve( n: String, v: int ) -> ArrayMesh:
 	sleeve_mesh[ key ] = out; return out
 func close_up( e: Vector3, dt: float ) -> void:
 	sleeve_t -= dt; if sleeve_t > 0. or tier < 1: return
-	sleeve_t = .2; var want := {}; var ci := int( ( e.x + 635. ) / 40. ); var cj := int( ( e.z + 635. ) / 40. )
+	sleeve_t = .2; var want := {}; var ci := int( ( e.x + OX ) / 40. ); var cj := int( ( e.z + OZ ) / 40. )
 	for n: String in [ "fir", "broad" ]:
 		var a: PackedFloat32Array = data[ n ]
 		for j in range( cj - 1, cj + 2 ): for i in range( ci - 1, ci + 2 ):

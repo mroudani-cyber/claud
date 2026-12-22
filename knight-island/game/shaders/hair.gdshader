@@ -13,7 +13,7 @@ void fragment() {
 	vec4 t = texture( tc, UV ); vec4 n = texture( tn, UV ); vec2 mx = dFdx( UV ) * 1024., my = dFdy( UV ) * 1024.; float mip = max( .5 * log2( max( max( dot( mx, mx ), dot( my, my ) ), 1. ) ), 0. ); float a = t.a * ( UV.x > .75 ? 1. : 1. + mip * .30 ) * smoothstep( 1., .97, UV.y );
 	ALPHA = clamp( a, 0., 1. ); ALPHA_SCISSOR_THRESHOLD = cut; ALPHA_ANTIALIASING_EDGE = cut * .8; ALPHA_TEXTURE_COORDINATE = UV * 1024.;
 	vec3 N = normalize( vn ); vec3 T = normalize( vt ); N = normalize( N + cross( N, T ) * ( n.x * 2. - 1. ) * .5 ); float w = wetness( vec3( 0., 1., 0. ), UV ); float v = brow > .5 ? .55 : t.r; float len = brow > .5 ? 0. : COLOR.g;
-	vec3 c = mix( root_color, tip_color, smoothstep( .1, 1., len ) ) * ( .35 + v * 1.05 ) * ( brow > .5 ? 1. : mix( .46, 1., COLOR.r ) ); c *= mix( 1., .45, w ); ALBEDO = c; NORMAL = N; ROUGHNESS = mix( .46, .28, w ) - v * .06; SPECULAR = .12; AO = mix( .45, 1., v ); AO_LIGHT_AFFECT = .5; BACKLIGHT = c * .5; skyl = sunlit( ( INV_VIEW_MATRIX * vec4( VERTEX, 1. ) ).xyz );
+	vec3 c = mix( root_color, tip_color, smoothstep( .1, 1., len ) ) * ( .35 + v * 1.05 ) * ( brow > .5 ? 1. : mix( .46, 1., COLOR.r ) ); c *= mix( 1., .45, w ); ALBEDO = c; NORMAL = N; ROUGHNESS = mix( .46, .28, w ) - v * .06; SPECULAR = .12; AO = mix( .45, 1., v ); AO_LIGHT_AFFECT = .5; BACKLIGHT = c * .5; skyl = sunlit( ( INV_VIEW_MATRIX * vec4( VERTEX, 1. ) ).xyz ); TOWN_AIR
 }
 float band( vec3 T, vec3 H, float p ) { float d = dot( T, H ); return smoothstep( -1., 0., d ) * pow( max( 1. - d * d, 0. ), p * .5 ); }
 void light() {

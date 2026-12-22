@@ -25,5 +25,5 @@ void fragment() {
 	
 	vec3 nm = vec3( n.xy * 2. - 1., 0. ); float close_ = 1. - smoothstep( 1.5, 9., length( VERTEX ) ); nm.xy *= 1. + .9 * close_; nm.z = sqrt( max( 1. - dot( nm.xy, nm.xy ), .05 ) ); vec3 g = normalize( gn ), T = normalize( TANGENT ), B = normalize( BINORMAL ); NORMAL = normalize( T * nm.x + B * nm.y + g * nm.z );
 	float vein = clamp( dot( c.rgb, vec3( .3, .59, .11 ) ) / max( dot( textureLod( tc, UV, 4.5 ).rgb, vec3( .3, .59, .11 ) ), .02 ), .45, 1.7 );  // light through a leaf: veins and folds stay dark
-	SPECULAR = mix( SPECULAR, max( SPECULAR, .34 ), close_ ); ROUGHNESS *= mix( 1., .82, close_ ); BACKLIGHT = al * mix( 1., vein, close_ ) * back * ( 1. - burnt ) * vec3( 1.05, 1.1, .55 ); AO = mix( .35, 1., ao ); AO_LIGHT_AFFECT = .25; skyl = sunlit( ( INV_VIEW_MATRIX * vec4( VERTEX, 1. ) ).xyz ); spec_ = SPECULAR;
+	SPECULAR = mix( SPECULAR, max( SPECULAR, .34 ), close_ ); ROUGHNESS *= mix( 1., .82, close_ ); BACKLIGHT = al * mix( 1., vein, close_ ) * back * ( 1. - burnt ) * vec3( 1.05, 1.1, .55 ); AO = mix( .35, 1., ao ); AO_LIGHT_AFFECT = .25; skyl = sunlit( ( INV_VIEW_MATRIX * vec4( VERTEX, 1. ) ).xyz ); spec_ = SPECULAR; TOWN_AIR
 }

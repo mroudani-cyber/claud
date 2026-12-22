@@ -30,5 +30,5 @@ void fragment() {
 		float l = clamp( length( lp ) * 2.2, 0., 1. ), a = atan( lp.z, lp.x ), line = texture( noise_map, vec2( a * 5., l * .25 + seed ) ).b; c = mix( vec3( .80, .55, .12 ), mix( vec3( .62, .60, .57 ), vec3( .62, .34, .43 ), step( .6, seed ) ), smoothstep( .10, .42, l ) ); c *= mix( 1., .72 + line * .5, near ); vec2 o = normalize( lp.xz + 1e-5 ); b = vec2( -o.y, o.x ) * ( line - .5 ) * .9 * near; r = .5; thin = .7 + line * .5;
 	}
 	float f = FRONT_FACING ? 1. : -1.; if ( near > .01 ) { vec3 N = NORMAL + ( vx * b.x + vz * b.y ) * f; NORMAL = dot( N, N ) > .01 ? normalize( N ) : NORMAL; }
-	if ( ! FRONT_FACING ) c = mix( c, c * 1.3 + .02, kind == 2 ? 0. : .5 ); ALBEDO = c * mix( 1., .75, wet * float( kind == 0 ) ); ROUGHNESS = mix( r, .15, wet ); SPECULAR = kind == 1 ? .30 : .45; BACKLIGHT = c * vec3( .8, .9, .3 ) * ( kind == 2 ? .45 : .6 ) * thin; skyl = sunlit( ( INV_VIEW_MATRIX * vec4( VERTEX, 1. ) ).xyz ); spec_ = SPECULAR;
+	if ( ! FRONT_FACING ) c = mix( c, c * 1.3 + .02, kind == 2 ? 0. : .5 ); ALBEDO = c * mix( 1., .75, wet * float( kind == 0 ) ); ROUGHNESS = mix( r, .15, wet ); SPECULAR = kind == 1 ? .30 : .45; BACKLIGHT = c * vec3( .8, .9, .3 ) * ( kind == 2 ? .45 : .6 ) * thin; skyl = sunlit( ( INV_VIEW_MATRIX * vec4( VERTEX, 1. ) ).xyz ); spec_ = SPECULAR; TOWN_AIR
 }

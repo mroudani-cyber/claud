@@ -8,8 +8,9 @@ static func maps() -> void:  # before anything asks how high the ground is
 	if on or not FileAccess.file_exists( "res://city/city.json" ): return
 	info = JSON.parse_string( FileAccess.get_file_as_string( "res://city/city.json" ) ); var h := pic( "res://city/town_h.png" ); var v := pic( "res://city/town_veg.png" ); var t := pic( "res://city/town_top.png" ); kinds = pic( "res://city/town_kind.png" ); h.convert( Image.FORMAT_RGBA8 ); v.convert( Image.FORMAT_RGBA8 ); t.convert( Image.FORMAT_RGBA8 )
 	Land.core.town_set( h.get_data(), W, H, X0, Z0, v.get_data(), t.get_data(), 4 ); var g := RenderingServer; for a: Array in [ [ "town_h", h ], [ "town_veg", v ], [ "town_sky", pic( "res://city/town_sky.png" ) ] ]: var x := ImageTexture.create_from_image( a[ 1 ] ); hold.append( x ); g.global_shader_parameter_set( a[ 0 ], x )
-	on = true
-static var hold: Array = []
+	var tt := ImageTexture.create_from_image( Land.core.town_tops() ); hold.append( tt ); g.global_shader_parameter_set( "town_top", tt ); skyline = pic( "res://city/town_sky.png" ); on = true
+static var hold: Array = []; static var skyline: Image
+static func open_at( p: Vector3 ) -> float: return lerpf( 1., skyline.get_pixel( clampi( int( ( p.x - X0 ) / 4. ), 0, 511 ), clampi( int( ( p.z - Z0 ) / 4. ), 0, 575 ) ).r, smoothstep( 60., 20., p.y ) ) if on and p.z < Z else 1.
 static func inside( p: Vector3 ) -> bool: return on and p.z < Z
 static func surface( x: float, z: float ) -> String:
 	var y: float = Land.core.town_height( x, z ); if y < -.05: return "water"
@@ -32,7 +33,7 @@ func build( q: Dictionary, say: Callable = Callable() ) -> void:
 func part( a: Array ) -> PackedByteArray: return raw.slice( int( a[ 0 ] ), int( a[ 0 ] ) + int( a[ 1 ] ) )
 func quality( q: Dictionary ) -> void:
 	if not on or street == null: return
-	street.mesh = Game.me.land.net( [ .5, .32, .25, .20 ][ q.tier ], [ 32, 40, 64, 80 ][ q.tier ], 9, false ) if Game.me and Game.me.land else null; for m: ShaderMaterial in [ wall_mat, street_mat ]: m.set_shader_parameter( "full", 1. if q.tier > 0 else 0. )
+	street.mesh = Game.me.land.net( [ .5, .32, .25, .20 ][ q.tier ], [ 32, 40, 64, 80 ][ q.tier ], 9, false ) if Game.me and Game.me.land else null; for m: ShaderMaterial in [ wall_mat, street_mat ]: m.set_shader_parameter( "full", 1. if q.tier > 0 else 0. ); m.set_shader_parameter( "march", [ 0, 6, 14, 18 ][ q.tier ] )
 func shade( sun: Vector3 ) -> void: _shade( sun ); _shown( sun )
 func _shade( sun: Vector3 ) -> void: job_im = Land.core.town_shade( sun )
 func _shown( sun: Vector3 ) -> void:

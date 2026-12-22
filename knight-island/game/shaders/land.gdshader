@@ -18,6 +18,7 @@ float rule( vec2 p, float y, vec4 mk, float hollow, float steep, float rk, out f
 }
 void vertex() {
 	vec4 w = MODEL_MATRIX * vec4( VERTEX.x, 0., VERTEX.z, 1. ); NORMAL = vec3( 0., 1., 0. ); TANGENT = vec3( 1., 0., 0. ); BINORMAL = vec3( 0., 0., 1. ); vec2 c = abs( w.xz - fine.xy ); float edge = max( c.x, c.y );
+	if ( in_town( w.xz ) ) { w.y = -90.; wp = w.xyz; } else  // the streets have a skin of their own
 	if ( fine.w > .5 ) {
 		w.y = height_at( w.xz ); wp = w.xyz; vec2 luv = land_uv( w.xz ); vec4 mk = textureLod( mask_map, luv, 0. ), sh = textureLod( shape_map, luv, 0. ); vec3 b = vec3( sh.r * 2. - 1., 0., sh.g * 2. - 1. ); b.y = sqrt( max( .02, 1. - dot( b.xz, b.xz ) ) ); float steep = 1. - b.y, sz, deep; bool side;
 		float k = rule( w.xz, w.y, mk, sh.a, steep, max( mk.g, smoothstep( .28, .42, steep ) ), sz, deep, side ), fall = smoothstep( fine.z - 1.5, fine.z - 5., edge );
