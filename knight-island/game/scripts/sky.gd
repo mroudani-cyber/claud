@@ -24,7 +24,7 @@ func put( dt: float, wind: float, rain: float ) -> void:
 	while i < T.size() - 2 and hour >= T[ i + 1 ][ 0 ]: i += 1
 	var k := smoothstep( 0., 1., inverse_lerp( T[ i ][ 0 ], T[ i + 1 ][ 0 ], hour ) ); var a: String = T[ i ][ 1 ]; var b: String = T[ i + 1 ][ 1 ]; if a == b: k = 0.
 	# the sun: up in the east, over the south, and at night the moon
-	var day := ( hour - 6. ) / 12.; var el := sin( day * PI ) * 52.; var az := lerpf( 100., -100., day ); var night := smoothstep( -1., -8., el ); if el < -2.: el = 38.; az = 30.
+	var day := ( hour - 6. ) / 12.; var el := sin( day * PI ) * 52.; var az := lerpf( 100., -100., day ); var night := smoothstep( -1., -8., el ); var faz := az; var fel := maxf( el, 3. ); if el < -2.: el = 38.; az = 30.
 	el = maxf( el, 3. ); var v := Vector3( sin( deg_to_rad( az ) ) * cos( deg_to_rad( el ) ), sin( deg_to_rad( el ) ), cos( deg_to_rad( az ) ) * cos( deg_to_rad( el ) ) ); sun_v = v; sun.look_at_from_position( v * 10., Vector3.ZERO, Vector3.UP )
 	var warm := smoothstep( 28., 4., el ) * ( 1. - night ); var clear := 1. - storm; var bright := lerpf( smoothstep( -1., 14., sin( day * PI ) * 52. ), .045, night ); var col := Color( 1., .95, .87 ).lerp( Color( 1., .58, .30 ), warm ).lerp( Color( .62, .74, 1. ), night )
 	var amb := lerpf( 1., .20, smoothstep( 14., -6., sin( day * PI ) * 52. ) ); amb = lerpf( amb, .055, night ) * lerpf( 1., .50, storm ); var gain := 1.
@@ -33,7 +33,9 @@ func put( dt: float, wind: float, rain: float ) -> void:
 	if s_mix > .001: ta = a if k < .5 else b; tb = "storm"; k = s_mix
 	if pair[ 0 ] != ta or pair[ 1 ] != tb: pair = [ ta, tb ]; mat.set_shader_parameter( "a", tex[ ta ] ); mat.set_shader_parameter( "b", tex[ tb ] )
 	# turn each photograph so its bright side stands where the sun is
-	var su: float = info[ ta ].u; mat.set_shader_parameter( "yaw", fposmod( su - ( atan2( v.z, v.x ) / TAU + .5 ), 1. ) ); mat.set_shader_parameter( "mixab", k ); mat.set_shader_parameter( "power_a", amb * gain ); mat.set_shader_parameter( "power_b", amb * gain ); mat.set_shader_parameter( "sun", v ); mat.set_shader_parameter( "disc", Vector3( col.r, col.g, col.b ) * bright * clear ); mat.set_shader_parameter( "flash", flash )
+	var turn := atan2( cos( deg_to_rad( faz ) ), sin( deg_to_rad( faz ) ) ) / TAU + .5;  # the pictures follow the sun even when the moon lights the land
+	mat.set_shader_parameter( "yaw", fposmod( float( info[ ta ].u ) - turn, 1. ) ); mat.set_shader_parameter( "yaw_b", fposmod( float( info[ tb ].u ) - turn, 1. ) )
+	mat.set_shader_parameter( "lift", Vector3( fel if ta in [ "night", "storm" ] else float( info[ ta ].el ), fel if tb in [ "night", "storm" ] else float( info[ tb ].el ), fel ) / 90. ); mat.set_shader_parameter( "mixab", k ); mat.set_shader_parameter( "power_a", amb * gain ); mat.set_shader_parameter( "power_b", amb * gain ); mat.set_shader_parameter( "sun", v ); mat.set_shader_parameter( "disc", Vector3( col.r, col.g, col.b ) * bright * clear ); mat.set_shader_parameter( "flash", flash )
 	var H: Array = info[ ta ].horizon; var H2: Array = info[ tb ].horizon; var hz := Vector3( H[ 0 ], H[ 1 ], H[ 2 ] ).lerp( Vector3( H2[ 0 ], H2[ 1 ], H2[ 2 ] ), k ) * amb; mat.set_shader_parameter( "haze", hz ); mat.set_shader_parameter( "haze_amt", lerpf( .25, .8, storm ) )
 	var m := maxf( maxf( hz.x, hz.y ), .001 ); env.fog_light_color = Color( hz.x / m, hz.y / m, hz.z / m ); env.fog_light_energy = m * .85; env.fog_sun_scatter = .06 * clear; env.fog_density = lerpf( .0009, .0052, storm ) + rain * .0016 + smoothstep( 9., 5.5, absf( hour - 0. ) if hour < 9. else 9. ) * .001; env.fog_height = 0.; env.fog_height_density = 0.
 	env.ambient_light_sky_contribution = 1.; env.ambient_light_energy = 1.; env.tonemap_exposure = lerpf( lerpf( .98, 1.12, storm ), 2.6, night ) * lerpf( 1., 1.35, smoothstep( 14., 0., sin( day * PI ) * 52. ) * ( 1. - night ) )

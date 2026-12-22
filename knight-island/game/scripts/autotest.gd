@@ -119,6 +119,20 @@ func s_cpu() -> void:  # how long the game's own thinking takes, frame by frame 
 			var was := who.process_mode; who.process_mode = Node.PROCESS_MODE_DISABLED; await get_tree().process_frame; var Q: Array[ float ] = []; t0 = Time.get_ticks_usec()
 			for i in 200: await get_tree().process_frame; var t1 := Time.get_ticks_usec(); Q.append( ( t1 - t0 ) / 1000. ); t0 = t1
 			Q.sort(); who.process_mode = was; print( "   without ", who.name, " ", who.get_script().get_global_name(), "  ", snappedf( Q[ 100 ], .01 ) )
+func s_art() -> void:  # pictures for the loading screen and the icon
+	g.hud.visible = false; var L := [ [ "temple", -58., 74., -2.2 ], [ "lake", 60., 90., .7 ] ]
+	for w: Array in L:
+		g.set_process( true ); at( w[ 1 ], w[ 2 ], w[ 3 ] ); await wait( 1.2 ); g.set_process( false ); get_tree().paused = true
+		for q: Array in [ [ "a", 150., 5.2, .9, 1.35, 1.2 ], [ "b", -140., 4.2, .55, 1.5, -1. ] ]:
+			var y: float = k.yaw + deg_to_rad( q[ 1 ] ); var c := k.global_position + Vector3( 0, q[ 4 ], 0 ); var e: Vector3 = c + Vector3( sin( y ), 0, cos( y ) ) * q[ 2 ]; e.y = maxf( k.global_position.y + q[ 3 ], Land.height( e.x, e.z ) + .5 ); var look: Vector3 = c - e; look = look.rotated( Vector3.UP, deg_to_rad( 9. ) * q[ 5 ] ); p.cam.global_transform = Transform3D( Basis.looking_at( look ), e ); await shot( "art_%s_%s" % [ w[ 0 ], q[ 0 ] ] )
+		get_tree().paused = false
+	await around( "icon", k, 1.5, 1.62, [ 28., -30. ] )
+func s_sun() -> void:  # the sun low over the land and the sea
+	g.hud.visible = false; at( 20., 424., 2.6 ); await wait( .4 )
+	for h: float in [ 6.7, 9., 17.7, 18.3, 18.9, 21. ]:
+		g.skies.hour = h; g.set_process( true ); await wait( .15 ); g.set_process( false ); var v: Vector3 = g.skies.sun_v; if h > 18.: var az := deg_to_rad( lerpf( 100., -100., ( h - 6. ) / 12. ) ); v = Vector3( sin( az ), 0, cos( az ) )
+		var e := k.global_position + Vector3( 0, 2.4, 0 ) - Vector3( v.x, 0, v.z ).normalized() * 6.; p.cam.global_transform = Transform3D( Basis.looking_at( Vector3( v.x, .10, v.z ).rotated( Vector3.UP, .25 ) ), e ); get_viewport().disable_3d = false; for i in 10: await RenderingServer.frame_post_draw
+		await shot( "sun_%d" % int( h * 10 + 100 ) )
 func s_poses() -> void:
 	at( 100, -30, 2.6 ); g.wife.warp( k.global_position + Vector3( 4, 0, 4 ) )
 	for w: String in g.args.get( "arms", "shotgun+revolver" ).split( "+" ):

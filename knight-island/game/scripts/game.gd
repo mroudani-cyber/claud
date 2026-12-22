@@ -3,11 +3,11 @@ class_name Game extends Node3D
 const JOURNAL := { shoot = [ "You fired a gun on the island", "Something loud" ], shot_Water = [ "A bullet rang the water like a bell", "Lead meets lake" ], cut_Water = [ "You cut the water, and it closed again", "A blade for the river" ], throw = [ "A dagger left your hand", "From your hand, at a distance" ], chop = [ "Your axe bit a living trunk", "Steel meets bark" ], fell = [ "A tree came down", "The tallest thing falls" ], burnt = [ "You set something alight", "Wood, warmth, wind" ], roll = [ "You rolled in full plate", "Down and up again" ], swim = [ "You swam in armour", "Deep enough" ], dive = [ "You fell into the water from a height", "A long way into the wet" ], campfire = [ "You lit the camp fire", "Cold stones, dry wood" ], helm = [ "You showed your face", "Under the steel" ], block = [ "The shield held", "Something wants your throat" ], bash = [ "You struck with the shield", "The shield can also ask questions" ], kick = [ "You kicked something that did not deserve it", "It was just standing there" ], Cottage = [ "Home, by the stream", "A roof with ivy" ], Falls = [ "You stood under the falls", "Follow the river up" ], Camp = [ "You found the camp", "Smoke on the south meadow" ], Temple = [ "You found the drowned temple", "White stone by the lake" ], Jetty = [ "You walked out on the jetty", "Boards over the sea" ], "Deep wood" = [ "You went into the deep wood", "West, where it is dark" ], rain = [ "You stood in the rain", "Wait for the sky" ], storm = [ "You met the storm", "When the sea turns white" ], night = [ "You saw the night here", "When the owls begin" ], doe = [ "You came close to a deer", "Walk softly" ], wolf = [ "A wolf looked at you", "West, after dark" ], gull2 = [ "Gulls turned over your head", "White wings" ], carp = [ "A carp passed under you", "Look down into the lake" ], frog = [ "You found a frog", "Small, on the bank" ], crab = [ "A crab ran sideways", "On the sand" ], puffin = [ "You found the puffins", "Cliffs, out east" ], owl = [ "An owl turned its head", "It sees you first" ], talk = [ "She had something to say", "Ask her" ] }
 const TIPS := [ "Rain leaves rings on every pool. So does everything else.", "A tree leans the way the last cuts asked it to.", "Wolves keep away from a torch.", "Wet wood will not burn. Wait for the sun.", "Walk, and the deer may let you pass.", "Footprints in the sand last until the wind or the tide.", "She will wait if you ask her." ]
 static var me: Game
-var land: Land; var skies: Skies; var scatter: Scatter; var grass: Grass; var places: Places; var nature: Nature; var fauna: Fauna; var fx: Fx; var snd: Sound; var player: Player; var wife: Wife; var hud: Hud; var menu_: Menu; var journal := {}; var ready_ := false; var day_i := 2; var seen_t := 2.; var load_l: CanvasLayer; var load_b: ColorRect; var load_tip: Label; var slow := 0.; var ease_t := 0.; var scale_now := 1.; var save_t := 20.; var ft := .016; var orbit := 0.; var args := {}; var boot_t := 0.; var healthy := false; var paused := false
+var land: Land; var skies: Skies; var scatter: Scatter; var grass: Grass; var places: Places; var nature: Nature; var fauna: Fauna; var fx: Fx; var snd: Sound; var player: Player; var wife: Wife; var hud: Hud; var menu_: Menu; var journal := {}; var ready_ := false; var day_i := 2; var seen_t := 2.; var load_l: CanvasLayer; var load_b: ColorRect; var load_tip: Label; var slow := 0.; var heavy := 0.; var cut := 0; var wary := 3.; var up_at := -99.; var ease_t := 0.; var scale_now := 1.; var save_t := 20.; var ft := .016; var orbit := 0.; var args := {}; var boot_t := 0.; var healthy := false; var paused := false
 func _ready() -> void:
 	me = self; Settings.start(); if not InputMap.has_action( "fwd" ): Player.keys()
 	if Settings.phone() and FileAccess.file_exists( "user://graphics.cfg" ): DirAccess.remove_absolute( "user://graphics.cfg" )  # a trial: written again once this start proves healthy
-	_loading(); await get_tree().process_frame; await get_tree().process_frame; var q := Settings.q; var plus := Settings.plus(); snd = Sound.new(); add_child( snd ); Settings.display( get_viewport() ); scale_now = q.scale
+	_loading(); await get_tree().process_frame; await get_tree().process_frame; var q := Settings.q; var plus := Settings.plus(); snd = Sound.new(); add_child( snd ); Settings.windowed = args.has( "auto" ) or args.has( "window" ); Settings.display( get_viewport() ); scale_now = q.scale; if Settings.phone() and Settings.opt.auto_res: scale_now = minf( q.scale, .7 ); get_viewport().scaling_3d_scale = scale_now  # climbs from here while the phone keeps up
 	_say( .06 ); await get_tree().process_frame; land = Land.new(); add_child( land ); land.build( q ); _say( .30 ); await get_tree().process_frame; skies = Skies.new(); add_child( skies ); skies.quality( q, plus ); skies.hour = 9.2
 	_say( .36 ); await get_tree().process_frame; places = Places.new(); add_child( places ); places.build(); _say( .52 ); await get_tree().process_frame; scatter = Scatter.new(); add_child( scatter ); scatter.quality( q ); _say( .66 ); await get_tree().process_frame; grass = Grass.new(); add_child( grass ); grass.quality( q ); _say( .72 ); await get_tree().process_frame
 	fx = Fx.new(); add_child( fx ); fx.quality( q ); nature = Nature.new(); nature.land = land; nature.skies = skies; nature.scatter = scatter; nature.fx = fx; nature.snd = snd; add_child( nature ); _say( .78 ); await get_tree().process_frame
@@ -46,6 +46,7 @@ func _notification( w: int ) -> void:
 	if w == NOTIFICATION_WM_GO_BACK_REQUEST: menu( true ) if not paused and not player.title else menu_.open( "pause" if not player.title else "title" ) if not menu_.page in [ "pause", "title" ] else ( menu( false ) if not player.title else quit() )
 	elif w in [ NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST ]: save_(); if w == NOTIFICATION_APPLICATION_PAUSED and not paused and not player.title: menu( true )
 func _input( e: InputEvent ) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and ( e.keycode == KEY_F11 or e.keycode == KEY_ENTER and e.alt_pressed ) and not Settings.phone(): Settings.opt.full = not Settings.opt.full; apply( false ); get_viewport().set_input_as_handled(); return
 	if ready_ and e.is_action_pressed( "menu" ) and not e.is_echo():
 		if not paused and not player.title: menu( true )
 		elif menu_.page in [ "settings", "journal", "credits" ]: menu_.open( "title" if player.title else "pause" )
@@ -62,7 +63,8 @@ func load_() -> void:
 	var m: String = d.get( "mode", "sword" ); if m in Knight.MODES: player.k.mode = m; player.k.in_hand = m; player.k.shield_on = m in [ "sword", "revolver", "torch" ]
 	player.k.set_helm( d.get( "helm", true ) )
 func apply( all := true ) -> void:
-	var q := Settings.q; Settings.save(); Settings.display( get_viewport() ); scale_now = q.scale; if not all: return
+	var q := Settings.q; Settings.save(); Settings.display( get_viewport() ); scale_now = q.scale; heavy = 0.; slow = 0.; wary = 3.; if not all: return
+	cut = 0
 	skies.quality( q, Settings.plus() ); land.apply( q ); scatter.quality( q ); grass.quality( q ); fx.quality( q ); fx.roofs( [ Vector4( 118, 26.5, -48, 4.9 ), Vector4( 27.4, 10.2, 147.5, 1.5 ) ] ); fauna.tier = q.tier; nature.rate = [ 30., 40., 60., 60. ][ q.tier ]; scatter.follow( player.cam.global_position, true ); grass.follow( player.cam.global_position )
 func _process( dt: float ) -> void:
 	if not ready_: return
@@ -81,10 +83,22 @@ func _seen( dt: float ) -> void:
 	if skies.hour > 21. or skies.hour < 4.5: note( "night" )
 	if nature.fires.size() > 1 and nature.fires.any( func( f: Dictionary ) -> bool: return not f.tended ): note( "burnt" )
 	for b in fauna.L: if b.visible and JOURNAL.has( b.kind ) and not journal.has( b.kind ) and b.global_position.distance_to( p ) < { doe = 14., wolf = 24., gull2 = 30., owl = 14. }.get( b.kind, 5. ) and player.cam.is_position_in_frustum( b.global_position + Vector3( 0, .4, 0 ) ): note( b.kind ); break
-func _govern( dt: float ) -> void:  # give up a little sharpness before giving up smoothness
-	ft = lerpf( ft, dt, .05 ); if not Settings.opt.auto_res or args.has( "auto" ): return
+func _govern( dt: float ) -> void:  # give up a little sharpness before giving up smoothness; if that is not enough, thin what costs most
+	ft = lerpf( ft, dt, .05 ); if not Settings.opt.auto_res or args.has( "auto" ) or paused: return
 	ease_t -= dt; if ease_t > 0.: return
-	ease_t = .5; var goal := 1. / maxf( float( Settings.opt.fps ) if Settings.opt.fps > 0 else 60., 30. ); var top: float = Settings.q.scale; var was := scale_now
-	if ft > goal * 1.12: scale_now = maxf( .5, scale_now - .05 )
-	elif ft < goal * 1.03 and scale_now < top: slow += .5; if slow > 4.: slow = 0.; scale_now = minf( top, scale_now + .05 )
+	ease_t = .5; var goal := 1. / maxf( float( Settings.opt.fps ) if Settings.opt.fps > 0 else 60., 30. ); var top: float = Settings.q.scale; var low := minf( top, .55 ); var was := scale_now
+	if ft > goal * 1.12:
+		slow = 0.; if scale_now > low: scale_now = maxf( low, scale_now - .05 )
+		else:
+			heavy += .5; if heavy > 3. and cut < 2: heavy = 0.; cut += 1; _lighten()
+	elif ft < goal * 1.03:
+		heavy = 0.; if scale_now < top: slow += .5; if slow > wary: slow = 0.; scale_now = minf( top, scale_now + .05 )
+	else: slow = 0.; heavy = 0.
+	if scale_now < was and up_at > boot_t - 6.: wary = minf( wary * 2., 60. )  # it was too much a moment ago: wait longer before trying again
+	if scale_now > was: up_at = boot_t
 	if absf( was - scale_now ) > .001: get_viewport().scaling_3d_scale = scale_now
+func _lighten() -> void:
+	var r: Dictionary = Settings.q.duplicate(); r.grass = mini( r.grass, 1 ) if cut > 0 else r.grass
+	if cut > 1: r.shadow = mini( r.shadow, 1 ); r.ao = 0; r.volume = false; r.gi = false
+	if cut == 1: grass.quality( r ); grass.follow( player.cam.global_position )
+	else: skies.quality( r, Settings.plus() )

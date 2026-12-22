@@ -1,1 +1,35 @@
-x
+KNIGHT ISLAND
+
+The island, the weather, the water, the animations and every sound were made for this game.
+
+ANIMALS
+Made from real scans and models, reduced, repainted and given new bones and movement for this game.
+Used under Creative Commons Attribution 4.0 (creativecommons.org/licenses/by/4.0):
+"Herring Gull" by Innovation Studio. sketchfab.com/3d-models/herring-gull-cb1b6006dbb64f5ba321abf27e0f97f9
+"seagull v1" by Julian Johnson-Mortimer. sketchfab.com/3d-models/seagull-v1-f3fa166ff6bd4ffe8133f6f6eed74d64
+"Pintail Duck" by ryanbair. sketchfab.com/3d-models/pintail-duck-dac4865000874fa3804d7ddde5a7375f
+"Pheasant" by clementvalla1. sketchfab.com/3d-models/190402-pheasant-65d2444648ce4bd8850525de1b8bacee
+"Atlantic Puffin" by RISD Nature Lab. sketchfab.com/3d-models/none-5eda5bcb62b24d438c6f0961cca437e8
+"Red-bellied woodpecker" by RISD Nature Lab. sketchfab.com/3d-models/red-bellied-woodpecker-ae6d926ddace4139974027a2156c3eeb
+"Blue crab" by Julian Johnson-Mortimer. sketchfab.com/3d-models/blue-crab-084c87634fab4f2bbc3a5866789014e3
+"Doe Model" by felifan. sketchfab.com/3d-models/doe-model-1b5a7d6628ba41a58b5f48c4e52d4eeb
+"Italian White Wolf" by SDPM Esare. sketchfab.com/3d-models/italian-white-wolf-1de9441cb0744c0d8459ce957b8d0a57
+
+Public domain (CC0):
+Golden eagle, Common raven, Barn owl, Rough-legged buzzard by Virtual Museums of Małopolska.
+Yamame salmon, Carp, Asian paddle crab, Forest green tree frog by ffish.asia / floraZia.com.
+"Venus", a Shetland fourareen by Scottish Maritime Museum.
+
+CHARACTERS
+"Medieval dress" and "Medieval boots" by punkduck, from the MakeHuman community, changed for this game. Creative Commons Attribution 4.0.
+Bodies, faces and skins from MakeHuman and MPFB, one skin by OnlyTheGhosts. CC0.
+Some base movement from the Universal Animation Library by Quaternius. CC0.
+
+PLANTS, ROCKS, GROUND AND PROPS
+Scans from Poly Haven (polyhaven.com). CC0.
+
+LETTERING
+Cinzel by Natanael Gama and EB Garamond by Georg Duffner and Octavio Pardo. SIL Open Font License 1.1.
+
+TOOLS
+Blender. Godot Engine. Jolt Physics.
