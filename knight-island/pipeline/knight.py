@@ -146,7 +146,7 @@ def unweb( o, lim=2.1 ):  # move the arms; skin that has to stretch between arm 
 			e_, u_, h_ = H( 'lowerarm_' + q ), H( 'upperarm_' + q ), H( 'hand_' + q )
 			if ( v.co - e_ ).length > .22 or v.co.x * e_.x < 0 or abs( v.co.x ) < .27: continue
 			far = min( ( v.co - a_ - ( b_ - a_ ) * min( 1, max( 0, ( v.co - a_ ).dot( b_ - a_ ) / ( b_ - a_ ).length_squared ) ) ).length for a_, b_ in ( ( u_, e_ ), ( e_, h_ ) ) )
-			if far > .118: junk.append( v )
+			if far > .102: junk.append( v )
 	bmesh.ops.delete( bm, geom=list( set( junk ) ), context='VERTS' ); print( 'SCRAPS', len( junk ) ); bm.to_mesh( me ); bm.free(); rig.data.pose_position = 'REST'; bpy.context.view_layer.update(); print( 'UNWEB', o.name, len( fs ) )
 for o in parts:
 	if o.name in ( 'shell', 'mail_' ): [ unweb( o, l ) for l in ( 1.9, 1.6, 1.5 ) ] if o.name == 'shell' else None
