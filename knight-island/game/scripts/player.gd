@@ -41,8 +41,10 @@ func tap( a: String ) -> void:
 		"helm": k.set_helm( not k.helm ); k.act( "yes", 3., true, .15, .4 ); Sound.play( "armour", head(), -6. ); did.emit( "helm" )
 		"call": wife.call_()
 		_: if a.begins_with( "w" ): pick( Knight.MODES[ a.substr( 1 ).to_int() - 1 ] )
-func cycle( d: int ) -> void: var m := k.next_mode if k.draw_t >= 0. else k.mode; pick( Knight.MODES[ posmod( Knight.MODES.find( m ) + d, 5 ) ] )
+var wish := ""  # a weapon asked for while the hands were still busy with the last one
+func cycle( d: int ) -> void: var m := wish if wish else k.next_mode if k.draw_t >= 0. else k.mode; pick( Knight.MODES[ posmod( Knight.MODES.find( m ) + d, 5 ) ] )
 func pick( m: String ) -> void:
+	wish = m if k.draw_t >= 0. and not swim else ""
 	if swim or k.draw_t >= 0. or m == k.mode: return
 	k.want( m ); swinging = false; k.two = 0.
 	if m == "torch" and n.rain < .3: torch_lit = true; torch_wet = 0.
@@ -174,6 +176,7 @@ func blade() -> Array:  # points along the edge, in the world
 		"torch": var t: Transform3D = X * k.arms.torch.transform; return [ t * Vector3( 0, 0, 0 ), t * Vector3( 0, .24, 0 ) ]
 	return []
 func _weapons( dt: float ) -> void:
+	if wish and k.draw_t < 0.: pick( wish )
 	cool = maxf( 0., cool - dt ); k.push_l = move_toward( k.push_l, 0., dt * 9. ); fire_want -= dt; if pump_in >= 0.: pump_in -= dt; if pump_in < 0.: k.pump = 0.; k.pumped = false; Sound.play( "pump", k.sk.global_transform * k.gun_x.origin, -4. )
 	if k.mode in [ "sword", "axe", "torch" ]:
 		if not swinging: return
