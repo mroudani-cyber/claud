@@ -20,6 +20,7 @@ vec3 bloom( int s, float q, float u, float v, float sd ) {  // a petal's sheet, 
 	else { bool big = q < .5; w = ( big ? .62 : .46 ) * smoothstep( -.12, .5, v ) * tip; r = .06 + ( big ? 1.08 : .86 ) * v; y = .10 + .22 * v - .28 * v * v + .08 * u * u * v + j * .03; }
 	return vec3( cos( a ) * r - sin( a ) * u * w, y, sin( a ) * r + cos( a ) * u * w );
 }
+#include "sunlight.gdshaderinc"
 void vertex() {
 	highp vec2 tl = MODEL_MATRIX[ 3 ].xz; vec2 in_ = UV2, out_ = kind == 3 ? vec2( 0. ) : COLOR.gb * 2. - 1.; float th = hash1( tl * .731 + 3.3 );  // the same patch laid down turned and mirrored, eight ways
 	if ( fract( th * 2. ) > .5 ) { in_ = in_.yx; out_ = out_.yx; } if ( fract( th * 4. ) > .5 ) { in_.x = tile - in_.x; out_.x = -out_.x; } if ( th > .5 ) { in_.y = tile - in_.y; out_.y = -out_.y; }
@@ -73,5 +74,5 @@ void fragment() {
 		ALBEDO = c * mix( 1., .75, wet ); ROUGHNESS = mix( r, .18, wet ); SPECULAR = mix( .30, .5, wet ); NORMAL = N; BACKLIGHT = c * thin_; AO = petal.w > .5 ? .8 : mix( .45, 1., petal.y ); AO_LIGHT_AFFECT = .3;
 	} else {
 	float rib = kind == 0 ? mix( .80, 1.06, smoothstep( .0, .35, abs( across ) ) ) : kind == 2 ? mix( 1.25, .95, smoothstep( .0, .2, abs( across ) ) ) : 1.; vec3 c = tone * shade * mix( rib, 1., afar ) * mix( 1., .86, afar ); ALBEDO = c * mix( 1., .72, wet ); ROUGHNESS = mix( heart > .5 ? .8 : .58, .28, wet ); SPECULAR = mix( .16, .5, wet ) * mix( 1., .3, afar ); NORMAL = normalize( up_ ); BACKLIGHT = c * ( heart > .5 ? vec3( .7 ) : vec3( .95, 1.05, .40 ) * ( .25 + along * .6 ) ) * mix( 1., .25, afar ); AO = heart > .5 ? 1. : mix( mix( .30, .85, afar ), 1., along ); AO_LIGHT_AFFECT = .35;
-	}
+	} skyl = sunlit( ( INV_VIEW_MATRIX * vec4( VERTEX, 1. ) ).xyz ); spec_ = SPECULAR;
 }

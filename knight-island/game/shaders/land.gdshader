@@ -33,7 +33,7 @@ void mixin( inout Mat a, Mat b, float w, float sharp ) { if ( w <= .001 ) return
 void fragment() {
 	vec2 p = wp.xz, luv = land_uv( p ); vec4 mk = texture( mask_map, luv ), sh = texture( shape_map, luv ); vec3 big = vec3( sh.r * 2. - 1., 0., sh.g * 2. - 1. ); big.y = sqrt( max( .02, 1. - dot( big.xz, big.xz ) ) ); { vec3 gn = cross( dFdy( wp ), dFdx( wp ) ); gn = normalize( gn + vec3( 0., 1e-9, 0. ) ) * ( gn.y < 0. ? -1. : 1. ); big = normalize( mix( big, gn, smoothstep( .12, .40, big.y - gn.y ) ) ); }  // a cliff inside one cell shows its own face
 	vec2 dx = dFdx( p ), dy = dFdy( p ); vec3 wdx = dFdx( wp ), wdy = dFdy( wp ); float n1 = texture( noise_map, p * .021 ).b, n2 = texture( noise_map, p * .0043 + .37 ).a, dist = length( VERTEX );
-	float steep = 1. - big.y, rk = max( mk.g, smoothstep( .28, .42, steep ) ); lit_ = 1.; spec_ = .3; float pit = 0.; highp vec3 wq = wp;
+	float steep = 1. - big.y, rk = max( mk.g, smoothstep( .28, .42, steep ) ); lit_ = 1.; skyl = sunlit( ( INV_VIEW_MATRIX * vec4( VERTEX, 1. ) ).xyz ); spec_ = .3; float pit = 0.; highp vec3 wq = wp;
 	{	// relief: the scan that rules here is carved, and carries the others along
 		float sz, deep; bool side; float k = rule( p, wp.y, mk, sh.a, steep, rk, sz, deep, side ); if ( fine.w > .5 ) deep *= mix( 1., .45, smoothstep( 11., 4., dist ) );  // what the mesh already raises need not be dug twice
 		float go = reach_( dist, deep ); deep *= go;
@@ -71,7 +71,7 @@ void fragment() {
 	// what lies under water
 	bool salt = wp.y < 1.1 && wl < -100. && shore_at( p ) > -26.; vec2 sw = salt ? swash( p ) : vec2( 0. ); float surf = salt ? sw.x * step( shore_at( p ), 6. ) : wl, under = surf - wp.y; float damp = salt ? smoothstep( -.10 - .10 * n1, .03, sw.y - wp.y ) : smoothstep( -.42 - .25 * n1, .02, under ) * step( -90., surf ); float sheen = salt ? smoothstep( -.02, .05, sw.y - wp.y ) * smoothstep( .10, -.02, under ) * mk.b : 0.;  // the film a wave leaves on the sand
 	if ( ! salt && ( wl < -100. || big.y < .38 ) ) { damp = 0.; under = -1.; }
-	if ( under > .02 && surf > -90. ) { m.c *= 1. + caustic( wp, under, salt ? vec3( 1. ) : vec3( 0., swell.x, max( swell.y, .5 ) ) ) * sun_color.a * smoothstep( 0., .35, sun_dir.y ); m.c = mix( m.c, m.c * vec3( .45, .55, .38 ), clamp( under * .5, 0., .75 ) ); }
+	if ( under > .02 && surf > -90. ) { m.c *= 1. + skyl * caustic( wp, under, salt ? vec3( 1. ) : vec3( 0., swell.x, max( swell.y, .5 ) ) ) * sun_color.a * smoothstep( 0., .35, sun_dir.y ); m.c = mix( m.c, m.c * vec3( .45, .55, .38 ), clamp( under * .5, 0., .75 ) ); }
 	// what the ground remembers: prints, drips
 	vec2 e = abs( p - hero.xz ); if ( max( e.x, e.y ) < GROUND * .5 - .3 ) {
 		vec2 gu = p / GROUND; float s_ = 1. / 512.; vec4 g = texture( ground_map, gu ); float gx = texture( ground_map, gu + vec2( s_, 0. ) ).r - texture( ground_map, gu - vec2( s_, 0. ) ).r, gz = texture( ground_map, gu + vec2( 0., s_ ) ).r - texture( ground_map, gu - vec2( 0., s_ ) ).r;

@@ -33,7 +33,7 @@ vec2 stone( highp vec3 p, vec3 g, float per, float k, float power, inout vec3 be
 }
 void fragment() {
 	float fade_ = loose > .5 || IN_SHADOW_PASS ? fade : min( fade, max( veil( wp, CAMERA_POSITION_WORLD ), .12 ) ); if ( fade_ < .999 && fract( 52.9829 * fract( dot( FRAGCOORD.xy, vec2( .06711056, .00583715 ) ) ) ) > fade_ ) discard;
-	vec2 uv = UV, dx = dFdx( UV ), dy = dFdy( UV ); lit_ = 1.; float pit = 0., go = reach_( length( VERTEX ), deep ), D = deep * go * ( puff > .5 ? .40 : 1. );
+	vec2 uv = UV, dx = dFdx( UV ), dy = dFdy( UV ); lit_ = 1.; skyl = sunlit( ( INV_VIEW_MATRIX * vec4( VERTEX, 1. ) ).xyz ); float pit = 0., go = reach_( length( VERTEX ), deep ), D = deep * go * ( puff > .5 ? .40 : 1. );
 	if ( D > .0006 ) { vec3 gu, gv, G = normalize( NORMAL ); slopes( VERTEX, UV, G, gu, gv ); if ( stiff > 0. ) D *= min( 1.25 / max( max( length( gu ), length( gv ) ), .01 ), 1. );  // finer bark on a thinner limb is shallower too
 		vec3 a = sink( G, VIEW ) * D, b = rise( G, ( VIEW_MATRIX * vec4( sun_dir, 0. ) ).xyz ) * D; vec2 e = vec2( dot( gu, a ), dot( gv, a ) ); pit = carve_one( tc, UV, dx, dy, e, vec2( dot( gu, b ), dot( gv, b ) ), go * mix( 1.25, .7, abs( dot( G, VIEW ) ) ), lit_ ); uv += e * pit; pit *= go; }
 	vec4 c4 = textureGrad( tc, uv, dx, dy ); vec3 c = c4.rgb; float low = ( 1. - c4.a ) * ( 1. - c4.a ) * smoothstep( .002, .012, deep ); c *= mix( 1., .42, low ); vec4 n = textureGrad( tn, uv, dx, dy ); vec3 nm = vec3( n.xy * 2. - 1., 0. ); nm.z = sqrt( max( 1. - dot( nm.xy, nm.xy ), .05 ) ); vec3 N = sane( normalize( TANGENT * nm.x + BINORMAL * nm.y + NORMAL * nm.z ), normalize( NORMAL ) ), W = normalize( ( INV_VIEW_MATRIX * vec4( N, 0. ) ).xyz ); float metal = 1. - n.a, rough = n.b;

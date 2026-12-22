@@ -1,7 +1,7 @@
 // Real depth in every surface. The eye's ray goes down into the scan's height until it meets something; from there a second ray climbs
 // toward the sun, so ridges, stones and scales hide what lies behind them and throw their own shade on it.
 global uniform int carve;  // rays' steps at most; 0 leaves things flat
-varying float lit_; varying float spec_;  // sun that reaches the point; plain gloss for light()
+varying float lit_; varying float spec_; varying float skyl;  // sun that reaches the point; plain gloss for light()
 void slopes( vec3 P, vec2 uv, vec3 N, out vec3 gu, out vec3 gv ) {  // how a picture runs over the surface, per metre
 	vec3 p1 = dFdx( P ), p2 = dFdy( P ), q1 = cross( p2, N ), q2 = cross( N, p1 ); vec2 a = dFdx( uv ), b = dFdy( uv ); float d = dot( p1, q1 ); d = abs( d ) < 1e-12 ? 1e-12 : d; gu = ( q1 * a.x + q2 * b.x ) / d; gv = ( q1 * a.y + q2 * b.y ) / d;
 }
@@ -25,7 +25,7 @@ float carve_many( sampler2DArray t, float layer_, vec2 uv, vec2 dx, vec2 dy, vec
 vec3 sane( vec3 N, vec3 G ) { float q = dot( N, N ); return q > .5 && q < 2. ? N : G; }  // a sliver of a triangle has no direction: one such point would glare like a lamp
 void light() {  // Burley and GGX as the engine has them, with the relief's own shade in the sun
 	float nl = dot( NORMAL, LIGHT ), l = clamp( nl, 0., 1. ), nv = max( dot( NORMAL, VIEW ), 1e-3 ), r = ROUGHNESS, a = max( r * r, .002 ); vec3 H = normalize( LIGHT + VIEW ); float nh = clamp( dot( NORMAL, H ), 0., 1. ), lh = clamp( dot( LIGHT, H ), 0., 1. );
-	vec3 sun_ = LIGHT_COLOR * ATTENUATION * ( LIGHT_IS_DIRECTIONAL ? lit_ : .4 + .6 * lit_ ); float f = 2. * lh * lh * r - .5; DIFFUSE_LIGHT += sun_ * l / 3.14159 * ( 1. + f * pow( 1. - nv, 5. ) ) * ( 1. + f * pow( 1. - l, 5. ) );
+	vec3 sun_ = LIGHT_COLOR * ATTENUATION * ( LIGHT_IS_DIRECTIONAL ? lit_ * skyl : .4 + .6 * lit_ ); float f = 2. * lh * lh * r - .5; DIFFUSE_LIGHT += sun_ * l / 3.14159 * ( 1. + f * pow( 1. - nv, 5. ) ) * ( 1. + f * pow( 1. - l, 5. ) );
 	float a2 = a * a, d = nh * nh * ( a2 - 1. ) + 1.; vec3 f0 = mix( vec3( .16 * spec_ * spec_ ), ALBEDO, METALLIC ); float f90 = clamp( dot( f0, vec3( 16.5 ) ), 0., 1. ); SPECULAR_LIGHT += min( sun_ * SPECULAR_AMOUNT * l * a2 / ( 3.14159 * d * d ) * .5 / max( mix( 2. * l * nv, l + nv, a ), 1e-3 ) * ( f0 + ( vec3( f90 ) - f0 ) * pow( 1. - lh, 5. ) ), vec3( 48. ) );
 }
 

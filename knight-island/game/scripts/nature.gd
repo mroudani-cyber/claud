@@ -56,7 +56,7 @@ func _lightning( dt: float ) -> void:
 		t[ 0 ] -= dt
 		if t[ 0 ] < 0.: thunders.erase( t ); Sound.ui( "thunder", t[ 1 ] ); shake = maxf( shake, t[ 2 ] )
 func strike_sky( p: Vector3, near: bool ) -> void:
-	skies.flash = 1.; var d := Vector2( p.x - cam.global_position.x, p.z - cam.global_position.z ).length(); thunders.append( [ d / 343., lerpf( 2., -16., clampf( d / 1800., 0., 1. ) ), .5 if near else 0. ] )
+	skies.flash = 1.; skies.bolt_at = Vector3( p.x - cam.global_position.x, skies.clouds.deck.x + 500., p.z - cam.global_position.z ); var d := Vector2( p.x - cam.global_position.x, p.z - cam.global_position.z ).length(); thunders.append( [ d / 343., lerpf( 2., -16., clampf( d / 1800., 0., 1. ) ), .5 if near else 0. ] )
 	if not near: return
 	var best := -1; var bs := ""; var by := -1.
 	for s: String in [ "fir", "broad" ]: for i: int in scatter.around( s, p, 30. ): var t := scatter.xform( s, i ); var y := t.origin.y + t.basis.y.length() * 10.; if y > by: by = y; best = i; bs = s
@@ -65,7 +65,7 @@ func strike_sky( p: Vector3, near: bool ) -> void:
 	bolt( p ); core.lightning( p.x, p.z ); core.noise( p.x, p.z, 165. )
 	if Land.water_level( p.x, p.z ) > p.y: splash( p, 60., 40. )
 func bolt( p: Vector3 ) -> void:
-	var s := SurfaceTool.new(); s.begin( Mesh.PRIMITIVE_TRIANGLES ); var q := p + Vector3( randf_range( -60, 60 ), 260, randf_range( -60, 60 ) ); var a := q; var side := ( cam.global_transform.basis.x ); 
+	var s := SurfaceTool.new(); s.begin( Mesh.PRIMITIVE_TRIANGLES ); var q := p + Vector3( randf_range( -60, 60 ), maxf( skies.clouds.deck.x + 40. - p.y, 200. ), randf_range( -60, 60 ) ); var a := q; var side := ( cam.global_transform.basis.x ); 
 	for i in 26:
 		var k := ( i + 1 ) / 26.; var b := q.lerp( p, k ) + Vector3( randf_range( -6, 6 ), 0, randf_range( -6, 6 ) ) * ( 1. - k ) * 1.4; var w := side * lerpf( .5, .16, k )
 		for v: Vector3 in [ a - w, a + w, b + w, a - w, b + w, b - w ]: s.add_vertex( v )

@@ -15,6 +15,7 @@ float fresh_level( highp vec2 p, out float none ) {
 }
 float in_pool( highp vec2 p, out vec2 q ) { q = ( p - ripple_rect.xy ) / ripple_rect.z; vec2 e = min( q, 1. - q ); return ripple_rect.w > 0. ? smoothstep( 0., .07, min( e.x, e.y ) ) : 0.; }
 float squall( highp vec2 p ) { return mix( .55, 1.35, gust( p ) ); }  // gusts darken and roughen the water in patches that run with the wind
+#include "sunlight.gdshaderinc"
 void vertex() {
 	highp vec4 w = MODEL_MATRIX * vec4( VERTEX, 1. ); float gap = UV.x; miss = 0.; steepv = 0.; crest = 0.; brk = vec2( 0. ); rp = w.xz; level = 0.; float cat = squall( w.xz ); vec2 pq; float pk = in_pool( w.xz, pq );
 	if ( kind == 0 ) {
@@ -54,10 +55,10 @@ void fragment() {
 	// how much water the eye looks through, and what lies behind it, bent
 	highp float dz = texture( depth_tex, SCREEN_UV ).r; vec3 bv = view_at( SCREEN_UV, dz, INV_PROJECTION_MATRIX ); float thick = max( length( bv ) - dist, 0. ); vec2 off = n * vec2( 1., -1. ) * .10 * clamp( thick * .8, 0., 1. ) / max( 1., dist * .16 ), uv2 = SCREEN_UV + off; highp float dz2 = texture( depth_tex, uv2 ).r; vec3 bv2 = view_at( uv2, dz2, INV_PROJECTION_MATRIX ); if ( length( bv2 ) < dist ) { uv2 = SCREEN_UV; bv2 = bv; } thick = dz2 <= 0. ? 60. : max( length( bv2 ) - dist, 0. );
 	vec3 floor_w = ( INV_VIEW_MATRIX * vec4( bv, 1. ) ).xyz; float down = salt ? max( wp.y - floor_w.y, 0. ) : min( max( wp.y - height_at( p ), 0. ), thick );  // a river runs downhill, so its depth is asked of the bed, not of the view
-	vec3 behind = textureLod( screen_tex, uv2, 0. ).rgb, absorb = salt ? vec3( .42, .092, .068 ) : vec3( .62, .30, .46 ), sun_l = sun_color.rgb * sun_color.a * max( sun_dir.y, .05 );
-	vec3 deep = salt ? vec3( .008, .052, .066 ) : mix( vec3( .030, .044, .018 ), vec3( .020, .046, .026 ), lake ); float light = .25 * daylight + .75 * clamp( sun_color.a * max( sun_dir.y, 0. ) * 1.6, 0., 1.2 );
+	float open_ = sunlit( wp ); vec3 behind = textureLod( screen_tex, uv2, 0. ).rgb, absorb = salt ? vec3( .42, .092, .068 ) : vec3( .62, .30, .46 ), sun_l = sun_color.rgb * sun_color.a * max( sun_dir.y, .05 ) * open_;
+	vec3 deep = salt ? vec3( .008, .052, .066 ) : mix( vec3( .030, .044, .018 ), vec3( .020, .046, .026 ), lake ); float light = .25 * daylight + .75 * clamp( sun_color.a * max( sun_dir.y, 0. ) * 1.6, 0., 1.2 ) * open_;
 	float churned = clamp( foam * .55 + brk.y * .5 + white * .4, 0., 1. ); absorb *= 1. + churned * 2.; deep = mix( deep, salt ? vec3( .07, .20, .20 ) : vec3( .10, .14, .09 ), churned * .6 );  // air beaten into it makes it milky
-	vec3 T = exp( -absorb * thick * ( salt ? .55 : .62 ) ); vec3 toL = normalize( vec3( sun_dir.x, sun_dir.y * .3, sun_dir.z ) ); float back = pow( max( dot( V, -toL ), 0. ), 2.5 ) * smoothstep( .1, 1.3, crest + brk.x * 1.4 ) + .16 * smoothstep( .3, 1.6, crest + brk.x * 1.6 ) * max( dot( vec3( n.x, 0., n.y ), V ), 0. ); vec3 body = deep * light * 1.7 + ( salt ? vec3( .03, .24, .19 ) : vec3( .05, .10, .035 ) ) * back * sun_color.rgb * sun_color.a;  // light through the thin top of a wave
+	vec3 T = exp( -absorb * thick * ( salt ? .55 : .62 ) ); vec3 toL = normalize( vec3( sun_dir.x, sun_dir.y * .3, sun_dir.z ) ); float back = pow( max( dot( V, -toL ), 0. ), 2.5 ) * smoothstep( .1, 1.3, crest + brk.x * 1.4 ) + .16 * smoothstep( .3, 1.6, crest + brk.x * 1.6 ) * max( dot( vec3( n.x, 0., n.y ), V ), 0. ); vec3 body = deep * light * 1.7 + ( salt ? vec3( .03, .24, .19 ) : vec3( .05, .10, .035 ) ) * back * sun_color.rgb * sun_color.a * open_;  // light through the thin top of a wave
 	vec3 col = behind * T + body * ( 1. - T );
 	// white water
 	float F = 0.; vec2 drift = salt ? wind.xy * .25 : fl.xy + wind.xy * .10 * lake;
@@ -97,5 +98,5 @@ void fragment() {
 	float rough = clamp( pow( var * 1.15, .25 ), .05, .55 );
 	if ( below ) { ALBEDO = vec3( 0. ); EMISSION = mix( behind * .9, deep * light * 2., smoothstep( 0., .6, 1. - abs( dot( N, V ) ) ) ); ROUGHNESS = .1; SPECULAR = .2; }
 	else { vec3 lit = mix( vec3( .80, .84, .85 ), mix( vec3( .20, .27, .28 ), vec3( .62, .68, .70 ), strand ), falls ); ALBEDO = lit * F; EMISSION = col * ( 1. - F ) * ( 1. - fres ) + seen * hit * fres * ( 1. - F ); ROUGHNESS = mix( rough, .75, F ); RADIANCE = vec4( 0., 0., 0., hit * ( 1. - F ) ); SPECULAR = .5 * ( 1. - F * .7 ) * mix( .9, .62, smoothstep( .05, .25, sig ) ) * hem; }
-	NORMAL = vn; ALPHA = smoothstep( 0., .05, thick + F * .05 ) * mix( 1., smoothstep( .0, .3, strand + .12 ), falls );
+	NORMAL = vn; ALPHA = smoothstep( 0., .05, thick + F * .05 ) * mix( 1., smoothstep( .0, .3, strand + .12 ), falls ); skyl = sunlit( ( INV_VIEW_MATRIX * vec4( VERTEX, 1. ) ).xyz ); spec_ = SPECULAR;
 }

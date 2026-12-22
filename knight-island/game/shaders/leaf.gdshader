@@ -7,6 +7,7 @@ uniform sampler2D tn : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 tint = vec3( 1. ); uniform float back = .6; uniform float vary = .12; uniform float stiff = 1.; uniform float touch = 0.; uniform float cut = .42; uniform float falls = 0.; uniform float fill = .32; uniform float thin = 0.;
 uniform vec2 range = vec2( 0., 1e5 );  // each plant draws itself only between these distances
 varying vec3 gn; varying float seed; varying float fade; varying float burnt; varying float vl;
+#include "sunlight.gdshaderinc"
 void vertex() {
 	highp vec3 root = MODEL_MATRIX[ 3 ].xyz; vec4 cu = INSTANCE_CUSTOM; seed = cu.x; burnt = cu.z; float d = distance( root, EYE ); fade = min( smoothstep( range.x - .7, range.x + .7, d ) + step( range.x, .01 ), smoothstep( range.y + .7, range.y - ( touch > 0. ? max( 2., range.y * .2 ) : .7 ), d ) );
 	vl = 1.; if ( cu.y > .5 || fade <= .002 ) VERTEX = vec3( 0. ); else {
@@ -24,5 +25,5 @@ void fragment() {
 	
 	vec3 nm = vec3( n.xy * 2. - 1., 0. ); float close_ = 1. - smoothstep( 1.5, 9., length( VERTEX ) ); nm.xy *= 1. + .9 * close_; nm.z = sqrt( max( 1. - dot( nm.xy, nm.xy ), .05 ) ); vec3 g = normalize( gn ), T = normalize( TANGENT ), B = normalize( BINORMAL ); NORMAL = normalize( T * nm.x + B * nm.y + g * nm.z );
 	float vein = clamp( dot( c.rgb, vec3( .3, .59, .11 ) ) / max( dot( textureLod( tc, UV, 4.5 ).rgb, vec3( .3, .59, .11 ) ), .02 ), .45, 1.7 );  // light through a leaf: veins and folds stay dark
-	SPECULAR = mix( SPECULAR, max( SPECULAR, .34 ), close_ ); ROUGHNESS *= mix( 1., .82, close_ ); BACKLIGHT = al * mix( 1., vein, close_ ) * back * ( 1. - burnt ) * vec3( 1.05, 1.1, .55 ); AO = mix( .35, 1., ao ); AO_LIGHT_AFFECT = .25;
+	SPECULAR = mix( SPECULAR, max( SPECULAR, .34 ), close_ ); ROUGHNESS *= mix( 1., .82, close_ ); BACKLIGHT = al * mix( 1., vein, close_ ) * back * ( 1. - burnt ) * vec3( 1.05, 1.1, .55 ); AO = mix( .35, 1., ao ); AO_LIGHT_AFFECT = .25; skyl = sunlit( ( INV_VIEW_MATRIX * vec4( VERTEX, 1. ) ).xyz ); spec_ = SPECULAR;
 }

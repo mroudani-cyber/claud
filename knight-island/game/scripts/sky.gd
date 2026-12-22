@@ -1,17 +1,16 @@
 class_name Skies extends Node3D
-# Time of day and weather, seen: photographed skies crossfaded, a sun that follows them, haze, exposure.
-const T := [ [ 0., "night" ], [ 5.2, "night" ], [ 6.4, "dusk" ], [ 7.8, "morning" ], [ 11., "day" ], [ 15.5, "day" ], [ 17.8, "gold" ], [ 19.4, "dusk" ], [ 20.8, "night" ], [ 24., "night" ] ]
-var info: Dictionary; var tex := {}; var mat: ShaderMaterial; var env: Environment; var we: WorldEnvironment; var sun: DirectionalLight3D; var twin: DirectionalLight3D; var sky: Sky
-var hour := 15.0; var storm := 0.0; var flash := 0.0; var look := { }; var last := -1.0; var yaw := .12; var pair := [ "", "" ]
+# Time of day and weather, seen: the light of the air worked out beforehand (pipeline/bake_sky.py), clouds with a body in it (clouds.gd), sun, moon, stars, haze, exposure.
+var info: Array; var clouds: Clouds; var mat: ShaderMaterial; var env: Environment; var we: WorldEnvironment; var sun: DirectionalLight3D; var twin: DirectionalLight3D; var sky: Sky
+var hour := 15.0; var storm := 0.0; var flash := 0.0; var last := -1.0; var bolt_at := Vector3( 0, 1, 0 )
 static var sun_v := Vector3.UP; var want := {}; var have := {}; var tick := 0.; var told := -9.
 func _ready() -> void:
-	info = JSON.parse_string( FileAccess.get_file_as_string( "res://sky/sky.json" ) )
-	for k: String in [ "day", "gold", "storm", "dusk", "night", "morning" ]: tex[ k ] = load( "res://sky/%s.hdr" % k )
-	mat = ShaderMaterial.new(); mat.shader = load( "res://shaders/sky.gdshader" ); sky = Sky.new(); sky.sky_material = mat; sky.radiance_size = Sky.RADIANCE_SIZE_256; sky.process_mode = Sky.PROCESS_MODE_REALTIME
+	info = JSON.parse_string( FileAccess.get_file_as_string( "res://sky/air.json" ) ); var V := { air = Clouds.volume( "res://sky/air.vol", Vector3i( 64, 32, 49 ), Image.FORMAT_RGBAH, false ), haze = Clouds.volume( "res://sky/haze.vol", Vector3i( 64, 32, 49 ), Image.FORMAT_RGBAH, false ), shape = Clouds.volume( "res://sky/shape.vol", Vector3i( 128, 128, 128 ), Image.FORMAT_R8, true ), fine = Clouds.volume( "res://sky/fine.vol", Vector3i( 64, 64, 64 ), Image.FORMAT_R8, true ) }
+	mat = ShaderMaterial.new(); mat.shader = load( "res://shaders/sky.gdshader" ); mat.set_shader_parameter( "air", V.air ); mat.set_shader_parameter( "mist", V.haze ); mat.set_shader_parameter( "shape", V.shape ); mat.set_shader_parameter( "fine", V.fine ); clouds = Clouds.new(); add_child( clouds ); clouds.setup( mat, V ); sky = Sky.new(); sky.sky_material = mat; sky.radiance_size = Sky.RADIANCE_SIZE_256; sky.process_mode = Sky.PROCESS_MODE_REALTIME
 	env = Environment.new(); env.background_mode = Environment.BG_SKY; env.sky = sky; env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.set( "tonemap_agx_contrast", 1.6 ); env.set( "tonemap_agx_white", 9. )
 	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_EXPONENTIAL; env.fog_aerial_perspective = .55; env.fog_sky_affect = 0.; we = WorldEnvironment.new(); we.environment = env; add_child( we )
 	sun = DirectionalLight3D.new(); sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = 160.; sun.light_angular_distance = .5; sun.shadow_bias = .04; sun.shadow_normal_bias = 1.2; sun.directional_shadow_blend_splits = true; sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; sun.layers = Mirror.HIDE; add_child( sun ); twin = DirectionalLight3D.new(); twin.layers = Mirror.ONLY; twin.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; add_child( twin )  # the mirror has its own sun, without shadows
 func quality( q: Dictionary, plus: bool ) -> void:
+	clouds.quality( q.tier )
 	sun.shadow_enabled = q.shadow > 0; sun.directional_shadow_mode = [ 0, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS ][ q.shadow ]; sun.directional_shadow_max_distance = [ 0., 70., 130., 220. ][ q.shadow ]; sun.directional_shadow_blend_splits = q.shadow > 2
 	RenderingServer.directional_shadow_atlas_set_size( [ 1024, 2048, 4096, 8192 ][ q.shadow ], true ); RenderingServer.directional_soft_shadow_filter_set_quality( [ 0, 1, 2, 3 ][ q.shadow ] )
 	env.glow_enabled = q.bloom; env.glow_intensity = .55; env.glow_bloom = .02; env.glow_hdr_threshold = 1.35; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
@@ -24,26 +23,32 @@ func sm( n: String, v: Variant ) -> void: want[ n ] = v
 func push() -> void:
 	for n: String in want:
 		if not have.has( n ) or have[ n ] != want[ n ]: have[ n ] = want[ n ]; mat.set_shader_parameter( n, want[ n ] )
+func row( el: float ) -> float: return clampf( ( el + 14. ) / 72., 0., 1. )
+func of( k: String, el: float ) -> Vector3:  # a colour from the table of the air
+	var x := row( el ) * ( info.size() - 1 ); var i := mini( int( x ), info.size() - 2 ); var a: Array = info[ i ][ k ]; var b: Array = info[ i + 1 ][ k ]; return Vector3( a[ 0 ], a[ 1 ], a[ 2 ] ).lerp( Vector3( b[ 0 ], b[ 1 ], b[ 2 ] ), x - i )
+static func ray( az: float, el: float ) -> Vector3: var a := deg_to_rad( az ); var e := deg_to_rad( el ); return Vector3( sin( a ) * cos( e ), sin( e ), cos( a ) * cos( e ) )
+static func grey( v: Vector3, k: float ) -> Vector3: var l := v.dot( Vector3( .2126, .7152, .0722 ) ); return v.lerp( Vector3( l, l, l ), k )
+static func hue( v: Vector3 ) -> Vector3: return v / maxf( maxf( v.x, v.y ), maxf( v.z, .0001 ) )
 func put( dt: float, wind: float, rain: float ) -> void:
-	yaw = fposmod( yaw + dt * wind * .000012, 1. ); flash = maxf( flash - dt * 4.5, 0. ); var i := 0
-	while i < T.size() - 2 and hour >= T[ i + 1 ][ 0 ]: i += 1
-	var k := smoothstep( 0., 1., inverse_lerp( T[ i ][ 0 ], T[ i + 1 ][ 0 ], hour ) ); var a: String = T[ i ][ 1 ]; var b: String = T[ i + 1 ][ 1 ]; if a == b: k = 0.
-	# the sun: up in the east, over the south, and at night the moon
-	var day := ( hour - 6. ) / 12.; var el := sin( day * PI ) * 52.; var az := lerpf( 100., -100., day ); var night := smoothstep( -1., -8., el ); var faz := az; var fel := maxf( el, 3. ); if el < -2.: el = 38.; az = 30.
-	el = maxf( el, 3. ); var v := Vector3( sin( deg_to_rad( az ) ) * cos( deg_to_rad( el ) ), sin( deg_to_rad( el ) ), cos( deg_to_rad( az ) ) * cos( deg_to_rad( el ) ) ); sun_v = v; sun.look_at_from_position( v * 10., Vector3.ZERO, Vector3.UP )
-	var warm := smoothstep( 28., 4., el ) * ( 1. - night ); var clear := 1. - storm; var bright := lerpf( smoothstep( -1., 14., sin( day * PI ) * 52. ), .045, night ); var col := Color( 1., .95, .87 ).lerp( Color( 1., .58, .30 ), warm ).lerp( Color( .62, .74, 1. ), night )
-	var amb := lerpf( 1., .20, smoothstep( 14., -6., sin( day * PI ) * 52. ) ); amb = lerpf( amb, .075, smoothstep( -4., -24., sin( day * PI ) * 52. ) ) * lerpf( 1., .50, storm ); var gain := 1.
-	sun.light_color = col; sun.light_energy = 3.3 * bright * lerpf( 1., .04, smoothstep( .1, .8, storm ) ) + flash * 6.
+	flash = maxf( flash - dt * 4.5, 0. )
+	# the sun: up in the east, over the south; at night the moon lights the land
+	var day := ( hour - 6. ) / 12.; var real := sin( day * PI ) * 52.; var az := lerpf( 100., -100., day ); var night := smoothstep( -3., -9., real ); var moon := ray( 30., 38. ); var true_sun := ray( az, real ); var by_moon := real < -5.; var v := moon if by_moon else ray( az, maxf( real, 3. ) ); sun_v = v; sun.look_at_from_position( v * 10., Vector3.ZERO, Vector3.UP )
+	var cover := Clouds.how_much( storm ); var under := smoothstep( .66, 1., cover ); var bright := lerpf( .045 * smoothstep( -5., -9., real ), smoothstep( -5., 14., real ), 0. if by_moon else 1. )
+	var tr := of( "sun", maxf( real, 1.2 ) ); var col3 := hue( tr ).lerp( Vector3( 1, 1, 1 ), .28 ) if not by_moon else Vector3( .62, .74, 1. ); var col := Color( col3.x, col3.y, col3.z ); var full := 3.3 * bright
+	sun.light_color = col; sun.light_energy = full * lerpf( 1., .30, under ) + flash * 6.; clouds.strength = 1.
 	twin.transform = sun.transform; twin.light_color = sun.light_color; twin.light_energy = sun.light_energy * .82
-	var s_mix := smoothstep( .15, .85, storm ); var tb: String = b; var ta: String = a
-	if s_mix > .001: ta = a if k < .5 else b; tb = "storm"; k = s_mix
-	if pair[ 0 ] != ta or pair[ 1 ] != tb: pair = [ ta, tb ]; sm( "a", tex[ ta ] ); sm( "b", tex[ tb ] )
-	# turn each photograph so its bright side stands where the sun is
-	var turn := atan2( cos( deg_to_rad( faz ) ), sin( deg_to_rad( faz ) ) ) / TAU + .5;  # the pictures follow the sun even when the moon lights the land
-	sm( "yaw", fposmod( float( info[ ta ].u ) - turn, 1. ) ); sm( "yaw_b", fposmod( float( info[ tb ].u ) - turn, 1. ) )
-	sm( "lift", Vector3( fel if ta in [ "night", "storm" ] else float( info[ ta ].el ), fel if tb in [ "night", "storm" ] else float( info[ tb ].el ), fel ) / 90. ); sm( "mixab", k ); sm( "power_a", amb * gain ); sm( "power_b", amb * gain ); sm( "sun", v ); sm( "disc", Vector3( col.r, col.g, col.b ) * bright * clear ); sm( "flash", flash ); sm( "nightly", ( 1. - k if ta == "night" else 0. ) + ( k if tb == "night" else 0. ) )
-	var H: Array = info[ ta ].horizon; var H2: Array = info[ tb ].horizon; var hz := Vector3( H[ 0 ], H[ 1 ], H[ 2 ] ).lerp( Vector3( H2[ 0 ], H2[ 1 ], H2[ 2 ] ), k ) * amb; sm( "haze", hz ); sm( "haze_amt", lerpf( .25, .8, storm ) )
-	var m := maxf( maxf( hz.x, hz.y ), .001 ); env.fog_light_color = Color( hz.x / m, hz.y / m, hz.z / m ); env.fog_light_energy = m * .85; env.fog_sun_scatter = .06 * clear; env.fog_density = lerpf( .0009, .0052, storm ) + rain * .0016 + smoothstep( 9., 5.5, absf( hour - 0. ) if hour < 9. else 9. ) * .001; env.fog_height = 0.; env.fog_height_density = 0.
-	env.ambient_light_sky_contribution = 1.; env.ambient_light_energy = 1.; env.tonemap_exposure = lerpf( lerpf( .98, 1.12, storm ), 2.6, night ) * lerpf( 1., 1.35, smoothstep( 14., 0., sin( day * PI ) * 52. ) * ( 1. - night ) )
+	# the air: as bright as an eye used to it would call it
+	var amb := lerpf( 1., .20, smoothstep( 14., -6., real ) ); amb = lerpf( amb, .055, smoothstep( -4., -13., real ) ); var P := Vector3( .64 * amb * ( 1. - night ), .036 * night, .17 )
+	sm( "sol", Vector4( true_sun.x, true_sun.y, true_sun.z, row( real ) ) ); sm( "luna", Vector4( moon.x, moon.y, moon.z, row( 38. ) ) ); sm( "power", P ); sm( "disc", ( hue( of( "sun", maxf( real, .3 ) ) ) * smoothstep( -1.2, 2., real ) ) ); sm( "stars", night ); sm( "turned", hour / 24. ); sm( "broken", smoothstep( .3, .5, cover ) * ( 1. - smoothstep( .9, 1., cover ) ) * smoothstep( -1., 4., real ) )
+	var up := grey( of( "amb", real ) * P.x + of( "amb", 38. ) * Vector3( .70, .85, 1.10 ) * P.y, P.z ); var hz := grey( of( "horizon", real ) * P.x * .40 + of( "horizon", 38. ) * Vector3( .70, .85, 1.10 ) * P.y * .40, .45 ); hz = hue( hz ) * minf( maxf( hz.x, maxf( hz.y, hz.z ) ), 1.15 ) * .82
+	var high := sun_at( "sun_up", real, by_moon ) * bright; var top := sun_at( "sun_high", real, by_moon ) * maxf( bright, smoothstep( -8., 0., real ) * .5 if not by_moon else 0. ); var dull := grey( up + high * 3.3 * maxf( v.y, .05 ) * .5, .75 ) * .23 * Vector3( .93, .98, 1.06 ); hz = hz.lerp( dull, under )
+	sm( "haze", hz ); sm( "haze_amt", lerpf( .24, .92, under ) )
+	var m := maxf( maxf( hz.x, hz.y ), maxf( hz.z, .001 ) ); env.fog_light_color = Color( hz.x / m, hz.y / m, hz.z / m ); env.fog_light_energy = m * .85; env.fog_sun_scatter = .06 * ( 1. - under ); env.fog_density = lerpf( .00036, .0013, storm * storm ) + rain * .0007 + smoothstep( 9., 5.5, hour if hour < 9. else 9. ) * .001
+	env.fog_height = lerpf( 400., 135., under ); env.fog_height_density = -.02 * under  # in low cloud the summit is gone
+	env.ambient_light_sky_contribution = 1.; env.ambient_light_energy = 1.; env.tonemap_exposure = lerpf( lerpf( .98, 1.18, under ), 2.6, night ) * lerpf( 1., 1.35, smoothstep( 14., 0., real ) * ( 1. - night ) )
+	var c := get_viewport().get_camera_3d(); var e := c.global_position if c else Vector3.ZERO; if absf( hour - drawn ) > .35 or absf( storm - drawn_s ) > .2: clouds.now()
+	drawn = hour; drawn_s = storm; var w := Land.wind_v if Land.wind_v.length() > .01 else Vector2( wind, 0. ); clouds.step( dt, e, w, storm, rain, { sol = want.sol, luna = want.luna, power = P, sunv = v, beam = high * 3.3, beam_high = top * 3.3, above = up, below = ( up + high * 3.3 * maxf( v.y, 0. ) ) * Vector3( .075, .085, .065 ) * ( 1. - .85 * under ), haze = hz, murk = under } )
 	tick -= dt; if tick <= 0. or flash > 0. or absf( hour - told ) > .03: tick = .12; told = hour; push()
-	RenderingServer.global_shader_parameter_set( "daylight", amb ); RenderingServer.global_shader_parameter_set( "sun_dir", v ); RenderingServer.global_shader_parameter_set( "sun_color", Color( col.r, col.g, col.b, clampf( bright * clear * 1.0 + .04, 0., 1. ) ) )
+	var g := RenderingServer; g.global_shader_parameter_set( "bolt", Vector4( bolt_at.x, bolt_at.y, bolt_at.z, flash ) ); g.global_shader_parameter_set( "daylight", amb * lerpf( 1., .6, under ) ); g.global_shader_parameter_set( "sun_dir", v ); g.global_shader_parameter_set( "sun_color", Color( col.r, col.g, col.b, clampf( bright * lerpf( 1., .30, under ) + .02, 0., 1. ) ) )
+var drawn := -9.; var drawn_s := 0.
+func sun_at( k: String, real: float, by_moon: bool ) -> Vector3: return Vector3( .62, .74, 1. ) if by_moon else of( k, maxf( real, -2.5 ) ).lerp( hue( of( k, maxf( real, -2.5 ) ) ), .5 )

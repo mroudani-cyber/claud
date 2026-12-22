@@ -5,6 +5,7 @@ render_mode cull_back;
 uniform vec3 iris = vec3( 1. ); uniform sampler2D tc : source_color, filter_linear_mipmap_anisotropic;
 const vec3 A = vec3( .705, .295, .114 ); const vec3 B = vec3( .293, .702, .114 );  // where the two irises lie in the picture, and how wide
 varying vec3 bowl; varying float isl;
+varying float skyl;
 void vertex() { wp = ( MODEL_MATRIX * vec4( VERTEX, 1. ) ).xyz; }
 void fragment() {
 	vec3 k = distance( UV, A.xy ) < distance( UV, B.xy ) ? A : B; vec2 d = ( UV - k.xy ) / k.z; float r = length( d ); vec3 N = normalize( NORMAL ), p1 = dFdx( VERTEX ), p2 = dFdy( VERTEX ), q1 = cross( p2, N ), q2 = cross( N, p1 ); vec2 a = dFdx( UV ), b = dFdy( UV ); float det = dot( p1, q1 ); det = abs( det ) < 1e-14 ? 1e-14 : det; vec3 gu = ( q1 * a.x + q2 * b.x ) / det, gv = ( q1 * a.y + q2 * b.y ) / det;
@@ -12,9 +13,9 @@ void fragment() {
 	vec3 C = normalize( N + out_ * r * .42 * smoothstep( 1.12, .92, r ) ), t = refract( -VIEW, C, 1. / 1.336 ); float fall = max( -dot( t, N ), .35 ); vec3 go = ( t + N * dot( -t, N ) ) / fall * rad * .52 * dome; vec2 uv = UV + vec2( dot( gu, go ), dot( gv, go ) );
 	vec3 c = texture( tc, uv ).rgb; float in_ = smoothstep( 1.06, .94, r ), edge = smoothstep( .74, 1., r ) * smoothstep( 1.18, 1.0, r ); c *= mix( vec3( 1. ), vec3( .34, .30, .30 ), edge * .8 ); c *= mix( vec3( 1. ), iris, in_ ); c = mix( c, c * vec3( 1.02, .90, .86 ), ( 1. - in_ ) * smoothstep( 1.2, 2.2, r ) );
 	float up = ( INV_VIEW_MATRIX * vec4( N, 0. ) ).y, lid = smoothstep( .75, .05, up ); ALBEDO = c * mix( .56, .66, in_ ) * mix( .3, 1., lid ); bowl = normalize( N - out_ * r * .85 * in_ ); isl = in_;
-	NORMAL = C; ROUGHNESS = .045; SPECULAR = .5; AO = mix( .4, 1., lid ); AO_LIGHT_AFFECT = .5;
+	NORMAL = C; ROUGHNESS = .045; SPECULAR = .5; AO = mix( .4, 1., lid ); AO_LIGHT_AFFECT = .5; skyl = sunlit( ( INV_VIEW_MATRIX * vec4( VERTEX, 1. ) ).xyz );
 }
 void light() {
-	float nl = clamp( ( dot( bowl, LIGHT ) + .18 * ( 1. - isl ) ) / ( 1. + .18 * ( 1. - isl ) ), 0., 1. ), glow = isl * pow( clamp( dot( bowl, LIGHT ), 0., 1. ), 3. ) * .7; DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * ( nl + glow ) / 3.14159;
-	vec3 H = normalize( LIGHT + VIEW ); float nh = clamp( dot( NORMAL, H ), 0., 1. ), a2 = 6e-5 * 12., q = nh * nh * ( a2 - 1. ) + 1., f = .03 + .97 * pow( 1. - clamp( dot( LIGHT, H ), 0., 1. ), 5. ); SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT * min( a2 / ( 3.14159 * q * q ), 260. ) * f * clamp( dot( NORMAL, LIGHT ) * 4., 0., 1. ) * .25;
+	float nl = clamp( ( dot( bowl, LIGHT ) + .18 * ( 1. - isl ) ) / ( 1. + .18 * ( 1. - isl ) ), 0., 1. ), glow = isl * pow( clamp( dot( bowl, LIGHT ), 0., 1. ), 3. ) * .7; DIFFUSE_LIGHT += ( LIGHT_COLOR * ( LIGHT_IS_DIRECTIONAL ? skyl : 1. ) ) * ATTENUATION * ( nl + glow ) / 3.14159;
+	vec3 H = normalize( LIGHT + VIEW ); float nh = clamp( dot( NORMAL, H ), 0., 1. ), a2 = 6e-5 * 12., q = nh * nh * ( a2 - 1. ) + 1., f = .03 + .97 * pow( 1. - clamp( dot( LIGHT, H ), 0., 1. ), 5. ); SPECULAR_LIGHT += ( LIGHT_COLOR * ( LIGHT_IS_DIRECTIONAL ? skyl : 1. ) ) * ATTENUATION * SPECULAR_AMOUNT * min( a2 / ( 3.14159 * q * q ), 260. ) * f * clamp( dot( NORMAL, LIGHT ) * 4., 0., 1. ) * .25;
 }

@@ -31,7 +31,7 @@ static func house( name: String, local := false ) -> Material:
 	var n := base( name ); var k := "h|%s|%s" % [ n, local ]; if cache.has( k ): return cache[ k ]
 	if BUILD.has( n ):
 		var L: Array = BUILD[ n ]; var m := ShaderMaterial.new(); m.shader = load( "res://shaders/build.gdshader" ); m.set_shader_parameter( "colors", load( "res://land/build_color.webp" ) ); m.set_shader_parameter( "normals", load( "res://land/build_normal.webp" ) )
-		for q: Array in [ [ "layer", float( L[ 0 ] ) ], [ "size", L[ 1 ] ], [ "tint", L[ 2 ] ], [ "moss", L[ 3 ] ], [ "grime", L[ 4 ] ], [ "second", float( L[ 5 ] ) ], [ "local", local ], [ "deep", { temple_stone = .055, fieldstone = .10, plaster = .030, wood = .022, tile = .055, bark = .035, bark2 = .035 }[ n ] ] ]: m.set_shader_parameter( q[ 0 ], q[ 1 ] )
+		for q: Array in [ [ "layer", float( L[ 0 ] ) ], [ "size", L[ 1 ] ], [ "tint", L[ 2 ] ], [ "moss", L[ 3 ] ], [ "grime", L[ 4 ] ], [ "second", float( L[ 5 ] ) ], [ "local", local ], [ "deep", { temple_stone = .055, fieldstone = .10, plaster = .022, wood = .022, tile = .055, bark = .035, bark2 = .035 }[ n ] ] ]: m.set_shader_parameter( q[ 0 ], q[ 1 ] )
 		cache[ k ] = m; return m
 	if n in [ "ivy", "pad", "petal" ]:
 		var m := ShaderMaterial.new(); m.shader = load( "res://shaders/small.gdshader" ); m.set_shader_parameter( "kind", { ivy = 0, pad = 1, petal = 2 }[ n ] ); cache[ k ] = m; return m

@@ -18,6 +18,8 @@ global uniform highp vec4 sea;        // height, period, length, white
 global uniform highp vec3 sun_dir;
 global uniform vec4 sun_color; global uniform float daylight;
 global uniform float season;
+global uniform sampler2D cloud_map : filter_linear, repeat_disable; global uniform highp vec4 cloud_rect;  // what the clouds let through; corner x,z; 1 / size; strength
+float sunlit( highp vec3 w ) { vec2 q = ( w.xz - sun_dir.xz / max( sun_dir.y, .10 ) * w.y - cloud_rect.xy ) * cloud_rect.z; return mix( 1., textureLod( cloud_map, clamp( q, .003, .997 ), 0. ).r, cloud_rect.w ); }
 const float LAND = 1270.0; const float LCELL = 1.25; const int LN = 1017; const float GROUND = 20.48;
 
 vec2 land_uv( vec2 p ) { return ( ( p + LAND * .5 ) / LCELL + .5 ) / float( LN ); }

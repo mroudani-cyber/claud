@@ -15,7 +15,7 @@ void vertex() {
 #endif
 }
 void fragment() {
-	vec2 uv = UV * rep, ux = dFdx( uv ), uy = dFdy( uv ); lit_ = 1.; float pit = 0., go = reach_( length( VERTEX ) * 1.1, deep ), D = deep * go;
+	vec2 uv = UV * rep, ux = dFdx( uv ), uy = dFdy( uv ); lit_ = 1.; skyl = sunlit( ( INV_VIEW_MATRIX * vec4( VERTEX, 1. ) ).xyz ); float pit = 0., go = reach_( length( VERTEX ) * 1.1, deep ), D = deep * go;
 	if ( D > .0002 ) { vec3 gu, gv, G = normalize( NORMAL ); slopes( VERTEX, uv, G, gu, gv ); vec3 a = sink( G, VIEW ) * D, b_ = rise( G, ( VIEW_MATRIX * vec4( sun_dir, 0. ) ).xyz ) * D; vec2 e = vec2( dot( gu, a ), dot( gv, a ) ); pit = carve_one( tc, uv, ux, uy, e, vec2( dot( gu, b_ ), dot( gv, b_ ) ), go * .8, lit_ ); uv += e * pit; pit *= go; }
 	vec4 n = textureGrad( tn, uv, ux, uy ); vec3 c = textureGrad( tc, uv, ux, uy ).rgb * tint; vec2 b = ( n.xy * 2. - 1. ) * bump;
 	if ( detail > 0. ) b += ( texture( td, UV * detail_rep ).xy * 2. - 1. ) * detail;
