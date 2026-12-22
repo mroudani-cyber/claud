@@ -89,21 +89,23 @@ func solids( p: Vector3 ) -> void:
 	for c: int in bodies.keys(): if not want.has( c ): bodies[ c ].queue_free(); bodies.erase( c )
 	for c: int in want:
 		if bodies.has( c ): continue
-		var b := StaticBody3D.new(); b.collision_layer = 1; var L := []
+		var b := StaticBody3D.new(); b.collision_layer = 1; var L := []; var thin := StaticBody3D.new(); thin.collision_layer = 32; var L2 := []
 		for n: String in TREE: for q: Array in parts[ n ].get( c, [] ): for i in range( q[ 1 ], q[ 1 ] + q[ 2 ] ):
 			if data[ n ][ i * 16 + 13 ] > .5: continue
-			var t := xform( n, i ); var s := t.basis.y.length(); var r := trunk_r( n, q[ 0 ] ) * s; if r < .05: continue
+			var t := xform( n, i ); var s := t.basis.y.length(); var r := trunk_r( n, q[ 0 ] ) * s
+			if r < .05: var ct := CollisionShape3D.new(); var yt := CylinderShape3D.new(); yt.radius = .05; yt.height = 1.5; ct.shape = yt; ct.position = t.origin + Vector3( 0, .7, 0 ); thin.add_child( ct ); L2.append( [ n, i, q[ 0 ] ] ); continue  # saplings: a blade finds them, a body brushes past
 			var cs := CollisionShape3D.new(); var cy := CylinderShape3D.new(); cy.radius = r; cy.height = 6. * minf( s, 1.2 ); cs.shape = cy; cs.position = t.origin + Vector3( 0, cy.height * .5 - .4, 0 ); b.add_child( cs ); L.append( [ n, i, q[ 0 ] ] )
 		for n: String in ROCKY: for q: Array in parts[ n ].get( c, [] ): for i in range( q[ 1 ], q[ 1 ] + q[ 2 ] ):
 			if data[ n ][ i * 16 + 13 ] > .5: continue
 			var t := xform( n, i ); var s := t.basis.y.length(); var cs := CollisionShape3D.new(); var h := hull( n, q[ 0 ] ) as ConvexPolygonShape3D; var hp := h.points; for k in hp.size(): hp[ k ] *= s
 			var h2 := ConvexPolygonShape3D.new(); h2.points = hp; cs.shape = h2; cs.transform = Transform3D( t.basis.orthonormalized(), t.origin ); b.add_child( cs ); L.append( [ n, i, q[ 0 ] ] )
-		b.set_meta( "list", L ); add_child( b ); bodies[ c ] = b
+		b.set_meta( "list", L ); b.add_child( thin ); thin.set_meta( "list", L2 ); add_child( b ); bodies[ c ] = b
 static func trunk_r( n: String, v: int ) -> float: return { fir = [ .30, .30, .29 ][ v % 3 ], broad = .50, small = .085, sap = .045 }[ n ]
 func rebuild_solids( set_: String, i: int ) -> void:
 	var t := xform( set_, i ).origin; var c := cell_of( t.x, t.z ); if bodies.has( c ): bodies[ c ].queue_free(); bodies.erase( c )
 func around( set_: String, p: Vector3, r: float ) -> Array:  # indices of loose things near a point
 	var out := []; var A: PackedFloat32Array = data[ set_ ]
-	for q: Array in parts[ set_ ].get( cell_of( p.x, p.z ), [] ): for i in range( q[ 1 ], q[ 1 ] + q[ 2 ] ):
+	var C := {}; for u: Vector2 in [ Vector2( -1, -1 ), Vector2( 1, -1 ), Vector2( -1, 1 ), Vector2( 1, 1 ) ]: C[ cell_of( p.x + u.x * minf( r, 39. ), p.z + u.y * minf( r, 39. ) ) ] = 1
+	for c: int in C: for q: Array in parts[ set_ ].get( c, [] ): for i in range( q[ 1 ], q[ 1 ] + q[ 2 ] ):
 		var o := i * 16; if A[ o + 13 ] < .5 and Vector2( A[ o + 3 ] - p.x, A[ o + 11 ] - p.z ).length() < r and absf( A[ o + 7 ] - p.y ) < 1.5: out.append( i )
 	return out

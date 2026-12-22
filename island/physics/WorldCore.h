@@ -162,10 +162,10 @@ struct Tree {
 	bool step( double dt, const Weather& w ) {  // true in the step it lands
 		leaves *= std::exp( -leafLoss( windAt( w.wind, height * .7, .3 ) ) * dt );
 		if ( down ) return false;
-		if ( ! falling ) { if ( strain( w.wind ) < 1 ) return false; falling = true; angle = std::max( lean, .02 ); fallDir = cut > dia * .1 ? cutDir : windMoment( w.wind ) > mass() * G * height * .35 * std::sin( lean ) ? w.dir : leanDir; }
+		if ( ! falling ) { if ( strain( w.wind ) < 1 ) return false; falling = true; angle = std::max( lean, .055 ); rate = .10; fallDir = cut > dia * .1 && windMoment( w.wind ) < mass() * G * height * .35 * std::sin( angle ) ? cutDir : windMoment( w.wind ) > mass() * G * height * .35 * std::sin( lean ) ? w.dir : leanDir; }
 		const int n = std::max( 1, (int) std::ceil( dt / .002 ) ); const double s = dt / n, I = mass() * height * height * .14, tip = height * .8;
 		for ( int k = 0; k < n; k++ ) {
-			const double hinge = angle < .35 && cut > dia * .5 ? .5 * std::pow( std::max( dia - cut, 0. ), 2 ) * dia * 1.2e7 * ( 1 - angle / .35 ) : 0, drag = .5 * RHO_AIR * .7 * crown * height * .5 * leaves * std::pow( rate * tip, 2 ) * tip, push = windMoment( w.wind ) * std::cos( w.dir - fallDir ) * std::cos( angle );
+			const double hinge = angle < .35 && cut > dia * .5 ? .5 * std::pow( std::max( dia - cut, 0. ), 2 ) * dia * 1.2e7 * ( 1 - angle / .35 ) : 0, drag = std::min( 1., dia / .25 ) * .5 * RHO_AIR * .7 * crown * height * .5 * leaves * std::pow( rate * tip, 2 ) * tip, push = std::max( windMoment( w.wind ) * std::cos( w.dir - fallDir ), -.6 * mass() * G * height * .35 * std::sin( angle ) ) * std::cos( angle );
 			rate = std::max( 0., rate + ( mass() * G * height * .35 * std::sin( angle ) + push - hinge - drag ) / I * s ); if ( rate <= 0 && angle < .35 ) rate = .02; angle += rate * s;
 			if ( angle >= PI / 2 ) { angle = PI / 2; hitSpeed = rate * height; hitEnergy = .5 * I * rate * rate; rate = 0; down = true; leaves *= .6; return true; }
 		}

@@ -27,6 +27,18 @@ public:
 		if ( si || sj ) { shift( wf->h ); shift( wf->v ); shift( wf->foam ); }
 		for ( int k = 0; k < n * n && k < depth.size(); k++ ) { wf->d[ k ] = depth[ k ]; if ( depth[ k ] <= 0 ) wf->h[ k ] = wf->v[ k ] = 0; }
 	}
+	// ---- the land, so depth is worked out here and not in script
+	std::vector<float> lh, lw; int ln = 0; double lsize = 1;
+	void land_set( const PackedFloat32Array& h, const PackedFloat32Array& w, int n, double size ) { if ( h.size() < n * n || w.size() < n * n ) return; lh.assign( h.ptr(), h.ptr() + n * n ); lw.assign( w.ptr(), w.ptr() + n * n ); ln = n; lsize = size; }
+	double depth_at( double x, double y ) const {
+		const double c = lsize / ( ln - 1 ), gx = std::clamp( ( x + lsize * .5 ) / c, 0., ln - 1.001 ), gy = std::clamp( ( y + lsize * .5 ) / c, 0., ln - 1.001 ); const int i = (int) gx, j = (int) gy, o = j * ln + i; const double fx = gx - i, fy = gy - j;
+		const double a = lh[ o ], b = lh[ o + 1 ], d = lh[ o + ln ], e = lh[ o + ln + 1 ], h = fx + fy < 1 ? a + ( b - a ) * fx + ( d - a ) * fy : e + ( d - e ) * ( 1 - fx ) + ( b - e ) * ( 1 - fy ); const float f = lw[ ( fy > .5 ? j + 1 : j ) * ln + ( fx > .5 ? i + 1 : i ) ]; return ( f > -100 ? f : 0. ) - h;
+	}
+	Vector2 water_follow( double x, double y ) {  // centre the patch here; answers its corner
+		if ( ! wf || ! ln ) return Vector2(); const int n = wf->nx; const double dx = wf->dx, qx = std::round( ( x - n * dx * .5 ) / dx ) * dx, qy = std::round( ( y - n * dx * .5 ) / dx ) * dx;
+		if ( qx == ox && qy == oy ) return Vector2( (real_t) ox, (real_t) oy );
+		PackedFloat32Array d; d.resize( n * n ); float* p = d.ptrw(); for ( int j = 0; j < n; j++ ) for ( int i = 0; i < n; i++ ) p[ j * n + i ] = (float) std::clamp( depth_at( qx + ( i + .5 ) * dx, qy + ( j + .5 ) * dx ), 0., 6. ); water_place( qx, qy, d ); return Vector2( (real_t) ox, (real_t) oy );
+	}
 	Dictionary water_hit( double x, double y, double mass, double speed, double depth ) {
 		auto s = world::splash( mass, speed, depth ); if ( wf ) wf->hit( x - ox, y - oy, s );
 		Dictionary d; d[ "radius" ] = s.radius; d[ "depth" ] = s.depth; d[ "height" ] = s.height; d[ "drops" ] = s.drops; return d;
@@ -57,7 +69,7 @@ public:
 		gdirty = true;
 	}
 	Ref<Image> ground_step( double dt, double x, double y, double wash ) {  // wash: how fast wind and rain smooth the prints, 1/s
-		const int ci = (int) std::floor( x / gdx ), cj = (int) std::floor( y / gdx ), oi = (int) std::floor( gcx / gdx ), oj = (int) std::floor( gcy / gdx ), H = GN / 2; const bool jump = std::abs( ci - oi ) >= GN || std::abs( cj - oj ) >= GN;
+		const int ci = (int) std::floor( x / gdx ), cj = (int) std::floor( y / gdx ), oi = (int) std::floor( gcx / gdx ), oj = (int) std::floor( gcy / gdx ), H = GN / 2; const bool jump = !( std::abs( x - gcx ) < ( GN - 2 ) * gdx && std::abs( y - gcy ) < ( GN - 2 ) * gdx );
 		auto clear = [ & ]( int i, int j ) { float* g = &gr[ ( wrap( j ) * GN + wrap( i ) ) * 3 ]; g[ 0 ] = .5f; g[ 1 ] = g[ 2 ] = 0; };
 		if ( jump ) { for ( int k = 0; k < GN * GN; k++ ) { gr[ k * 3 ] = .5f; gr[ k * 3 + 1 ] = gr[ k * 3 + 2 ] = 0; } } else {
 			for ( int d = std::min( ci, oi ); d < std::max( ci, oi ); d++ ) for ( int j = 0; j < GN; j++ ) clear( d + H, j );
@@ -96,7 +108,7 @@ protected:
 	static void _bind_methods() {
 #define M( n, ... ) ClassDB::bind_method( D_METHOD( #n, ##__VA_ARGS__ ), &IslandCore::n )
 		M( weather, "wind", "dir", "rain", "air_c", "sun" ); M( sea, "wind", "fetch" ); M( blown_sand, "wind", "wet" ); M( leaf_loss, "wind", "autumn" ); M( drops, "mmh" );
-		M( water_setup, "n", "dx", "fade" ); M( water_place, "x", "y", "depth" ); M( water_hit, "x", "y", "mass", "speed", "depth" ); M( water_step, "dt" ); M( water_energy );
+		M( water_setup, "n", "dx", "fade" ); M( water_place, "x", "y", "depth" ); M( water_hit, "x", "y", "mass", "speed", "depth" ); M( water_step, "dt" ); M( land_set, "h", "w", "n", "size" ); M( water_follow, "x", "y" ); M( water_energy );
 		M( ground_stamp, "x", "y", "along", "across", "yaw", "print", "press", "wet" ); M( ground_step, "dt", "x", "y", "wash" );
 		M( strike, "mat", "mass", "size", "wet", "thick", "bmat", "bmass", "bspeed", "edge", "sharp" );
 		M( tree_add, "dia", "height", "crown" ); M( tree_chop, "i", "bmat", "mass", "speed", "edge", "sharp", "dir" ); M( tree_mass, "i" ); M( tree_step, "i", "dt" );

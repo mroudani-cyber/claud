@@ -1,0 +1,90 @@
+class_name Wife extends Actor
+# She goes where he goes, in her own way: keeps her side, minds the weather and the wolves, warms her hands, picks flowers, holds the light at night.
+var n: Nature; var kn: Player; var stay := false; var moving := false; var hv := Vector3.ZERO; var vy := 0.; var idle_t := 6.; var line_t := 12.; var fear := 0.; var lamp: Node3D; var lamp_on := 0.; var lamp_l: OmniLight3D; var lamp_p := Knight.Pend.new( 70., 5. ); var probe_t := 0.; var steer := Vector3.ZERO; var fold := 0.; var said := {}; var stuck_t := 0.; var wake := 0.; var side := 1.; var spot := Vector3.INF; var ground := true; var near_fire := false; var skid := 0.
+signal says( t: String )
+func _init() -> void: super( "wife" )
+func _ready() -> void:
+	super(); stepped.connect( func( p: Vector3, h: float ) -> void: n.footstep( self, p, h ) ); lamp = Node3D.new(); sk.add_child( lamp ); var g := Scatter.glb( "res://models/lantern.glb" ); var m: ArrayMesh = ( g.values()[ 0 ] as ArrayMesh ).duplicate(); for s in m.get_surface_count(): m.surface_set_material( s, Mats.scan( ( m.surface_get_material( s ) as Material ).resource_name, Vector2( 0, 1e5 ), true ) )
+	var b := m.get_aabb(); var i := MeshInstance3D.new(); i.mesh = m; var s := .30 / b.size.y; i.scale = Vector3.ONE * s; i.position = -Vector3( b.get_center().x, b.end.y, b.get_center().z ) * s; lamp.add_child( i ); lamp_l = OmniLight3D.new(); lamp_l.light_color = Color( 1., .64, .32 ); lamp_l.omni_range = 11.; lamp_l.omni_attenuation = 1.25; lamp_l.position.y = -.17; lamp.add_child( lamp_l ); lamp.visible = false; rig.solve = _solve
+func warp( p: Vector3 ) -> void: var q := p + Vector3( 1.2, 0, -1. ); q.y = Land.height( q.x, q.z ); global_position = q; hv = Vector3.ZERO; vy = 0.
+func _solve( dt: float ) -> void:
+	if lamp_on < .01: return
+	var g := rig.g( "spine_03" ); var C := Transform3D( g.basis.orthonormalized() * rig.rest( "spine_03" ).basis.orthonormalized().inverse(), g.origin ); var at := C * Vector3( -.25, -.02, .27 ); rig.hold( "r", at, C.basis * Vector3( .15, .1, 1. ), Vector3( 0, 1, 0 ), Vector3( -.7, -.8, -.2 ), lamp_on, .72, .02 ); rig.curl_w.r = 1.; rig.curl.r = [ 1.1, 1.2, 1.25, 1.25, .8 ]
+	var h := rig.palm_frame( "r", .72, .02 ); var la := acc.rotated( Vector3.UP, -rotation.y ); lamp_p.step( dt, Vector3( clampf( la.z * .06, -.5, .5 ), 0, clampf( -la.x * .06, -.5, .5 ) ) + Vector3( sin( phase * TAU ) * .10, 0, cos( phase * TAU ) * .06 ) * clampf( speed / 3., 0., 1. ) ); lamp.transform = Transform3D( Basis.from_euler( lamp_p.x ), h.origin )
+func call_() -> void:
+	if stay: stay = false; say( "Coming.", "" ); moving = true
+	elif global_position.distance_to( kn.k.global_position ) > 9.: say( [ "Wait for me!", "I'm coming!" ].pick_random(), "wave" ); moving = true
+	else: stay = true; say( "I'll wait here for you.", "yes" )
+func startle( p: Vector3 ) -> void:
+	var d := global_position.distance_to( p ); if d < 14.: fear = maxf( fear, 1. - d / 14. ); if fear > .55 and randf() < .30 and line_t < 6.: act( "cower", .6, true, .08, .5 ); say( [ "By the saints, that's loud!", "Warn me first!", "My ears..." ].pick_random(), "" )
+func say( t: String, clip_ := "" ) -> void: says.emit( t ); line_t = randf_range( 26., 55. ); if clip_ != "" and not busy(): act( clip_, 1., speed > .4, .2, .4 )
+func talk() -> void:
+	yaw = atan2( kn.k.global_position.x - global_position.x, kn.k.global_position.z - global_position.z ); var h := n.skies.hour; var p := global_position; var L: Array = []
+	if kn.k.health < 45.: L = [ "You're hurt. Sit by the water and drink." ]
+	elif n.storm > .8: L = [ "Listen to that thunder. We should find a roof.", "The sea will be terrible tonight." ]
+	elif n.rain > .2: L = [ "I like the rain on the lake. Look, every drop leaves its ring.", "My hem is soaked. Yours must be rusting." ]
+	elif h > 19.5 or h < 5.: L = [ "Stay close. The wolves are out in the west wood.", "The fireflies are up. Look at them.", "I'll keep the lantern high." ]
+	elif p.distance_to( Vector3( -78, 9, 60 ) ) < 30.: L = [ "Who built this, do you think? The ivy has had it for a hundred years.", "The lilies only open in the sun." ]
+	elif p.distance_to( Vector3( 117, 22, -46 ) ) < 18.: L = [ "Home. The roof wants mending before winter.", "Bring some wood in if you go to the trees." ]
+	elif p.distance_to( Vector3( 80, 40, -110 ) ) < 40.: L = [ "You can feel the spray from here.", "Don't you dare jump off that." ]
+	elif Land.masks( p.x, p.z ).b > .5: L = [ "The crabs always run sideways. Watch.", "I could walk this beach all day." ]
+	elif Land.masks( p.x, p.z ).r > .5: L = [ "Quiet. There are deer in here if you tread softly.", "If you fell one, mind which way it leans." ]
+	else: L = [ "Lead on. I'm right behind you.", "The wind's turning. Look at the grass.", "What would you do without me?" ]
+	say( L.pick_random(), "talk" ); idle_t = 9.
+func step( dt: float ) -> void:
+	dt = minf( dt, .05 ); var k := kn.k; var p := global_position; var kp := k.global_position; var d := Vector2( p.x - kp.x, p.z - kp.z ).length(); var wl := Land.water_level( p.x, p.z ); var gy := Land.height( p.x, p.z ); var dep := maxf( wl - p.y, 0. ); fear = move_toward( fear, 0., dt * .22 ); line_t -= dt
+	var night := n.skies.hour > 18.9 or n.skies.hour < 6.; var wolf := Vector3.INF; for b in n.animals: if b.kind == "wolf" and not b.dead and b.state == "hunt" and b.global_position.distance_to( p ) < 22.: wolf = b.global_position
+	if wolf != Vector3.INF: fear = 1.; if not said.has( "wolf" ) or n.time - said.wolf > 60.: said.wolf = n.time; say( "Wolves! Behind you!", "" )
+	# ---- where she wants to be
+	var back := Vector3( sin( kn.cy ), 0, cos( kn.cy ) ); var left := Vector3( back.z, 0, -back.x ); var goal := kp + left * 1.25 * kn.side - back * ( 1.0 if not k.aiming else 1.6 )
+	if k.speed > 1.: var f := Vector3( sin( k.yaw ), 0, cos( k.yaw ) ); goal = kp + Vector3( f.z, 0, -f.x ) * 1.15 - f * .7
+	if wolf != Vector3.INF: goal = kp + ( kp - wolf ).normalized() * 1.4
+	if spot != Vector3.INF: goal = spot; if k.speed > 2. or d > 9.: spot = Vector3.INF
+	if stay: goal = p
+	var to := goal - p; to.y = 0.; var gd := to.length(); if not moving and gd > ( 1.5 if k.speed < .5 else .7 ) and not ( busy() and act_name in [ "gather", "warm", "talk" ] and k.speed < .5 and d < 4. ): moving = true
+	if moving and gd < .35: moving = false; spot = Vector3.INF if spot == Vector3.INF else spot
+	var top := 0.; if moving: top = clampf( ( k.speed if spot == Vector3.INF else 0. ) + ( gd - .5 ) * 1.1, .7, 6.2 ) if spot == Vector3.INF else 1.35
+	if d > 55. or p.y < -30. or ( stuck_t > 4. and d > 8. ): if not stay or d > 160.: var b := kp - Vector3( sin( kn.cy ), 0, cos( kn.cy ) ) * 7.; if Land.height( b.x, b.z ) > Land.water_level( b.x, b.z ) - 1.: warp( b ); stuck_t = 0.; return
+	probe_t -= dt
+	if probe_t < 0. and moving:
+		probe_t = .14; var w := to.normalized(); var best := w; var bs := -9.; var R := [ get_rid(), k.get_rid() ]
+		for a: float in [ 0., .45, -.45, 1., -1., 1.7, -1.7 ]:
+			var v := w.rotated( Vector3.UP, a ); var L := minf( 1.1 + speed * .25, gd + .3 ); var sc := cos( a ) + ( .12 if steer.dot( v ) > .8 else 0. ); if n.ray( p + Vector3( 0, .65, 0 ), p + Vector3( 0, .65, 0 ) + v * L, 1, R ): sc -= 1.2
+			var q := p + v * 1.2; if absf( Land.height( q.x, q.z ) - p.y ) > 1.3 and Land.height( q.x, q.z ) < p.y: sc -= .9
+			if sc > bs: bs = sc; best = v
+		steer = best
+	var swim_ := wl - p.y > 1.18 and wl - gy > 1.2; var want := steer * top if moving else Vector3.ZERO; if swim_ != swimming: swimming = swim_; if swim_: n.splash( Vector3( p.x, wl, p.z ), 30., 1.5 ); did_swim()
+	if swimming:
+		hv = hv.lerp( want.limit_length( 1.9 ), 1. - exp( -2.5 * dt ) )
+		vy = lerpf( vy, clampf( ( wl - 1.22 - p.y ) * 5., -3., 3. ), 1. - exp( -6. * dt ) )
+		wake -= dt
+		if wake < 0. and hv.length() > .2: wake = .2; n.core.water_hit( p.x + randf_range( -.4, .4 ), p.z + randf_range( -.4, .4 ), 1.6, .5 + hv.length() * .6, 1. )
+	else: want *= 1. - .6 * smoothstep( .15, 1.1, dep ); hv = hv.move_toward( want, ( 9. if moving else 12. ) * dt ); vy = -1. if ground else maxf( vy - 13. * dt, -30. ); if dep > .04 and speed > .5: wake -= dt; if wake < 0.: wake = .13; n.core.water_hit( p.x, p.z, 1. + 2. * dep, .3 + speed * .4, dep )
+	velocity = hv + Vector3( 0, vy, 0 ); move_and_slide(); ground = is_on_floor() or p.y < gy + .03; var rv := get_real_velocity(); rv.y = 0.; if moving and rv.length() < top * .3:
+		stuck_t += dt
+		if ground and not swimming and stuck_t > .25: global_position.y += dt * 1.6
+	else: stuck_t = maxf( 0., stuck_t - dt * 2. )
+	if global_position.y < Land.height( p.x, p.z ) - .4: global_position.y = Land.height( p.x, p.z )
+	hv = hv.lerp( Vector3( rv.x, 0, rv.z ), .3 ); vel = hv; if hv.length() > .35: yaw = lerp_angle( yaw, atan2( hv.x, hv.z ), 1. - exp( -8. * dt ) )
+	elif d < 5. and d > .4 and not busy(): var a := atan2( kp.x - p.x, kp.z - p.z ); if absf( wrapf( a - yaw, -PI, PI ) ) > 1.1: yaw = lerp_angle( yaw, a, 1. - exp( -2.6 * dt ) )
+	rotation.y = yaw; crouching = k.crouching and d < 12. and wolf == Vector3.INF and not swimming; to_state( "swim" if swimming else "crouch" if crouching else "air" if not ground and vy < -4. else "move" ); rig.foot_w = lerpf( rig.foot_w, 0. if swimming else 1., 1. - exp( -9. * dt ) )
+	var lk := kp + Vector3( 0, 1.6, 0 ) if wolf == Vector3.INF else wolf + Vector3( 0, .6, 0 ); if speed > 1.5: lk = p + hv.normalized() * 8. + Vector3( 0, 1.4, 0 )
+	rig.look = rig.look.lerp( to_local( lk ), 1. - exp( -4. * dt ) ); rig.look_w = lerpf( rig.look_w, 0. if swimming else .8, 1. - exp( -4. * dt ) ); rig.effort = lerpf( rig.effort, clampf( speed / 7., 0., .8 ), 1. - exp( -.6 * dt ) ); var lamp_want := night and not swimming and not ( busy() and act_name != "talk" ); lamp_on = move_toward( lamp_on, 1. if lamp_want else 0., dt * 2. ); lamp.visible = lamp_on > .3; lamp_l.light_energy = lamp_on * ( 1.5 + .12 * sin( now * 13. ) + .08 * sin( now * 29. ) ); fold = move_toward( fold, 1. if ( n.rain > .1 or n.wind > 12. ) and speed < .3 and lamp_on < .1 else 0., dt * 1.4 ); P( "stand/blend_amount", smoothstep( 0., 1., fold ) )
+	_idle( dt, k, d ); locomotion( dt, hv, yaw ); tick( dt ); weather( dt, n.rain, n.sheltered( p ), wl, maxf( Skies.sun_v.y, 0. ) * ( 1. - n.storm ) ); if lamp_on < .01: rig.curl_w.r = .8; rig.curl.r = [ .22, .28, .34, .40, .12 ]
+func did_swim() -> void: if not said.has( "swim" ): said.swim = 1; say( "It's freezing!", "" )
+func _idle( dt: float, k: Knight, d: float ) -> void:
+	idle_t -= dt * ( 1. if speed < .3 else .15 ); near_fire = false; for f: Dictionary in n.fires: if f.node.want > 0. and f.at.distance_to( global_position ) < 3.4: near_fire = true
+	if idle_t < 0. and speed < .3 and not swimming and fear < .3 and not busy():
+		idle_t = randf_range( 7., 17. ); var o := []; if near_fire: o = [ "warm", "warm", "dance" ]
+		elif n.rain < .1 and lamp_on < .1 and Land.surface( global_position.x, global_position.z ) in [ "grass", "leaves" ]: o = [ "gather", "plant", "", "" ]
+		elif n.rain < .1 and n.storm < .3: o = [ "dance", "", "" ]
+		var c: String = o.pick_random() if o else ""; if c != "": act( c, 1., false, .35, .5 )
+	if line_t < 0. and d < 7. and speed < 1.2:
+		var w := ""; if n.rain > .15 and not said.has( "rain" ): w = "rain"; say( "Here comes the rain.", "" )
+		elif n.storm > .85 and not said.has( "storm" ): w = "storm"; say( "That's no weather to be out in.", "" )
+		elif n.skies.hour > 19. and not said.has( "night" ): w = "night"; say( "It's getting dark. I'll light the lantern.", "" )
+		elif k.soak > .7 and not said.has( "wet" ): w = "wet"; say( "You're dripping. All that steel, and you jump in a lake.", "no" )
+		elif k.soot > .3 and not said.has( "soot" ): w = "soot"; say( "You're black with soot.", "" )
+		elif randf() < .4: talk()
+		else: line_t = 20.
+		if w != "": said[ w ] = 1

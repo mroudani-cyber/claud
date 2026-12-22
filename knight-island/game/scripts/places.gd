@@ -15,7 +15,11 @@ func build() -> void:
 			var key := f.trim_suffix( ".f32" ); var base: String = key.trim_prefix( v + "_" ); var mesh: Mesh = inst.get( base ); if mesh == null: mesh = inst.get( key ); if mesh == null: print( "no base mesh for ", key, " in ", inst.keys() ); continue
 			var d := Land.f32( "res://places/" + f ); split( d, mesh, Mats.house( mesh.surface_get_material( 0 ).resource_name, "tile" in key ), 12. if "ivy" in key else 30. )
 		s.free()
-	jetty()
+	jetty(); deck()
+func deck() -> void:  # a smooth surface to walk on just above the bridge's cobbles
+	var a := Vector3( 61.2, 0, -45.82 ); var b := Vector3( 80.2, 0, -31.65 ); var d := ( b - a ).normalized(); var r := Vector3( -d.z, 0, d.x ) * 1.45; var Y := [ 21.22, 21.33, 21.42, 21.60, 21.78, 21.95, 22.08, 22.18, 22.24, 22.27, 22.27, 22.25, 22.20, 22.12, 22.00, 21.84, 21.68, 21.50, 21.35, 21.22 ]; var P := PackedVector3Array(); var L_ := Y.size() - 1
+	for i in L_: var p := a.lerp( b, float( i ) / L_ ); var q := a.lerp( b, float( i + 1 ) / L_ ); p.y = Y[ i ]; q.y = Y[ i + 1 ]; P.append_array( [ p - r, p + r, q + r, p - r, q + r, q - r ] )
+	var sh := ConcavePolygonShape3D.new(); sh.set_faces( P ); sh.backface_collision = true; var c := CollisionShape3D.new(); c.shape = sh; var o := StaticBody3D.new(); o.collision_layer = 1; o.set_meta( "mat", "Stone" ); o.add_child( c ); add_child( o )
 func split( d: PackedFloat32Array, mesh: Mesh, mat: Material, cell: float ) -> void:  # by cells, so what is out of view is not drawn
 	var B := {}; for i in d.size() / 12: var k := Vector2i( int( floorf( d[ i * 12 + 3 ] / cell ) ), int( floorf( d[ i * 12 + 11 ] / cell ) ) ); if not B.has( k ): B[ k ] = PackedFloat32Array(); 
 		

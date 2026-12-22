@@ -1,0 +1,123 @@
+extends Node
+# Plays the game by itself: auto=logic checks behaviour, auto=<scene,scene> takes pictures. Not used in normal play.
+var g: Game; var p: Player; var n: Nature; var k: Knight; var bad := 0; var good := 0; var said := {}
+func _ready() -> void:
+	p = g.player; n = g.nature; k = p.k; await wait( .2 ); g.menu( false ); g.hud.fade = 0.; if g.args.has( "touch" ): g.hud.touch = true
+	if g.args.has( "hour" ): g.skies.hour = float( g.args.hour )
+	g.nature.hour_rate = 0.; n.set_weather( g.args.get( "sky", "clear" ), true ); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; var L: PackedStringArray = g.args.auto.split( "," ); if L[ 0 ] == "logic": await logic()
+	else:
+		RenderingServer.render_loop_enabled = false
+		for s in L: await call( "s_" + s )
+	if L[ 0 ] == "logic": print( "RESULT good ", good, " bad ", bad )
+	get_tree().quit()
+func ok( t: String, v: bool, info: Variant = "" ) -> void:
+	if v: good += 1
+	else: bad += 1
+	print( "ok   " if v else "FAIL ", t, "  ", info )
+func wait( s: float ) -> void:
+	var t := 0.; while t < s: await get_tree().process_frame; t += get_process_delta_time()
+func shot( t: String ) -> void:
+	RenderingServer.render_loop_enabled = true; g.set_process( false ); for i in 2: await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png( OS.get_environment( "OUT" ) + "/%s.png" % ( t + g.args.get( "tag", "" ) ) ); print( t, " prims ", Performance.get_monitor( Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME ), " draws ", Performance.get_monitor( Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME ) ); RenderingServer.render_loop_enabled = false; g.set_process( true )
+func at( x: float, z: float, yaw := 0., pitch := -.08 ) -> void: p.place( Vector3( x, 0, z ), yaw ); p.cp = pitch; g.wife.warp( k.global_position ); g.scatter.follow( k.global_position, true ); p.dist_now = p.dist
+func face( q: Vector3 ) -> void: var o := p.cam.global_position; var d := q - o; p.cy = atan2( d.x, d.z ); p.cp = atan2( d.y, Vector2( d.x, d.z ).length() ); k.yaw = p.cy
+func turn( q: Vector3 ) -> void: var d := q - k.global_position; p.cy = atan2( d.x, d.z ); p.cp = -.15
+func aim_at( q: Vector3, s := .5 ) -> void:
+	p.held.aim = true; var t := 0.; while t < s: face( q ); await get_tree().process_frame; t += get_process_delta_time()
+	for i in 6: face( q ); await get_tree().process_frame
+func arm( m: String ) -> void: k.mode = m; k.in_hand = m; k.shield_on = m in [ "sword", "revolver", "torch" ]; k.next_mode = ""; k.draw_t = -1.
+func tree_near( s: String, q: Vector3, r := 60. ) -> int:
+	var b := -1; var bd := 1e9; var A: PackedFloat32Array = g.scatter.data[ s ]
+	for i in A.size() / 16: var d := Vector2( A[ i * 16 + 3 ] - q.x, A[ i * 16 + 11 ] - q.z ).length(); if d < minf( bd, r ) and A[ i * 16 + 13 ] < .5 and Land.fresh( A[ i * 16 + 3 ] + 1.2, A[ i * 16 + 11 ] ) < -100.: bd = d; b = i
+	return b
+# ---------------------------------------------------------------- pictures
+func s_title() -> void: g.player.title = true; g.menu( true ); g.menu_.open( "title" ); await wait( .1 ); g._process( .016 ); await shot( "title" )
+func s_menu() -> void: g.menu( true ); g.menu_.open( "settings" ); await wait( .1 ); await shot( "menu" ); g.menu( false )
+func s_world() -> void: g.menu( true ); g.menu_.tab = "World"; g.menu_.open( "settings" ); await wait( .1 ); await shot( "world" ); g.menu( false )
+func s_journal() -> void: g.journal = { shoot = 1, Falls = 1, swim = 1 }; g.menu( true ); g.menu_.open( "journal" ); await wait( .1 ); await shot( "journal" ); g.menu( false )
+func s_credits() -> void: g.menu( true ); g.menu_.open( "credits" ); await wait( .1 ); await shot( "credits" ); g.menu( false )
+func s_home() -> void: await wait( 1. ); await shot( "home" )
+func s_walk() -> void: at( 60, 300, 3.3 ); p.stick = Vector2( 0, 1 ); await wait( 2.6 ); await shot( "walk" ); p.stick = Vector2.ZERO
+func s_run() -> void: at( 60, 300, 3.3 ); p.stick = Vector2( 0, 1 ); p.held.sprint = true; await wait( 3. ); p.cy += 2.4; await wait( .02 ); await shot( "run" ); p.stick = Vector2.ZERO; p.held.clear()
+func s_gun() -> void:
+	at( -39.5, 30, -1. ); arm( "shotgun" ); await wait( .5 ); await aim_at( Vector3( -42, 5.9, 33 ) ); await shot( "gun_aim" ); p.tap( "attack" ); await wait( .04 ); await shot( "gun_fire" ); await wait( .28 ); await shot( "gun_pump" ); await wait( .5 ); p.held.clear(); await shot( "gun_rings" )
+func s_axe() -> void:
+	var i := tree_near( "fir", Vector3( 100, 0, 60 ), 160. ); var x := g.scatter.xform( "fir", i ).origin; at( x.x + 1.15, x.z + .5, 0. ); arm( "axe" ); await wait( .5 ); turn( x ); p.tap( "attack" ); await wait( .30 ); await shot( "axe_swing" ); var t := n.tree_of( "fir", i ); for q in 40: if t.state == 0: turn( x ); p.stamina = 1.; p.tap( "attack" ); await wait( .5 )
+	print( "tree cut ", t.cut, " state ", t.state, " chips ", t.chips ); p.held.clear(); await wait( 1.6 ); p.cp = .1; await shot( "axe_fall" ); await wait( 4. ); await shot( "axe_down" )
+func s_wade() -> void: at( -46, 22, .6 ); p.stick = Vector2( 0, 1 ); await wait( 2.4 ); await shot( "wade" ); await wait( 7. ); await shot( "swim" ); p.stick = Vector2.ZERO
+func s_rain() -> void: n.set_weather( "rain", true ); at( -52, 74, -1.2 ); g.skies.hour = 14.; await wait( 5. ); await shot( "rain" )
+func s_storm() -> void: n.set_weather( "storm", true ); at( 40, 420, .2 ); g.skies.hour = 16.; await wait( 6. ); await shot( "storm" )
+func s_night() -> void: g.skies.hour = 21.8; at( 34, 154, -2.2 ); arm( "torch" ); await wait( 3. ); await shot( "night" )
+func s_doe() -> void: var b: Fauna.Beast = g.fauna.L[ 0 ]; var q := b.global_position; at( q.x + 5., q.z + 5., 0. ); k.crouching = true; p.crouch_on = true; b.fear = 0.; await wait( .4 ); face( b.global_position + Vector3( 0, .8, 0 ) ); await wait( .1 ); await shot( "doe" )
+func s_wolf() -> void:
+	g.skies.hour = 20.; var b: Fauna.Beast; for c in g.fauna.L: if c.kind == "wolf": b = c; break
+	var q := b.global_position; at( q.x + 7., q.z + 3., 0. ); await wait( 1.2 ); face( b.global_position + Vector3( 0, .6, 0 ) ); p.held.aim = true; await wait( .5 ); await shot( "wolf" ); p.held.clear()
+func s_fauna() -> void:
+	for kd: String in g.args.get( "kinds", "gull,crab,carp,pintail,frog,puffin,pheasant" ).split( "+" ):
+		for b in g.fauna.L:
+			if b.kind == kd and not b.dead: var q := b.global_position; k.global_position = q + Vector3( 0, -40, 0 ); k.visible = false; g.wife.visible = false; p.title = true; g.menu_.open( "" ); var d := 1.3 if Fauna.K[ kd ][ 1 ] < .35 else 3.; await wait( .1 ); q = b.global_position; n.hero.global_position = q + Vector3( 60, 0, 60 ); p.cam.global_transform = Transform3D( Basis.looking_at( Vector3( -.7, -.45, -.7 ) ), q + Vector3( .7, .55, .7 ) * d ); g.set_process( false ); g.land.follow( p.cam.global_position, .3, 1. ); g.scatter.follow( p.cam.global_position, true ); g.grass.follow( p.cam.global_position ); b.visible = true; await shot( "f_" + kd ); g.set_process( true ); break
+func s_dagger() -> void: at( 100, -36, 0. ); await wait( .3 ); p.cy = 2.1; p.tap( "throw" ); await wait( .5 ); await shot( "dagger" )
+func s_sword() -> void: at( 60, 300, 0. ); await wait( .4 ); p.tap( "attack" ); await wait( .22 ); p.cy += 2.6; await wait( .02 ); await shot( "sword_a" ); p.cy -= 2.6; p.tap( "attack" ); await wait( .5 ); p.cy += 2.6; await wait( .02 ); await shot( "sword_b" ); p.cy -= 2.6
+func s_roll() -> void: at( 60, 300, 0. ); p.stick = Vector2( 0, 1 ); await wait( .8 ); p.tap( "roll" ); await wait( .42 ); await shot( "roll" ); await wait( .8 ); p.tap( "jump" ); await wait( .42 ); await shot( "jump" ); p.stick = Vector2.ZERO
+func s_reload() -> void: at( 60, 300, 0. ); arm( "shotgun" ); k.shells = 2; await wait( .4 ); p.tap( "reload" ); await wait( .4 ); p.cy += 2.7; await wait( .05 ); await shot( "reload" )
+func s_wife() -> void: at( 60, 300, 0. ); await wait( 1.4 ); var w := g.wife.global_position; g.set_process( false ); p.cam.global_transform = Transform3D( Basis.looking_at( w + Vector3( 0, 1.1, 0 ) - ( w + Vector3( sin( g.wife.yaw + .5 ) * 2.4, 1.5, cos( g.wife.yaw + .5 ) * 2.4 ) ) ), w + Vector3( sin( g.wife.yaw + .5 ) * 2.4, 1.5, cos( g.wife.yaw + .5 ) * 2.4 ) ); await shot( "wife" ); g.set_process( true )
+func s_falls() -> void: at( 92, -92, -2.4, .12 ); await wait( 1. ); await shot( "falls" )
+func s_beach() -> void: at( 20, 424, 2.6 ); p.stick = Vector2( 0, 1 ); await wait( 3. ); p.stick = Vector2.ZERO; p.cy = -.5; p.cp = -.3; await wait( .3 ); await shot( "beach" )
+func s_forest() -> void: at( -270, 66, 1. ); await wait( .6 ); await shot( "forest" )
+func s_temple() -> void: at( -58, 74, -2.2 ); await wait( .6 ); await shot( "temple" )
+func s_camp() -> void: at( 36, 156, -2.4 ); await wait( .8 ); await shot( "camp" )
+func s_meadow() -> void: at( 60, 90, .7 ); await wait( .6 ); await shot( "meadow" )
+# ---------------------------------------------------------------- behaviour
+func logic() -> void:
+	ok( "stands on the ground at home", absf( k.global_position.y - Land.height( k.global_position.x, k.global_position.z ) ) < .4, k.global_position ); await wait( .6 ); ok( "is on the floor", p.ground, p.ground )
+	at( 60, 300, 3.3 ); await wait( .4 ); var a := k.global_position; p.stick = Vector2( 0, 1 ); await wait( 2. ); var d := k.global_position.distance_to( a ); ok( "jogs about 4 m/s", d > 5.6 and d < 9., d ); p.held.sprint = true; await wait( .8 ); a = k.global_position; await wait( 1. ); d = k.global_position.distance_to( a ); ok( "sprints about 6 m/s", d > 5. and d < 7.2, d ); ok( "she keeps up", g.wife.global_position.distance_to( k.global_position ) < 7., g.wife.global_position.distance_to( k.global_position ) ); p.held.clear(); p.stick = Vector2.ZERO; await wait( .7 ); ok( "stops", p.hv.length() < .1, p.hv.length() )
+	await wait( 2. ); ok( "she comes to his side", g.wife.global_position.distance_to( k.global_position ) < 2.8, g.wife.global_position.distance_to( k.global_position ) ); var y0 := k.global_position.y; p.tap( "jump" ); var top := 0.; for i in 60: await get_tree().process_frame; top = maxf( top, k.global_position.y - y0 )
+	ok( "jump height", top > .5 and top < 1.2, top ); a = k.global_position; p.tap( "roll" ); await wait( 1.2 ); ok( "roll distance", k.global_position.distance_to( a ) > 2. and k.global_position.distance_to( a ) < 6.5, k.global_position.distance_to( a ) )
+	# every weapon change
+	for m: String in [ "shotgun", "revolver", "axe", "torch", "sword" ]: p.pick( m ); await wait( .9 ); ok( "draws the " + m, k.in_hand == m and k.mode == m, k.in_hand )
+	if g.args.has( "only" ): await trees(); return
+	# shoot the lake
+	at( -39.5, 30, -1. ); arm( "shotgun" ); await wait( .4 ); await aim_at( Vector3( -42, 5.9, 33 ) ); var e0: float = n.core.water_energy(); p.tap( "attack" ); await wait( .25 ); ok( "shot leaves rings", n.core.water_energy() > e0 * 1.5 + .0001, [ e0, n.core.water_energy() ] ); ok( "one shell spent", k.shells == 5, k.shells ); ok( "journal noted it", g.journal.has( "shot_Water" ), g.journal.keys() ); var nb := n.bodies.size(); await wait( .6 ); ok( "a case flew out", n.bodies.size() > nb, n.bodies.size() )
+	for i in 5: p.tap( "attack" ); await wait( 1.05 )
+	ok( "empties", k.shells == 0, k.shells ); p.held.clear(); await wait( .2 ); p.tap( "reload" ); await wait( 4.4 ); ok( "reloads six", k.shells == 6, k.shells ); arm( "revolver" ); await aim_at( Vector3( -42, 5.9, 33 ) ); for i in 6: p.tap( "attack" ); await wait( .45 )
+	ok( "revolver empties", k.rounds == 0, k.rounds ); p.held.clear(); p.tap( "reload" ); await wait( 2.6 ); ok( "revolver reloads", k.rounds == 6, k.rounds )
+	# swimming
+	at( -46, 22, .6 ); arm( "sword" ); await wait( .3 ); p.stick = Vector2( 0, 1 ); var sw := false; var wsw := false; for i in 900: await get_tree().process_frame; sw = sw or p.swim; wsw = wsw or g.wife.swimming; if sw and wsw: break
+	ok( "swims in the lake", sw, k.global_position ); ok( "she swims too", wsw, g.wife.global_position ); var wl := Land.water_level( k.global_position.x, k.global_position.z ); await wait( 1.5 ); ok( "head above water", k.global_position.y + 1.7 > wl, k.global_position.y - wl ); p.cy += PI; var out := false; for i in 1500: await get_tree().process_frame; out = out or not p.swim; if out: break
+	await wait( 1. ); ok( "climbs out", out and k.in_hand == "sword", [ out, k.in_hand ] ); ok( "comes out wet", k.line > -50., k.line ); p.stick = Vector2.ZERO
+	await trees()
+	# fire
+	at( 34, 153, -2.2 ); await wait( .5 ); ok( "camp fire burns", n.fires.size() > 0 and n.fires[ 0 ].node.on > .5, n.fires.size() ); var bar: RigidBody3D; for b in n.bodies: if is_instance_valid( b ) and b.get_meta( "tag", "" ) == "crate": bar = b
+	if bar: at( bar.global_position.x + .8, bar.global_position.z + .2 ); arm( "torch" ); p.torch_lit = true; await wait( .4 ); var t0 := 0.; while t0 < 25. and n.fires.size() < 2: turn( bar.global_position ); p.held.aim = true; await wait( .5 ); t0 += .5
+	p.held.clear(); ok( "a torch sets a crate burning", n.fires.size() > 1, n.fires.size() ); n.set_weather( "rain", true ); await wait( 26. ); ok( "rain puts fires out", n.fires[ 0 ].node.want == 0., [ n.fires.size(), n.fires[ 0 ].doused ] ); ok( "rain wets him", k.soak > .3, k.soak ); n.set_weather( "clear", true )
+	# props
+	var c2: RigidBody3D; for b in n.bodies: if is_instance_valid( b ) and b.get_meta( "tag", "" ) == "barrel": c2 = b
+	if c2:
+		var q := c2.global_position
+		at( q.x + 1.2, q.z + .3 )
+		arm( "sword" )
+		await wait( .4 )
+		for i in 14: if is_instance_valid( c2 ): turn( c2.global_position ); p.stamina = 1.; p.tap( "attack" ); await wait( .5 )
+		ok( "the barrel moves or breaks", not is_instance_valid( c2 ) or c2.global_position.distance_to( q ) > .1, c2.global_position.distance_to( q ) if is_instance_valid( c2 ) else "broken" )
+	# throw and pick up
+	at( 60, 300, 0. ); await wait( .3 ); p.cp = -.5; p.tap( "throw" ); await wait( 1.4 ); ok( "dagger thrown and stuck", p.daggers == 5 and p.stuck.size() == 1, [ p.daggers, p.stuck.size() ] ); if p.stuck: var q: Vector3 = p.stuck[ 0 ].global_position; k.global_position = q + Vector3( .3, .1, 0 ); await wait( .4 ); ok( "picked up again", p.daggers == 6, p.daggers )
+	# deer and wolves
+	var doe: Fauna.Beast = g.fauna.L[ 0 ]; var q2 := doe.global_position; at( q2.x + 10., q2.z, 0. ); arm( "shotgun" ); await wait( .5 ); p.shoot(); await wait( 2.5 ); ok( "deer runs from a shot", doe.state == "flee" and doe.global_position.distance_to( q2 ) > 3., [ doe.state, doe.global_position.distance_to( q2 ) ] )
+	g.skies.hour = 22.; var wolf: Fauna.Beast; for b in g.fauna.L: if b.kind == "wolf": wolf = b; break
+	q2 = wolf.global_position; at( q2.x + 9., q2.z, 0. ); arm( "sword" ); for i in 60: await wait( .1 ); if k.health < 70.: break
+	ok( "wolves bite at night", k.health < 100. or p.hurt > 0., [ k.health, wolf.state ] ); k.health = 100.; var h0 := wolf.hp; for i in 16: if not wolf.dead: turn( wolf.global_position ); p.stamina = 1.; k.health = 100.; p.tap( "attack" ); await wait( .4 )
+	ok( "sword hurts a wolf", wolf.hp < h0, [ h0, wolf.hp ] ); k.health = 5.; p.harm( 50., Vector3.ZERO ); await wait( 6.5 ); ok( "wakes at home after dying", not k.dead and k.health > 90. and k.global_position.distance_to( p.spawn ) < 40., [ k.health, k.global_position ] )
+	# walk through the places without getting stuck
+	for s: Array in [ [ "to the cottage door", Vector3( 104, 0, -34 ), Vector3( 117, 0, -41 ), 5. ], [ "temple steps", Vector3( -58, 0, 74 ), Vector3( -74, 0, 62 ), 6. ], [ "bridge", Vector3( 57, 0, -48.8 ), Vector3( 85, 0, -28.2 ), 7. ], [ "jetty", Vector3( -128, 0, 386 ), Vector3( -136, 0, 410 ), 8. ] ]:
+		at( s[ 1 ].x, s[ 1 ].z ); await wait( .3 ); p.stick = Vector2( 0, 1 ); var best := 1e9; var ys := -1e9; var t := 0.; while t < 14.: var o := k.global_position; p.cy = atan2( s[ 2 ].x - o.x, s[ 2 ].z - o.z ); await get_tree().process_frame; t += get_process_delta_time(); best = minf( best, Vector2( s[ 2 ].x - o.x, s[ 2 ].z - o.z ).length() ); ys = maxf( ys, o.y - Land.height( o.x, o.z ) ); if best < 1.: break
+		p.stick = Vector2.ZERO; ok( "walks " + s[ 0 ], best < s[ 3 ], [ "nearest", best, "above ground", ys ] )
+	n.set_weather( "storm", true ); at( 40, 420 ); await wait( 8. ); ok( "storm raises the sea", Land.sea_state.height > .3, Land.sea_state ); ok( "all animals finite", g.fauna.L.all( func( b: Fauna.Beast ) -> bool: return b.global_position.is_finite() and b.global_position.y > -60. ), "" ); ok( "no lost bodies", n.bodies.all( func( b: Variant ) -> bool: return not is_instance_valid( b ) or ( b.global_position as Vector3 ).is_finite() ), n.bodies.size() )
+
+func trees() -> void:
+	n.loud = false
+	for w: String in [ "axe", "sword", "shotgun" ]:
+		var s: String = { axe = "fir", sword = "sap", shotgun = "small" }[ w ]; var i := tree_near( s, Vector3( 100, 0, 60 ), 260. ); var x := g.scatter.xform( s, i ).origin; var side := Vector3( 1.2, 0, .3 ) if w != "shotgun" else Vector3( 2.6, 0, .6 ); at( x.x + side.x, x.z + side.z, 0. ); arm( w ); await wait( .5 ); var t := n.tree_of( s, i ); var c := 0
+		while t.state == 0 and c < 60: ( turn( x ) if w != "shotgun" else face( x + Vector3( 0, .7, 0 ) ) ); p.stamina = 1.; k.shells = 6; p.held.aim = w == "shotgun"; p.tap( "attack" ); await wait( .5 if w != "shotgun" else 1. ); c += 1
+		p.held.clear(); ok( "%s fells a %s" % [ w, s ], t.state > 0, [ "swings", c, "cut", t.cut, "chips", t.chips, "r", t.r ] ); for q in 8: await wait( 1. );
+		ok( "it lands", t.state == 3, t.state ); if t.state == 3: var b: RigidBody3D = t.node.get_parent(); ok( "it rests on the land", absf( b.global_position.y - Land.height( b.global_position.x, b.global_position.z ) ) < 2.5, [ b.global_position.y - Land.height( b.global_position.x, b.global_position.z ), b.linear_velocity.length() ] )
+

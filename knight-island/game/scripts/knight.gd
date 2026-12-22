@@ -120,3 +120,4 @@ func _blade( _C: Transform3D, dt: float ) -> void:  # held the way the clip move
 		var up_ := ( t * .97 + f * .24 ).normalized(); var x_ := up_.cross( f ).normalized(); var grip := lerpf( .10, -.10, two ); arms.axe.transform = Transform3D( Basis( x_, up_, x_.cross( up_ ) ), h.origin - up_ * grip ); rig.curl.r = [ 1.06, 1.12, 1.15, 1.17, .8 ]; muzzle = arms.axe.transform * Transform3D( Basis(), Vector3( 0, .345, .14 ) )
 		if two > .02: var a: Transform3D = arms.axe.transform; rig.hold( "l", a * Vector3( 0, -.30, 0 ), a.basis * Vector3( -.2, .1, 1 ), a.basis * Vector3( .97, 0, .2 ), Vector3( .6, -.8, .2 ), two ); rig.curl.l = [ 1.06, 1.12, 1.15, 1.17, .8 ]
 var HOL := Transform3D(); var arm_rest := 0.
+func cam_rand( s: float ) -> Vector3: var a := randf() * TAU; var r := sqrt( randf() ) * s; return ( global_basis.x * cos( a ) + Vector3.UP * sin( a ) ) * r

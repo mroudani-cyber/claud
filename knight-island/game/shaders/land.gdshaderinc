@@ -26,6 +26,7 @@ float grid( sampler2D m, vec2 p ) {
 	return f.x + f.y < 1. ? a + ( b - a ) * f.x + ( c - a ) * f.y : d + ( c - d ) * ( 1. - f.x ) + ( b - d ) * ( 1. - f.y ); // the same two triangles the physics uses
 }
 float height_at( vec2 p ) { return any( greaterThan( abs( p ), vec2( LAND * .5 - 1. ) ) ) ? -60. : grid( height_map, p ); }
+float water_at( highp vec2 p ) { return texelFetch( water_map, clamp( ivec2( round( ( p + LAND * .5 ) / LCELL ) ), ivec2( 0 ), ivec2( LN - 1 ) ), 0 ).r; }
 float hash1( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * .1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
 vec2 hash2( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * vec3( .1031, .1030, .0973 ) ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.xx + q.yz ) * q.zy ); }
 // gusts travel over the land with the wind

@@ -3,6 +3,7 @@ var land: Land; var skies: Skies; var cam: Camera3D; var n := 0; var shots: Arra
 const Q := { tier = 2, reflect = 2, shadow = 2, ao = 1, gi = false, volume = false, bloom = true, reach = 1., near = 18., mid = 46., plants = 1., grass = 2 }
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): var s := a.split( "=" ); args[ s[ 0 ] ] = s[ 1 ] if s.size() > 1 else "1"
+	if not ( args.has( "views" ) or args.has( "model" ) or args.has( "chars" ) or args.has( "pose" ) or args.has( "impostors" ) ): set_process( false ); var g := Game.new(); g.args = args; add_child( g ); return
 	if args.has( "impostors" ): var b: Node = load( "res://scripts/impbake.gd" ).new(); add_child( b ); set_process( false ); b.run(); return
 	if args.has( "model" ): show_model(); return
 	if args.has( "chars" ): show_chars(); return

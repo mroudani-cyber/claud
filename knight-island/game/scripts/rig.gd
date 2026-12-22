@@ -47,7 +47,7 @@ func _legs( dt: float ) -> void:
 		fo[ q ] = lerpf( fo[ q ], want * foot_w, 1. - exp( -14. * dt ) ); fn[ q ] = ( fn[ q ] as Vector3 ).lerp( nn, 1. - exp( -12. * dt ) ).normalized(); low = minf( low, fo[ q ] )
 	pelvis_off = lerpf( pelvis_off, low, 1. - exp( -10. * dt ) ); P.origin.y += pelvis_off; put( "pelvis", P )
 	for q: String in [ "l", "r" ]:
-		var F: Transform3D = keep[ q ]; var lift := clampf( ( F.origin.y - rest( "foot_" + q ).origin.y ) / .16, 0., 1. ); F.origin.y += fo[ q ] - 0.; var tilt := Quaternion( Vector3.UP, ( fn[ q ] as Vector3 ).slerp( Vector3.UP, lift * .8 + ( 1. - foot_w ) * .2 ) ); F.basis = Basis( tilt ) * F.basis
+		var F: Transform3D = keep[ q ]; var lift := clampf( ( F.origin.y - rest( "foot_" + q ).origin.y ) / .16, 0., 1. ); F.origin.y += fo[ q ] - 0.; var tilt := Quaternion( Vector3.UP, ( fn[ q ] as Vector3 ).lerp( Vector3.UP, lift * .8 + ( 1. - foot_w ) * .2 ).normalized() ); F.basis = Basis( tilt ) * F.basis
 		var T := g( "thigh_" + q ); var kd := ( g( "calf_" + q ).origin - ( T.origin + F.origin ) * .5 ); var fwd: Vector3 = F.basis * ( toe[ q ] as Basis ) * Vector3( 0, 0, 1 ); var pole: Vector3 = kd.normalized() * 1.2 + fwd * .5 if kd.length() > .03 else fwd
 		_two( "thigh_" + q, "calf_" + q, "foot_" + q, F.origin, pole, knee[ q ], len_[ "k" + q ], F.basis, 1., 1., true )
 func _torso() -> void:

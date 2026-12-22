@@ -17,3 +17,5 @@ for f in glob.glob( G + '/ui/*.png' ): tex( f, mode=0 )
 for f in glob.glob( G + '/models/*.glb' ) + glob.glob( G + '/places/*.glb' ) + glob.glob( G + '/chars/*.glb' ) + glob.glob( G + '/fauna/*.glb' ):
 	ch = '/chars/' in f or '/fauna/' in f
 	w( f, 'scene', 'PackedScene', { 'nodes/root_type': '""', 'meshes/ensure_tangents': 'true', 'meshes/generate_lods': 'true', 'meshes/create_shadow_meshes': 'true', 'meshes/light_baking': 0, 'meshes/force_disable_compression': 'false', 'skins/use_named_skins': 'true', 'animation/import': str( ch ).lower(), 'animation/fps': 30, 'materials/extract': 0, 'gltf/naming_version': 2, 'gltf/embedded_image_handling': 0 } )
+
+for f in glob.glob( G + '/snd/*.wav' ): w( f, 'wav', 'AudioStreamWAV', { 'force/8_bit': 'false', 'force/mono': 'false', 'force/max_rate': 'false', 'force/max_rate_hz': 44100, 'edit/trim': 'false', 'edit/normalize': 'false', 'edit/loop_mode': 2 if '_loop' in f else 1, 'edit/loop_begin': 0, 'edit/loop_end': -1, 'compress/mode': 2 } )
