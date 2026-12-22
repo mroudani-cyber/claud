@@ -14,6 +14,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -42,11 +43,14 @@ public final class GeoSender extends JavaPlugin implements Listener {
 
     // config
     private String thisServer, defaultRegion, secret;
-    private final Map<String, Region> regions = new LinkedHashMap<>();
+    private final Map<String, Region> regions = Collections.synchronizedMap(new LinkedHashMap<>());
     private boolean routing, tipOld, bindIp, handoff, geoAuto;
     private int delayTicks, switchCooldown, maxPerIp, healthEvery, healthTimeout, failuresDown, geoRefreshDays;
     private long ticketLife, graceMillis;
     private FileConfiguration cfg;
+    private double minCloserKm;
+    private boolean broken;         // config.yml can't be read: never write to it
+    private File adoptedFile;       // servers CMCPvP told us about
 
     // state (all thread-safe; most is touched only on the main thread anyway)
     private GeoDatabase geo;
@@ -54,6 +58,15 @@ public final class GeoSender extends JavaPlugin implements Listener {
     private final Map<UUID, Long> graceUntil = new ConcurrentHashMap<>();
     private final Map<UUID, Long> lastSwitch = new ConcurrentHashMap<>();
     private final Map<String, Deque<Long>> ipTransfers = new ConcurrentHashMap<>();
+    /** Where a player was last sent from here, to notice when they come straight back. */
+    private record Sent(String region, long at) {}
+    private final Map<UUID, Sent> sent = new ConcurrentHashMap<>();
+    /** region -> who bounced back from it lately; three different players pause it */
+    private final Map<String, Map<UUID, Long>> bounces = new ConcurrentHashMap<>();
+    private final Map<String, Long> pausedUntil = new ConcurrentHashMap<>();
+    private final java.util.concurrent.atomic.AtomicInteger movedOut = new java.util.concurrent.atomic.AtomicInteger(), arrivedHere = new java.util.concurrent.atomic.AtomicInteger(), cameBack = new java.util.concurrent.atomic.AtomicInteger();
+    private volatile boolean loginDown; // login is on but its database can't be reached: nobody may join as anybody
+    private RegionMenu menu;
     private YamlConfiguration prefs;
     private File prefsFile;
     private ExecutorService io;
@@ -72,16 +85,46 @@ public final class GeoSender extends JavaPlugin implements Listener {
         });
         saveDefaultConfig();
         prefsFile = new File(getDataFolder(), "preferences.yml");
-        prefs = YamlConfiguration.loadConfiguration(prefsFile);
+        adoptedFile = new File(getDataFolder(), "network-regions.yml");
+        prefs = readPrefs();
         geo = new GeoDatabase(getDataFolder(), getLogger());
         if (!load()) {
             getLogger().severe("Config has errors (see above). GeoSender stays idle until you fix them and run /geosender reload.");
         }
         getServer().getPluginManager().registerEvents(this, this);
+        menu = new RegionMenu((p, id) -> region(p, new String[]{id}));
+        getServer().getPluginManager().registerEvents(menu, this);
+        if (!getServer().isAcceptingTransfers())
+            getLogger().severe("accepts-transfers is false in server.properties: players sent here from other regions are KICKED. Set accepts-transfers=true and restart.");
         io.execute(() -> geo.loadOrUpdate(geoAuto, geoRefreshDays));
-        // re-check the geo database once a day
+        // re-check the geo database once a day, and every half hour while there is none
+        Bukkit.getScheduler().runTaskTimerAsynchronously(this, () -> { if (!geo.ready()) geo.loadOrUpdate(geoAuto, geoRefreshDays); }, 20L * 1800, 20L * 1800);
         Bukkit.getScheduler().runTaskTimerAsynchronously(this, () -> geo.loadOrUpdate(geoAuto, geoRefreshDays), 20L * 86400, 20L * 86400);
         startLogin();
+        startNetwork();
+        Bukkit.getScheduler().runTask(this, this::claimCommands);
+        getLogger().info("GeoSender ready. This server: " + thisServer + ". Regions: " + String.join(", ", regions.keySet()));
+    }
+
+    @Override
+    public void onDisable() {
+        if (network != null) network.disable();
+        if (login != null) login.disable();
+        if (io != null) {
+            io.shutdown(); // let a preference save finish first
+            try { if (!io.awaitTermination(2, TimeUnit.SECONDS)) io.shutdownNow(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        }
+        if (geo != null) geo.close();
+        savePrefsNow();
+    }
+
+    /** True when GeoSender's own login is running (not off, not import-only next to AuthMe). */
+    private boolean ourLogin() {
+        return login != null && login.active();
+    }
+
+    private void startNetwork() {
+        if (network != null) return;
         ConfigurationSection lcfg = cfg.getConfigurationSection("login");
         if (cfg.getBoolean("network.enabled", true)) {
             network = new net.cmcpvp.geosender.net.Network(this, thisServer, new net.cmcpvp.geosender.net.Network.Hooks() {
@@ -91,22 +134,6 @@ public final class GeoSender extends JavaPlugin implements Listener {
             ConfigurationSection nc = cfg.getConfigurationSection("network");
             if (!network.enable(lcfg == null ? null : lcfg.getConfigurationSection("database"), nc != null ? nc : cfg.createSection("network"))) network = null;
         }
-        Bukkit.getScheduler().runTask(this, this::claimCommands);
-        getLogger().info("GeoSender ready. This server: " + thisServer + ". Regions: " + String.join(", ", regions.keySet()));
-    }
-
-    @Override
-    public void onDisable() {
-        if (network != null) network.disable();
-        if (login != null) login.disable();
-        if (io != null) io.shutdownNow();
-        if (geo != null) geo.close();
-        savePrefsNow();
-    }
-
-    /** True when GeoSender's own login is running (not off, not import-only next to AuthMe). */
-    private boolean ourLogin() {
-        return login != null && login.active();
     }
 
     private void startLogin() {
@@ -120,7 +147,36 @@ public final class GeoSender extends JavaPlugin implements Listener {
             return;
         }
         login = new net.cmcpvp.geosender.login.Login(this);
-        if (!login.enable(lc, cfg.getConfigurationSection("messages"))) login = null;
+        if (login.enable(lc, cfg.getConfigurationSection("messages"))) {
+            if (loginDown) { getLogger().info("The login database is back: players can join again."); claimCommands(); startNetwork(); }
+            loginDown = false;
+            return;
+        }
+        login = null;
+        if ("open".equalsIgnoreCase(lc.getString("if-database-down", "block"))) {
+            getLogger().severe("Login is OFF and if-database-down is 'open': anyone can join with any name, staff names included.");
+            return;
+        }
+        if (!loginDown) getLogger().severe("Nobody can join until the login database works, or anyone could join with a staff name. Trying again every 30 seconds.");
+        loginDown = true;
+        Bukkit.getScheduler().runTaskLater(this, this::startLogin, 600L);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onPreLogin(AsyncPlayerPreLoginEvent e) {
+        if (loginDown) {
+            e.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, mm.deserialize(cfg.getString("messages.login.db-down", "Login is unavailable for a moment. Please try again in a minute.")));
+            return;
+        }
+        net.cmcpvp.geosender.net.Network n = network;
+        String shared = n == null || e.getLoginResult() != AsyncPlayerPreLoginEvent.Result.ALLOWED ? null : n.loadPref(e.getUniqueId());
+        if (shared == null) return;
+        UUID id = e.getUniqueId();
+        Bukkit.getScheduler().runTask(this, () -> {
+            String mine = pref(id);
+            if (shared.isEmpty() && mine != null) keepPref(id, null);
+            else if (!shared.isEmpty() && !shared.equals(mine)) keepPref(id, shared);
+        });
     }
 
     /**
@@ -148,8 +204,25 @@ public final class GeoSender extends JavaPlugin implements Listener {
 
     /** Reads and validates the config. Returns false when routing must stay off. */
     private boolean load() {
-        reloadConfig();
-        cfg = getConfig();
+        // a typo in config.yml must never replace the file with an empty one, or lose the settings that still work
+        File file = new File(getDataFolder(), "config.yml"), good = new File(getDataFolder(), "config-last-good.yml");
+        try {
+            new YamlConfiguration().load(file);
+            broken = false;
+            reloadConfig();
+            cfg = getConfig();
+            try { Files.copy(file.toPath(), good.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING); } catch (IOException ignored) {}
+        } catch (IOException | org.bukkit.configuration.InvalidConfigurationException e) {
+            broken = true;
+            getLogger().severe("config.yml can't be read, so it was left alone: " + e.getMessage());
+            if (cfg != null) { getLogger().severe("Keeping the settings from before. Fix config.yml and run /geosender reload."); return false; }
+            YamlConfiguration last = YamlConfiguration.loadConfiguration(good);
+            try (java.io.InputStream in = getResource("config.yml")) {
+                if (in != null) last.setDefaults(YamlConfiguration.loadConfiguration(new java.io.InputStreamReader(in, StandardCharsets.UTF_8)));
+            } catch (IOException ignored) {}
+            cfg = last;
+            getLogger().severe(good.exists() ? "Using the last working settings (config-last-good.yml) until you fix it." : "No earlier working settings found.");
+        }
         regions.clear();
         boolean ok = true;
 
@@ -188,7 +261,14 @@ public final class GeoSender extends JavaPlugin implements Listener {
             }
         } catch (java.io.IOException ignored) {
         }
+        String self = adoptedRegions();
         thisServer = cfg.getString("this-server", "").toLowerCase(Locale.ROOT);
+        if (self != null && !self.equals(thisServer) && regions.containsKey(self)) {
+            if (thisServer.isEmpty() || thisServer.equals("eu")) { // still the value the file ships with
+                getLogger().info("This server is '" + self + "' in CMCPvP's network, using that instead of this-server: " + thisServer + ".");
+                thisServer = self;
+            } else getLogger().warning("this-server is '" + thisServer + "' here but '" + self + "' in CMCPvP's network. Make them the same.");
+        }
         defaultRegion = cfg.getString("default-region", thisServer).toLowerCase(Locale.ROOT);
         if (!regions.containsKey(thisServer)) { getLogger().severe("this-server '" + thisServer + "' is not under regions."); ok = false; }
         if (!regions.containsKey(defaultRegion)) { getLogger().severe("default-region '" + defaultRegion + "' is not under regions."); ok = false; }
@@ -200,13 +280,13 @@ public final class GeoSender extends JavaPlugin implements Listener {
         secret = builtInSecret != null && builtInSecret.length() >= 32 ? builtInSecret : cfg.getString("secret", "");
         if (secret == null || secret.length() < 32) {
             secret = Ticket.newSecret();
-            cfg.set("secret", secret);
-            saveConfig();
+            if (!broken) { cfg.set("secret", secret); saveConfig(); }
             getLogger().warning("Generated a new transfer secret in config.yml. Copy the SAME secret to every other server, or transfers will be refused.");
         }
 
         routing = cfg.getBoolean("routing.enabled", true) && ok;
         delayTicks = Math.max(1, cfg.getInt("routing.delay-ticks", 30));
+        minCloserKm = Math.max(0, cfg.getDouble("routing.min-closer-km", 400));
         tipOld = cfg.getBoolean("routing.tip-old-versions", true);
         ticketLife = Math.max(10, cfg.getInt("protection.ticket-lifetime-seconds", 60)) * 1000L;
         bindIp = cfg.getBoolean("protection.bind-ticket-to-ip", true);
@@ -230,8 +310,9 @@ public final class GeoSender extends JavaPlugin implements Listener {
     }
 
     private void checkHealth() {
-        for (Region r : regions.values())
-            if (!r.id().equals(thisServer)) health.check(r.id(), r.host(), r.port(), healthTimeout, failuresDown);
+        for (Region r : List.copyOf(regions.values()))
+            if (!r.id().equals(thisServer) && hasHost(r)) // side by side: one dead server must not delay the others
+                Thread.ofVirtual().start(() -> health.check(r.id(), r.host(), r.port(), healthTimeout, failuresDown));
     }
 
     // ------------------------------------------------------------------ joining
@@ -240,12 +321,51 @@ public final class GeoSender extends JavaPlugin implements Listener {
         Player p = e.getPlayer();
         if (p.isTransferred()) {
             // arrived from another region: check its ticket before doing anything else
-            p.retrieveCookie(cookieKey).orTimeout(5, TimeUnit.SECONDS).whenComplete((bytes, err) ->
+            sent.remove(p.getUniqueId());
+            CompletableFuture<byte[]> cookie;
+            try { cookie = p.retrieveCookie(cookieKey); } catch (RuntimeException ex) { cookie = CompletableFuture.failedFuture(ex); }
+            cookie.orTimeout(5, TimeUnit.SECONDS).whenComplete((bytes, err) ->
                     Bukkit.getScheduler().runTask(this, () -> arrived(p, err == null ? bytes : null)));
         } else {
+            straightBack(p);
             if (ourLogin()) login.begin(p, false, null);
             Bukkit.getScheduler().runTaskLater(this, () -> autoRoute(p), delayTicks);
         }
+    }
+
+    /** Sent away a moment ago and already back through the front door: the move didn't work out, so don't repeat it. */
+    private void straightBack(Player p) {
+        Sent s = sent.remove(p.getUniqueId());
+        long now = System.currentTimeMillis();
+        if (s == null || now - s.at() > 180_000) return;
+        cameBack.incrementAndGet();
+        graceUntil.put(p.getUniqueId(), now + Math.max(graceMillis, 300_000));
+        lastSwitch.remove(p.getUniqueId()); // they may try again right away
+        Region r = regions.get(s.region());
+        if (r != null) say(p, "came-back", Placeholder.unparsed("region", r.name()), Placeholder.unparsed("id", r.id()));
+        if (now - s.at() > 60_000) return;
+        Map<UUID, Long> who = bounces.computeIfAbsent(s.region(), k -> new ConcurrentHashMap<>());
+        who.values().removeIf(t -> now - t > 600_000);
+        who.put(p.getUniqueId(), now);
+        if (who.size() < 3) return;
+        who.clear();
+        pausedUntil.put(s.region(), now + 300_000);
+        getLogger().warning("Three players came straight back from " + s.region() + ", so nobody is sent there for 5 minutes. "
+                + "On that server check accepts-transfers=true, the whitelist, and that its host and port in config.yml are right.");
+    }
+
+    private boolean paused(String region) {
+        Long t = pausedUntil.get(region);
+        return t != null && t > System.currentTimeMillis();
+    }
+
+    /** Null when players can be sent there now, otherwise why not. */
+    private String closed(Region r) {
+        if (!hasHost(r)) return "it has no host in config.yml";
+        if (!health.isUp(r.id())) return "it looks offline from here (" + health.describe(r.id()) + ")";
+        if (network != null && network.refuses(r.id())) return "it has accepts-transfers=false in server.properties";
+        if (paused(r.id())) return "players sent there keep coming straight back, trying again soon";
+        return null;
     }
 
     @EventHandler
@@ -254,6 +374,7 @@ public final class GeoSender extends JavaPlugin implements Listener {
         long now = System.currentTimeMillis();
         graceUntil.values().removeIf(t -> t < now);
         lastSwitch.values().removeIf(t -> now - t > switchCooldown * 1000L);
+        sent.values().removeIf(t -> now - t.at() > 180_000);
     }
 
     private void arrived(Player p, byte[] raw) {
@@ -269,7 +390,10 @@ public final class GeoSender extends JavaPlugin implements Listener {
         }
         Ticket t = c.ticket();
         graceUntil.put(p.getUniqueId(), System.currentTimeMillis() + graceMillis);
-        if (!t.pref.isEmpty() && regions.containsKey(t.pref)) setPref(p.getUniqueId(), t.pref);
+        arrivedHere.incrementAndGet();
+        // the ticket carries their choice on the other server; empty means automatic
+        if (t.pref.isEmpty()) { if (pref(p.getUniqueId()) != null) keepPref(p.getUniqueId(), null); }
+        else if (regions.containsKey(t.pref) && !t.pref.equals(pref(p.getUniqueId()))) keepPref(p.getUniqueId(), t.pref);
         say(p, "welcome-transferred", Placeholder.unparsed("region", regions.get(thisServer).name()));
         if (ourLogin()) {
             login.begin(p, t.auth && handoff, t.from);
@@ -293,8 +417,9 @@ public final class GeoSender extends JavaPlugin implements Listener {
             Region target = pick(p);
             if (target == null) { why(p, "location unknown"); return; }
             if (target.id().equals(thisServer)) return; // already on the right server
-            if (!hasHost(target)) { why(p, "region " + target.id() + " has no host in config.yml"); return; }
-            if (!health.isUp(target.id())) { why(p, "region " + target.id() + " looks offline from here (" + health.describe(target.id()) + ")"); return; }
+            String closed = closed(target);
+            if (closed != null) { why(p, "region " + target.id() + ": " + closed); return; }
+            if (health.isFull(target.id())) { why(p, "region " + target.id() + " is full"); return; }
             if (!canTransfer(p)) {
                 why(p, "client too old to be moved");
                 if (tipOld) say(p, target.display().isEmpty() ? "stay-old-version-no-address" : "stay-old-version",
@@ -312,10 +437,12 @@ public final class GeoSender extends JavaPlugin implements Listener {
 
     /** Move for a duel on another server: no preference saved, so the next join still goes to the closest server. */
     private String moveForDuel(Player p, String srv) {
-        Region target = regions.get(srv);
+        Region target = srv == null ? null : regions.get(srv.toLowerCase(Locale.ROOT));
         if (target == null) return "that server is not in this server's regions list";
+        if (target.id().equals(thisServer)) return "you are already on that server";
         if (!hasHost(target)) return "that server has no host set here";
-        if (!health.isUp(target.id())) return "that server looks offline";
+        if (closed(target) != null) return "that server can't be reached right now";
+        if (health.isFull(target.id())) return "that server is full";
         if (!canTransfer(p)) return "your Minecraft version can't be moved (1.20.5 or newer needed)";
         boolean auth = handoff && (ourLogin() ? login.isLoggedIn(p) : AuthBridge.isAuthenticated(p));
         send(p, target, auth, pref(p.getUniqueId()));
@@ -343,13 +470,15 @@ public final class GeoSender extends JavaPlugin implements Listener {
         if (!"lists".equalsIgnoreCase(cfg.getString("routing.mode", "nearest"))) {
             double[] at = Places.of(place.country(), place.continent());
             if (at == null) return null;
-            Region best = null;
+            Region best = null, here = regions.get(thisServer);
             double bestKm = Double.MAX_VALUE;
             for (Region r : regions.values()) {
                 if (Double.isNaN(r.lat()) || !usable(r)) continue;
                 double km = Places.km(at[0], at[1], r.lat(), r.lon());
                 if (km < bestKm) { bestKm = km; best = r; }
             }
+            // hardly closer than this server: a move would only cost them a loading screen
+            if (best != null && here != null && !Double.isNaN(here.lat()) && Places.km(at[0], at[1], here.lat(), here.lon()) - bestKm < minCloserKm) return here;
             if (best != null) return best;
         }
         if (place.continent() != null)
@@ -359,12 +488,14 @@ public final class GeoSender extends JavaPlugin implements Listener {
 
     /** This server, or another one with a host that answers pings. */
     private boolean usable(Region r) {
-        return r.id().equals(thisServer) || (hasHost(r) && health.isUp(r.id()));
+        return r.id().equals(thisServer) || closed(r) == null && !health.isFull(r.id());
     }
 
     private void send(Player p, Region target, boolean auth, String pref) {
         Ticket t = Ticket.create(p.getName(), p.getUniqueId(), ip(p), secret, thisServer, target.id(), auth, pref);
         p.storeCookie(cookieKey, t.encode(secret));
+        sent.put(p.getUniqueId(), new Sent(target.id(), System.currentTimeMillis()));
+        movedOut.incrementAndGet();
         p.transfer(target.host(), target.port());
         getLogger().info("Sent " + p.getName() + " to " + target.id() + (auth ? " (logged in)" : "") + ".");
     }
@@ -381,7 +512,7 @@ public final class GeoSender extends JavaPlugin implements Listener {
         while (!q.isEmpty() && now - q.peekFirst() > 60_000) q.pollFirst();
         if (q.size() >= maxPerIp) return false;
         q.addLast(now);
-        if (ipTransfers.size() > 5000) ipTransfers.entrySet().removeIf(en -> en.getValue().isEmpty());
+        if (ipTransfers.size() > 5000) ipTransfers.values().removeIf(d -> d.isEmpty() || now - d.peekLast() > 60_000);
         return true;
     }
 
@@ -402,9 +533,30 @@ public final class GeoSender extends JavaPlugin implements Listener {
         return v == null ? null : v.toLowerCase(Locale.ROOT);
     }
 
+    /** The player's own choice (null = automatic), told to every server on the same database. */
     private void setPref(UUID id, String region) {
+        keepPref(id, region);
+        if (network != null) network.savePref(id, region);
+    }
+
+    private void keepPref(UUID id, String region) {
         prefs.set(id.toString(), region);
         savePrefsAsync();
+    }
+
+    /** A damaged file is set aside instead of being overwritten. */
+    private YamlConfiguration readPrefs() {
+        YamlConfiguration y = new YamlConfiguration();
+        if (!prefsFile.exists()) return y;
+        try {
+            y.load(prefsFile);
+        } catch (IOException | org.bukkit.configuration.InvalidConfigurationException e) {
+            File aside = new File(getDataFolder(), "preferences-damaged.yml");
+            getLogger().warning("preferences.yml can't be read, kept as " + aside.getName() + ". Players' /region choices start fresh.");
+            try { Files.move(prefsFile.toPath(), aside.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING); } catch (IOException ignored) {}
+            return new YamlConfiguration();
+        }
+        return y;
     }
 
     private void savePrefsAsync() {
@@ -446,14 +598,14 @@ public final class GeoSender extends JavaPlugin implements Listener {
         if (!(s instanceof Player p)) { s.sendMessage("Players only."); return true; }
         String list = String.join(", ", regions.keySet()) + ", auto";
         Region here = regions.get(thisServer);
+        if (a.length == 0 && cfg.getBoolean("region-menu", true)) { openMenu(p); return true; }
         if (a.length == 0) {
             say(p, "region-info", Placeholder.unparsed("current", here == null ? thisServer : here.name()), Placeholder.unparsed("list", list));
             return true;
         }
         String want = a[0].toLowerCase(Locale.ROOT);
         if (want.equals("auto")) {
-            prefs.set(p.getUniqueId().toString(), null);
-            savePrefsAsync();
+            setPref(p.getUniqueId(), null);
             say(p, "preference-auto");
             return true;
         }
@@ -470,7 +622,8 @@ public final class GeoSender extends JavaPlugin implements Listener {
             say(p, "cooldown", Placeholder.unparsed("seconds", Long.toString((switchCooldown * 1000L - (now - last) + 999) / 1000)));
             return true;
         }
-        if (!hasHost(target) || !health.isUp(target.id())) { say(p, "target-down", Placeholder.unparsed("region", target.name())); return true; }
+        if (health.isFull(target.id())) { say(p, "target-full", Placeholder.unparsed("region", target.name())); return true; }
+        if (closed(target) != null) { say(p, "target-down", Placeholder.unparsed("region", target.name())); return true; }
         if (!canTransfer(p)) {
             say(p, "old-version-switch", Placeholder.unparsed("address", target.display().isEmpty() ? "the " + target.name() + " address" : target.display()));
             return true;
@@ -483,13 +636,116 @@ public final class GeoSender extends JavaPlugin implements Listener {
         return true;
     }
 
+    private void openMenu(Player p) {
+        String chosen = pref(p.getUniqueId());
+        InetSocketAddress ad = p.getAddress();
+        Region near = !geo.ready() || ad == null ? null : regionFor(geo.lookup(ad.getAddress()));
+        List<RegionMenu.Entry> all = new ArrayList<>();
+        for (Region r : List.copyOf(regions.values())) {
+            boolean here = r.id().equals(thisServer);
+            if (!here && !hasHost(r)) continue;
+            all.add(new RegionMenu.Entry(r.id(), r.name(), here, here || closed(r) == null, !here && health.isFull(r.id()),
+                    here ? Bukkit.getOnlinePlayers().size() : health.players(r.id()), r == near, r.id().equals(chosen)));
+        }
+        menu.open(p, all, chosen == null);
+    }
+
+    /** /geosender send <player|all> <region>: moves people without changing their own choice, for a restart for example. */
+    private void sendCommand(CommandSender s, String[] a) {
+        Region target = a.length < 3 ? null : regions.get(a[2].toLowerCase(Locale.ROOT));
+        if (target == null) { s.sendMessage("§7Usage: /geosender send <player|all> <" + String.join("|", regions.keySet()) + ">"); return; }
+        boolean all = a[1].equalsIgnoreCase("all");
+        Player one = all ? null : Bukkit.getPlayerExact(a[1]);
+        if (!all && one == null) { s.sendMessage("§c" + a[1] + " is not online here."); return; }
+        List<Player> who = all ? new ArrayList<>(Bukkit.getOnlinePlayers()) : List.of(one);
+        if (all && s instanceof Player me) who.remove(me);
+        int delay = 0, left = 0;
+        for (Player p : who) {
+            if (!canTransfer(p)) { left++; continue; }
+            // a few per tick at most, so the other server isn't hit by everyone at once
+            Bukkit.getScheduler().runTaskLater(this, () -> {
+                if (!p.isOnline()) return;
+                String no = moveForDuel(p, target.id());
+                if (no != null) s.sendMessage("§c" + p.getName() + " stays: " + no + ".");
+            }, 1 + delay++ * 4L);
+        }
+        s.sendMessage("§7Sending §f" + (who.size() - left) + "§7 to §f" + target.id() + "§7." + (left > 0 ? " §f" + left + "§7 can't be moved (older than 1.20.5)." : ""));
+    }
+
+    // ------------------------------------------------------------------ called by CMCPvP (by name: don't rename)
+    /** Moves a player for a duel, still logged in. Null when sent, otherwise why not. */
+    public String sendForMatch(Player p, String region) { return moveForDuel(p, region); }
+
+    /** The secret that signs transfers, for pairing servers. */
+    public String pairingSecret(boolean make) { return secret == null || secret.length() < 32 ? null : secret; }
+
+    /** Takes the main server's secret. True when it changed. Safe from any thread. */
+    public boolean adoptSecret(String s) {
+        if (s == null || s.length() < 32 || s.equals(secret) || broken) return false;
+        if (!Bukkit.isPrimaryThread()) { Bukkit.getScheduler().runTask(this, () -> adoptSecret(s)); return true; }
+        cfg.set("secret", s);
+        saveConfig();
+        load();
+        if (s.equals(secret)) { getLogger().info("Transfer secret updated by pairing: moves between the servers are signed the same way now."); return true; }
+        return false; // a secret built into this jar wins
+    }
+
+    /** The network's servers from CMCPvP's control center: fills in what config.yml doesn't set itself. */
+    public void adoptRegions(List<Map<String, Object>> list, String self) {
+        if (!Bukkit.isPrimaryThread()) { Bukkit.getScheduler().runTask(this, () -> adoptRegions(list, self)); return; }
+        YamlConfiguration y = new YamlConfiguration();
+        y.options().setHeader(List.of("Servers from CMCPvP's control center. Written automatically: change them there, or in config.yml (which wins)."));
+        y.set("self", self);
+        for (Map<String, Object> m : list) {
+            String id = String.valueOf(m.get("id")).toLowerCase(Locale.ROOT), address = m.get("address") == null ? "" : m.get("address").toString().trim();
+            if (!id.matches("[a-z0-9_-]{1,16}")) continue;
+            String host = address;
+            int port = 25565, c = address.lastIndexOf(':');
+            if (c > 0) try { port = Integer.parseInt(address.substring(c + 1)); host = address.substring(0, c); } catch (NumberFormatException ignored) {}
+            if (port < 1 || port > 65535) continue;
+            y.set("regions." + id + ".name", m.get("name") == null ? id : m.get("name").toString());
+            y.set("regions." + id + ".host", host);
+            y.set("regions." + id + ".port", port);
+            y.set("regions." + id + ".continents", m.get("continents"));
+            y.set("regions." + id + ".countries", m.get("countries"));
+        }
+        try {
+            if (adoptedFile.exists() && Files.readString(adoptedFile.toPath()).equals(y.saveToString())) return;
+            y.save(adoptedFile);
+        } catch (IOException e) {
+            getLogger().warning("Could not save " + adoptedFile.getName() + ": " + e.getMessage());
+            return;
+        }
+        load();
+        getLogger().info("Servers from CMCPvP: " + String.join(", ", regions.keySet()) + ". This server: " + thisServer + ".");
+    }
+
+    /** Adds the servers CMCPvP told us about. Returns this server's id there, or null. */
+    private String adoptedRegions() {
+        if (!adoptedFile.exists()) return null;
+        YamlConfiguration y = YamlConfiguration.loadConfiguration(adoptedFile);
+        ConfigurationSection rs = y.getConfigurationSection("regions");
+        if (rs != null) for (String id : rs.getKeys(false)) {
+            String h = rs.getString(id + ".host", "");
+            int port = rs.getInt(id + ".port", 25565);
+            Region r = regions.get(id);
+            if (r == null) {
+                double[] at = Places.location(id, "");
+                regions.put(id, new Region(id, rs.getString(id + ".name", id), h, port, "", upper(rs.getStringList(id + ".continents")), upper(rs.getStringList(id + ".countries")), at[0], at[1]));
+            } else if (!hasHost(r) && !h.isEmpty()) regions.put(id, r.withHost(h, port));
+        }
+        String self = y.getString("self");
+        return self == null ? null : self.toLowerCase(Locale.ROOT);
+    }
+
     private boolean admin(CommandSender s, String[] a) {
         String sub = a.length == 0 ? "status" : a[0].toLowerCase(Locale.ROOT);
         switch (sub) {
             case "reload" -> {
                 boolean ok = load();
-                s.sendMessage(ok ? "§aGeoSender reloaded." : "§cGeoSender reloaded with errors, routing is off. See console.");
+                s.sendMessage(ok ? "§aGeoSender reloaded. §7Changes under login and network need a restart." : broken ? "§cconfig.yml has a mistake in it, so nothing was changed. See console." : "§cGeoSender reloaded with errors, routing is off. See console.");
             }
+            case "send" -> sendCommand(s, a);
             case "lookup" -> {
                 Player t = a.length > 1 ? Bukkit.getPlayerExact(a[1]) : null;
                 if (t == null) { s.sendMessage("§7Usage: /geosender lookup <online player>"); return true; }
@@ -501,7 +757,7 @@ public final class GeoSender extends JavaPlugin implements Listener {
                         + "§7, client " + (canTransfer(t) ? "§fcan be moved" : "§ftoo old to move"));
             }
             case "check" -> {
-                if (a.length < 2) { s.sendMessage("§7Usage: /geosender check <ip>"); return true; }
+                if (a.length < 2 || !a[1].matches("[0-9.]{7,15}|[0-9a-fA-F:.]*:[0-9a-fA-F:.]*")) { s.sendMessage("§7Usage: /geosender check <ip>"); return true; }
                 io.execute(() -> {
                     String out;
                     try {
@@ -520,7 +776,9 @@ public final class GeoSender extends JavaPlugin implements Listener {
                 s.sendMessage("§c§lGeoSender §7· this server: §f" + thisServer + "§7 · routing: " + (routing ? "§aon" : "§coff"));
                 s.sendMessage("§7Geo database: " + (geo.ready() ? "§aloaded" : "§cnot loaded") + "§7 · secret: §fset (" + secret.length() + " chars)");
                 for (Region r : regions.values())
-                    s.sendMessage("§7- §f" + r.id() + "§7 (" + r.name() + "): " + (r.id().equals(thisServer) ? "§fthis server" : hasHost(r) ? health.describe(r.id()) : "§cno host set"));
+                    s.sendMessage("§7- §f" + r.id() + "§7 (" + r.name() + "): " + (r.id().equals(thisServer) ? "§fthis server" : hasHost(r) ? health.describe(r.id()) + (health.isUp(r.id()) && closed(r) != null ? " §c" + closed(r) : "") : "§cno host set"));
+                s.sendMessage("§7Since the start: §f" + movedOut + "§7 sent, §f" + arrivedHere + "§7 arrived, §f" + cameBack + "§7 came straight back.");
+                if (!getServer().isAcceptingTransfers()) s.sendMessage("§caccepts-transfers is false in server.properties: nobody can be sent to this server.");
                 s.sendMessage("§8IP geolocation by DB-IP (db-ip.com), CC BY 4.0.");
             }
         }
@@ -529,9 +787,18 @@ public final class GeoSender extends JavaPlugin implements Listener {
 
     @Override
     public List<String> onTabComplete(CommandSender s, Command cmd, String alias, String[] a) {
-        if (a.length != 1) return List.of();
+        if (cmd.getName().equalsIgnoreCase("geosender") && a.length > 1 && s.hasPermission("geosender.admin")) {
+            List<String> o = new ArrayList<>();
+            String sub = a[0].toLowerCase(Locale.ROOT);
+            if (sub.equals("login") && a.length == 2) o.addAll(List.of("unregister", "logout", "import"));
+            else if (sub.equals("send") && a.length == 3) o.addAll(regions.keySet());
+            else if (a.length == 2 && (sub.equals("send") || sub.equals("lookup")) || sub.equals("login") && a.length == 3) Bukkit.getOnlinePlayers().forEach(p -> o.add(p.getName()));
+            if (sub.equals("send") && a.length == 2) o.add("all");
+            return o.stream().filter(x -> x.toLowerCase(Locale.ROOT).startsWith(a[a.length - 1].toLowerCase(Locale.ROOT))).toList();
+        }
+        if (a.length != 1 || !cmd.getName().equalsIgnoreCase("region") && !cmd.getName().equalsIgnoreCase("geosender")) return List.of(); // never suggest anything for passwords
         List<String> opts = cmd.getName().equalsIgnoreCase("region")
-                ? new ArrayList<>(regions.keySet()) : new ArrayList<>(List.of("status", "reload", "lookup", "check"));
+                ? new ArrayList<>(regions.keySet()) : new ArrayList<>(List.of("status", "reload", "lookup", "check", "send", "login"));
         if (cmd.getName().equalsIgnoreCase("region")) opts.add("auto");
         return opts.stream().filter(o -> o.startsWith(a[0].toLowerCase(Locale.ROOT))).toList();
     }
@@ -539,7 +806,7 @@ public final class GeoSender extends JavaPlugin implements Listener {
     // ------------------------------------------------------------------ messages
     private void say(Player p, String key, TagResolver... tags) {
         String prefix = cfg.getString("messages.prefix", "");
-        String body = cfg.getString("messages." + key, "");
+        String body = cfg.getString("messages." + key); // falls back to the text in the jar for keys an older config.yml lacks
         if (body == null || body.isEmpty()) return;
         p.sendMessage(mm.deserialize(prefix + body, tags));
     }

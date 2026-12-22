@@ -22,6 +22,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * server, and its nonce has never been seen before.
  */
 final class Ticket {
+    /** Two hosts are rarely on exactly the same time. */
+    private static final long CLOCK_DRIFT = 30_000;
     static final int MAX_BYTES = 4096; // cookies are capped at 5 KiB
 
     final String name, from, to, nonce, pref;
@@ -76,7 +78,8 @@ final class Ticket {
             if (p.length != 10 || !"v1".equals(p[0])) return new Check(null, "unknown format");
             Ticket t = new Ticket(p[1], UUID.fromString(p[2]), p[3], p[4], p[5], Long.parseLong(p[6]), p[7], "1".equals(p[8]), p[9]);
             long now = System.currentTimeMillis();
-            if (t.issued > now + 5_000 || now - t.issued > lifetimeMillis) return new Check(null, "expired");
+            if (t.issued > now + CLOCK_DRIFT) return new Check(null, "the clock on " + t.from + " is " + (t.issued - now) / 1000 + " s ahead of this one, fix the server time");
+            if (now - t.issued > lifetimeMillis) return new Check(null, "expired " + (now - t.issued - lifetimeMillis) / 1000 + " s ago, or the server clocks differ");
             if (!t.name.equalsIgnoreCase(expectName) || !t.uuid.equals(expectUuid)) return new Check(null, "wrong player");
             if (bindIp && !MessageDigest.isEqual(t.ipHash.getBytes(StandardCharsets.US_ASCII), ipHash(ip, secret).getBytes(StandardCharsets.US_ASCII)))
                 return new Check(null, "different IP");

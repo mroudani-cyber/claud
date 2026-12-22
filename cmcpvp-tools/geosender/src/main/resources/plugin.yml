@@ -25,7 +25,7 @@ commands:
     aliases: [changepw]
   geosender:
     description: GeoSender admin.
-    usage: /geosender <status|reload|lookup <player>|check <ip>|login>
+    usage: /geosender <status|reload|lookup <player>|check <ip>|send <player|all> <region>|login>
     aliases: [geos]
     permission: geosender.admin
 

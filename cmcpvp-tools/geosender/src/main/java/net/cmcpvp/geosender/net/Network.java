@@ -49,6 +49,8 @@ public final class Network implements Listener {
     private static final MiniMessage MM = MiniMessage.miniMessage();
     private static final GsonComponentSerializer GSON = GsonComponentSerializer.gson();
     private static final long STALE_MS = 10_000;
+    /** The database's own clock, so servers whose clocks differ still see each other. */
+    private static final String DB_NOW = "CAST(UNIX_TIMESTAMP(NOW(3))*1000 AS UNSIGNED)";
 
     record Remote(UUID uuid, String name, String server, String display, int ping) {}
 
@@ -60,12 +62,17 @@ public final class Network implements Listener {
         return t;
     });
     private HikariDataSource ds;
-    private String players, msgs;
+    private String players, msgs, servers, prefs;
     private TabPackets tab;
     private volatile Map<UUID, Remote> remote = Map.of();
     private final Map<UUID, Remote> shown = new HashMap<>();       // fake tab entries on our clients, by fake id
     private final Map<UUID, String> lastPartner = new ConcurrentHashMap<>();
     private volatile long lastId;
+    private long firstId;                                              // messages up to here were sent before we started
+    private final java.util.LinkedHashSet<Long> read = new java.util.LinkedHashSet<>(); // ids already delivered (network thread)
+    private final java.util.concurrent.atomic.AtomicBoolean polling = new java.util.concurrent.atomic.AtomicBoolean(), syncing = new java.util.concurrent.atomic.AtomicBoolean();
+    private volatile boolean cmcRuns;                                  // CMCPvP's own network link already does chat, tab, /msg and /duel
+    private volatile Set<String> refusing = Set.of();                  // servers that told us they don't accept transfers
     private final List<BukkitTask> tasks = new ArrayList<>();
     private String tagFormat, chatFormat, msgTo, msgFrom, notOnline;
 
@@ -105,6 +112,8 @@ public final class Network implements Listener {
         String prefix = db.getString("table-prefix", "geosender_").replaceAll("[^A-Za-z0-9_]", "");
         players = prefix + "net_players";
         msgs = prefix + "net_msgs";
+        servers = prefix + "net_servers";
+        prefs = prefix + "net_prefs";
         try {
             HikariConfig h = new HikariConfig();
             h.setPoolName("GeoSender-network");
@@ -124,8 +133,10 @@ public final class Network implements Listener {
                         + " server VARCHAR(16) NOT NULL, display TEXT, ping INT NOT NULL DEFAULT 0, seen BIGINT NOT NULL, KEY (seen)) CHARACTER SET utf8mb4");
                 s.executeUpdate("CREATE TABLE IF NOT EXISTS " + msgs + " (id BIGINT AUTO_INCREMENT PRIMARY KEY, server VARCHAR(16) NOT NULL,"
                         + " kind VARCHAR(8) NOT NULL, sender VARCHAR(16), target VARCHAR(16), body MEDIUMTEXT NOT NULL, sent BIGINT NOT NULL, KEY (sent)) CHARACTER SET utf8mb4");
+                s.executeUpdate("CREATE TABLE IF NOT EXISTS " + servers + " (id VARCHAR(16) PRIMARY KEY, transfers TINYINT NOT NULL, seen BIGINT NOT NULL) CHARACTER SET utf8mb4");
+                s.executeUpdate("CREATE TABLE IF NOT EXISTS " + prefs + " (uuid CHAR(36) PRIMARY KEY, region VARCHAR(16) NOT NULL) CHARACTER SET utf8mb4");
                 try (ResultSet r = s.executeQuery("SELECT COALESCE(MAX(id),0) FROM " + msgs)) {
-                    lastId = r.next() ? r.getLong(1) : 0;
+                    firstId = lastId = r.next() ? r.getLong(1) : 0;
                 }
             }
         } catch (Exception e) {
@@ -142,7 +153,7 @@ public final class Network implements Listener {
         }
         Bukkit.getPluginManager().registerEvents(this, plugin);
         tasks.add(Bukkit.getScheduler().runTaskTimer(plugin, this::presence, 20L, 40L));
-        tasks.add(Bukkit.getScheduler().runTaskTimer(plugin, () -> io.execute(this::poll), 20L, 5L));
+        tasks.add(Bukkit.getScheduler().runTaskTimer(plugin, this::pollSoon, 20L, 5L));
         tasks.add(Bukkit.getScheduler().runTaskTimer(plugin, () -> io.execute(this::cleanup), 20L * 60, 20L * 300));
         plugin.getLogger().info("Network is ON: shared tab, chat, /msg and /list with every server on the same database.");
         return true;
@@ -151,6 +162,8 @@ public final class Network implements Listener {
     public void disable() {
         tasks.forEach(BukkitTask::cancel);
         HandlerList.unregisterAll(this);
+        io.shutdown(); // first let what is queued finish, or it would put our players back after the clean-up below
+        try { io.awaitTermination(2, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
         if (ds != null) {
             try (Connection c = ds.getConnection(); PreparedStatement ps = c.prepareStatement("DELETE FROM " + players + " WHERE server=?")) {
                 ps.setString(1, server);
@@ -159,7 +172,6 @@ public final class Network implements Listener {
             }
             ds.close();
         }
-        io.shutdown();
     }
 
     private Component tag(String srv) {
@@ -168,18 +180,26 @@ public final class Network implements Listener {
 
     // ------------------------------------------------------------------ presence + tab
     private void presence() {
+        boolean cmc = cmcLinked();
+        if (cmc != cmcRuns) {
+            cmcRuns = cmc;
+            plugin.getLogger().info(cmc ? "Network: CMCPvP links these servers itself, so it does the shared chat, tab, /msg and /duel."
+                    : "Network: GeoSender does the shared chat, tab, /msg and /duel.");
+        }
+        if (!syncing.compareAndSet(false, true)) return; // the database is slow: don't pile up
+        boolean transfers = Bukkit.getServer().isAcceptingTransfers();
         List<Object[]> rows = new ArrayList<>();
         for (Player p : Bukkit.getOnlinePlayers()) {
+            if (hidden(p)) continue;
             Component name = p.playerListName();
             rows.add(new Object[]{p.getUniqueId().toString(), p.getName(), GSON.serialize(name), Math.max(0, p.getPing())});
         }
         Set<UUID> local = new HashSet<>();
         for (Player p : Bukkit.getOnlinePlayers()) local.add(p.getUniqueId());
-        io.execute(() -> {
-            long now = System.currentTimeMillis();
+        run(syncing, () -> {
             Map<UUID, Remote> got = new LinkedHashMap<>();
             try (Connection c = ds.getConnection()) {
-                try (PreparedStatement ps = c.prepareStatement("INSERT INTO " + players + " (uuid,name,server,display,ping,seen) VALUES (?,?,?,?,?,?)"
+                try (PreparedStatement ps = c.prepareStatement("INSERT INTO " + players + " (uuid,name,server,display,ping,seen) VALUES (?,?,?,?,?," + DB_NOW + ")"
                         + " ON DUPLICATE KEY UPDATE name=VALUES(name), server=VALUES(server), display=VALUES(display), ping=VALUES(ping), seen=VALUES(seen)")) {
                     for (Object[] r : rows) {
                         ps.setString(1, (String) r[0]);
@@ -187,14 +207,12 @@ public final class Network implements Listener {
                         ps.setString(3, server);
                         ps.setString(4, (String) r[2]);
                         ps.setInt(5, (Integer) r[3]);
-                        ps.setLong(6, now);
                         ps.addBatch();
                     }
                     if (!rows.isEmpty()) ps.executeBatch();
                 }
-                try (PreparedStatement ps = c.prepareStatement("SELECT uuid,name,server,display,ping FROM " + players + " WHERE server<>? AND seen>? ORDER BY server, name")) {
+                try (PreparedStatement ps = c.prepareStatement("SELECT uuid,name,server,display,ping FROM " + players + " WHERE server<>? AND seen>" + DB_NOW + "-" + STALE_MS + " ORDER BY server, name")) {
                     ps.setString(1, server);
-                    ps.setLong(2, now - STALE_MS);
                     try (ResultSet r = ps.executeQuery()) {
                         while (r.next()) {
                             UUID u = UUID.fromString(r.getString(1));
@@ -203,11 +221,84 @@ public final class Network implements Listener {
                         }
                     }
                 }
+                try (PreparedStatement ps = c.prepareStatement("INSERT INTO " + servers + " (id,transfers,seen) VALUES (?,?," + DB_NOW + ") ON DUPLICATE KEY UPDATE transfers=VALUES(transfers), seen=VALUES(seen)")) {
+                    ps.setString(1, server);
+                    ps.setInt(2, transfers ? 1 : 0);
+                    ps.executeUpdate();
+                }
+                Set<String> no = new HashSet<>();
+                try (Statement st = c.createStatement(); ResultSet r = st.executeQuery("SELECT id FROM " + servers + " WHERE transfers=0 AND seen>" + DB_NOW + "-" + STALE_MS)) {
+                    while (r.next()) no.add(r.getString(1));
+                }
+                refusing = no;
             } catch (Exception e) {
                 return; // database hiccup: keep the last view
             }
             remote = got;
             Bukkit.getScheduler().runTask(plugin, this::syncTab);
+        });
+    }
+
+    /** Runs on the network thread and frees the flag afterwards, whatever happens. */
+    private void run(java.util.concurrent.atomic.AtomicBoolean flag, Runnable work) {
+        try {
+            io.execute(() -> { try { work.run(); } finally { flag.set(false); } });
+        } catch (java.util.concurrent.RejectedExecutionException e) {
+            flag.set(false);
+        }
+    }
+
+    /** Not logged in yet (it may not even be them), or vanished staff: the other servers must not see them. */
+    private boolean hidden(Player p) {
+        if (!hooks.loggedIn(p)) return true;
+        for (org.bukkit.metadata.MetadataValue v : p.getMetadata("vanished")) if (v.asBoolean()) return true;
+        return false;
+    }
+
+    private Player here(String name) {
+        Player p = Bukkit.getPlayerExact(name);
+        return p != null && hooks.loggedIn(p) ? p : null;
+    }
+
+    /** True while CMCPvP's control center reaches at least one other server: it then shares chat and tab on its own. */
+    private boolean cmcLinked() {
+        try {
+            Object cmc = cmc();
+            Object center = cmc == null ? null : cmc.getClass().getMethod("netCenter").invoke(cmc);
+            Object bus = center == null ? null : center.getClass().getMethod("bus").invoke(center);
+            if (bus == null) return false;
+            for (Object id : (java.util.Collection<?>) center.getClass().getMethod("peers").invoke(center))
+                if (Boolean.TRUE.equals(bus.getClass().getMethod("isUp", String.class).invoke(bus, id))) return true;
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            // an older CMCPvP without its own network
+        }
+        return false;
+    }
+
+    /** That server is up but has accepts-transfers=false: anyone sent there would be kicked. */
+    public boolean refuses(String srv) { return refusing.contains(srv); }
+
+    // ------------------------------------------------------------------ the /region choice, the same on every server
+    /** Blocking. "" = automatic, null = could not ask. */
+    public String loadPref(UUID id) {
+        try (Connection c = ds.getConnection(); PreparedStatement ps = c.prepareStatement("SELECT region FROM " + prefs + " WHERE uuid=?")) {
+            ps.setString(1, id.toString());
+            try (ResultSet r = ps.executeQuery()) { return r.next() ? r.getString(1) : ""; }
+        } catch (SQLException e) {
+            return null;
+        }
+    }
+
+    public void savePref(UUID id, String region) {
+        io.execute(() -> {
+            String sql = region == null ? "DELETE FROM " + prefs + " WHERE uuid=?" : "REPLACE INTO " + prefs + " (uuid,region) VALUES (?,?)";
+            try (Connection c = ds.getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
+                ps.setString(1, id.toString());
+                if (region != null) ps.setString(2, region);
+                ps.executeUpdate();
+            } catch (SQLException e) {
+                plugin.getLogger().warning("Could not share a /region choice with the other servers: " + e.getMessage());
+            }
         });
     }
 
@@ -228,14 +319,14 @@ public final class Network implements Listener {
     private void syncTab() {
         if (tab == null) return;
         Map<UUID, Remote> want = new HashMap<>();
-        for (Remote r : remote.values()) want.put(fakeId(r.uuid()), r);
+        if (!cmcRuns) for (Remote r : remote.values()) want.put(fakeId(r.uuid()), r);
         List<UUID> gone = new ArrayList<>();
         for (UUID id : shown.keySet()) if (!want.containsKey(id)) gone.add(id);
         List<TabPackets.Fake> add = new ArrayList<>();
         for (Map.Entry<UUID, Remote> e : want.entrySet()) {
             Remote old = shown.get(e.getKey());
             Remote now = e.getValue();
-            if (old == null || !java.util.Objects.equals(old.display(), now.display()) || !old.server().equals(now.server()) || !old.name().equals(now.name()))
+            if (old == null || !java.util.Objects.equals(old.display(), now.display()) || !old.server().equals(now.server()) || !old.name().equals(now.name()) || bars(old.ping()) != bars(now.ping()))
                 add.add(fake(now));
         }
         if (gone.isEmpty() && add.isEmpty()) return;
@@ -254,6 +345,9 @@ public final class Network implements Listener {
         gone.forEach(shown::remove);
         shown.putAll(want);
     }
+
+    /** The five steps of the ping icon in tab. */
+    private static int bars(int ping) { return ping < 150 ? 5 : ping < 300 ? 4 : ping < 600 ? 3 : ping < 1000 ? 2 : 1; }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent e) {
@@ -290,10 +384,12 @@ public final class Network implements Listener {
     // ------------------------------------------------------------------ chat, /msg, /r
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onChat(AsyncChatEvent e) {
+        if (cmcRuns) return;
         Player p = e.getPlayer();
         // private chats (CMCPvP's per-mode or pool chat) reach only part of this server: never share them
-        int online = Bukkit.getOnlinePlayers().size();
-        long seeing = e.viewers().stream().filter(v -> v instanceof Player).count();
+        // (players still at the login screen don't count, they never see chat)
+        long online = Bukkit.getOnlinePlayers().stream().filter(hooks::loggedIn).count();
+        long seeing = e.viewers().stream().filter(v -> v instanceof Player q && hooks.loggedIn(q)).count();
         if (online > 1 && seeing * 4 < online * 3) return;
         Component shownHere;
         try {
@@ -307,27 +403,33 @@ public final class Network implements Listener {
     private void insert(String kind, String sender, String target, String body) {
         io.execute(() -> {
             try (Connection c = ds.getConnection(); PreparedStatement ps = c.prepareStatement(
-                    "INSERT INTO " + msgs + " (server,kind,sender,target,body,sent) VALUES (?,?,?,?,?,?)")) {
+                    "INSERT INTO " + msgs + " (server,kind,sender,target,body,sent) VALUES (?,?,?,?,?," + DB_NOW + ")")) {
                 ps.setString(1, server);
                 ps.setString(2, kind);
                 ps.setString(3, sender);
                 ps.setString(4, target);
                 ps.setString(5, body);
-                ps.setLong(6, System.currentTimeMillis());
                 ps.executeUpdate();
-            } catch (SQLException ignored) {
+            } catch (SQLException e) {
+                plugin.getLogger().warning("Network: a " + kind + " message was not sent: " + e.getMessage());
             }
         });
+    }
+
+    private void pollSoon() {
+        if (polling.compareAndSet(false, true)) run(polling, this::poll);
     }
 
     private void poll() {
         List<Object[]> got = new ArrayList<>();
         try (Connection c = ds.getConnection(); PreparedStatement ps = c.prepareStatement(
                 "SELECT id,server,kind,sender,target,body FROM " + msgs + " WHERE id>? ORDER BY id LIMIT 300")) {
-            ps.setLong(1, lastId);
+            ps.setLong(1, Math.max(firstId, lastId - 50)); // look back a little: two servers can finish writing out of order
             try (ResultSet r = ps.executeQuery()) {
                 while (r.next()) {
-                    lastId = r.getLong(1);
+                    long id = r.getLong(1);
+                    lastId = Math.max(lastId, id);
+                    if (!read.add(id)) continue;
                     if (server.equals(r.getString(2))) continue;
                     got.add(new Object[]{r.getString(2), r.getString(3), r.getString(4), r.getString(5), r.getString(6)});
                 }
@@ -335,6 +437,7 @@ public final class Network implements Listener {
         } catch (Exception e) {
             return;
         }
+        while (read.size() > 1000) read.remove(read.iterator().next());
         if (got.isEmpty()) return;
         Bukkit.getScheduler().runTask(plugin, () -> {
             for (Object[] m : got) deliver((String) m[0], (String) m[1], (String) m[2], (String) m[3], (String) m[4]);
@@ -351,10 +454,11 @@ public final class Network implements Listener {
         }
         if (kind.equals("chat")) {
             Component line = MM.deserialize(chatFormat, Placeholder.component("tag", tag(from)), Placeholder.component("message", msg));
-            for (Player p : Bukkit.getOnlinePlayers()) p.sendMessage(line);
+            if (cmcRuns) return;
+            for (Player p : Bukkit.getOnlinePlayers()) if (hooks.loggedIn(p)) p.sendMessage(line);
             Bukkit.getConsoleSender().sendMessage(line);
         } else if (kind.equals("pm") && target != null) {
-            Player to = Bukkit.getPlayerExact(target);
+            Player to = here(target);
             if (to == null) return;
             to.sendMessage(MM.deserialize(msgFrom, Placeholder.unparsed("name", sender), Placeholder.component("tag", tag(from)), Placeholder.component("message", msg)));
             lastPartner.put(to.getUniqueId(), sender);
@@ -366,15 +470,24 @@ public final class Network implements Listener {
         return null;
     }
 
-    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    /** After chat filters and mutes, so a muted player can't get around them with a message to another server. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onCommand(PlayerCommandPreprocessEvent e) {
+        if (cmcRuns) return;
         String[] a = e.getMessage().substring(1).split(" ", 3);
         String cmd = a[0].toLowerCase(Locale.ROOT);
         if (cmd.contains(":")) cmd = cmd.substring(cmd.indexOf(':') + 1);
         Player p = e.getPlayer();
         switch (cmd) {
             case "msg", "tell", "w", "m", "whisper", "pm", "message" -> {
-                if (a.length < 3 || Bukkit.getPlayerExact(a[1]) != null) return; // local player: the normal command handles it
+                if (a.length < 2) return;
+                Player local = Bukkit.getPlayerExact(a[1]);
+                if (local != null) { // on this server: the normal command handles it, and /r goes back to them, not to an older chat elsewhere
+                    lastPartner.remove(p.getUniqueId());
+                    lastPartner.remove(local.getUniqueId());
+                    return;
+                }
+                if (a.length < 3) return;
                 Remote r = remoteNamed(a[1]);
                 if (r == null) return;
                 e.setCancelled(true);
@@ -438,7 +551,7 @@ public final class Network implements Listener {
     private void list(Player p) {
         Map<String, List<String>> by = new TreeMap<>();
         List<String> here = new ArrayList<>();
-        for (Player o : Bukkit.getOnlinePlayers()) if (p.canSee(o)) here.add(o.getName());
+        for (Player o : Bukkit.getOnlinePlayers()) if (p.canSee(o) && hooks.loggedIn(o)) here.add(o.getName());
         by.put(server, here);
         for (Remote r : remote.values()) by.computeIfAbsent(r.server(), k -> new ArrayList<>()).add(r.name());
         int total = by.values().stream().mapToInt(List::size).sum();
@@ -452,9 +565,8 @@ public final class Network implements Listener {
 
     private void cleanup() {
         try (Connection c = ds.getConnection(); Statement s = c.createStatement()) {
-            long now = System.currentTimeMillis();
-            s.executeUpdate("DELETE FROM " + msgs + " WHERE sent<" + (now - 600_000));
-            s.executeUpdate("DELETE FROM " + players + " WHERE seen<" + (now - 120_000));
+            s.executeUpdate("DELETE FROM " + msgs + " WHERE sent<" + DB_NOW + "-600000");
+            s.executeUpdate("DELETE FROM " + players + " WHERE seen<" + DB_NOW + "-120000");
         } catch (SQLException ignored) {
         }
     }
@@ -525,7 +637,7 @@ public final class Network implements Listener {
 
     private void duelMessage(String from, String kind, String sender, String target, String kit) {
         if (target == null) return;
-        Player p = Bukkit.getPlayerExact(target);
+        Player p = here(target);
         if (p == null) return;
         switch (kind) {
             case "duel" -> {

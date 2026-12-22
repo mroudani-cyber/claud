@@ -40,10 +40,15 @@ regions:
 
 default-region: eu
 
+# /region opens a menu. false = the list in chat.
+region-menu: true
+
 routing:
   enabled: true
   # nearest = closest online server (recommended). lists = old continents/countries lists only.
   mode: nearest
+  # Only move someone when the other server is at least this much closer (in km).
+  min-closer-km: 400
   # Ticks to wait after join before moving the player (20 ticks = 1 second).
   delay-ticks: 30
   # Tell players on old versions (below 1.20.5, cannot be moved) which address is closer.
@@ -75,6 +80,9 @@ login-handoff:
 login:
   # GeoSender's own login. Turns itself off while AuthMe is installed (see /geosender login import).
   enabled: true
+  # When the database can't be opened at start: block = nobody joins until it works (tried every 30 seconds),
+  # open = everyone joins without a password, with ANY name (staff names too). Keep block on a cracked server.
+  if-database-down: block
   database:
     # MYSQL = accounts shared by every region (use the same database on every server).
     # SQLITE = accounts on this server only (plugins/GeoSender/accounts.db).
@@ -114,6 +122,8 @@ messages:
   stay-old-version: "<gray>You're closer to <white><region></white>. Join <white><address></white> for lower ping."
   stay-old-version-no-address: "<gray>You're closer to <white><region></white>. Ask in our Discord for the <white><region></white> address."
   target-down: "<gray><white><region></white> is offline right now, you're staying here."
+  target-full: "<gray><white><region></white> is full right now, you're staying here."
+  came-back: "<gray>You came straight back from <white><region></white>, so you're staying here. Try again: <white>/region <id></white>"
   region-info: "<gray>You're on <white><current></white>. Regions: <white><list></white>. Use <white>/region <name|auto></white>."
   already-here: "<gray>You're already on <white><region></white>."
   unknown-region: "<gray>Unknown region. Regions: <white><list></white>."
@@ -161,7 +171,7 @@ messages:
       usage-login: "<gray>Use <white>/login <password>"
       usage-register: "<gray>Use <white>/register <password> <password>"
       no-match: "<red>The two passwords are different."
-      too-short: "<red>Use at least 6 characters."
+      too-short: "<red>Use at least <min> characters."
       too-long: "<red>That password is too long."
       too-weak: "<red>That password is too easy to guess."
       too-many-accounts: "<red>Too many accounts were made from your connection."
@@ -173,6 +183,7 @@ messages:
 # Network: every CMCPVP server as one. Players on the other servers show in tab (tagged by region),
 # chat is shared, /msg and /r work across servers, /list shows everyone. Needs login.database.type: MYSQL
 # (the same database on every server). A new server (US...) joins by running this plugin with that database.
+# When CMCPvP links your servers itself (its control center), it does all this and GeoSender stays quiet.
 network:
   enabled: true
   tag: "<dark_gray>[<#e3172b><server></#e3172b>]</dark_gray> "

@@ -49,7 +49,7 @@ final class GeoDatabase {
         dir.mkdirs();
         Path f = file();
         if (Files.exists(f)) open(f);
-        boolean stale = !Files.exists(f) || age(f) > Duration.ofDays(Math.max(1, refreshDays)).toMillis();
+        boolean stale = !ready() || age(f) > Duration.ofDays(Math.max(1, refreshDays)).toMillis();
         if (autoDownload && stale) {
             try {
                 download();

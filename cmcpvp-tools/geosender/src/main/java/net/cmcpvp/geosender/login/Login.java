@@ -55,6 +55,77 @@ public final class Login implements Listener {
         int ticks;
     }
 
+    // ------------------------------------------------------------------ what CMCPvP connects to (by name: don't rename)
+    /** CMCPvP sends a new or changed account to the other servers. */
+    public static volatile java.util.function.Consumer<Map<String, Object>> SHARE;
+    /** Asks the other servers for an account (blocks up to a few seconds), null when nobody has it. */
+    public static volatile java.util.function.Function<String, Map<String, Object>> FETCH;
+    /** Told on the main thread when a player gets in. CMCPvP holds its join steps back until then. */
+    public static volatile java.util.function.Consumer<Player> AFTER_LOGIN;
+    private static volatile Login current;
+
+    public static boolean loginOn() { Login l = current; return l != null && l.active; }
+
+    /** Still at the login screen. */
+    public static boolean waiting(Player p) { Login l = current; return l != null && l.active && l.states.containsKey(p.getUniqueId()); }
+
+    /** An account from another server. For the same name the OLDER registration wins, so nobody can take a name over by registering it elsewhere. */
+    public static String importAccount(Map<String, Object> m) throws Exception {
+        Login l = current;
+        if (l == null || l.store == null) return "off";
+        String name = String.valueOf(m.get("name")), hash = String.valueOf(m.get("hash"));
+        long regAt = num(m.get("regAt")), changedAt = Math.max(regAt, num(m.get("changedAt")));
+        if (!NAME.matcher(name).matches() || hash.length() < 20 || hash.length() > 255 || regAt <= 0) return "bad";
+        Store.Account theirs = new Store.Account(name.toLowerCase(Locale.ROOT), name, hash, null, null, regAt, 0);
+        Store.Account ours = l.store.find(name);
+        if (ours == null) {
+            if (!l.store.create(theirs)) return "same";
+            l.store.changeHash(name, hash, changedAt);
+            return "added";
+        }
+        boolean better = regAt < ours.regAt() || regAt == ours.regAt() && changedAt > l.store.changedAt(name);
+        if (!better) return "same";
+        l.store.replace(theirs, changedAt);
+        return "updated";
+    }
+
+    public static Map<String, Object> exportAccount(String name) throws Exception {
+        Login l = current;
+        Store.Account a = l == null || l.store == null ? null : l.store.find(name);
+        if (a == null) return null;
+        Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("name", a.name());
+        m.put("hash", a.hash());
+        m.put("regAt", a.regAt());
+        m.put("changedAt", l.store.changedAt(name));
+        return m;
+    }
+
+    private static long num(Object o) { return o instanceof Number n ? n.longValue() : 0; }
+
+    /** Off the main thread. */
+    private void share(String name) {
+        var to = SHARE;
+        if (to == null || store.mysql) return; // one database: every server has it already
+        try { Map<String, Object> m = exportAccount(name); if (m != null) to.accept(m); }
+        catch (Exception e) { plugin.getLogger().warning("Could not share " + name + "'s account with the other servers: " + e.getMessage()); }
+    }
+
+    /** Off the main thread. True when the account here was added or updated. */
+    private boolean fetch(String name) {
+        var from = FETCH;
+        if (from == null || store.mysql) return false;
+        try {
+            Map<String, Object> m = from.apply(name);
+            if (m == null || !name.equalsIgnoreCase(String.valueOf(m.get("name")))) return false;
+            String r = importAccount(m);
+            return r.equals("added") || r.equals("updated");
+        } catch (Exception e) {
+            plugin.getLogger().warning("Could not ask the other servers for " + name + "'s account: " + e.getMessage());
+            return false;
+        }
+    }
+
     private static final Pattern NAME = Pattern.compile("^[A-Za-z0-9_]{3,16}$");
     private static final Set<String> LOGIN_CMDS = Set.of("login", "l", "log", "register", "reg");
     private static final Set<String> WEAK = Set.of("123456", "1234567", "12345678", "123456789", "password", "qwerty", "111111",
@@ -69,7 +140,7 @@ public final class Login implements Listener {
     private final Map<String, Deque<Long>> ipStrikes = new ConcurrentHashMap<>();
     private final Map<String, Long> ipBlockedUntil = new ConcurrentHashMap<>();
     private final Map<String, Deque<Long>> nameFails = new ConcurrentHashMap<>();
-    private final ExecutorService db = Executors.newFixedThreadPool(2, r -> { Thread t = new Thread(r, "GeoSender-login"); t.setDaemon(true); return t; });
+    private final ExecutorService db = Executors.newFixedThreadPool(4, r -> { Thread t = new Thread(r, "GeoSender-login"); t.setDaemon(true); return t; });
     private final LoginRoom room;
     private final LogFilter logFilter = new LogFilter();
     private Store store;
@@ -114,7 +185,7 @@ public final class Login implements Listener {
             store = new Store(login.getConfigurationSection("database") != null ? login.getConfigurationSection("database")
                     : login.createSection("database"), plugin.getDataFolder());
         } catch (Exception e) {
-            plugin.getLogger().severe("Login: could not open the database (" + e.getMessage() + "). Login is OFF - fix login.database and restart.");
+            plugin.getLogger().severe("Login: could not open the database (" + e.getMessage() + "). Fix login.database in config.yml.");
             return false;
         }
         logFilter.install();
@@ -126,6 +197,7 @@ public final class Login implements Listener {
                 login.getLong("time-of-day", 6000));
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         active = true;
+        current = this;
         Bukkit.getScheduler().runTaskLater(plugin, this::checkCmcpvpTour, 40L);
         ticker = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 10L, 10L).getTaskId();
         // anyone online during a /reload is treated as logged in: nobody gets locked mid-game
@@ -142,6 +214,7 @@ public final class Login implements Listener {
         states.clear();
         if (active) { room.close(); logFilter.remove(); }
         active = false;
+        if (current == this) current = null;
         db.shutdown();
         try { db.awaitTermination(3, TimeUnit.SECONDS); } catch (InterruptedException ignored) {}
         if (store != null) store.close();
@@ -167,7 +240,8 @@ public final class Login implements Listener {
         }
         // cracked servers: a second join with the same name must not kick the real player out
         Player online = Bukkit.getPlayerExact(name);
-        if (online != null && online.isOnline()) {
+        // (same connection = their own old session after a crash or a dropped connection: let them straight back in)
+        if (online != null && online.isOnline() && !ip.equals(ip(online))) {
             e.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, text("already-online"));
             return;
         }
@@ -206,6 +280,9 @@ public final class Login implements Listener {
                 try { a = store.find(name); ok = true; }
                 catch (Exception ex) { sleep(1500); }
             }
+            if (ok && a == null && fetch(name)) { // registered on another server
+                try { a = store.find(name); } catch (Exception ex) { ok = false; }
+            }
             Store.Account acc = a;
             if (!ok) {
                 Bukkit.getScheduler().runTask(plugin, () -> { if (p.isOnline()) p.kick(text("db-down")); });
@@ -213,13 +290,15 @@ public final class Login implements Listener {
             }
             boolean session = acc != null && sessionMinutes > 0 && ip.equals(acc.lastIp())
                     && System.currentTimeMillis() - acc.lastLogin() < sessionMinutes * 60_000L;
-            if (acc != null && (verifiedTransfer || session)) {
+            if (acc != null && acc.name().equals(name) && (verifiedTransfer || session)) {
                 try { store.loggedIn(name, ip, System.currentTimeMillis()); } catch (Exception ignored) {}
                 Bukkit.getScheduler().runTask(plugin, () -> unlock(p, verifiedTransfer ? "transfer from " + from : "session", false));
                 return;
             }
+            boolean wrongCase = acc != null && !acc.name().equals(name);
             Bukkit.getScheduler().runTask(plugin, () -> {
                 if (!p.isOnline() || states.get(p.getUniqueId()) != s) return;
+                if (wrongCase) { p.kick(text("wrong-case", "name", acc.name())); return; }
                 s.account = acc;
                 s.phase = acc == null ? Phase.REGISTER : Phase.LOGIN;
                 enterRoom(p, s);
@@ -269,6 +348,8 @@ public final class Login implements Listener {
             p.clearTitle();
             say(p, "logged-in");
             plugin.getLogger().info(p.getName() + " logged in (" + how + ").");
+            var after = AFTER_LOGIN;
+            if (after != null) try { after.accept(p); } catch (Throwable t) { plugin.getLogger().log(java.util.logging.Level.WARNING, "A join step after login failed for " + p.getName(), t); }
         };
         if (animate && s.inRoom) {
             s.status = "granted";
@@ -284,7 +365,8 @@ public final class Login implements Listener {
         letOutAt.remove(p.getUniqueId());
         State s = states.remove(p.getUniqueId());
         if (s != null) leaveRoom(p, s); // saved where they really were, never in the login world
-        if (states.size() == 0) nameFails.values().removeIf(q -> q.isEmpty());
+        long old = System.currentTimeMillis() - 10 * 60_000L;
+        nameFails.values().removeIf(q -> q.isEmpty() || q.peekLast() < old);
     }
 
     // ------------------------------------------------------------------ commands
@@ -310,8 +392,12 @@ public final class Login implements Listener {
             boolean right = false, error = false;
             try {
                 Store.Account acc = store.find(name);
-                if (acc != null && Passwords.verify(pw, acc.hash())) {
-                    right = true;
+                right = acc != null && Passwords.verify(pw, acc.hash());
+                if (!right && fetch(name)) { // the password was changed on another server while we couldn't hear it
+                    acc = store.find(name);
+                    right = acc != null && Passwords.verify(pw, acc.hash());
+                }
+                if (right) {
                     if (Passwords.needsUpgrade(acc.hash())) store.setHash(name, Passwords.hash(pw));
                     store.loggedIn(name, ip, System.currentTimeMillis());
                 }
@@ -353,6 +439,7 @@ public final class Login implements Listener {
                     long now = System.currentTimeMillis();
                     boolean made = store.create(new Store.Account(name.toLowerCase(Locale.ROOT), name, Passwords.hash(pw), ip, ip, now, now));
                     result = made ? "ok" : "taken";
+                    if (made) share(name);
                 }
             } catch (Exception ex) {
                 plugin.getLogger().warning("Register failed for " + name + ": " + ex.getMessage());
@@ -401,7 +488,7 @@ public final class Login implements Listener {
         if (!isLoggedIn(p)) { say(p, "wait"); return; }
         if (a.length != 2) { say(p, "usage-change"); return; }
         String problem = weak(p.getName(), a[1]);
-        if (problem != null) { say(p, "status." + problem); return; }
+        if (problem != null) { say(p, "status." + problem, "min", Integer.toString(minLength)); return; }
         String name = p.getName(), oldPw = a[0], newPw = a[1];
         if (accountLocked(name)) { say(p, "status.account-locked"); return; }
         db.execute(() -> {
@@ -410,7 +497,7 @@ public final class Login implements Listener {
                 Store.Account acc = store.find(name);
                 if (acc == null) r = "no-account";
                 else if (!Passwords.verify(oldPw, acc.hash())) { recordNameFail(name); r = "wrong-old"; }
-                else { store.setHash(name, Passwords.hash(newPw)); r = "changed"; }
+                else { store.changeHash(name, Passwords.hash(newPw), System.currentTimeMillis()); share(name); r = "changed"; }
             } catch (Exception ex) { r = "status.error"; }
             String res = r;
             Bukkit.getScheduler().runTask(plugin, () -> { if (p.isOnline()) say(p, res); });
@@ -451,7 +538,7 @@ public final class Login implements Listener {
             ipBlockedUntil.put(ip, now + 15 * 60_000L);
             plugin.getLogger().warning("Blocked " + ip + " for 15 minutes: too many wrong passwords.");
         }
-        if (ipStrikes.size() > 10_000) ipStrikes.entrySet().removeIf(en -> en.getValue().isEmpty());
+        if (ipStrikes.size() > 10_000) ipStrikes.values().removeIf(d -> d.isEmpty() || now - d.peekLast() > 15 * 60_000L);
         ipBlockedUntil.values().removeIf(t -> t < now);
     }
 
@@ -498,7 +585,7 @@ public final class Login implements Listener {
                 Placeholder.unparsed("name", p.getName()),
                 Placeholder.unparsed("seconds", Long.toString(left)),
                 Placeholder.unparsed("tries", Integer.toString(maxWrong - s.fails)),
-                Placeholder.parsed("status", statusText == null ? "" : statusText.replace("<left>", Integer.toString(maxWrong - s.fails))),
+                Placeholder.parsed("status", statusText == null ? "" : statusText.replace("<left>", Integer.toString(maxWrong - s.fails)).replace("<min>", Integer.toString(minLength))),
                 Placeholder.unparsed("cursor", blink ? "_" : " ")));
     }
 
@@ -506,7 +593,7 @@ public final class Login implements Listener {
         s.status = key;
         draw(p, s);
         String line = msg.getString("login.status." + key, "");
-        if (line != null && !line.isEmpty()) p.sendMessage(mm.deserialize(msg.getString("prefix", "") + line, Placeholder.unparsed("left", Integer.toString(maxWrong - s.fails))));
+        if (line != null && !line.isEmpty()) p.sendMessage(mm.deserialize(msg.getString("prefix", "") + line, Placeholder.unparsed("left", Integer.toString(maxWrong - s.fails)), Placeholder.unparsed("min", Integer.toString(minLength))));
     }
 
     private void hint(Player p, State s) {
@@ -627,13 +714,13 @@ public final class Login implements Listener {
                 String n = a[2];
                 db.execute(() -> {
                     String out;
-                    try { out = store.delete(n) ? "§aDeleted the account " + n + ". They register again next join." : "§7No account named " + n + "."; }
+                    try { out = store.delete(n) ? "§aDeleted the account " + n + ". They register again next join." + (FETCH != null && !store.mysql ? " §7Run it on your other servers too, or the old account comes back from there." : "") : "§7No account named " + n + "."; }
                     catch (Exception ex) { out = "§cDatabase error: " + ex.getMessage(); }
                     String o = out;
                     Bukkit.getScheduler().runTask(plugin, () -> s.sendMessage(o));
                 });
                 Player t = Bukkit.getPlayerExact(n);
-                if (t != null) t.kick(text("unregistered"));
+                if (t != null && active) t.kick(text("unregistered"));
             }
             case "logout" -> {
                 if (a.length < 3) { s.sendMessage("§7Usage: /geosender login logout <name>"); return; }

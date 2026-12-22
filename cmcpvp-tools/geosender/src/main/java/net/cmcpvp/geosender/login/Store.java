@@ -46,7 +46,10 @@ final class Store implements AutoCloseable {
         try (Connection con = ds.getConnection(); Statement s = con.createStatement()) {
             s.executeUpdate("CREATE TABLE IF NOT EXISTS " + table + " ("
                     + "name_lower VARCHAR(16) NOT NULL PRIMARY KEY, name VARCHAR(16) NOT NULL, hash VARCHAR(255) NOT NULL, "
-                    + "reg_ip VARCHAR(45), last_ip VARCHAR(45), reg_at BIGINT NOT NULL, last_login BIGINT NOT NULL DEFAULT 0)");
+                    + "reg_ip VARCHAR(45), last_ip VARCHAR(45), reg_at BIGINT NOT NULL, last_login BIGINT NOT NULL DEFAULT 0, changed_at BIGINT NOT NULL DEFAULT 0)");
+            boolean has = false; // tables made before 1.1.0 don't have it
+            try (ResultSet r = con.getMetaData().getColumns(con.getCatalog(), null, table, "changed_at")) { has = r.next(); }
+            if (!has) s.executeUpdate("ALTER TABLE " + table + " ADD COLUMN changed_at BIGINT NOT NULL DEFAULT 0");
         }
     }
 
@@ -90,6 +93,24 @@ final class Store implements AutoCloseable {
 
     void setHash(String name, String hash) throws SQLException {
         update("UPDATE " + table + " SET hash=? WHERE name_lower=?", hash, name.toLowerCase(Locale.ROOT));
+    }
+
+    /** A new password (setHash alone only re-hashes the same one). */
+    void changeHash(String name, String hash, long at) throws SQLException {
+        update("UPDATE " + table + " SET hash=?, changed_at=? WHERE name_lower=?", hash, at, name.toLowerCase(Locale.ROOT));
+    }
+
+    /** When the password was last set: the registration, or a later change. */
+    long changedAt(String name) throws SQLException {
+        try (Connection con = ds.getConnection(); PreparedStatement ps = con.prepareStatement("SELECT reg_at, changed_at FROM " + table + " WHERE name_lower=?")) {
+            ps.setString(1, name.toLowerCase(Locale.ROOT));
+            try (ResultSet r = ps.executeQuery()) { return r.next() ? Math.max(r.getLong(1), r.getLong(2)) : 0; }
+        }
+    }
+
+    /** Takes over an account from another server, replacing the one here. */
+    void replace(Account a, long changedAt) throws SQLException {
+        update("UPDATE " + table + " SET name=?, hash=?, reg_at=?, changed_at=?, last_login=0 WHERE name_lower=?", a.name(), a.hash(), a.regAt(), changedAt, a.nameLower());
     }
 
     /** Ends any saved session, so the next join asks for the password again. */
