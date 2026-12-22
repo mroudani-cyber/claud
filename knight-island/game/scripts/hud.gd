@@ -70,7 +70,7 @@ class Pad extends Control:
 		if p.stamina < .99: _bar( Vector2( L, y + 18. ), lw * .8, p.stamina, Color( .78, .74, .60 ) )
 		if h.touch: _touch()
 		else:
-			var q := size - Vector2( 150, 118 ); pic( h.tex[ k.mode ], q, 150., Color( bone, .92 ) ); _ammo( q + Vector2( -92, 26 ) ); if p.daggers > 0: pic( h.tex.dagger, size - Vector2( 292, 70 ), 46., Color( bone, .7 ) ); words( h.text_f, size - Vector2( 322, 60 ), str( p.daggers ), 28, Color( bone, .8 ) )
+			var q := size - Vector2( 150, 118 ); pic( h.tex[ k.mode ], q, 150., Color( bone, .92 ) ); _ammo( q + Vector2( -92, -8 ) ); if p.daggers > 0: pic( h.tex.dagger, size - Vector2( 292, 70 ), 46., Color( bone, .7 ) ); words( h.text_f, size - Vector2( 322, 60 ), str( p.daggers ), 28, Color( bone, .8 ) )
 		if p.hint and p.hint.has( "text" ) and not h.touch: var t: String = p.hint.text; var o := Vector2( mid.x, size.y * .70 ); var w := h.text_f.get_string_size( t, HORIZONTAL_ALIGNMENT_LEFT, -1, 34 ).x; draw_circle( o - Vector2( w * .5 + 34, 11 ), 22., Color( 0, 0, 0, .5 ) ); draw_arc( o - Vector2( w * .5 + 34, 11 ), 22., 0, TAU, 32, Color( bone, .8 ), 2., true ); words( h.text_f, o - Vector2( w * .5 + 34, 1 ), "E", 28, bone ); words( h.text_f, o + Vector2( 8, 0 ), t, 34, bone )
 	func _bar( q: Vector2, w: float, v: float, c: Color ) -> void: draw_rect( Rect2( q - Vector2( 2, 2 ), Vector2( w + 4, 11 ) ), Color( 0, 0, 0, .45 ) ); draw_rect( Rect2( q, Vector2( w * clampf( v, 0., 1. ), 7 ) ), Color( c, .92 ) )
 	func _ammo( q: Vector2 ) -> void:

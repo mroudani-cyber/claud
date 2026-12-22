@@ -50,6 +50,20 @@ func s_axe() -> void:
 	var i := tree_near( "fir", Vector3( 100, 0, 60 ), 160. ); var x := g.scatter.xform( "fir", i ).origin; at( x.x + 1.15, x.z + .5, 0. ); arm( "axe" ); await wait( .5 ); turn( x ); p.tap( "attack" ); await wait( .30 ); await shot( "axe_swing" ); var t := n.tree_of( "fir", i ); for q in 40: if t.state == 0: turn( x ); p.stamina = 1.; p.tap( "attack" ); await wait( .5 )
 	print( "tree cut ", t.cut, " state ", t.state, " chips ", t.chips ); p.held.clear(); await wait( 1.6 ); p.cp = .1; await shot( "axe_fall" ); await wait( 4. ); await shot( "axe_down" )
 func s_wade() -> void: at( -46, 22, .6 ); p.stick = Vector2( 0, 1 ); await wait( 2.4 ); await shot( "wade" ); await wait( 7. ); await shot( "swim" ); p.stick = Vector2.ZERO
+func s_late() -> void:
+	at( -46, 22, .6 )
+	for h: float in ( [ 19.6, 23., 5.8 ] if not g.args.has( "h" ) else [ 18.9, 19.6, 22., 5.8, 6.6, 12. ] ):
+		g.skies.hour = h
+		for q in 45: await get_tree().process_frame
+		for t: String in [ "base" ]:
+			if t == "noamb": g.skies.env.ambient_light_energy = 0.; g.skies.env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+			if t == "nosun": g.skies.sun.visible = false
+			if t == "real": g.skies.sun.visible = true; g.skies.env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; g.skies.sky.process_mode = Sky.PROCESS_MODE_REALTIME
+			if t == "nowife": g.wife.visible = false
+			for q in 12: await get_tree().process_frame
+			await shot( "x_%s" % h )
+		print( "sun ", g.skies.sun.light_energy, " exposure ", g.skies.env.tonemap_exposure, " fog ", g.skies.env.fog_light_energy, " power ", g.skies.mat.get_shader_parameter( "power_a" ), " mix ", g.skies.mat.get_shader_parameter( "mixab" ), " sky ", g.skies.pair )
+
 func s_rain() -> void: n.set_weather( "rain", true ); at( -52, 74, -1.2 ); g.skies.hour = 14.; await wait( 5. ); await shot( "rain" )
 func s_storm() -> void: n.set_weather( "storm", true ); at( 40, 420, .2 ); g.skies.hour = 16.; await wait( 6. ); await shot( "storm" )
 func s_night() -> void: g.skies.hour = 21.8; at( 34, 154, -2.2 ); arm( "torch" ); await wait( 3. ); await shot( "night" )
@@ -191,3 +205,12 @@ func trees() -> void:
 		p.held.clear(); ok( "%s fells a %s" % [ w, s ], t.state > 0, [ "swings", c, "cut", t.cut, "chips", t.chips, "r", t.r ] ); for q in 8: await wait( 1. );
 		ok( "it lands", t.state == 3, t.state ); if t.state == 3: var b: RigidBody3D = t.node.get_parent(); ok( "it rests on the land", absf( b.global_position.y - Land.height( b.global_position.x, b.global_position.z ) ) < 2.5, [ b.global_position.y - Land.height( b.global_position.x, b.global_position.z ), b.linear_velocity.length() ] )
 
+func s_spike() -> void:
+	at( 92, -92, -2.4, .12 ); await wait( 1. ); var c := g.get_viewport().get_camera_3d(); var sz := g.get_viewport().get_visible_rect().size
+	for u: Vector2 in [ Vector2( .725, .28 ), Vector2( .72, .15 ), Vector2( .73, .38 ), Vector2( .60, .25 ), Vector2( .85, .25 ) ]:
+		var o := c.project_ray_origin( u * sz ); var q := PhysicsRayQueryParameters3D.create( o, o + c.project_ray_normal( u * sz ) * 300. ); var r := g.get_world_3d().direct_space_state.intersect_ray( q ); print( "hit ", u, " ", r.get( "position" ), " ", r.get( "normal" ), " ", r.get( "collider" ) )
+	at( 84, -112, -2.6, .2 ); await wait( 1. ); await shot( "spike" ); at( 74, -84, PI, .15 ); await wait( .6 ); await shot( "front" ); at( 78, -100, -2.6, .1 ); g.wife.visible = false; await wait( .6 ); await shot( "side" )
+
+func s_lamp() -> void:
+	at( 60, 300, 0. ); g.skies.hour = 21.; await wait( 5. ); g.set_process( false ); var w := g.wife.lamp.global_position; var d := Vector3( sin( g.wife.yaw + .3 ), .12, cos( g.wife.yaw + .3 ) )
+	p.cam.global_transform = Transform3D( Basis.looking_at( -d ), w + d * 1.0 + Vector3( 0, -.1, 0 ) ); await shot( "lamp_near" ); p.cam.global_transform = Transform3D( Basis.looking_at( -d ), w + d * 2.6 + Vector3( 0, .1, 0 ) ); await shot( "lamp_far" ); g.set_process( true )

@@ -6,13 +6,14 @@ const PRESET := [
 	{ tier = 1, reflect = 1, shadow = 2, ao = 0, gi = false, volume = false, bloom = true, reach = .85, near = 13., mid = 34., plants = .8, grass = 2, msaa = 1, scale = .8, far = 1. },
 	{ tier = 2, reflect = 2, shadow = 2, ao = 1, gi = false, volume = false, bloom = true, reach = 1., near = 18., mid = 46., plants = 1., grass = 2, msaa = 1, scale = .9, far = 1.1 },
 	{ tier = 3, reflect = 3, shadow = 3, ao = 2, gi = true, volume = true, bloom = true, reach = 1.3, near = 26., mid = 64., plants = 1., grass = 3, msaa = 2, scale = 1., far = 1.3 } ]
-static var q := {}; static var preset := 2; static var opt := { fps = 60, auto_res = true, fov = 62., sens = 1., invert = false, volume = .8, beds = .8, shake = 1., hud = true, vibrate = true, plus = false, blood = false, side = 1., full = true }; static var windowed := false
+static var q := {}; static var preset := 2; static var opt := { fps = 60, auto_res = true, fov = 62., sens = 1., invert = false, volume = .8, beds = .8, shake = 1., hud = true, vibrate = true, plus = false, blood = false, side = 1., full = true }; static var windowed := false; static var was_full: Variant = null
 static var as_phone := false
 static func phone() -> bool: return as_phone or OS.has_feature( "mobile" )
 static func plus() -> bool: return RenderingServer.get_current_rendering_method() == "forward_plus"
 static func start() -> void:
 	var c := ConfigFile.new(); preset = 1 if phone() else 2; var gpu := RenderingServer.get_video_adapter_name(); if phone() and "Adreno" in gpu and gpu.to_int() % 1000 >= 740: preset = 2
 	if not phone() and RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU: preset = 1
+	var strong := RegEx.create_from_string( "RTX (\\d+)|RX (\\d{4})" ).search( gpu ); if strong and ( strong.get_string( 1 ).to_int() % 100 >= 60 or strong.get_string( 2 ).to_int() % 1000 >= 700 or strong.get_string( 2 ).to_int() > 9000 ): preset = 3
 	q = PRESET[ preset ].duplicate(); if c.load( "user://settings.cfg" ) == OK:
 		preset = c.get_value( "g", "preset", preset ); q = PRESET[ clampi( preset, 0, 3 ) ].duplicate()
 		for k: String in q: q[ k ] = c.get_value( "q", k, q[ k ] )
@@ -27,6 +28,6 @@ static func renderer( full: bool ) -> void:  # the phone starts on the light ren
 	elif FileAccess.file_exists( "user://graphics.cfg" ): DirAccess.remove_absolute( "user://graphics.cfg" )
 	save()
 static func display( v: Viewport ) -> void:
-	if not phone() and not windowed: var w := DisplayServer.WINDOW_MODE_FULLSCREEN if opt.full else DisplayServer.WINDOW_MODE_MAXIMIZED; if DisplayServer.window_get_mode() != w: DisplayServer.window_set_mode( w )
+	if not phone() and not windowed and opt.full != was_full: was_full = opt.full; DisplayServer.window_set_mode( DisplayServer.WINDOW_MODE_FULLSCREEN if opt.full else DisplayServer.WINDOW_MODE_MAXIMIZED )
 	v.msaa_3d = [ Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X ][ q.msaa ] as Viewport.MSAA; v.scaling_3d_scale = q.scale; v.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if q.scale < .99 and plus() else Viewport.SCALING_3D_MODE_BILINEAR; v.fsr_sharpness = .4; v.use_debanding = true; v.anisotropic_filtering_level = Viewport.ANISOTROPY_8X if q.tier > 1 else Viewport.ANISOTROPY_4X; v.mesh_lod_threshold = [ 4., 2.5, 1.5, 1. ][ q.tier ]
 	Engine.max_fps = opt.fps; DisplayServer.window_set_vsync_mode( DisplayServer.VSYNC_ENABLED if opt.fps > 0 else DisplayServer.VSYNC_DISABLED ); AudioServer.set_bus_volume_db( 0, linear_to_db( maxf( opt.volume, .0001 ) ) ); if AudioServer.get_bus_index( "Beds" ) > 0: AudioServer.set_bus_volume_db( AudioServer.get_bus_index( "Beds" ), linear_to_db( maxf( opt.beds, .0001 ) ) )

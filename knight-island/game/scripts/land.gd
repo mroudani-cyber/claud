@@ -67,7 +67,7 @@ func build( q: Dictionary ) -> void:
 		if top < -14.: continue
 		var m := MeshInstance3D.new(); m.mesh = meshes[ 3 ]; m.material_override = ground_mat; m.position = Vector3( i * 80. - SIZE * .5, 0, j * 80. - SIZE * .5 ); m.custom_aabb = AABB( Vector3( 0, low - 4., 0 ), Vector3( 80, top - low + 8., 80 ) ); add_child( m ); chunks.append( m )
 	var body := StaticBody3D.new(); body.collision_layer = 1; body.set_meta( "mat", "ground" ); var cs := CollisionShape3D.new(); var hs := HeightMapShape3D.new(); hs.map_width = N; hs.map_depth = N; hs.map_data = h; cs.shape = hs; cs.scale = Vector3( CELL, 1, CELL ); body.add_child( cs ); add_child( body )
-	sea_mat = ShaderMaterial.new(); sea_mat.shader = load( "res://shaders/water.gdshader" ); sea_mat.set_shader_parameter( "waves", load( "res://fx/water.png" ) ); sea_mat.set_shader_parameter( "salt", true ); fresh_mat = sea_mat.duplicate(); fresh_mat.set_shader_parameter( "salt", false )
+	sea_mat = ShaderMaterial.new(); sea_mat.shader = load( "res://shaders/water.gdshader" ); sea_mat.set_shader_parameter( "waves", load( "res://fx/water.png" ) ); sea_mat.set_shader_parameter( "salt", true ); fresh_mat = sea_mat.duplicate(); fresh_mat.set_shader_parameter( "salt", false ); fresh_mat.set_shader_parameter( "churn", Vector4( 70., -107.5, 0., 13. ) )
 	sea_node = MeshInstance3D.new(); sea_node.mesh = sea_mesh(); sea_node.material_override = sea_mat; sea_node.extra_cull_margin = 16384.; sea_node.sorting_offset = -50.; add_child( sea_node )
 	var f := MeshInstance3D.new(); f.mesh = fresh_mesh(); f.material_override = fresh_mat; f.extra_cull_margin = 4.; add_child( f )
 	apply( q )

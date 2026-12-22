@@ -15,7 +15,7 @@ global uniform sampler2D ground_map : filter_linear, repeat_enable;
 global uniform sampler2D noise_map : filter_linear_mipmap, repeat_enable;
 global uniform highp vec4 sea;        // height, period, length, white
 global uniform highp vec3 sun_dir;
-global uniform vec4 sun_color;
+global uniform vec4 sun_color; global uniform float daylight;
 global uniform float season;
 const float LAND = 1270.0; const float LCELL = 1.25; const int LN = 1017; const float GROUND = 20.48;
 
@@ -48,7 +48,7 @@ vec3 caustic( vec3 p, float depth ) { vec2 q = p.xz * .22; float a = textureLod(
 // What polished metal sees below the sky line: ground, slopes, trees. rgb and how much of it hides the sky.
 vec4 land_mirror( vec3 R, float rough ) {
 	vec4 at_ = texture( mask_map, land_uv( hero.xz ) ); float wood = at_.r, az = atan( R.x, R.z ) * .955, w = .03 + rough * .9; float edge = .10 + texture( noise_map, vec2( az, .21 ) ).r * .16 + wood * ( .25 + texture( noise_map, vec2( az * 2., R.y * .8 ) ).r * .75 );
-	float k = .86 * ( 1. - smoothstep( edge - w, edge + w, R.y ) ), day = clamp( sun_dir.y * 3. + .12, .015, 1. ); vec3 sun = sun_color.rgb * sun_color.a * max( sun_dir.y, 0. ), amb = vec3( .30, .36, .44 ) * day;
+	float k = .86 * ( 1. - smoothstep( edge - w, edge + w, R.y ) ), day = daylight; vec3 sun = sun_color.rgb * sun_color.a * max( sun_dir.y, 0. ), amb = vec3( .30, .36, .44 ) * day;
 	vec3 g = mix( vec3( .070, .085, .030 ), vec3( .085, .066, .040 ), wood ); g = mix( g, vec3( .17, .12, .09 ), at_.g ); g = mix( g, vec3( .15, .10, .06 ), at_.a ); g = mix( g, vec3( .33, .26, .16 ), at_.b ); vec3 t = vec3( .030, .045, .018 ); vec3 c = mix( g * ( sun * ( 1. - wood * .6 ) + amb ), t * ( sun * .8 + amb ) * 1.3, smoothstep( -.10 - w, .02 + w, R.y ) );
 	return vec4( c * mix( 1.35, 2.3, texture( noise_map, R.xz * .7 + .3 ).r ), k );
 }

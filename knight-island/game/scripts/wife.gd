@@ -4,8 +4,8 @@ var n: Nature; var kn: Player; var stay := false; var moving := false; var hv :=
 signal says( t: String )
 func _init() -> void: super( "wife" )
 func _ready() -> void:
-	super(); stepped.connect( func( p: Vector3, h: float ) -> void: n.footstep( self, p, h ) ); lamp = Node3D.new(); sk.add_child( lamp ); var g := Scatter.glb( "res://models/lantern.glb" ); var m: ArrayMesh = ( g.values()[ 0 ] as ArrayMesh ).duplicate(); for s in m.get_surface_count(): m.surface_set_material( s, Mats.scan( ( m.surface_get_material( s ) as Material ).resource_name, Vector2( 0, 1e5 ), true ) )
-	var b := m.get_aabb(); var i := MeshInstance3D.new(); i.mesh = m; var s := .30 / b.size.y; i.scale = Vector3.ONE * s; i.position = -Vector3( b.get_center().x, b.end.y, b.get_center().z ) * s; lamp.add_child( i ); lamp_l = OmniLight3D.new(); lamp_l.light_color = Color( 1., .64, .32 ); lamp_l.omni_range = 11.; lamp_l.omni_attenuation = 1.25; lamp_l.position.y = -.17; lamp.add_child( lamp_l ); lamp.visible = false; rig.solve = _solve
+	super(); stepped.connect( func( p: Vector3, h: float ) -> void: n.footstep( self, p, h ) ); lamp = Node3D.new(); sk.add_child( lamp ); var g := Scatter.glb( "res://models/lantern.glb" ); var m: ArrayMesh = ( g.values()[ 0 ] as ArrayMesh ).duplicate(); for s in m.get_surface_count(): m.surface_set_material( s, _pane() if ( m.surface_get_material( s ) as Material ).resource_name.ends_with( "_glass" ) else Mats.scan( ( m.surface_get_material( s ) as Material ).resource_name, Vector2( 0, 1e5 ), true ) )
+	var b := m.get_aabb(); var i := MeshInstance3D.new(); i.mesh = m; var s := .30 / b.size.y; i.scale = Vector3.ONE * s; i.position = -Vector3( b.get_center().x, b.end.y, b.get_center().z ) * s; lamp.add_child( i ); lamp_l = OmniLight3D.new(); lamp_l.light_color = Color( 1., .64, .32 ); lamp_l.omni_range = 11.; lamp_l.omni_attenuation = 1.25; lamp_l.position.y = -.17; lamp.add_child( lamp_l ); _light(); lamp.visible = false; rig.solve = _solve
 func warp( p: Vector3 ) -> void: var q := p + Vector3( 1.2, 0, -1. ); q.y = Land.height( q.x, q.z ); global_position = q; hv = Vector3.ZERO; vy = 0.
 func _solve( dt: float ) -> void:
 	if lamp_on < .01: return
@@ -88,3 +88,12 @@ func _idle( dt: float, k: Knight, d: float ) -> void:
 		elif randf() < .4: talk()
 		else: line_t = 20.
 		if w != "": said[ w ] = 1
+# The burning wick behind the panes, and the warm air round it.
+func _light() -> void:
+	var q := PlaneMesh.new(); q.orientation = PlaneMesh.FACE_Z; q.size = Vector2( .62, 1. ); q.center_offset = Vector3( 0, .5, 0 ); q.subdivide_depth = 4; var fm := ShaderMaterial.new(); fm.shader = load( "res://shaders/flame.gdshader" ); fm.set_shader_parameter( "power", 1.6 ); fm.render_priority = 1; q.material = fm
+	var f := MeshInstance3D.new(); f.mesh = q; f.scale = Vector3.ONE * .085; f.position.y = -.245; f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; lamp.add_child( f )
+	var gq := QuadMesh.new(); gq.size = Vector2( .30, .30 ); var gm := StandardMaterial3D.new(); gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; gm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; gm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; gm.no_depth_test = false; gm.cull_mode = BaseMaterial3D.CULL_DISABLED; gm.albedo_color = Color( 1., .50, .16 ) * .9
+	var gr := Gradient.new(); gr.offsets = PackedFloat32Array( [ 0., .25, 1. ] ); gr.colors = PackedColorArray( [ Color( 1, .92, .7, 1. ), Color( .8, .6, .35, .45 ), Color( 0, 0, 0, 0 ) ] ); var gt := GradientTexture2D.new(); gt.gradient = gr; gt.fill = GradientTexture2D.FILL_RADIAL; gt.fill_from = Vector2( .5, .5 ); gt.fill_to = Vector2( .5, 0. ); gt.width = 64; gt.height = 64; gm.albedo_texture = gt; gq.material = gm
+	var gi := MeshInstance3D.new(); gi.mesh = gq; gi.position.y = -.20; gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; lamp.add_child( gi )
+func _pane() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new(); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_color = Color( 1., .72, .42, .16 ); m.roughness = .12; m.metallic_specular = .5; m.emission_enabled = true; m.emission = Color( 1., .46, .14 ); m.emission_energy_multiplier = .9; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m

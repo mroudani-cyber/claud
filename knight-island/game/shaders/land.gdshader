@@ -14,7 +14,7 @@ struct Mat { vec3 c; float h; vec2 n; float r; float o; };
 Mat lay( vec2 uv, float k, vec2 dx, vec2 dy ) { vec4 a = textureGrad( colors, vec3( uv, k ), dx, dy ), b = textureGrad( normals, vec3( uv, k ), dx, dy ); return Mat( a.rgb, a.a, b.xy * 2. - 1., b.z, b.w ); }
 void mixin( inout Mat a, Mat b, float w, float sharp ) { if ( w <= .001 ) return; float d = clamp( ( w * 2. - 1. ) + ( b.h - a.h ) * sharp * ( 1. - abs( w * 2. - 1. ) ) * 2.4, -1., 1. ), k = smoothstep( -.22, .22, d ); a.c = mix( a.c, b.c, k ); a.h = mix( a.h, b.h, k ); a.n = mix( a.n, b.n, k ); a.r = mix( a.r, b.r, k ); a.o = mix( a.o, b.o, k ); }
 void fragment() {
-	vec2 p = wp.xz, luv = land_uv( p ); vec4 mk = texture( mask_map, luv ), sh = texture( shape_map, luv ); vec3 big = vec3( sh.r * 2. - 1., 0., sh.g * 2. - 1. ); big.y = sqrt( max( .02, 1. - dot( big.xz, big.xz ) ) );
+	vec2 p = wp.xz, luv = land_uv( p ); vec4 mk = texture( mask_map, luv ), sh = texture( shape_map, luv ); vec3 big = vec3( sh.r * 2. - 1., 0., sh.g * 2. - 1. ); big.y = sqrt( max( .02, 1. - dot( big.xz, big.xz ) ) ); { vec3 gn = cross( dFdy( wp ), dFdx( wp ) ); gn = normalize( gn + vec3( 0., 1e-9, 0. ) ) * ( gn.y < 0. ? -1. : 1. ); big = normalize( mix( big, gn, smoothstep( .12, .40, big.y - gn.y ) ) ); }  // a cliff inside one cell shows its own face
 	vec2 dx = dFdx( p ), dy = dFdy( p ); float n1 = texture( noise_map, p * .021 ).b, n2 = texture( noise_map, p * .0043 + .37 ).a, dist = length( VERTEX );
 	mat2 r1 = mat2( vec2( .8, .6 ), vec2( -.6, .8 ) ); float patch_ = smoothstep( .40, .60, n1 );
 	// grassland: two scans, and two sizes of each so the repeat never shows
@@ -39,7 +39,7 @@ void fragment() {
 	}
 	// what lies under water
 	bool salt = wp.y < 0.3 && wl < -100.; float surf = salt ? run_up( p, TIME ) : wl, under = surf - wp.y; float damp = smoothstep( -.42 - .25 * n1, .02, under ) * step( -90., surf );
-	if ( ! salt && wl < -100. ) damp = 0.;
+	if ( ! salt && ( wl < -100. || big.y < .38 ) ) { damp = 0.; under = -1.; }
 	if ( under > .02 && surf > -90. ) { m.c *= 1. + caustic( wp, under ) * sun_color.a * max( sun_dir.y, 0. ); m.c = mix( m.c, m.c * vec3( .45, .55, .38 ), clamp( under * .5, 0., .75 ) ); }
 	// what the ground remembers: prints, drips
 	vec2 e = abs( p - hero.xz ); if ( max( e.x, e.y ) < GROUND * .5 - .3 ) {
