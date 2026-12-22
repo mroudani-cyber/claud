@@ -188,5 +188,32 @@ def dumpster():
 	for i in range( 12 ): bag( ( R.uniform( -.75, .75 ), R.uniform( -.4, .4 ), R.uniform( .5, 1.15 ) ), ( .5, .42, .38 ), R.uniform( 0, 3 ), mat( 'binbag', ( .02, .02, .022 ), ( .05, .05, .05 ), .35 ) if i % 4 else ply() )
 def rack():  # a bent parking sign and meter
 	s = steel(); tube( [ ( 0, 0, 0 ), ( .02, 0, 1. ), ( .10, .03, 2. ), ( .22, .06, 2.7 ) ], .03, s, 6 ); w = mat( 'white', ( .6, .6, .56 ), ( .3, .27, .22 ), .5 ); box( ( .17, .0, 2.4 ), ( .32, .012, .46 ), w, ( 0, .16, 0 ) ); text( 'NO\nSTANDING', .065, ( .17, -.012, 2.44 ), ( math.pi / 2, .16, 0 ), mat( 'signred', ( .40, .02, .015 ), ( .2, .05, .03 ), .5 ) ); cyl( ( .5, 0, 0 ), ( .5, 0, 1.1 ), .03, s, 8 ); box( ( .5, 0, 1.28 ), ( .17, .12, .34 ), black(), ( 0, .08, 0 ), .03 )
-KIT = dict( tank=( tank, 9000 ), signal=( signal, 3600 ), cobra=( cobra, 1200 ), subway=( subway, 5200 ), shed=( shed, 1500 ), scaffold=( scaffold, 2400 ), mailbox=( mailbox, 500 ), newsbox=( newsbox, 300 ), booth=( booth, 500 ), shelter=( shelter, 600 ), hedgehog=( hedgehog, 400 ), wire=( wire, 4600 ), sandbags=( sandbags, 7000 ), tent=( tent, 3200 ), slab=( lambda: slab( 3, 2.6, 1.9 ), 1400 ), slab2=( lambda: slab( 8, 3.6, 2.2 ), 1400 ), girder=( girder, 400 ), brickheap=( brickheap, 4000 ), hvac=( hvac, 2200 ), stairhouse=( stairhouse, 600 ), qsign=( qsign, 2600 ), bodybag=( bodybag, 500 ), dumpster=( dumpster, 3200 ), rack=( rack, 1100 ) )
+def escape():  # one storey of an iron fire escape: landing, rail and the steep flight up to the next
+	m = paint( 'ironblack', ( .028, .028, .026 ), .46 ); W_, D, H_ = 3.6, 1.05, 3.6
+	for i in range( 13 ): box( ( 0, -.06 - i * .08, 0 ), ( W_, .035, .012 ), m )
+	for x in ( -W_ / 2, -W_ / 6, W_ / 6, W_ / 2 ): box( ( x, -D / 2, -.03 ), ( .05, D, .05 ), m ); cyl( ( x, -D + .05, -.05 ), ( x, 0, -.95 ), .016, m, 6 )
+	for z in ( .32, .95 ): tube( [ ( -W_ / 2, 0, z ), ( -W_ / 2, -D, z ), ( W_ / 2, -D, z ), ( W_ / 2, 0, z ) ], .014, m, 5 )
+	for x in np.linspace( -W_ / 2, W_ / 2, 28 ): cyl( ( x, -D, 0 ), ( x, -D, .95 ), .008, m, 4 )
+	for y in np.linspace( -D, 0, 8 ): [ cyl( ( x, y, 0 ), ( x, y, .95 ), .008, m, 4 ) for x in ( -W_ / 2, W_ / 2 ) ]
+	a, b = np.array( ( -1.45, -.62, .0 ) ), np.array( ( .95, -.62, H_ ) )
+	for y in ( -.24, .24 ): o = np.array( ( 0, y, 0 ) ); cyl( a + o, b + o, .028, m, 5 ); cyl( a + o + ( 0, 0, .85 ), b + o + ( 0, 0, .85 ), .013, m, 5 ); [ cyl( a + ( b - a ) * t + o, a + ( b - a ) * t + o + ( 0, 0, .85 ), .009, m, 4 ) for t in np.linspace( .04, .96, 6 ) ]
+	for t in np.linspace( .04, .97, 15 ): p = a + ( b - a ) * t; box( tuple( p ), ( .16, .46, .014 ), m )
+def bench():
+	i, w = paint( 'ironblack', ( .028, .028, .026 ), .46 ), wood()
+	for x in ( -.95, 0, .95 ): tube( [ ( x, -.24, 0 ), ( x, -.26, .42 ), ( x, .16, .40 ), ( x, .30, .86 ) ], .022, i, 6 ); cyl( ( x, .14, .40 ), ( x, .26, 0 ), .022, i, 6 ); tube( [ ( x, -.26 + .13 * math.cos( t ), .56 + .13 * math.sin( t ) ) for t in np.linspace( 0, 6.28, 13 ) ], .012, i, 5 )
+	for k in range( 4 ): box( ( 0, -.20 + k * .11, .44 ), ( 2.1, .085, .032 ), w, ( 0, 0, R.normal( 0, .004 ) ) )
+	for k in range( 3 ): box( ( 0, .20 + k * .035, .56 + k * .12 ), ( 2.1, .028, .09 ), w, ( -.29, 0, 0 ) ) if k != 1 else box( ( -.3, .235, .68 ), ( 1.4, .028, .09 ), w, ( -.29, .03, 0 ) )
+def winac():
+	g = mat( 'acbeige', ( .38, .35, .28 ), ( .17, .11, .06 ), .6, .1, 4., .42 ); box( ( 0, -.18, .2 ), ( .62, .5, .4 ), g, b=.015 )
+	for z in np.arange( .06, .36, .035 ): box( ( 0, -.435, z ), ( .54, .012, .016 ), black() )
+	for x in ( -.312, .312 ): [ box( ( x, -.18, z ), ( .008, .34, .014 ), black() ) for z in np.arange( .10, .32, .045 ) ]
+	box( ( 0, .0, -.02 ), ( .8, .1, .04 ), steel() ); [ box( ( x, .0, .2 ), ( .16, .02, .4 ), ply() ) for x in ( -.39, .39 ) ]
+def awning():  # canvas over a shop, faded in stripes, torn by twenty winters
+	a, b, s = mat( 'cana', ( .16, .035, .03 ), ( .075, .03, .025 ), .95, 0, 1.4, .5, .3 ), mat( 'canb', ( .33, .30, .24 ), ( .16, .145, .11 ), .95, 0, 1.4, .5, .3 ), steel(); W_, D, H_ = 3.4, 1.15, .95
+	for i in range( 10 ):
+		x0 = -W_ / 2 + i * W_ / 10; gone = R.random() < .25; end = R.uniform( .25, .75 ) if gone else 1.
+		cloth( 3, 8, lambda u, v: ( x0 + u * W_ / 10, -D * v * end, H_ * ( 1 - v * end ) - .10 * math.sin( v * end * math.pi ) * ( .6 + .4 * math.sin( i * 2.1 ) ) + ( .03 * math.sin( u * 9 + i ) if gone else 0 ) ), a if i % 2 else b, .006 )
+		if not gone: cloth( 2, 2, lambda u, v: ( x0 + u * W_ / 10, -D - .02 * v * math.sin( i ), -.24 * v * ( .7 + .3 * math.sin( u * 3.14 ) ) ), a if i % 2 else b, .006 )
+	tube( [ ( -W_ / 2, 0, 0 ), ( -W_ / 2, -D, 0 ), ( W_ / 2, -D, 0 ), ( W_ / 2, 0, 0 ) ], .016, s, 6 ); [ cyl( ( x, 0, H_ ), ( x, -D, 0 ), .012, s, 5 ) for x in ( -W_ / 2, 0, W_ / 2 ) ]
+KIT = dict( escape=( escape, 3600 ), bench=( bench, 900 ), winac=( winac, 420 ), awning=( awning, 1500 ), tank=( tank, 9000 ), signal=( signal, 3600 ), cobra=( cobra, 1200 ), subway=( subway, 5200 ), shed=( shed, 1500 ), scaffold=( scaffold, 2400 ), mailbox=( mailbox, 500 ), newsbox=( newsbox, 300 ), booth=( booth, 500 ), shelter=( shelter, 600 ), hedgehog=( hedgehog, 400 ), wire=( wire, 4600 ), sandbags=( sandbags, 7000 ), tent=( tent, 3200 ), slab=( lambda: slab( 3, 2.6, 1.9 ), 1400 ), slab2=( lambda: slab( 8, 3.6, 2.2 ), 1400 ), girder=( girder, 400 ), brickheap=( brickheap, 4000 ), hvac=( hvac, 2200 ), stairhouse=( stairhouse, 600 ), qsign=( qsign, 2600 ), bodybag=( bodybag, 500 ), dumpster=( dumpster, 3200 ), rack=( rack, 1100 ) )
 def build( n ): KIT[ n ][ 0 ](); return OBS
