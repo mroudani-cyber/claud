@@ -4,13 +4,15 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/godot.hpp>
 #include "../../island/physics/WorldCore.h"
+#include "../../island/physics/Waves.h"
+#include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <memory>
 using namespace godot;
 using W = world::World;
 
 class IslandCore : public RefCounted {
 	GDCLASS( IslandCore, RefCounted )
-	std::unique_ptr<world::WaterField> wf; std::vector<world::Tree> trees; W w; world::Rng rng{ 77123 }; double ox = 0, oy = 0; PackedByteArray px;
+	std::vector<world::Tree> trees; W w; world::Rng rng{ 77123 };
 public:
 	// ---- weather
 	void weather( double wind, double dir, double rain, double airC, double sun ) { w.w = { wind, dir, rain, airC, sun }; }
@@ -18,15 +20,6 @@ public:
 	double blown_sand( double wind, double wet ) { return world::blownFlux( world::props( world::Sand ), wind, wet ); }
 	double leaf_loss( double wind, double autumn ) { return world::leafLoss( wind, autumn ); }
 	double drops( double mmh ) { return world::dropsPerSecond( mmh ); }
-	// ---- the patch of water round the player
-	void water_setup( int n, double dx, double fade ) { wf = std::make_unique<world::WaterField>( n, n, dx, .55, fade ); px.resize( n * n * 8 ); }
-	void water_place( double x, double y, const PackedFloat32Array& depth ) {  // moves the patch by whole cells and keeps the rings where they are in the world
-		if ( ! wf ) return;
-		const int n = wf->nx, si = (int) std::lround( ( x - ox ) / wf->dx ), sj = (int) std::lround( ( y - oy ) / wf->dx ); ox = x; oy = y;
-		auto shift = [ & ]( std::vector<double>& a ) { std::vector<double> b( a.size() ); for ( int j = 0; j < n; j++ ) for ( int i = 0; i < n; i++ ) { const int p = i + si, q = j + sj; if ( p >= 0 && q >= 0 && p < n && q < n ) b[ j * n + i ] = a[ q * n + p ]; } a.swap( b ); };
-		if ( si || sj ) { shift( wf->h ); shift( wf->v ); shift( wf->foam ); }
-		for ( int k = 0; k < n * n && k < depth.size(); k++ ) { wf->d[ k ] = depth[ k ]; if ( depth[ k ] <= 0 ) wf->h[ k ] = wf->v[ k ] = 0; }
-	}
 	// ---- the land, so depth is worked out here and not in script
 	std::vector<float> lh, lw; int ln = 0; double lsize = 1;
 	void land_set( const PackedFloat32Array& h, const PackedFloat32Array& w, int n, double size ) { if ( h.size() < n * n || w.size() < n * n ) return; lh.assign( h.ptr(), h.ptr() + n * n ); lw.assign( w.ptr(), w.ptr() + n * n ); ln = n; lsize = size; }
@@ -34,28 +27,112 @@ public:
 		const double c = lsize / ( ln - 1 ), gx = std::clamp( ( x + lsize * .5 ) / c, 0., ln - 1.001 ), gy = std::clamp( ( y + lsize * .5 ) / c, 0., ln - 1.001 ); const int i = (int) gx, j = (int) gy, o = j * ln + i; const double fx = gx - i, fy = gy - j;
 		const double a = lh[ o ], b = lh[ o + 1 ], d = lh[ o + ln ], e = lh[ o + ln + 1 ], h = fx + fy < 1 ? a + ( b - a ) * fx + ( d - a ) * fy : e + ( d - e ) * ( 1 - fx ) + ( b - e ) * ( 1 - fy ); const float f = lw[ ( fy > .5 ? j + 1 : j ) * ln + ( fx > .5 ? i + 1 : i ) ]; return ( f > -100 ? f : 0. ) - h;
 	}
-	Vector2 water_follow( double x, double y ) {  // centre the patch here; answers its corner
-		if ( ! wf || ! ln ) return Vector2(); const int n = wf->nx; const double dx = wf->dx, qx = std::round( ( x - n * dx * .5 ) / dx ) * dx, qy = std::round( ( y - n * dx * .5 ) / dx ) * dx;
-		if ( qx == ox && qy == oy ) return Vector2( (real_t) ox, (real_t) oy );
-		PackedFloat32Array d; d.resize( n * n ); float* p = d.ptrw(); for ( int j = 0; j < n; j++ ) for ( int i = 0; i < n; i++ ) p[ j * n + i ] = (float) std::clamp( depth_at( qx + ( i + .5 ) * dx, qy + ( j + .5 ) * dx ), 0., 6. ); water_place( qx, qy, d ); return Vector2( (real_t) ox, (real_t) oy );
+	// ---- moving water and moving grass. Work runs on a worker thread; what the game asks for in between waits in a queue, and what it reads is the last finished step
+	struct Hit { float x, z, r, d, churn; }; struct Push { int kind; float x, z, r, a, b, c; };
+	std::unique_ptr<waves::Ocean> oc; std::unique_ptr<waves::Pool> po; std::unique_ptr<waves::Meadow> me; std::vector<Hit> hits, hits_; std::vector<waves::Body> legs, legs_; std::vector<Push> push, push_; std::vector<float> fh[ 3 ], fx_[ 3 ], fz_[ 3 ], ph; std::vector<float> flow, sd; float pox = 0, poz = 0, set_u = -9, set_d = 0, set_h = 0, ask[ 5 ] = { 4, .3f, .2f, 10, .4f }; double clock = 0, pen = 0; PackedByteArray wpx[ 6 ], ppx, mpx;
+	void fields_setup( int pn, double pdx, int mn, double mdx ) { oc = std::make_unique<waves::Ocean>(); po = std::make_unique<waves::Pool>( pn, (float) pdx ); me = std::make_unique<waves::Meadow>( mn, (float) mdx ); ph.assign( pn * pn, 0 ); for ( int c = 0; c < 3; c++ ) for ( auto* v : { &fh[ c ], &fx_[ c ], &fz_[ c ] } ) v->assign( waves::Fft::NN, 0 ); }
+	void flow_set( const PackedByteArray& b ) { flow.resize( ln * ln * 4 ); const uint16_t* q = (const uint16_t*) b.ptr(); for ( int i = 0; i < ln * ln * 4 && i * 2 + 1 < b.size(); i++ ) flow[ i ] = unhalf( q[ i ] ); }
+	static float unhalf( uint16_t w ) { const float e = ( w & 0x7c00 ) ? std::ldexp( 1.f + ( w & 1023 ) / 1024.f, ( ( w >> 10 ) & 31 ) - 15 ) : 0.f; return w & 0x8000 ? -e : e; }
+	void water_wind( double u, double dir, double height, double length, double swell ) { ask[ 0 ] = (float) u; ask[ 1 ] = (float) dir; ask[ 2 ] = (float) height; ask[ 3 ] = (float) length; ask[ 4 ] = (float) swell; }
+	void water_body( int id, double x, double z, double r, double sub, double vx, double vz ) { legs.push_back( { id, (float) x, (float) z, (float) r, (float) sub, (float) vx, (float) vz } ); }
+	Dictionary water_hit( double x, double z, double mass, double speed, double depth ) { auto s = world::splash( mass, speed, depth ); if ( hits.size() < 400 ) hits.push_back( { (float) x, (float) z, (float) s.radius, (float) s.depth, (float) std::clamp( ( s.radius - .03 ) / .14, 0., 1. ) } ); Dictionary d; d[ "radius" ] = s.radius; d[ "depth" ] = s.depth; d[ "height" ] = s.height; d[ "drops" ] = s.drops; return d; }
+	void grass_body( double x, double z, double r, double ux, double uz, double weight ) { push.push_back( { 0, (float) x, (float) z, (float) r, (float) ux, (float) uz, (float) weight } ); }
+	void grass_blast( double x, double z, double r, double power, double ux, double uz ) { push.push_back( { 1, (float) x, (float) z, (float) r, (float) power, (float) ux, (float) uz } ); }
+	void fields_swap() { hits_.swap( hits ); hits.clear(); legs_.swap( legs ); legs.clear(); push_.swap( push ); push.clear(); }  // main thread, before the work starts
+	void fields_work( double dt, double x, double z, double rain, double rise ) {  // worker thread
+		if ( ! oc || ! ln ) return; const float turn = std::remainder( ask[ 1 ] - set_d, 6.2831853f );
+		if ( std::fabs( ask[ 0 ] - set_u ) > .25f || std::fabs( turn ) > .04f || std::fabs( ask[ 2 ] - set_h ) > .03f ) { const bool first = set_u < 0; set_u = first ? ask[ 0 ] : set_u + std::clamp( ask[ 0 ] - set_u, -.6f, .6f ); set_d = first ? ask[ 1 ] : set_d + std::clamp( turn, -.08f, .08f ); set_h = first ? ask[ 2 ] : set_h + std::clamp( ask[ 2 ] - set_h, -.05f, .05f ); oc->set( std::max( set_u, 1.f ), set_d, set_h, ask[ 3 ], ask[ 4 ] ); }
+		oc->step( (float) dt );
+		waves::Pool& P = *po; const int n = P.n; const double dx = P.dx, qx = std::round( ( x - n * dx * .5 ) / dx ) * dx, qz = std::round( ( z - n * dx * .5 ) / dx ) * dx;
+		if ( std::fabs( qx - P.ox ) > dx * .5 || std::fabs( qz - P.oz ) > dx * .5 || ! placed ) { P.move( (float) qx, (float) qz ); placed = true; const double c = lsize / ( ln - 1 ); for ( int j = 0; j < n; j++ ) for ( int i = 0; i < n; i++ ) { const double X = qx + ( i + .5 ) * dx, Z = qz + ( j + .5 ) * dx; P.d[ j * n + i ] = (float) std::min( depth_at( X, Z ), 6. ); if ( flow.size() ) { const int o = std::clamp( (int) std::lround( ( Z + lsize * .5 ) / c ), 0, ln - 1 ) * ln + std::clamp( (int) std::lround( ( X + lsize * .5 ) / c ), 0, ln - 1 ); P.fx[ j * n + i ] = flow[ o * 4 ]; P.fz[ j * n + i ] = flow[ o * 4 + 1 ]; } } }
+		for ( auto& h : hits_ ) P.hit( h.x, h.z, h.r, h.d, h.churn );
+		P.step( (float) dt, legs_, (float) rain );
+		me->centre( (float) x, (float) z ); for ( auto& q : push_ ) if ( q.kind == 0 ) me->body( q.x, q.z, q.r, q.a, q.b, q.c ); else me->blast( q.x, q.z, q.r, q.a, q.b, q.c ); me->step( (float) dt, (float) rise );
+		for ( int c = 0; c < 3; c++ ) for ( int k = 0; k < 2; k++ ) { auto& v = k ? oc->b[ c ] : oc->a[ c ]; auto& p = wpx[ c * 2 + k ]; if ( p.size() != (int64_t) v.size() * 2 ) p.resize( v.size() * 2 ); memcpy( p.ptrw(), v.data(), v.size() * 2 ); }
+		if ( ppx.size() != (int64_t) P.out.size() * 2 ) ppx.resize( P.out.size() * 2 ); memcpy( ppx.ptrw(), P.out.data(), P.out.size() * 2 ); if ( mpx.size() != (int64_t) me->out.size() * 2 ) mpx.resize( me->out.size() * 2 ); memcpy( mpx.ptrw(), me->out.data(), me->out.size() * 2 );
 	}
-	Dictionary water_hit( double x, double y, double mass, double speed, double depth ) {
-		auto s = world::splash( mass, speed, depth ); if ( wf ) wf->hit( x - ox, y - oy, s );
-		Dictionary d; d[ "radius" ] = s.radius; d[ "depth" ] = s.depth; d[ "height" ] = s.height; d[ "drops" ] = s.drops; return d;
+	bool placed = false;
+	Array fields_take() {  // main thread, once the work is done: pictures for the shaders, and copies to ask heights of
+		Array a; if ( ! oc || wpx[ 0 ].size() == 0 ) return a;
+		for ( int c = 0; c < 3; c++ ) { fh[ c ] = oc->t[ c ].h; fx_[ c ] = oc->t[ c ].dx; fz_[ c ] = oc->t[ c ].dz; } ph = po->h; pox = po->ox; poz = po->oz; pen = po->energy();
+		const int N = waves::Fft::N; for ( int k = 0; k < 6; k++ ) a.append( Image::create_from_data( N, N, true, Image::FORMAT_RGBAH, wpx[ k ] ) );
+		a.append( Image::create_from_data( po->n, po->n, false, Image::FORMAT_RGBAH, ppx ) ); a.append( Image::create_from_data( me->n, me->n, false, Image::FORMAT_RGBAH, mpx ) ); a.append( Vector2( pox, poz ) ); return a;
 	}
-	Ref<Image> water_step( double dt ) {  // height, slope x, slope y, foam as half floats
-		if ( ! wf ) return Ref<Image>();
-		wf->step( dt, &w.w, &rng ); const int n = wf->nx; uint16_t* o = (uint16_t*) px.ptrw(); const double k = .5 / wf->dx; const auto& h = wf->h;
-		for ( int j = 0; j < n; j++ ) for ( int i = 0; i < n; i++ ) {
-			const int c = j * n + i, l = i ? c - 1 : c, r = i < n - 1 ? c + 1 : c, u = j ? c - n : c, d = j < n - 1 ? c + n : c;
-			o[ c * 4 ] = half( h[ c ] ); o[ c * 4 + 1 ] = half( ( h[ r ] - h[ l ] ) * k ); o[ c * 4 + 2 ] = half( ( h[ d ] - h[ u ] ) * k ); o[ c * 4 + 3 ] = half( std::min( wf->foam[ c ], 1. ) );
+	double water_energy() { return pen; }
+	float pool_at( float x, float z ) const { if ( ! po ) return 0; const int n = po->n; const float dx = po->dx, gx = ( x - pox ) / dx - .5f, gz = ( z - poz ) / dx - .5f; if ( gx < 0 || gz < 0 || gx >= n - 1 || gz >= n - 1 ) return 0; const int i = (int) gx, j = (int) gz; const float u = gx - i, v = gz - j; const float* q = &ph[ j * n + i ]; return ( q[ 0 ] * ( 1 - u ) + q[ 1 ] * u ) * ( 1 - v ) + ( q[ n ] * ( 1 - u ) + q[ n + 1 ] * u ) * v; }
+	float wave_( float x, float z, const float s[ 3 ] ) const {  // the drawn surface over this very point
+		if ( ! oc ) return 0; const int N = waves::Fft::N; float px = x, pz = z, H = 0;
+		for ( int it = 0; it < 4; it++ ) { float X = 0, Z = 0; H = 0; for ( int c = 0; c < 3; c++ ) { if ( s[ c ] < .01f ) continue; const auto& q = oc->t[ c ]; const float cr = std::cos( q.rot ), sr = std::sin( q.rot ); float u = ( px * cr - pz * sr ) / q.len * N - .5f, v = ( px * sr + pz * cr ) / q.len * N - .5f; const float fu = std::floor( u ), fv = std::floor( v ); u -= fu; v -= fv; const int i = ( (int) fu ) & ( N - 1 ), j = ( (int) fv ) & ( N - 1 ), i1 = ( i + 1 ) & ( N - 1 ), j1 = ( j + 1 ) & ( N - 1 );
+			auto g = [ & ]( const std::vector<float>& f ) { return ( f[ j * N + i ] * ( 1 - u ) + f[ j * N + i1 ] * u ) * ( 1 - v ) + ( f[ j1 * N + i ] * ( 1 - u ) + f[ j1 * N + i1 ] * u ) * v; }; X += g( fx_[ c ] ) * s[ c ]; Z += g( fz_[ c ] ) * s[ c ]; H += g( fh[ c ] ) * s[ c ]; } if ( it < 3 ) { px = x - X; pz = z - Z; } } return H; }
+	double wave( double x, double z, double a, double b, double c ) const { const float s[ 3 ] = { (float) a, (float) b, (float) c }; return wave_( (float) x, (float) z, s ) + pool_at( (float) x, (float) z ); }
+	// ---- how high the water stands at a point, with everything that moves it: the shader and this must say the same
+	std::vector<uint8_t> nz; double tm = 0, lk1 = .2, lk2 = .8, brk = .4, wx = 1, wz = 0, wrun = 0;
+	void noise_set( const PackedByteArray& b ) { nz.assign( b.ptr(), b.ptr() + b.size() ); }
+	void sea_look( double t, double a, double b, double h, double dx, double dz, double run ) { tm = t; lk1 = a; lk2 = b; brk = h; wx = dx; wz = dz; wrun = run; }
+	float noise_( double u, double v, int ch ) const { const int N = 512; if ( nz.size() < N * N * 4 ) return .5f; u = u * N - .5; v = v * N - .5; const double fu = std::floor( u ), fv = std::floor( v ); const float a = (float) ( u - fu ), b = (float) ( v - fv ); const int i = ( (int) fu ) & ( N - 1 ), j = ( (int) fv ) & ( N - 1 ), i1 = ( i + 1 ) & ( N - 1 ), j1 = ( j + 1 ) & ( N - 1 ); auto g = [ & ]( int x, int y ) { return (float) nz[ ( y * N + x ) * 4 + ch ]; }; return ( ( g( i, j ) * ( 1 - a ) + g( i1, j ) * a ) * ( 1 - b ) + ( g( i, j1 ) * ( 1 - a ) + g( i1, j1 ) * a ) * b ) / 255.f; }
+	static double sm( double a, double b, double x ) { const double t = std::clamp( ( x - a ) / ( b - a ), 0., 1. ); return t * t * ( 3 - 2 * t ); }
+	static double mx( double a, double b, double t ) { return a + ( b - a ) * t; }
+	double gust( double x, double z ) const { const double X = x - wx * wrun, Z = z - wz * wrun; return noise_( X * .011, Z * .011, 3 ) * .65 + noise_( X * .037 + .3, Z * .037 + .3, 3 ) * .35; }
+	double breaker_( double x, double z, double d ) const { if ( d > 62 || d < -30 ) return 0; const double q = noise_( x * .0031, z * .0031, 3 ), ph = .36 * std::sqrt( std::max( d, 0. ) + .6 ) + tm / 7.3 + q * 1.7, n = std::floor( ph ), f = ph - n, seg = noise_( x * .0057 + n * .371, z * .0057 + n * .371, 2 ), broke = sm( 17, 8.5, d + seg * 5 ), w = mx( .24, .055, sm( 26, 11, d ) ), H = brk * sm( 58, 14, d ) * sm( -2.5, 7, d ) * mx( .35, 1.25, sm( .2, .8, seg ) ) * mx( 1, .62, broke ), up = sm( .30 - w, .30, f ); return H * ( f < .30 ? up * up * ( 1.6 - .6 * up ) : std::exp( -( f - .30 ) * mx( 6.5, 3.4, broke ) ) * ( 1 - sm( .8, 1, f ) ) ); }
+	double swash_( double x, double z ) const { const double q = noise_( x * .0031, z * .0031, 3 ), ph = .279 + tm / 7.3 + q * 1.7, n = std::floor( ph ), f = ph - n; auto A = [ & ]( double n ) { return brk * .55 * mx( .35, 1.25, sm( .2, .8, noise_( x * .0057 + n * .371, z * .0057 + n * .371, 2 ) ) ); }; const double a = A( n ), b = A( n - 1 ); return ( f < .22 ? b * std::exp( -( f + .70 ) * 3.4 ) : f < .36 ? mx( b * .045, a, sm( .22, .36, f ) ) : a * std::exp( -( f - .36 ) * 3.4 ) ) + .03; }
+	double water_level( double x, double z ) const {
+		if ( ! ln ) return -999; const double c = lsize / ( ln - 1 ), gx = std::clamp( ( x + lsize * .5 ) / c, 0., ln - 1.001 ), gy = std::clamp( ( z + lsize * .5 ) / c, 0., ln - 1.001 ); const int i = (int) gx, j = (int) gy; const double u = gx - i, v = gy - j; double s = 0, w = 0; for ( int k = 0; k < 4; k++ ) { const double q = lw[ ( j + ( k >> 1 ) ) * ln + i + ( k & 1 ) ], t = ( k & 1 ? u : 1 - u ) * ( k >> 1 ? v : 1 - v ); if ( q > -100 ) { s += q * t; w += t; } }
+		const double g = ground_at( x, z );
+		if ( w > .02 ) { s /= w; const double dep = s - g, cat = mx( .55, 1.35, gust( x, z ) ); const int o = ( ( v > .5 ? j + 1 : j ) * ln + ( u > .5 ? i + 1 : i ) ); const double lake = flow.size() ? flow[ o * 4 + 3 ] : 0, fast = flow.size() ? std::hypot( flow[ o * 4 ], flow[ o * 4 + 1 ] ) : 0; if ( flow.size() && flow[ o * 4 + 2 ] > .5 ) return s; const float a[ 3 ] = { 0, (float) ( lk1 * sm( .1, 1.6, dep ) * lake * mx( .7, 1.2, cat ) ), (float) ( mx( .35 + fast * .75, lk2 * cat, lake ) * sm( -.02, .35, dep ) * lake ) }; return s + wave_( (float) x, (float) z, a ) + pool_at( (float) x, (float) z ); }
+		if ( g > 1.1 ) return -999; const double d = shore_at( x, z ), dep = -g, cat = mx( .55, 1.35, gust( x, z ) ); if ( d < -26 ) return -999; const float a[ 3 ] = { (float) sm( -.5, 9, dep ), (float) ( sm( -.3, 2.4, dep ) * mx( .8, 1.15, cat ) ), (float) ( sm( -.2, .6, dep ) * cat ) }; double y = wave_( (float) x, (float) z, a ) + breaker_( x, z, d ); y = mx( y, std::max( y * .3, 0. ) + swash_( x, z ), sm( 5, -1, d ) ); return y + pool_at( (float) x, (float) z );
+	}
+	double ground_at( double x, double y ) const { const double c = lsize / ( ln - 1 ), gx = std::clamp( ( x + lsize * .5 ) / c, 0., ln - 1.001 ), gy = std::clamp( ( y + lsize * .5 ) / c, 0., ln - 1.001 ); const int i = (int) gx, j = (int) gy, o = j * ln + i; const double fx = gx - i, fy = gy - j, a = lh[ o ], b = lh[ o + 1 ], d = lh[ o + ln ], e = lh[ o + ln + 1 ]; return fx + fy < 1 ? a + ( b - a ) * fx + ( d - a ) * fy : e + ( d - e ) * ( 1 - fx ) + ( b - e ) * ( 1 - fy ); }
+	bool fresh_near( double x, double z, double r ) const { const double c = lsize / ( ln - 1 ); const int i0 = std::max( 0, (int) ( ( x - r + lsize * .5 ) / c ) ), i1 = std::min( ln - 1, (int) ( ( x + r + lsize * .5 ) / c ) ), j0 = std::max( 0, (int) ( ( z - r + lsize * .5 ) / c ) ), j1 = std::min( ln - 1, (int) ( ( z + r + lsize * .5 ) / c ) ); for ( int j = j0; j <= j1; j += 2 ) for ( int i = i0; i <= i1; i += 2 ) if ( lw[ j * ln + i ] > -100 ) return true; return false; }
+	Vector2 mirror_level( double x, double y, double z, double fx, double fz, double half, double was ) const {  // which stretch of water fills most of the view: its height, and how much of it there is
+		if ( ! ln ) return Vector2( 0, 0 ); const double c = lsize / ( ln - 1 ), L = std::hypot( fx, fz ), az = std::atan2( fx, fz ); double lv[ 48 ], wt[ 48 ]; int n = 0; static const double R[] = { 1.5, 3, 5, 8, 12, 17, 24, 33, 46, 64, 90, 125, 175, 250, 360, 600 };
+		if ( L < .3 ) half = 3.1416; for ( double r : R ) for ( int k = -6; k <= 6; k++ ) { const double a = az + half * k / 6, X = x + std::sin( a ) * r, Z = z + std::cos( a ) * r; double l = -999; if ( std::fabs( X ) > lsize * .5 - 3 || std::fabs( Z ) > lsize * .5 - 3 ) l = 0; else { const int o = (int) std::lround( ( Z + lsize * .5 ) / c ) * ln + (int) std::lround( ( X + lsize * .5 ) / c ); if ( lw[ o ] > -100 ) l = lw[ o ]; else if ( lh[ o ] < 0 ) l = 0; } if ( l < -100 || l > y ) continue;
+			const double w = ( std::fabs( l - was ) < .4 ? 1.5 : 1. ) / 208 * ( 1 + 2 / ( 1 + r * .1 ) ); int i = 0; for ( ; i < n; i++ ) if ( std::fabs( lv[ i ] - l ) < .35 ) break; if ( i == n ) { if ( n == 48 ) continue; lv[ n ] = l; wt[ n++ ] = 0; } wt[ i ] += w; }
+		int b = -1; for ( int i = 0; i < n; i++ ) if ( b < 0 || wt[ i ] > wt[ b ] ) b = i; return b < 0 ? Vector2( 0, 0 ) : Vector2( lv[ b ], wt[ b ] ); }
+	// ---- what grows where: R height of the sward /1.3 m, G how close it stands, B how dry, A what it is (0 grass, .5 reeds, 1 marram). The shaders draw by it and the game plants by it
+	std::vector<uint8_t> veg;
+	Ref<Image> veg_image( const PackedByteArray& masks, const PackedByteArray& shape ) {
+		const double c = lsize / ( ln - 1 ); veg.assign( ln * ln * 4, 0 ); const uint8_t *M = masks.ptr(), *S = shape.ptr();
+		std::vector<float> fl( ln * ln, 99.f ), lv( ln * ln, -999.f ), pt( ln * ln, 0.f ); { const int R = 5; for ( int j = 0; j < ln; j++ ) for ( int i = 0; i < ln; i++ ) { const int o = j * ln + i; const bool wet = lw[ o ] > -100, way = M[ o * 4 + 3 ] > 40; if ( ! wet && ! way ) continue; for ( int y = std::max( 0, j - R ); y <= std::min( ln - 1, j + R ); y++ ) for ( int x = std::max( 0, i - R ); x <= std::min( ln - 1, i + R ); x++ ) { const float d = (float) ( std::hypot( x - i, y - j ) * c ); const int q = y * ln + x; if ( wet && d < fl[ q ] ) { fl[ q ] = d; lv[ q ] = (float) lw[ o ]; } if ( way ) pt[ q ] = std::max( pt[ q ], 1 - d / 4.f ); } } }
+		for ( int j = 0; j < ln; j++ ) for ( int i = 0; i < ln; i++ ) {
+			const int o = j * ln + i; const double x = i * c - lsize * .5, z = j * c - lsize * .5, y = lh[ o ], wood = M[ o * 4 ] / 255., rock = M[ o * 4 + 1 ] / 255., sand = M[ o * 4 + 2 ] / 255., path = M[ o * 4 + 3 ] / 255., nx = S[ o * 4 ] / 127.5 - 1, nz_ = S[ o * 4 + 1 ] / 127.5 - 1, ny = std::sqrt( std::max( .02, 1 - nx * nx - nz_ * nz_ ) );
+			const double a = noise_( x * .0043 + .37, z * .0043 + .37, 3 ), b = noise_( x * .013 + .11, z * .013 + .71, 2 ), e = noise_( x * .041 + .5, z * .041 + .2, 2 ), d2 = noise_( x * .0071 + .8, z * .0071 + .1, 3 );
+			double H = .30 + .16 * ( b - .5 ) * 2, D = 1, dry = std::clamp( .20 + ( a - .5 ) * 1.2 + ( e - .5 ) * .35, 0., 1. ), K = 0; const double tall = sm( .52, .66, b * .6 + d2 * .4 ), low = sm( .44, .32, b * .6 + d2 * .4 ); H = mx( H, .86 + .22 * e, tall ); H = mx( H, .15, low * .9 ); dry += tall * .15;
+			H = mx( H, .20 + .12 * e, wood ); D *= mx( 1, .62 + .3 * sm( .35, .6, e ), wood ); dry = mx( dry, .12, wood * .9 );  // shade: short, soft, dark
+			const double hi = sm( 55, 130, y ); H *= mx( 1, .62, hi ); dry = std::min( 1., dry + hi * .08 ); const double st = sm( .86, .62, ny ); H *= mx( 1, .7, st ); D *= mx( 1, .75, st ) * sm( .42, .56, ny );
+			D *= 1 - sm( .38, .80, rock + ( e - .5 ) * .5 ); D *= 1 - sm( .15, .5, path + ( e - .5 ) * .3 ) * .96; H = mx( H, .11, std::clamp( pt[ o ] * 1.4, 0., 1. ) ); D *= sm( .7, 1.6, y );
+			if ( sand > .06 ) { const double g = sm( .47, .60, b * .5 + e * .5 ) * sm( 1.5, 2.6, y ) * ( 1 - sm( .2, .6, rock ) ); const double k = sm( .06, .4, sand ); D *= mx( 1, g * .85, k ); H = mx( H, .55 + .3 * e, k ); K = k; dry = mx( dry, .55, k ); }
+			if ( fl[ o ] < 7 ) { const double up = y - lv[ o ], n = noise_( x * .021 + .6, z * .021 + .3, 2 ), fast = flow.size() ? std::hypot( flow[ o * 4 ], flow[ o * 4 + 1 ] ) : 0; const double r = sm( .47, .57, n ) * sm( -.75, -.35, up ) * sm( .75, .25, up ) * sm( 1.1, .4, fast ) * sm( .7, .9, ny ) * ( 1 - sm( .3, .6, rock ) );
+				if ( up < .04 ) { D = 0; } if ( r > .02 ) { K = mx( K, .5, r ); D = std::max( D, r * .95 ); H = mx( H, 1.0 + .3 * e, r ); dry = mx( dry, .25, r ); } else dry *= mx( .5, 1, std::clamp( ( fl[ o ] - 1 ) / 5., 0., 1. ) ); }
+			else if ( y < 0 ) D = 0;
+			uint8_t* q = &veg[ o * 4 ]; q[ 0 ] = (uint8_t) std::clamp( H / 1.3 * 255, 0., 255. ); q[ 1 ] = (uint8_t) std::clamp( D * 255, 0., 255. ); q[ 2 ] = (uint8_t) std::clamp( dry * 255, 0., 255. ); q[ 3 ] = (uint8_t) std::clamp( K * 255, 0., 255. );
 		}
-		return Image::create_from_data( n, n, false, Image::FORMAT_RGBAH, px );
+		PackedByteArray p; p.resize( veg.size() ); memcpy( p.ptrw(), veg.data(), veg.size() ); return Image::create_from_data( ln, ln, false, Image::FORMAT_RGBA8, p );
 	}
-	double water_energy() { return wf ? wf->energy() : 0; }
-	static uint16_t half( double v ) { float f = (float) v; uint32_t b; memcpy( &b, &f, 4 ); const uint32_t s = ( b >> 16 ) & 0x8000; const int e = (int) ( ( b >> 23 ) & 255 ) - 112; if ( e <= 0 ) return s; if ( e > 30 ) return s | 0x7bff; return s | ( e << 10 ) | ( ( b >> 13 ) & 1023 ); }
+	PackedVector2Array tiles_at( const PackedVector2Array& P, double S, int kind ) const {  // lowest and highest ground in each tile, or nothing where nothing grows
+		PackedVector2Array R; R.resize( P.size() ); const double c = lsize / ( ln - 1 ); for ( int64_t t = 0; t < P.size(); t++ ) { const Vector2 p = P[ t ]; const int i0 = (int) std::floor( ( p.x + lsize * .5 ) / c ), i1 = (int) std::ceil( ( p.x + S + lsize * .5 ) / c ), j0 = (int) std::floor( ( p.y + lsize * .5 ) / c ), j1 = (int) std::ceil( ( p.y + S + lsize * .5 ) / c ); float lo = 1e9f, hi = -1e9f; bool any = false;
+			for ( int j = std::max( j0, 0 ); j <= std::min( j1, ln - 1 ); j++ ) for ( int i = std::max( i0, 0 ); i <= std::min( i1, ln - 1 ); i++ ) { const int o = j * ln + i; lo = std::min( lo, (float) lh[ o ] ); hi = std::max( hi, (float) lh[ o ] ); any |= veg[ o * 4 + 1 ] > 8 && ( kind != 1 || veg[ o * 4 ] > 76 ); } R.set( t, any ? Vector2( lo, hi ) : Vector2( 1, 0 ) ); } return R; }
+	Color veg_at( double x, double z ) const { if ( veg.empty() ) return Color( 0, 0, 0, 0 ); const double c = lsize / ( ln - 1 ); const int o = std::clamp( (int) std::lround( ( z + lsize * .5 ) / c ), 0, ln - 1 ) * ln + std::clamp( (int) std::lround( ( x + lsize * .5 ) / c ), 0, ln - 1 ); return Color( veg[ o * 4 ] / 255.f * 1.3f, veg[ o * 4 + 1 ] / 255.f, veg[ o * 4 + 2 ] / 255.f, veg[ o * 4 + 3 ] / 255.f ); }
+	// a patch of blades: every blade the same few points, told apart by where it is rooted. kind 0 blade, 1 stalk with an ear, 2 low leaf, 3 flower
+	Array grass_tile( double size, int count, int seg, int kind ) {
+		PackedVector3Array V; PackedVector2Array U, U2; PackedColorArray C; PackedInt32Array I; world::Rng g{ 7717u + (unsigned) kind * 97u + (unsigned) count }; for ( int i = 0; i < 20; i++ ) g.u();
+		auto put = [ & ]( const Vector3& p, float x, float t, const Vector2& r, float a = 0, float b = 0, float d = 0 ) { V.append( p ); U.append( Vector2( x, t ) ); U2.append( r ); C.append( Color( a, b, d, 1 ) ); return (int) V.size() - 1; }; auto tri = [ & ]( int a, int b, int d ) { I.append( a ); I.append( b ); I.append( d ); };
+		// where they root: tufts of every size thrown down anywhere, and single plants between them. No lattice, so no rows from any side; the far edge joins the near one
+		struct Root { float x, z, r, ox, oz; }; std::vector<Root> roots; const int N = count; const double share = kind == 0 ? .56 : kind == 3 ? .45 : .35; auto wrap_ = [ & ]( double v ) { v = std::fmod( v, size ); return (float) ( v < 0 ? v + size : v ); };
+		while ( (int) roots.size() < (int) ( N * share ) ) { const double X = g.u() * size, Z = g.u() * size, R = .035 + .24 * std::pow( g.u(), 2.2 ), cl = g.u(), q = .5 + g.u() * .5, sq = g.u() * 3.1416; const int m = std::max( 1, (int) ( R * R * 3.1416 * ( N / ( size * size ) ) * ( 1.3 + 2.2 * g.u() ) ) ); for ( int i = 0; i < m && (int) roots.size() < N; i++ ) { const double A = g.u() * 6.2832, d = R * std::sqrt( -.55 * std::log( std::max( g.u(), 1e-4 ) ) ), u = std::cos( A ) * d, v = std::sin( A ) * d * q, x = u * std::cos( sq ) - v * std::sin( sq ), z = u * std::sin( sq ) + v * std::cos( sq ); roots.push_back( { wrap_( X + x ), wrap_( Z + z ), (float) cl, (float) std::clamp( x / .3, -1., 1. ), (float) std::clamp( z / .3, -1., 1. ) } ); } }
+		while ( (int) roots.size() < N ) { double bx = 0, bz = 0, bd = -1; for ( int t = 0; t < 3; t++ ) { const double x = g.u() * size, z = g.u() * size; double d = 1e9; for ( int q = std::max( 0, (int) roots.size() - 60 ); q < (int) roots.size(); q++ ) d = std::min( d, std::hypot( roots[ q ].x - x, roots[ q ].z - z ) ); if ( d > bd ) { bd = d; bx = x; bz = z; } } roots.push_back( { (float) bx, (float) bz, (float) g.u(), 0, 0 } ); }
+		for ( int a = N - 1; a > 0; a-- ) std::swap( roots[ a ], roots[ (int) ( g.u() * ( a + .999 ) ) % ( a + 1 ) ] );
+		for ( const Root& R_ : roots ) { const Vector2 r( R_.x, R_.z ); const Vector3 at( r.x, .4f, r.y ); int l = -1, m = -1; const int S = kind == 3 ? 3 : seg; const float ca = R_.r, cb = R_.ox * .5f + .5f, cc = R_.oz * .5f + .5f;
+			for ( int y = 0; y <= S; y++ ) { const float t = (float) y / S; float w = 1; if ( kind == 1 ) { const float e = ( t - .62f ) / .38f; w = e < 0 ? .42f : ( std::sin( std::min( e * 1.12f, 1.f ) * 3.1416f ) * 2.7f * ( y & 1 ? 1.f : .42f ) + .3f ) * ( 1 - .6f * e ); } if ( kind == 2 ) w = std::sin( ( .06f + t * .94f ) * 3.1416f );
+				if ( y == S && kind != 3 ) { const int q = put( at, 0, 1, r, ca, cb, cc ); tri( l, m, q ); } else { const int p = kind == 3 ? put( at, -w, t, r ) : put( at, -w, t, r, ca, cb, cc ), q = kind == 3 ? put( at, w, t, r ) : put( at, w, t, r, ca, cb, cc ); if ( y ) { tri( l, m, p ); tri( m, q, p ); } l = p; m = q; } }
+			if ( kind == 3 ) { const int mid = put( Vector3( 0, 0, 0 ), 0, 1, r, 1, 0, 1 ); const int P = seg; for ( int q = 0; q < P; q++ ) { const float A = 6.2832f * q / P, h = 3.1416f / P; auto at_ = [ & ]( float ang, float rad ) { return Vector3( std::cos( ang ) * rad, 0, std::sin( ang ) * rad ); }; const int c0 = put( at_( A - h * .55f, .30f ), 0, 1, r, 1, .3f, 0 ), c1 = put( at_( A + h * .55f, .30f ), 0, 1, r, 1, .3f, 0 ), e0 = put( at_( A - h * .8f, .82f ), 0, 1, r, 1, .82f, 0 ), e1 = put( at_( A + h * .8f, .82f ), 0, 1, r, 1, .82f, 0 ), tip = put( at_( A, 1.f ), 0, 1, r, 1, 1, 0 ); tri( mid, c0, c1 ); tri( c0, e0, c1 ); tri( c1, e0, e1 ); tri( e0, tip, e1 ); } }
+		}
+		Array A; A.resize( 13 ); A[ 0 ] = V; A[ 4 ] = U; A[ 5 ] = U2; A[ 3 ] = C; A[ 12 ] = I; return A;
+	}
+	Ref<Image> shore_image() { std::vector<float> h( lh.begin(), lh.end() ); sd = waves::shore( h, ln, (float) ( lsize / ( ln - 1 ) ), 90 ); PackedByteArray b; b.resize( ln * ln * 2 ); uint16_t* w = (uint16_t*) b.ptrw(); for ( int i = 0; i < ln * ln; i++ ) w[ i ] = waves::half( sd[ i ] ); return Image::create_from_data( ln, ln, false, Image::FORMAT_RH, b ); }
+	double shore_at( double x, double z ) const { if ( sd.empty() ) return 90; const double c = lsize / ( ln - 1 ), gx = std::clamp( ( x + lsize * .5 ) / c, 0., ln - 1.001 ), gy = std::clamp( ( z + lsize * .5 ) / c, 0., ln - 1.001 ); const int i = (int) gx, j = (int) gy, o = j * ln + i; const double u = gx - i, v = gy - j; return ( sd[ o ] * ( 1 - u ) + sd[ o + 1 ] * u ) * ( 1 - v ) + ( sd[ o + ln ] * ( 1 - u ) + sd[ o + ln + 1 ] * u ) * v; }
+	static uint16_t half( double v ) { return waves::half( (float) v ); }
 	// ---- the ground round the player remembers: prints in sand and mud, flattened grass, drips. Wraps round like a treadmill.
-	enum { GN = 512 }; std::vector<float> gr = std::vector<float>( GN * GN * 3 ); double gdx = .04, gcx = 1e9, gcy = 1e9; PackedByteArray gpx; bool gdirty = true;
+	enum { GN = 512 }; std::vector<float> gr = std::vector<float>( GN * GN * 3 ), gcut = std::vector<float>( GN * GN ); double gdx = .04, gcx = 1e9, gcy = 1e9; PackedByteArray gpx; bool gdirty = true;
 	static int wrap( int a ) { return ( ( a % GN ) + GN ) % GN; }
 	void ground_stamp( double x, double y, double along, double across, double yaw, double print, double press, double wet ) {
 		const double c = std::cos( yaw ), s = std::sin( yaw ), R = std::max( along, across ) * 1.35; const int i0 = (int) std::floor( ( x - R ) / gdx ), i1 = (int) std::ceil( ( x + R ) / gdx ), j0 = (int) std::floor( ( y - R ) / gdx ), j1 = (int) std::ceil( ( y + R ) / gdx );
@@ -68,16 +145,18 @@ public:
 		}
 		gdirty = true;
 	}
+	int ground_cut( double x0, double y0, double x1, double y1, double r, double to ) {  // a blade went through here: stalks end at this part of their height; answers how many cells were shorn
+		const double L = std::hypot( x1 - x0, y1 - y0 ); const int m = std::max( 1, (int) ( L / ( r * .5 ) ) ), R = (int) std::ceil( r / gdx ); int k = 0; for ( int q = 0; q <= m; q++ ) { const double x = x0 + ( x1 - x0 ) * q / m, y = y0 + ( y1 - y0 ) * q / m; if ( std::fabs( x - gcx ) > GN * gdx * .48 || std::fabs( y - gcy ) > GN * gdx * .48 ) continue; const int ci = (int) std::floor( x / gdx ), cj = (int) std::floor( y / gdx ); for ( int j = -R; j <= R; j++ ) for ( int i = -R; i <= R; i++ ) if ( i * i + j * j <= R * R ) { float& g = gcut[ wrap( cj + j ) * GN + wrap( ci + i ) ]; const float t = (float) ( 1 - to ); if ( g < t - .02f ) { g = t; k++; } } } return k; }
 	Ref<Image> ground_step( double dt, double x, double y, double wash ) {  // wash: how fast wind and rain smooth the prints, 1/s
 		const int ci = (int) std::floor( x / gdx ), cj = (int) std::floor( y / gdx ), oi = (int) std::floor( gcx / gdx ), oj = (int) std::floor( gcy / gdx ), H = GN / 2; const bool jump = !( std::abs( x - gcx ) < ( GN - 2 ) * gdx && std::abs( y - gcy ) < ( GN - 2 ) * gdx );
-		auto clear = [ & ]( int i, int j ) { float* g = &gr[ ( wrap( j ) * GN + wrap( i ) ) * 3 ]; g[ 0 ] = .5f; g[ 1 ] = g[ 2 ] = 0; };
-		if ( jump ) { for ( int k = 0; k < GN * GN; k++ ) { gr[ k * 3 ] = .5f; gr[ k * 3 + 1 ] = gr[ k * 3 + 2 ] = 0; } } else {
+		auto clear = [ & ]( int i, int j ) { float* g = &gr[ ( wrap( j ) * GN + wrap( i ) ) * 3 ]; g[ 0 ] = .5f; g[ 1 ] = g[ 2 ] = 0; gcut[ wrap( j ) * GN + wrap( i ) ] = 0; };
+		if ( jump ) { for ( int k = 0; k < GN * GN; k++ ) { gr[ k * 3 ] = .5f; gr[ k * 3 + 1 ] = gr[ k * 3 + 2 ] = 0; gcut[ k ] = 0; } } else {
 			for ( int d = std::min( ci, oi ); d < std::max( ci, oi ); d++ ) for ( int j = 0; j < GN; j++ ) clear( d + H, j );
 			for ( int d = std::min( cj, oj ); d < std::max( cj, oj ); d++ ) for ( int i = 0; i < GN; i++ ) clear( i, d + H );
 		}
 		gcx = x; gcy = y; if ( gpx.size() == 0 ) gpx.resize( GN * GN * 4 );
-		const float a = (float) std::exp( -wash * dt ), b = (float) std::exp( -.35 * dt ), c = (float) std::exp( -.05 * dt ); uint8_t* o = gpx.ptrw();
-		for ( int k = 0; k < GN * GN; k++ ) { float* g = &gr[ k * 3 ]; g[ 0 ] = .5f + ( g[ 0 ] - .5f ) * a; g[ 1 ] *= b; g[ 2 ] *= c; o[ k * 4 ] = (uint8_t) ( g[ 0 ] * 255 + .5f ); o[ k * 4 + 1 ] = (uint8_t) ( g[ 1 ] * 255 + .5f ); o[ k * 4 + 2 ] = (uint8_t) ( g[ 2 ] * 255 + .5f ); o[ k * 4 + 3 ] = 255; }
+		const float a = (float) std::exp( -wash * dt ), b = (float) std::exp( -.35 * dt ), c = (float) std::exp( -.05 * dt ), e4 = (float) std::exp( -.004 * dt ); uint8_t* o = gpx.ptrw();
+		for ( int k = 0; k < GN * GN; k++ ) { float* g = &gr[ k * 3 ]; g[ 0 ] = .5f + ( g[ 0 ] - .5f ) * a; g[ 1 ] *= b; g[ 2 ] *= c; o[ k * 4 ] = (uint8_t) ( g[ 0 ] * 255 + .5f ); o[ k * 4 + 1 ] = (uint8_t) ( g[ 1 ] * 255 + .5f ); o[ k * 4 + 2 ] = (uint8_t) ( g[ 2 ] * 255 + .5f ); gcut[ k ] *= e4; o[ k * 4 + 3 ] = (uint8_t) ( ( 1 - gcut[ k ] ) * 255 + .5f ); }
 		return Image::create_from_data( GN, GN, false, Image::FORMAT_RGBA8, gpx );
 	}
 	// ---- a blow on anything: material, mass, size, wetness; then the thing that hits
@@ -108,8 +187,9 @@ protected:
 	static void _bind_methods() {
 #define M( n, ... ) ClassDB::bind_method( D_METHOD( #n, ##__VA_ARGS__ ), &IslandCore::n )
 		M( weather, "wind", "dir", "rain", "air_c", "sun" ); M( sea, "wind", "fetch" ); M( blown_sand, "wind", "wet" ); M( leaf_loss, "wind", "autumn" ); M( drops, "mmh" );
-		M( water_setup, "n", "dx", "fade" ); M( water_place, "x", "y", "depth" ); M( water_hit, "x", "y", "mass", "speed", "depth" ); M( water_step, "dt" ); M( land_set, "h", "w", "n", "size" ); M( water_follow, "x", "y" ); M( water_energy );
-		M( ground_stamp, "x", "y", "along", "across", "yaw", "print", "press", "wet" ); M( ground_step, "dt", "x", "y", "wash" );
+		M( land_set, "h", "w", "n", "size" ); M( flow_set, "f16" ); M( fields_setup, "pool_n", "pool_dx", "meadow_n", "meadow_dx" ); M( water_wind, "u", "dir", "height", "length", "swell" ); M( water_body, "id", "x", "z", "r", "sub", "vx", "vz" ); M( water_hit, "x", "z", "mass", "speed", "depth" );
+		M( grass_body, "x", "z", "r", "ux", "uz", "weight" ); M( grass_blast, "x", "z", "r", "power", "ux", "uz" ); M( fields_swap ); M( fields_work, "dt", "x", "z", "rain", "rise" ); M( fields_take ); M( water_energy ); M( wave, "x", "z", "a", "b", "c" ); M( shore_image ); M( veg_image, "masks", "shape" ); M( veg_at, "x", "z" ); M( tiles_at, "corners", "size", "kind" ); M( grass_tile, "size", "count", "seg", "kind" ); M( mirror_level, "x", "y", "z", "fx", "fz", "half", "was" ); M( noise_set, "rgba" ); M( sea_look, "t", "lake1", "lake2", "breaker", "dx", "dz", "run" ); M( water_level, "x", "z" ); M( fresh_near, "x", "z", "r" ); M( gust, "x", "z" ); M( shore_at, "x", "z" );
+		M( ground_stamp, "x", "y", "along", "across", "yaw", "print", "press", "wet" ); M( ground_step, "dt", "x", "y", "wash" ); M( ground_cut, "x0", "y0", "x1", "y1", "r", "to" );
 		M( strike, "mat", "mass", "size", "wet", "thick", "bmat", "bmass", "bspeed", "edge", "sharp" );
 		M( tree_add, "dia", "height", "crown" ); M( tree_chop, "i", "bmat", "mass", "speed", "edge", "sharp", "dir" ); M( tree_mass, "i" ); M( tree_step, "i", "dt" );
 		M( thing_add, "mat", "mass", "size", "x", "y", "z", "fixed" ); M( thing_move, "i", "x", "y", "z" ); M( thing_heat, "i", "joules" ); M( thing, "i" );

@@ -57,9 +57,7 @@ func step( dt: float ) -> void:
 	if swimming:
 		hv = hv.lerp( want.limit_length( 1.9 ), 1. - exp( -2.5 * dt ) )
 		vy = lerpf( vy, clampf( ( wl - 1.22 - p.y ) * 5., -3., 3. ), 1. - exp( -6. * dt ) )
-		wake -= dt
-		if wake < 0. and hv.length() > .2: wake = .2; n.core.water_hit( p.x + randf_range( -.4, .4 ), p.z + randf_range( -.4, .4 ), 1.6, .5 + hv.length() * .6, 1. )
-	else: want *= 1. - .6 * smoothstep( .15, 1.1, dep ); hv = hv.move_toward( want, ( 9. if moving else 12. ) * dt ); vy = -1. if ground else maxf( vy - 13. * dt, -30. ); if dep > .04 and speed > .5: wake -= dt; if wake < 0.: wake = .13; n.core.water_hit( p.x, p.z, 1. + 2. * dep, .3 + speed * .4, dep )
+	else: want *= 1. - .6 * smoothstep( .15, 1.1, dep ); hv = hv.move_toward( want, ( 9. if moving else 12. ) * dt ); vy = -1. if ground else maxf( vy - 13. * dt, -30. );
 	velocity = hv + Vector3( 0, vy, 0 ); move_and_slide(); ground = is_on_floor() or p.y < gy + .03; var rv := get_real_velocity(); rv.y = 0.; if moving and rv.length() < top * .3:
 		stuck_t += dt
 		if ground and not swimming and stuck_t > .25: global_position.y += dt * 1.6
@@ -70,7 +68,7 @@ func step( dt: float ) -> void:
 	rotation.y = yaw; crouching = k.crouching and d < 12. and wolf == Vector3.INF and not swimming; to_state( "swim" if swimming else "crouch" if crouching else "air" if not ground and vy < -4. else "move" ); rig.foot_w = lerpf( rig.foot_w, 0. if swimming else 1., 1. - exp( -9. * dt ) )
 	var lk := kp + Vector3( 0, 1.6, 0 ) if wolf == Vector3.INF else wolf + Vector3( 0, .6, 0 ); if speed > 1.5: lk = p + hv.normalized() * 8. + Vector3( 0, 1.4, 0 )
 	rig.look = rig.look.lerp( to_local( lk ), 1. - exp( -4. * dt ) ); rig.look_w = lerpf( rig.look_w, 0. if swimming else .8, 1. - exp( -4. * dt ) ); rig.effort = lerpf( rig.effort, clampf( speed / 7., 0., .8 ), 1. - exp( -.6 * dt ) ); var lamp_want := night and not swimming and not ( busy() and act_name != "talk" ); lamp_on = move_toward( lamp_on, 1. if lamp_want else 0., dt * 2. ); lamp.visible = lamp_on > .3; lamp_l.light_energy = lamp_on * ( 1.5 + .12 * sin( now * 13. ) + .08 * sin( now * 29. ) ); fold = move_toward( fold, 1. if ( n.rain > .1 or n.wind > 12. ) and speed < .3 and lamp_on < .1 else 0., dt * 1.4 ); P( "stand/blend_amount", smoothstep( 0., 1., fold ) )
-	_idle( dt, k, d ); locomotion( dt, hv, yaw ); tick( dt ); weather( dt, n.rain, n.sheltered( p ), wl, maxf( Skies.sun_v.y, 0. ) * ( 1. - n.storm ) ); if lamp_on < .01: rig.curl_w.r = .8; rig.curl.r = [ .22, .28, .34, .40, .12 ]
+	_idle( dt, k, d ); locomotion( dt, hv, yaw ); tick( dt ); stir( dt, n, wl ); weather( dt, n.rain, n.sheltered( p ), wl, maxf( Skies.sun_v.y, 0. ) * ( 1. - n.storm ) ); if lamp_on < .01: rig.curl_w.r = .8; rig.curl.r = [ .22, .28, .34, .40, .12 ]
 func did_swim() -> void: if not said.has( "swim" ): said.swim = 1; say( "It's freezing!", "" )
 func _idle( dt: float, k: Knight, d: float ) -> void:
 	idle_t -= dt * ( 1. if speed < .3 else .15 ); near_fire = false; for f: Dictionary in n.fires: if f.node.want > 0. and f.at.distance_to( global_position ) < 3.4: near_fire = true

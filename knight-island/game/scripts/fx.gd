@@ -19,7 +19,7 @@ func quality( q: Dictionary ) -> void:
 	_air( "rain", 0, int( 3200 * f ), Vector3( 20, 12, 20 ) ); _air( "land", 1, int( 1300 * f ), Vector3( 15, 1, 15 ) ); _air( "leaves", 2, int( 420 * f ), Vector3( 34, 12, 34 ) ); _air( "sand", 3, int( 520 * f ), Vector3( 40, 1, 40 ) ); _air( "motes", 4, int( 360 * f ), Vector3( 12, 6, 12 ) ); _air( "flies", 5, int( 220 * f ), Vector3( 44, 5, 44 ) ); _air( "butterflies", 6, int( 26 * f ), Vector3( 46, 1, 46 ) ); _air( "spindrift", 7, int( 420 * f ), Vector3( 80, 1, 80 ) )
 	if marks.is_empty(): for i in 48: var d := Decal.new(); d.size = Vector3( .1, .16, .1 ); d.cull_mask = 1; d.distance_fade_enabled = true; d.distance_fade_begin = 26.; d.distance_fade_length = 8.; d.visible = false; add_child( d ); marks.append( d )
 	if pools.is_empty(): for k: String in KIND: pools[ k ] = [ 0, [] ]; for i in ( 3 if k != "burst" else 2 ): pools[ k ][ 1 ].append( _pool( k ) )
-	if not pools.has( "spark" ): pools.spark = [ 0, [ _sparks( Color( 1., .72, .34 ), 5., 22, .5 ), _sparks( Color( 1., .72, .34 ), 5., 22, .5 ) ] ]; pools.drops = [ 0, [ _drops(), _drops(), _drops(), _drops() ] ]
+	if not pools.has( "spark" ): pools.spark = [ 0, [ _sparks( Color( 1., .72, .34 ), 5., 22, .5 ), _sparks( Color( 1., .72, .34 ), 5., 22, .5 ) ] ]; pools.drops = [ 0, [ _drops(), _drops(), _drops(), _drops() ] ]; pools.throw = [ 0, [] ]; for i in 14: pools.throw[ 1 ].append( _drops( 34, .75 ) )
 func _star() -> ArrayMesh:
 	var s := SurfaceTool.new(); s.begin( Mesh.PRIMITIVE_TRIANGLES )
 	for b: Basis in [ Basis(), Basis( Vector3.UP, PI * .5 ), Basis( Vector3.FORWARD, PI * .25 ) ]:
@@ -49,14 +49,18 @@ static func _leaf() -> ImageTexture:
 	im.generate_mipmaps(); leaf_tex = ImageTexture.create_from_image( im ); return leaf_tex
 func _sparks( c: Color, v: float, n: int, life: float ) -> GPUParticles3D:
 	var p := _base( n, life ); var m := ParticleProcessMaterial.new(); m.direction = Vector3( 0, 0, 1 ); m.spread = 48.; m.initial_velocity_min = v * .3; m.initial_velocity_max = v; m.gravity = Vector3( 0, -9.8, 0 ); m.scale_min = .5; m.scale_max = 1.; m.particle_flag_align_y = true; m.color = c; p.process_material = m; var q := QuadMesh.new(); q.size = Vector2( .006, .055 ); var s := StandardMaterial3D.new(); s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; s.albedo_color = Color( c.r * 5., c.g * 5., c.b * 5. ); s.cull_mode = BaseMaterial3D.CULL_DISABLED; s.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; q.material = s; p.draw_pass_1 = q; return p
-func _drops() -> GPUParticles3D:
-	var p := _base( 40, .9 ); var m := ParticleProcessMaterial.new(); m.direction = Vector3( 0, 0, 1 ); m.spread = 32.; m.initial_velocity_min = 1.; m.initial_velocity_max = 4.2; m.gravity = Vector3( 0, -9.8, 0 ); m.scale_min = .5; m.scale_max = 1.3; m.particle_flag_align_y = true; p.process_material = m; var q := SphereMesh.new(); q.radius = .008; q.height = .032; q.radial_segments = 6; q.rings = 3; var s := StandardMaterial3D.new(); s.albedo_color = Color( .82, .88, .9, .65 ); s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.roughness = .05; s.metallic_specular = .8; q.material = s; p.draw_pass_1 = q; return p
+func _drops( n := 40, life := .9 ) -> GPUParticles3D:
+	var p := _base( n, life ); var m := ParticleProcessMaterial.new(); m.direction = Vector3( 0, 0, 1 ); m.spread = 32.; m.initial_velocity_min = 1.; m.initial_velocity_max = 4.2; m.gravity = Vector3( 0, -9.8, 0 ); m.scale_min = .5; m.scale_max = 1.3; m.particle_flag_align_y = true; p.process_material = m; var q := SphereMesh.new(); q.radius = .008; q.height = .032; q.radial_segments = 6; q.rings = 3; var s := StandardMaterial3D.new(); s.albedo_color = Color( .82, .88, .9, .65 ); s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.roughness = .05; s.metallic_specular = .8; q.material = s; p.draw_pass_1 = q; return p
 func puff( k: String, at: Vector3, dir := Vector3.UP, size := 1., tint := Color( 0, 0, 0, 0 ) ) -> void:
 	var a: Array = pools[ k ]; var p: GPUParticles3D = a[ 1 ][ a[ 0 ] ]; a[ 0 ] = ( a[ 0 ] + 1 ) % a[ 1 ].size(); var d := dir.normalized(); p.global_transform = Transform3D( Basis.looking_at( -d, Vector3.UP if absf( d.y ) < .95 else Vector3.RIGHT ), at )
 	if KIND.has( k ):
 		var K: Array = KIND[ k ]; var m: ParticleProcessMaterial = p.process_material; m.scale_min = K[ 5 ] * .6 * size; m.scale_max = K[ 5 ] * 1.3 * size; m.initial_velocity_min = K[ 2 ] * .3 * sqrt( size ); m.initial_velocity_max = K[ 2 ] * sqrt( size ); m.color = K[ 7 ] if tint.a <= 0. else tint; var w := Land.wind_v * .25; if not k in [ "spray", "sand", "wood" ]: m.gravity = Vector3( w.x, -K[ 4 ], w.y )
 		if k == "burst": m.emission_sphere_radius = 1.6 * size; m.scale_min = K[ 5 ] * .6; m.scale_max = K[ 5 ] * 1.3
 	p.restart(); p.emitting = true
+func kick_up( at: Vector3, v: Vector3, k: float ) -> void:  # water thrown by a leg, an arm, a hoof: it goes where the limb was going
+	var a: Array = pools.throw; var p: GPUParticles3D = a[ 1 ][ a[ 0 ] ]; a[ 0 ] = ( a[ 0 ] + 1 ) % a[ 1 ].size(); var m: ParticleProcessMaterial = p.process_material; var L := maxf( v.length(), .4 ); m.initial_velocity_min = L * .35; m.initial_velocity_max = L * 1.25; m.spread = 26.; p.amount_ratio = clampf( k, .12, 1. ); var d := v / L
+	p.global_transform = Transform3D( Basis.looking_at( -d, Vector3.UP if absf( d.y ) < .95 else Vector3.RIGHT ), at ); p.restart(); p.emitting = true
+	if k > .45: puff( "spray", at, d, k * .55 )
 func splash( at: Vector3, r: float, h: float ) -> void:  # crown, column and mist, by what the core says of the hit
 	var s := clampf( r * 3.4, .25, 5. ); puff( "spray", at, Vector3.UP, s * .8 + h * .25 ); puff( "drops", at, Vector3.UP ); if r > .12: puff( "mist", at, Vector3.UP, s * .7 )
 func mark( at: Vector3, n: Vector3, size: float, tex: Texture2D, tint := Color( .05, .045, .04 ), life := 60. ) -> Decal:

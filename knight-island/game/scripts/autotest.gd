@@ -7,7 +7,7 @@ func _ready() -> void:
 	g.nature.hour_rate = 0.; n.set_weather( g.args.get( "sky", "clear" ), true ); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; var L: PackedStringArray = g.args.auto.split( "," ); if L[ 0 ] == "logic": await logic()
 	else:
 		g.set_process( false ); g.skies.sun.shadow_enabled = false; p.cam.global_transform = Transform3D( Basis.looking_at( Vector3( .01, 1, 0 ) ), Vector3( 0, 900, 0 ) )
-		if DisplayServer.get_name() != "headless": for i in 16: await RenderingServer.frame_post_draw  # let the sky's light settle
+		get_viewport().disable_3d = false; if DisplayServer.get_name() != "headless": for i in 9: await RenderingServer.frame_post_draw  # let the sky's light settle
 		g.skies.sun.shadow_enabled = true; g.set_process( true )
 		get_viewport().disable_3d = true
 		for s in L: await call( "s_" + s )
@@ -49,6 +49,33 @@ func s_gun() -> void:
 func s_axe() -> void:
 	var i := tree_near( "fir", Vector3( 100, 0, 60 ), 160. ); var x := g.scatter.xform( "fir", i ).origin; at( x.x + 1.15, x.z + .5, 0. ); arm( "axe" ); await wait( .5 ); turn( x ); p.tap( "attack" ); await wait( .30 ); await shot( "axe_swing" ); var t := n.tree_of( "fir", i ); for q in 40: if t.state == 0: turn( x ); p.stamina = 1.; p.tap( "attack" ); await wait( .5 )
 	print( "tree cut ", t.cut, " state ", t.state, " chips ", t.chips ); p.held.clear(); await wait( 1.6 ); p.cp = .1; await shot( "axe_fall" ); await wait( 4. ); await shot( "axe_down" )
+# ---- stays open and does what is put in front of it: OUT/in/<name>.gd holds the body of a scene; <name>.done says it is over
+func s_live() -> void:
+	var dir := OS.get_environment( "OUT" ) + "/in"; DirAccess.make_dir_recursive_absolute( dir ); print( "LIVE ", Time.get_ticks_msec() ); var idle := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - idle < 1500000:
+		for f in DirAccess.get_files_at( dir ):
+			if not f.ends_with( ".gd" ): continue
+			var src := FileAccess.get_file_as_string( dir + "/" + f ); DirAccess.remove_absolute( dir + "/" + f ); if src.begins_with( "quit" ): return
+			var t0 := Time.get_ticks_msec(); reshade(); var o := GDScript.new(); o.source_code = "extends RefCounted\nfunc run( t: Node, g: Game, p: Player, n: Nature, k: Knight, w: Wife ) -> void:\n\t" + src.strip_edges().replace( "\n", "\n\t" ) + "\n\tawait t.get_tree().process_frame\n"
+			if o.reload() == OK: var r: RefCounted = o.new(); await r.run( self, g, p, n, k, g.wife )
+			else: print( "BAD SCENE ", f )
+			p.stick = Vector2.ZERO; p.held.clear(); print( "DONE ", f, " ", Time.get_ticks_msec() - t0 ); FileAccess.open( dir + "/" + f.get_basename() + ".done", FileAccess.WRITE ).store_string( "ok" ); idle = Time.get_ticks_msec()
+		await get_tree().create_timer( .05 ).timeout
+var shade_t := {}
+func reshade() -> void:  # shaders changed on disk are taken up while the game runs
+	for e: String in [ ".gdshaderinc", ".gdshader" ]: for f in DirAccess.get_files_at( "res://shaders" ):
+		if not f.ends_with( e ): continue
+		var q := "res://shaders/" + f; var m := FileAccess.get_modified_time( q ); if not shade_t.has( q ): shade_t[ q ] = m; continue
+		if shade_t[ q ] == m: continue
+		shade_t[ q ] = m; var r: Resource = load( q ); r.set( "code", FileAccess.get_file_as_string( q ) ); print( "reshade ", f )
+# ---- pictures in a row, to see how things move and not only how they stand
+func film( t: String, count: int, gap: float ) -> void: for i in count: await wait( gap ); await shot( "%s_%02d" % [ t, i ] )
+func s_wfilm() -> void:
+	at( -46, 22, .6, -.22 ); await wait( .6 ); p.stick = Vector2( 0, 1 )
+	for i in 12: p.cy = .6; await wait( .42 ); await shot( "wf_%02d" % i )
+	p.stick = Vector2.ZERO
+func s_wsea() -> void: at( 236, -430, 3.6, -.10 ); await wait( 1.5 ); await shot( "wsea" )
+func s_wlake() -> void: at( -46, 22, .6, -.10 ); await wait( 1.5 ); await shot( "wlake" )
 func s_wade() -> void: at( -46, 22, .6 ); p.stick = Vector2( 0, 1 ); await wait( 2.4 ); await shot( "wade" ); await wait( 7. ); await shot( "swim" ); p.stick = Vector2.ZERO
 func s_late() -> void:
 	at( -46, 22, .6 )

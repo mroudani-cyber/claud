@@ -91,6 +91,32 @@ func weather( dt: float, rain: float, sheltered: float, wl: float, sun: float ) 
 			gown_k = firm; for i in 8: sims[ 0 ].set_stiffness( i, firm )
 	f.x *= .3; f.z *= .25 if f.z > 0. else 1.; f = f.limit_length( .34 )  # broadside wind presses cloth on the body more than it carries it off
 	for s in sims: s.external_force = f if s.setting_count > 2 else Vector3.ZERO
+# ---- the body in water and in grass: legs, trunk and hands each push what is really round them
+var part_ := {}; var spray_t := 0.
+func stir( dt: float, n: Node3D, wl: float ) -> void:
+	if dt <= 0.: return
+	var X := sk.global_transform; var id := 10 if who == "knight" else 40; var big := 1. if who == "knight" else .85; var deep := wl - global_position.y; spray_t -= dt
+	if deep < -.4 or wl < -100.:
+		if not airborne and not n.hero == null: n.core.grass_body( global_position.x, global_position.z, .62 if who == "knight" else .60, vel.x, vel.z, clampf( dt * ( 2. + speed * 3. ), 0., 1. ) )
+		if part_.is_empty(): return
+	var L := []; var hip: Vector3 = X * rig.g( "pelvis" ).origin; var chest: Vector3 = X * rig.g( "spine_03" ).origin
+	if swimming: L = [ [ chest, .19 * big, .40 ], [ hip, .17 * big, .30 ], [ X * rig.g( "head" ).origin, .10, .12 ] ]
+	else:
+		if wl > hip.y: L.append( [ hip.lerp( chest, clampf( ( wl - hip.y ) / maxf( chest.y - hip.y, .05 ), 0., 1. ) ), .22 * big, minf( wl - hip.y + .35, .8 ) ] )
+		else: L.append( [ hip, .2, 0. ] )
+	for s: String in [ "l", "r" ]:
+		var f: Vector3 = X * rig.g( "foot_" + s ).origin; var c: Vector3 = X * rig.g( "calf_" + s ).origin; var t: Vector3 = X * rig.g( "thigh_" + s ).origin; var q := f; var r := .085 * big; f.y -= .08
+		if wl > c.y: q = c.lerp( t, clampf( ( wl - c.y ) / maxf( absf( t.y - c.y ), .05 ), 0., 1. ) ); r = .115 * big
+		elif wl > f.y: q = f.lerp( c, clampf( ( wl - f.y ) / maxf( absf( c.y - f.y ), .05 ), 0., 1. ) )
+		L.append( [ q, r, clampf( wl - f.y, 0., .8 ) if wl > f.y else 0. ] ); var h: Vector3 = X * rig.g( "hand_" + s ).origin; L.append( [ h, .07 * big, clampf( wl - h.y + .05, 0., .3 ) if absf( wl - h.y ) < .35 else 0. ] )
+	for i in L.size():
+		var q: Vector3 = L[ i ][ 0 ]; var sub: float = L[ i ][ 2 ]; var o: Array = part_.get( i, [ q, 0., Vector3.ZERO ] ); var v: Vector3 = ( q - o[ 0 ] ) / dt; if v.length() > 14.: v = Vector3.ZERO
+		v = ( o[ 2 ] as Vector3 ).lerp( v, .6 ); n.core.water_body( id + i, q.x, q.z, L[ i ][ 1 ], sub, v.x, v.z ); var flat := Vector2( v.x, v.z ).length()
+		if sub > .01 and o[ 1 ] <= .01 and v.y < -.7: n.fx.kick_up( Vector3( q.x, wl, q.z ), Vector3( v.x * .35, 1.1 - v.y * .35, v.z * .35 ), clampf( -v.y * .3, .25, 1. ) )  # goes in
+		elif sub > .02 and flat > 1.5 and spray_t <= 0. and L[ i ][ 1 ] > .08: spray_t = .055; n.fx.kick_up( Vector3( q.x, wl, q.z ) + Vector3( v.x, 0, v.z ).normalized() * L[ i ][ 1 ], Vector3( v.x * .42, .5 + flat * .34, v.z * .42 ), clampf( ( flat - 1.2 ) * .30, .15, 1. ) )  # ploughs through
+		elif sub <= .01 and o[ 1 ] > .01 and v.y > .5: n.fx.kick_up( Vector3( q.x, wl + .05, q.z ), Vector3( v.x * .5, v.y * .5, v.z * .5 ), .25 )  # comes out dripping
+		part_[ i ] = [ q, sub, v ]
+	if deep < -.6: part_.clear()
 func tick( dt: float ) -> void:
 	now += dt; var d := global_position - seen; seen = global_position
 	if d.length() > 1.5:

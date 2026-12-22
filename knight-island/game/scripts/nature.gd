@@ -3,7 +3,7 @@ class_name Nature extends Node3D
 const MAT := [ "Water", "Sand", "Soil", "Mud", "Grass", "Leaf", "Wood", "Bark", "Stone", "Marble", "ClayTile", "Plaster", "Iron", "Steel", "Brass", "Gold", "Glass", "Cloth", "Rope", "Leather", "Flesh", "Fur", "Feather", "Bone", "Shell", "Mushroom", "Ash" ]
 const RHO := { Wood = 620., Bark = 480., Stone = 2600., Shell = 1900., Iron = 7600., Steel = 7800., Brass = 8400., Cloth = 300., Leather = 860., Bone = 1700., Rope = 400. }
 const PROP := { barrel = [ "Wood", 34. ], bucket = [ "Wood", 3.2 ], crate = [ "Wood", 14. ], basket = [ "Wood", 1.4 ], chest = [ "Wood", 30. ], stool = [ "Wood", 4. ], stump = [ "Wood", 90. ], stump2 = [ "Wood", 120. ], spade = [ "Wood", 2.2 ], axe = [ "Wood", 1.7 ], axe2 = [ "Wood", 2.4 ], lantern = [ "Iron", 1.6 ], picnic = [ "Wood", 5. ], bust = [ "Marble", 60. ], horse = [ "Marble", 900. ], lionhead = [ "Marble", 80. ] }
-const N := 160; const DX := .11; const GROUND := 20.48
+const N := 256; const DX := .09; const GROUND := 20.48; const MN := 192; const MDX := .125
 var core: IslandCore; var land: Land; var skies: Skies; var scatter: Scatter; var fx: Fx; var snd: Sound; var hero: Node3D; var mate: Node3D; var cam: Camera3D
 var kind := "auto"; var now_kind := "clear"; var next_t := 90.; var wind := 4.; var wind_to := 4.; var wdir := .3; var wdir_to := .3; var rain := 0.; var rain_to := 0.; var storm := 0.; var storm_to := 0.; var wet := 0.; var hour_rate := 1. / 75.; var bolt_t := 9.; var thunders: Array = []; var gust_ := 0.; var time := 0.; var clock := 0.; var shake := 0.; var season := .2
 var rip_tex: ImageTexture; var gnd_tex: ImageTexture; var rip_t := 0.; var gnd_t := 0.; var energy := 0.; var solid_at := Vector3( 1e9, 0, 0 )
@@ -11,7 +11,9 @@ var bodies: Array[ RigidBody3D ] = []; var was_in := {}; var trees: Array = []; 
 signal fell( at: Vector3 ); signal said( t: String ); signal bitten( who: Node3D, harm: float )
 const WEATHER := { clear = [ 3., 0., 0. ], breezy = [ 7.5, .10, 0. ], cloudy = [ 5.5, .42, 0. ], rain = [ 7., .72, .45 ], storm = [ 17., 1., 1. ] }
 func _ready() -> void:
-	core = Land.core; core.land_set( Land.h, Land.w, Land.N, Land.SIZE ); core.water_setup( N, DX, .55 ); core.water_follow( 0., 0. ); rip_tex = ImageTexture.create_from_image( core.water_step( .001 ) ); gnd_tex = ImageTexture.create_from_image( core.ground_step( .01, 0., 0., 0. ) ); var g := RenderingServer; g.global_shader_parameter_set( "ripple_map", rip_tex ); g.global_shader_parameter_set( "ground_map", gnd_tex ); g.global_shader_parameter_set( "season", season )
+	core = Land.core; core.fields_setup( N, DX, MN, MDX ); core.water_wind( wind, wdir, .2, 8., .4 ); core.fields_swap(); core.fields_work( .02, 0., 0., 0., .05 ); gnd_tex = ImageTexture.create_from_image( core.ground_step( .01, 0., 0., 0. ) ); var g := RenderingServer; var P: Array = core.fields_take(); rip_tex = ImageTexture.create_from_image( P[ 6 ] ); touch_tex = ImageTexture.create_from_image( P[ 7 ] )
+	for k in 2: var A := Texture2DArray.new(); A.create_from_images( [ P[ k ], P[ 2 + k ], P[ 4 + k ] ] ); wave_tex.append( A ); g.global_shader_parameter_set( [ "wave_a", "wave_b" ][ k ], A )
+	g.global_shader_parameter_set( "ripple_map", rip_tex ); g.global_shader_parameter_set( "touch_map", touch_tex ); g.global_shader_parameter_set( "ground_map", gnd_tex ); g.global_shader_parameter_set( "season", season )
 	shelters = [ [ Vector3( 118, 21.5, -48 ), 4.9, 26.5 ], [ Vector3( 27.4, 8.5, 147.5 ), 1.5, 10.2 ] ]; props()
 # ---------------------------------------------------------------- weather
 func set_weather( k: String, now := false ) -> void:
@@ -70,10 +72,17 @@ func bolt( p: Vector3 ) -> void:
 		a = b
 	var m := MeshInstance3D.new(); m.mesh = s.commit(); var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.albedo_color = Color( 9, 10, 14 ); mt.cull_mode = BaseMaterial3D.CULL_DISABLED; mt.disable_fog = true; m.material_override = mt; m.cast_shadow = 0; add_child( m ); fx.light( p + Vector3.UP * 4., Color( .75, .82, 1. ), 40., 60., 7. ); get_tree().create_timer( .16 ).timeout.connect( m.queue_free )
 # ---------------------------------------------------------------- water and the ground's memory
-func _water( dt: float ) -> void:
+var wave_tex: Array[ Texture2DArray ] = []; var touch_tex: ImageTexture; var job := -1; var owed := 0.; var tide := 0.
+func _exit_tree() -> void: if job >= 0: WorkerThreadPool.wait_for_task_completion( job ); job = -1
+func _water( dt: float ) -> void:  # sea, pool and meadow are worked out on another core; here the finished step goes to the screen and the next one starts
 	if hero == null: return
-	var h := hero.global_position; rip_t += dt; gnd_t += dt
-	if rip_t > 1. / rate: var c := core.water_follow( h.x, h.z ); var im: Image = core.water_step( minf( rip_t, .06 ) ); rip_tex.update( im ); RenderingServer.global_shader_parameter_set( "ripple_rect", Vector4( c.x, c.y, N * DX, 1. ) ); rip_t = 0.
+	var h := hero.global_position; gnd_t += dt; owed += dt; tide = fposmod( tide + dt, 7300. ); var g := RenderingServer; var v := wind; var lake := Vector2( lerpf( .10, .60, smoothstep( 3., 16., v ) ), lerpf( .60, 1.30, smoothstep( 1.5, 10., v ) ) ); var br := clampf( .40 + .42 * Land.sea_state.height, .4, 1.35 ); var d := Land.wind_v.normalized()
+	g.global_shader_parameter_set( "wtime", tide ); g.global_shader_parameter_set( "swell", Vector4( lake.x, lake.y, br, Land.sea_state.white ) ); core.sea_look( tide, lake.x, lake.y, br, d.x, d.y, fposmod( run, 6000. ) )
+	if job >= 0 and WorkerThreadPool.is_task_completed( job ):
+		WorkerThreadPool.wait_for_task_completion( job ); job = -1; var P: Array = core.fields_take()
+		for k in 6: wave_tex[ k % 2 ].update_layer( P[ k ], k / 2 )
+		rip_tex.update( P[ 6 ] ); touch_tex.update( P[ 7 ] ); g.global_shader_parameter_set( "ripple_rect", Vector4( P[ 8 ].x, P[ 8 ].y, N * DX, 1. ) )
+	if job < 0: core.water_wind( v, wdir, minf( Land.sea_state.height, 2.6 ), clampf( Land.sea_state.length, 6., 70. ), .34 + .5 * storm ); core.fields_swap(); job = WorkerThreadPool.add_task( core.fields_work.bind( minf( owed, .1 ), h.x, h.z, rain, .014 ), true ); owed = 0.
 	if gnd_t > .066: gnd_tex.update( core.ground_step( gnd_t, h.x, h.z, .010 + rain * .06 + maxf( 0., Land.wind_v.length() - 6. ) * .006 ) ); gnd_t = 0.
 func splash( p: Vector3, mass: float, speed: float, loud := true ) -> Dictionary:
 	var wl := Land.water_level( p.x, p.z ); var dep := maxf( wl - Land.height( p.x, p.z ), .02 ); var s: Dictionary = core.water_hit( p.x, p.z, mass, speed, dep ); var at := Vector3( p.x, wl + .01, p.z ); if cam.global_position.distance_to( at ) < 90.: fx.splash( at, s.radius, s.height )
@@ -84,7 +93,7 @@ func footstep( who: Actor, p: Vector3, hard: float ) -> void:
 	var wl := Land.water_level( p.x, p.z ); var g := Land.height( p.x, p.z ); var y := who.global_position.y; var srf := Land.surface( p.x, p.z ); var steel := who.who == "knight"
 	if wl > y + .02:
 		var d := wl - y
-		core.water_hit( p.x, p.z, 2.5 + 5. * minf( d, .8 ), 1.2 + hard * 2.4, maxf( d, .05 ) )
+		if d < .35: core.water_hit( p.x, p.z, 1.2 + 4. * d, .8 + hard * 2.2, maxf( d, .05 ) )
 		Sound.play( "step_water", p, -12. + hard * 10., 1. if d < .3 else .8 )
 		if hard > .5 or d < .3: fx.puff( "drops", Vector3( p.x, wl, p.z ) )
 		

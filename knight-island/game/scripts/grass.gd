@@ -1,36 +1,26 @@
 class_name Grass extends Node3D
-# Blades near, thinner further out; three sizes of tile carried along with the eye.
-var rings: Array = []
+# Blades, stalks with ears, low leaves and flowers near you; further out fewer and wider, as far as the eye can tell them apart.
+#   size of tile, count per m², points along, out to, width, share kept at the far end, kind
+const BLADES := [ [], [ [ 5., 180., 3, 9., .014, .55 ], [ 10., 44., 2, 34., .029, .42 ], [ 24., 7., 1, 90., .070, .45 ] ], [ [ 4., 370., 4, 9., .0120, .55 ], [ 10., 105., 2, 34., .024, .40 ], [ 24., 20., 1, 110., .064, .40 ], [ 48., 2.6, 1, 220., .16, .5 ] ], [ [ 4., 560., 5, 11., .0105, .55 ], [ 10., 160., 3, 42., .021, .40 ], [ 24., 30., 1, 140., .048, .36 ], [ 48., 4.4, 1, 340., .14, .45 ] ] ]
+const MORE := [ [], [ [ 5., 14., 8, 16., .0040, .5, 1 ], [ 5., 80., 3, 8., .013, .5, 2 ], [ 5., 16., 5, 20., .001, .4, 3 ] ], [ [ 5., 26., 10, 26., .0036, .4, 1 ], [ 4., 170., 3, 12., .012, .5, 2 ], [ 5., 26., 6, 30., .001, .4, 3 ] ], [ [ 5., 36., 12, 38., .0034, .4, 1 ], [ 4., 260., 4, 16., .011, .5, 2 ], [ 5., 40., 7, 42., .001, .4, 3 ] ] ]
+var rings: Array = []; static var end := 0.; static var cache := {}
 func quality( q: Dictionary ) -> void:
 	for c in get_children(): c.queue_free()
-	rings.clear(); if q.grass <= 0: return
-	var D: Array = [ [], [ [ 5., 90., 4, 11., 1. ], [ 10., 22., 2, 28., 2.2 ] ], [ [ 5., 240., 4, 11., 1. ], [ 10., 60., 2, 32., 1.9 ], [ 20., 11., 1, 75., 4.5 ] ], [ [ 5., 420., 4, 16., .9 ], [ 10., 120., 3, 44., 1.6 ], [ 20., 18., 1, 110., 4. ] ] ][ q.grass ]; var r0 := 0.
-	for d: Array in D:
-		var m := ShaderMaterial.new(); m.shader = load( "res://shaders/grass.gdshader" ); m.set_shader_parameter( "colors", load( "res://land/ground_color.png" ) ); m.set_shader_parameter( "range", Vector2( r0, d[ 3 ] ) ); m.set_shader_parameter( "wide", .0040 * d[ 4 ] ); m.set_shader_parameter( "edge", 3. if d[ 3 ] < 20. else 8. )
-		var mesh := tile( d[ 0 ], int( d[ 1 ] * d[ 0 ] * d[ 0 ] ), d[ 2 ] ); var R := int( ceil( ( d[ 3 ] + 4. ) / d[ 0 ] ) ); var T := []
-		for j in range( -R, R + 1 ): for i in range( -R, R + 1 ):
-			if Vector2( maxf( absf( i ) - 1., 0. ), maxf( absf( j ) - 1., 0. ) ).length() * d[ 0 ] > d[ 3 ] + 4. or Vector2( absf( i ) + 1., absf( j ) + 1. ).length() * d[ 0 ] < r0 - 8.: continue
-			var n := MeshInstance3D.new(); n.mesh = mesh; n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child( n ); T.append( [ n, i, j ] )
-		rings.append( { s = d[ 0 ], tiles = T, at = Vector2( 1e9, 0 ) } ); r0 = d[ 3 ]
-func tile( s: float, n: int, seg: int ) -> ArrayMesh:
-	var V := PackedVector3Array(); var U := PackedVector2Array(); var U2 := PackedVector2Array(); var I := PackedInt32Array(); var g := RandomNumberGenerator.new(); g.seed = 7; var k := int( ceil( sqrt( n ) ) ); var c := s / k
-	for a in k * k:
-		var root := Vector2( ( a % k + g.randf() ) * c, ( a / k + g.randf() ) * c ); var o := V.size()
-		for y in seg + 1:
-			var t := y / float( seg )
-			if y == seg: V.append( Vector3( root.x, .4, root.y ) ); U.append( Vector2( 0, 1 ) ); U2.append( root )
-			else: for x: float in [ -1., 1. ]: V.append( Vector3( root.x, t * .4, root.y ) ); U.append( Vector2( x, t ) ); U2.append( root )
-		for y in seg:
-			var b := o + y * 2
-			if y == seg - 1: I.append_array( [ b, b + 1, b + 2 ] )
-			else: I.append_array( [ b, b + 1, b + 2, b + 1, b + 3, b + 2 ] )
-	var A := []; A.resize( Mesh.ARRAY_MAX ); A[ Mesh.ARRAY_VERTEX ] = V; A[ Mesh.ARRAY_TEX_UV ] = U; A[ Mesh.ARRAY_TEX_UV2 ] = U2; A[ Mesh.ARRAY_INDEX ] = I; var m := ArrayMesh.new(); m.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, A ); return m
+	rings.clear(); end = 0.; if q.grass <= 0: RenderingServer.global_shader_parameter_set( "grass_end", 0. ); return
+	var far: float = clampf( float( q.get( "reach", 1. ) ), .5, 1.6 ); var r0 := 0.
+	for d: Array in BLADES[ q.grass ]: var r1: float = d[ 3 ] * ( far if d[ 3 ] > 20. else 1. ); _ring( d, 0, r0, r1 ); r0 = r1
+	end = r0; for d: Array in MORE[ q.grass ]: _ring( d, d[ 6 ], 0., d[ 3 ] * far )
+	RenderingServer.global_shader_parameter_set( "grass_end", end )
+func _ring( d: Array, kind: int, r0: float, r1: float ) -> void:
+	var m := ShaderMaterial.new(); m.shader = load( "res://shaders/grass.gdshader" ); m.set_shader_parameter( "kind", kind ); m.set_shader_parameter( "tile", d[ 0 ] ); m.set_shader_parameter( "range", Vector2( r0, r1 ) ); m.set_shader_parameter( "wide", d[ 4 ] ); m.set_shader_parameter( "edge", clampf( r1 * .22, 2., 40. ) ); m.set_shader_parameter( "stay", Vector4( r0, r1, d[ 5 ], 0 ) )
+	var key := "%s|%s|%s|%s" % [ d[ 0 ], d[ 1 ], d[ 2 ], kind ]; if not cache.has( key ): var am := ArrayMesh.new(); am.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, Land.core.grass_tile( d[ 0 ], int( d[ 1 ] * d[ 0 ] * d[ 0 ] ), d[ 2 ], kind ), [], {}, 0 ); cache[ key ] = am
+	var mesh: ArrayMesh = cache[ key ]; var pad := clampf( r1 * .11, 1., 20. ); var R := int( ceil( ( r1 + pad ) / d[ 0 ] ) ); var T := []
+	for j in range( -R, R + 1 ): for i in range( -R, R + 1 ):
+		if Vector2( maxf( absf( i ) - 1., 0. ), maxf( absf( j ) - 1., 0. ) ).length() * d[ 0 ] > r1 + pad or Vector2( absf( i ) + 1., absf( j ) + 1. ).length() * d[ 0 ] < r0 - pad: continue
+		var n := MeshInstance3D.new(); n.mesh = mesh; n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.layers = Mirror.HIDE if kind > 0 or r0 < 20. or r0 > 100. else 1; add_child( n ); T.append( [ n, i, j ] )
+	rings.append( { s = d[ 0 ], tiles = T, at = Vector2( 1e9, 0 ), kind = kind } )
 func follow( e: Vector3 ) -> void:
 	for r: Dictionary in rings:
 		var c := Vector2( floorf( e.x / r.s ), floorf( e.z / r.s ) ); if c == r.at: continue
-		r.at = c
-		for t: Array in r.tiles:
-			var p := Vector3( ( c.x + t[ 1 ] ) * r.s, 0, ( c.y + t[ 2 ] ) * r.s ); var lo := 1e9; var hi := -1e9; var any := false
-			for j in 3: for i in 3:
-				var x: float = p.x + i * r.s * .5; var z: float = p.z + j * r.s * .5; var y := Land.height( x, z ); lo = minf( lo, y ); hi = maxf( hi, y ); var m := Land.masks( x, z ); any = any or ( y > .5 and m.b < .5 and m.g < .6 )
-			var n: MeshInstance3D = t[ 0 ]; n.visible = any; n.position = p; n.custom_aabb = AABB( Vector3( -.5, lo - 1.5, -.5 ), Vector3( r.s + 1., hi - lo + 3.5, r.s + 1. ) )
+		r.at = c; var S: float = r.s; var P := PackedVector2Array(); for t: Array in r.tiles: P.append( Vector2( ( c.x + t[ 1 ] ) * S, ( c.y + t[ 2 ] ) * S ) )
+		var B: PackedVector2Array = Land.core.tiles_at( P, S, r.kind ); for i in r.tiles.size(): var n: MeshInstance3D = r.tiles[ i ][ 0 ]; var b := B[ i ]; n.visible = b.y > b.x; if n.visible: n.position = Vector3( P[ i ].x, 0, P[ i ].y ); n.custom_aabb = AABB( Vector3( -.9, b.x - .3, -.9 ), Vector3( S + 1.8, b.y - b.x + 2.4, S + 1.8 ) )

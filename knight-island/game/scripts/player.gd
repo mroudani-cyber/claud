@@ -79,7 +79,7 @@ func step( dt: float ) -> void:
 	var deep := wl - gy; if not swim and wl - p.y > 1.36 and deep > 1.4: _into_water( true )
 	elif swim and deep < 1.18: _into_water( false )
 	if swim:
-		var sp := 1.25 if not pressed( "sprint" ) else 2.; want = dir.normalized() * sp * minf( 1., mv.length() * 1.5 ) if mv.length() > .06 else Vector3.ZERO; var fl := Nature.flow( p.x, p.z ); hv = hv.lerp( want + Vector3( fl.x, 0, fl.y ) * .8, 1. - exp( -2.6 * dt ) ); var ty := wl - 1.40 - ( .10 if want.length() > .3 else .0 ); vy = lerpf( vy, clampf( ( ty - p.y ) * 5., -3., 3. ), 1. - exp( -6. * dt ) ); ground = false; air = 0.; top_y = p.y; stamina = clampf( stamina - dt * .16, 0., 1. ); wake -= dt; if wake < 0. and hv.length() > .2: wake = .16; n.core.water_hit( p.x + sin( k.yaw ) * .5 + randf_range( -.4, .4 ), p.z + cos( k.yaw ) * .5 + randf_range( -.4, .4 ), 2.4, .5 + hv.length() * .7, 1. ); if randf() < .22: Sound.play( "step_water", head(), -13., .75 )
+		var sp := 1.25 if not pressed( "sprint" ) else 2.; want = dir.normalized() * sp * minf( 1., mv.length() * 1.5 ) if mv.length() > .06 else Vector3.ZERO; var fl := Nature.flow( p.x, p.z ); hv = hv.lerp( want + Vector3( fl.x, 0, fl.y ) * .8, 1. - exp( -2.6 * dt ) ); var ty := wl - 1.40 - ( .10 if want.length() > .3 else .0 ); vy = lerpf( vy, clampf( ( ty - p.y ) * 5., -3., 3. ), 1. - exp( -6. * dt ) ); ground = false; air = 0.; top_y = p.y; stamina = clampf( stamina - dt * .16, 0., 1. ); wake -= dt * ( .4 + hv.length() ); if wake < 0.: wake = randf_range( .7, 1.1 ); Sound.play( "step_water", head(), -13., .75 )
 	elif roll >= 0.:
 		roll += dt / 1.02; hv = roll_v * ( smoothstep( 0., .12, roll ) * ( 1. - smoothstep( .62, 1., roll ) ) ); vy -= 13. * dt; if roll >= 1.: roll = -1.
 	else:
@@ -101,7 +101,6 @@ func step( dt: float ) -> void:
 		if ground: k.set_meta( "splash", false )
 	if ground and not swim and roll < 0. and want.length() > .6 and k.is_on_wall() and hv.length() < want.length() * .45: var wn := k.get_wall_normal(); wn.y = 0.; bump = .22; bump_s = 1. if wn.cross( want ).y < 0. else -1.  # round a trunk instead of stopping dead
 	n.kick( p, hv )
-	if dep > .04 and not swim and hv.length() > .5: wake -= dt; if wake < 0.: wake = .11; n.core.water_hit( p.x + sin( k.yaw ) * .25, p.z + cos( k.yaw ) * .25, 1.2 + 3. * minf( dep, 1. ), .35 + hv.length() * .42, dep )
 	# ---- which way he faces
 	var fy := k.yaw; if strafe and roll < 0.: fy = cy
 	elif roll >= 0.: fy = atan2( roll_v.x, roll_v.z )
@@ -111,7 +110,7 @@ func step( dt: float ) -> void:
 	k.to_state( "swim" if swim else "air" if not ground and air > .16 else "crouch" if k.crouching else "move" ); k.rig.foot_w = lerpf( k.rig.foot_w, 0. if swim or air > .1 or roll >= 0. or k.dead else 1., 1. - exp( -10. * dt ) )
 	var dy := wrapf( cy - k.yaw, -PI, PI ); k.rig.pitch = lerpf( k.rig.pitch, cp + kick_p * .5 if gun or k.blocking else cp * .3, 1. - exp( -18. * dt ) ); k.rig.aim_yaw = dy; k.rig.aim_w = k.aim if gun else k.block; var tgt := cam.global_position + aim_dir() * 12.; k.rig.look = k.to_local( tgt ) if absf( dy ) < 1.7 else Vector3( 0, 1.7, 8 ); k.rig.look_w = lerpf( k.rig.look_w, 0. if roll >= 0. or k.dead or swim else .85, 1. - exp( -6. * dt ) ); k.rig.effort = lerpf( k.rig.effort, 1. - stamina, 1. - exp( -1.5 * dt ) )
 	k.locomotion( dt, hv, k.yaw ); k.handle( dt ); k.tick( dt ); k.weather( dt, n.rain, n.sheltered( p ), wl, maxf( Skies.sun_v.y, 0. ) * ( 1. - n.storm ) )
-	_weapons( dt ); _flying( dt ); _torch( dt ); _breath( dt ); _hints( dt ); camera( dt )
+	k.stir( dt, n, wl ); _weapons( dt ); _flying( dt ); _torch( dt ); _breath( dt ); _hints( dt ); camera( dt )
 	k.health = minf( 100., k.health + dt * ( 2.2 if hurt <= 0. else 0. ) ) if not k.dead else 0.
 func _step_up( dt: float ) -> void:
 	var x := k.global_transform; var d := hv.normalized() * maxf( hv.length() * dt, .06 ); if not k.test_move( x, d ): return

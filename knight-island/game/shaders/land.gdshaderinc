@@ -32,19 +32,41 @@ vec2 hash2( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * vec3( .1031, .1030, .0973
 // gusts travel over the land with the wind
 float gust( vec2 p ) { vec2 q = p - wind.xy * wind.w; return textureLod( noise_map, q * .011, 0. ).a * .65 + textureLod( noise_map, q * .037 + .3, 0. ).a * .35; }
 
-// ---- the sea surface: four trains of Gerstner waves scaled by the sea state, dying in the shallows
-void wave_( vec2 p, vec2 d, float len, float amp, float steep, float t, inout vec3 o, inout vec3 n ) {
-	float k = 6.28318 / len, w = sqrt( 9.81 * k ), ph = k * dot( d, p ) - w * t, s = sin( ph ), c = cos( ph ), q = steep;
-	o += vec3( d.x * q * amp * c, amp * s, d.y * q * amp * c ); n += vec3( -d.x * k * amp * c, -q * k * amp * s, -d.y * k * amp * c );
+global uniform sampler2D grass_map : filter_linear, repeat_disable;  // what grows here: height /1.3 m, how close, how dry, which kind
+global uniform float grass_end;  // where the last blade stands
+vec3 turf( highp vec2 p, vec4 g, float n ) {  // the colour of a field seen from above; blades and the land under and beyond them share it
+	float d = clamp( g.b + ( season - .2 ) * .6 + ( n - .5 ) * .35, 0., 1. ); vec3 c = mix( vec3( .046, .092, .019 ), vec3( .098, .138, .030 ), smoothstep( .0, .45, d ) ); c = mix( c, vec3( .150, .152, .052 ), smoothstep( .50, 1.15, d ) );
+	return mix( mix( c, vec3( .070, .108, .034 ), smoothstep( .1, .5, g.a ) ), vec3( .185, .190, .105 ), smoothstep( .55, 1., g.a ) );
 }
+// ---- moving water. The waves come from the engine (island/physics/Waves.h): three square tiles of real sea, 173, 31 and 5.7 m wide, laid at different angles.
+global uniform highp float wtime;     // the clock the waves run by, shared with everything that floats
+global uniform highp sampler2DArray wave_a : filter_linear_mipmap, repeat_enable;   // moved sideways x, up, sideways z; foam
+global uniform highp sampler2DArray wave_b : filter_linear_mipmap, repeat_enable;   // slope x, slope z, slope squared, squeeze
+global uniform highp sampler2D shore_map : filter_linear, repeat_disable;           // metres to the coast line, the sea positive
+global uniform highp vec4 swell;      // lake: middle waves, small waves; breakers: height; how white
+global uniform highp sampler2D touch_map : filter_linear, repeat_enable;            // how the plants near the hero are bent: x, z, trodden
+const float TOUCH = 24.;
 vec2 turn( vec2 d, float a ) { float c = cos( a ), s = sin( a ); return vec2( d.x * c - d.y * s, d.x * s + d.y * c ); }
-void sea_wave( vec2 p, float t, float calm, out vec3 o, out vec3 n ) {
-	o = vec3( 0. ); n = vec3( 0., 1., 0. ); vec2 d = normalize( wind.xy + vec2( 1e-4, 0. ) ); float A = sea.x * .5 * calm, L = max( sea.z, 6. );
-	wave_( p, turn( d, .10 ), L, A * .55, .75, t, o, n ); wave_( p, turn( d, -.42 ), L * .61, A * .36, .75, t, o, n ); wave_( p, turn( d, .71 ), L * .37, A * .24, .7, t, o, n ); wave_( p, turn( d, -1.1 ), L * .21, A * .15, .6, t, o, n );
+highp vec2 tile_uv( highp vec2 p, int c ) { return c == 0 ? p / 173. : c == 1 ? vec2( p.x * .8138785 - p.y * .5810352, p.x * .5810352 + p.y * .8138785 ) / 31. : vec2( p.x * .5816831 + p.y * .8134155, -p.x * .8134155 + p.y * .5816831 ) / 5.7; }
+vec3 sea_gain( float dep ) { return vec3( smoothstep( -.5, 9., dep ), smoothstep( -.3, 2.4, dep ), smoothstep( -.2, .6, dep ) ); }  // the longer the wave, the sooner it feels the bottom
+float shore_at( highp vec2 p ) { return textureLod( shore_map, land_uv( p ), 0. ).r; }
+// Breakers: they come in one after another, stand up as the bottom rises, fall over and run on as white water. x height, y foam, z phase of the wave
+vec3 breaker( highp vec2 p, float d ) {
+	if ( d > 62. || d < -30. ) return vec3( 0. ); float nz = textureLod( noise_map, p * .0031, 0. ).a, ph = .36 * sqrt( max( d, 0. ) + .6 ) + wtime / 7.3 + nz * 1.7, n = floor( ph ), f = ph - n, seg = textureLod( noise_map, p * .0057 + n * .371, 0. ).b;
+	float broke = smoothstep( 17., 8.5, d + seg * 5. ), w = mix( .24, .055, smoothstep( 26., 11., d ) ), H = swell.z * smoothstep( 58., 14., d ) * smoothstep( -2.5, 7., d ) * mix( .35, 1.25, smoothstep( .2, .8, seg ) ) * mix( 1., .62, broke );
+	float up = smoothstep( .30 - w, .30, f ), y = f < .30 ? up * up * ( 1.6 - .6 * up ) : exp( -( f - .30 ) * mix( 6.5, 3.4, broke ) ) * ( 1. - smoothstep( .8, 1., f ) );
+	return vec3( H * y, broke * smoothstep( .30 - w * 1.1, .30, f ) * exp( -max( f - .30, 0. ) * 3.3 ) * smoothstep( -3., 3., d ) * mix( .5, 1.25, seg ), f );
 }
-float run_up( vec2 p, float t ) { float k = texture( noise_map, p * .013 ).a; return .16 * sin( t * .72 + k * 9. ) * ( .5 + sea.x ) + .05; }  // the swash on the sand
-
-vec3 caustic( vec3 p, float depth ) { vec2 q = p.xz * .22; float a = textureLod( noise_map, q + wind.xy * TIME * .012, 0. ).g, b = textureLod( noise_map, q * 1.31 - vec2( TIME * .017, .4 ), 0. ).g; return vec3( min( a, b ) * 3.4 * exp( -depth * .35 ) * smoothstep( .02, .4, depth ) ); }
+vec2 swash( highp vec2 p ) {  // x how high the last wave stands on the sand now, y how high it wetted it
+	float nz = textureLod( noise_map, p * .0031, 0. ).a, ph = .279 + wtime / 7.3 + nz * 1.7, n = floor( ph ), f = ph - n, a = textureLod( noise_map, p * .0057 + n * .371, 0. ).b, b = textureLod( noise_map, p * .0057 + ( n - 1. ) * .371, 0. ).b; a = swell.z * .55 * mix( .35, 1.25, smoothstep( .2, .8, a ) ); b = swell.z * .55 * mix( .35, 1.25, smoothstep( .2, .8, b ) );
+	float now = f < .22 ? b * exp( -( f + .70 ) * 3.4 ) : f < .36 ? mix( b * .045, a, smoothstep( .22, .36, f ) ) : a * exp( -( f - .36 ) * 3.4 ); return vec2( now, max( b * exp( -( f + .64 ) * .8 ), f > .30 ? a * smoothstep( .22, .36, f ) * exp( -max( f - .36, 0. ) * .8 ) : 0. ) ) + .03;
+}
+vec3 caustic( highp vec3 p, float depth, vec3 g ) {  // the surface above gathers the light: where it is humped the bed is bright
+	highp vec2 q = p.xz + sun_dir.xz / max( sun_dir.y, .3 ) * depth * .75; float k = min( depth, 2.6 ), l = -( textureLod( wave_b, vec3( tile_uv( q, 1 ), 1. ), 0. ).a * .55 * g.y + textureLod( wave_b, vec3( tile_uv( q, 2 ), 2. ), depth * .25 ).a * 2.3 * g.z ) * k; vec2 r = ( q - ripple_rect.xy ) / ripple_rect.z;
+	if ( ripple_rect.w > 0. && all( greaterThan( r, vec2( .02 ) ) ) && all( lessThan( r, vec2( .98 ) ) ) ) { float e = 1.5 / 256.; vec4 a = textureLod( ripple_map, r + vec2( e, 0. ), 0. ), b = textureLod( ripple_map, r - vec2( e, 0. ), 0. ), c = textureLod( ripple_map, r + vec2( 0., e ), 0. ), d = textureLod( ripple_map, r - vec2( 0., e ), 0. ); l += clamp( -( a.g - b.g + c.b - d.b ) / ( ripple_rect.z * e * 2. ) * .14 * k, -1., 1. ); }
+	float f = 1. / max( 1. - l * 1.5, .16 ) - 1.; return vec3( .95, 1., .92 ) * clamp( f, -.45, 3.2 ) * smoothstep( .02, .35, depth ) * exp( -depth * .22 );
+}
+vec3 touched( highp vec2 root ) { vec2 e = abs( root - hero.xz ); float k = smoothstep( TOUCH * .5 - .5, TOUCH * .5 - 2.5, max( e.x, e.y ) ); return k <= 0. ? vec3( 0. ) : textureLod( touch_map, root / TOUCH, 0. ).rgb * k; }
 // What polished metal sees below the sky line: ground, slopes, trees. rgb and how much of it hides the sky.
 vec4 land_mirror( vec3 R, float rough ) {
 	vec4 at_ = texture( mask_map, land_uv( hero.xz ) ); float wood = at_.r, az = atan( R.x, R.z ) * .955, w = .03 + rough * .9; float edge = .10 + texture( noise_map, vec2( az, .21 ) ).r * .16 + wood * ( .25 + texture( noise_map, vec2( az * 2., R.y * .8 ) ).r * .75 );

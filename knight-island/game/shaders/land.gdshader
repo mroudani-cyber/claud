@@ -20,8 +20,11 @@ void fragment() {
 	// grassland: two scans, and two sizes of each so the repeat never shows
 	Mat m = lay( p / 2.6, 0., dx / 2.6, dy / 2.6 ), g2 = lay( r1 * p / 9., 1., r1 * dx / 9., r1 * dy / 9. );
 	mixin( m, g2, patch_ * .75, 1. ); float far = smoothstep( 14., 60., dist ); vec3 wide = textureGrad( colors, vec3( r1 * p / 13., 0. ), r1 * dx / 13., r1 * dy / 13. ).rgb; m.c = mix( m.c, wide, .35 + .3 * far );
-	{ float g = dot( m.c, vec3( .3, .55, .15 ) ); m.c = mix( vec3( g ), m.c, .55 ) * mix( vec3( .46, .74, .20 ), mix( vec3( .66, .82, .26 ), vec3( .95, .80, .38 ), season ), smoothstep( .3, .7, n2 ) ) * .92; }
-	if ( mk.r > .02 ) { Mat f = lay( p / 2.4, 2., dx / 2.4, dy / 2.4 ); f.c *= vec3( .44, .38, .29 ); mixin( m, f, smoothstep( .12, .75, mk.r ), 1. ); }
+	vec4 gm = texture( grass_map, luv ); vec3 tf = turf( p, gm, n1 ); float lush = smoothstep( .05, .6, gm.g ), g_ = dot( m.c, vec3( .3, .55, .15 ) ) / .19, stand = lush * step( .5, grass_end ) * ( 1. - smoothstep( grass_end * .06, grass_end * .32, dist ) );
+	float fur = texture( noise_map, p * .9 ).b * .5 + texture( noise_map, p * .27 + .4 ).b * .5; vec3 field = tf * mix( .72, 1.28, smoothstep( .25, .75, fur ) ) * mix( 1., g_, .35 );  // seen from afar the field is its own blades
+	m.c = mix( mix( vec3( g_ * .19 ), m.c, .5 ) * vec3( .56, .60, .32 ), field, max( lush * ( 1. - stand ), .45 ) ); m.c = mix( m.c, mix( tf, vec3( .070, .056, .030 ), .40 ) * clamp( g_ * g_ * .75, .18, 1.5 ) * .60, stand );  // between the blades: thatch and shade
+	m.r = mix( m.r, .95, lush * .6 ); m.n *= mix( 1., .6, lush );
+	if ( mk.r > .02 ) { Mat f = lay( p / 2.4, 2., dx / 2.4, dy / 2.4 ); f.c *= vec3( .44, .38, .29 ); mixin( m, f, smoothstep( .12, .75, mk.r ) * mix( 1., .10, lush * ( 1. - stand ) ), 1. ); }
 	if ( mk.a > .02 ) { Mat q = lay( p / 2.2, 7., dx / 2.2, dy / 2.2 ); q.c *= vec3( 1.02, .92, .8 ); mixin( m, q, mk.a * mix( .62, 1., n1 ), 1. ); }
 	float wl = texelFetch( water_map, clamp( ivec2( round( ( p + LAND * .5 ) / LCELL ) ), ivec2( 0 ), ivec2( LN - 1 ) ), 0 ).r, bank = sh.a * step( .3, wp.y + 100. * step( mk.b, .4 ) );
 	if ( bank > .3 && mk.b < .6 ) { Mat q = lay( p / 1.9 + .3, 7., dx / 1.9, dy / 1.9 ); q.c *= .72; mixin( m, q, smoothstep( .55, .98, bank + ( n1 - .5 ) * .35 ), 1. ); }
@@ -37,10 +40,11 @@ void fragment() {
 		Mat r = lay( u / 7., 5., du / 7., dv / 7. ), t = lay( p / 5., 6., dx / 5., dy / 5. ); vec3 wide_r = textureGrad( colors, vec3( u / 31., 5. ), du / 31., dv / 31. ).rgb; r.c = mix( r.c, wide_r, .4 ) * vec3( .92, .9, .88 ); t.c *= .8; mixin( r, t, smoothstep( .42, .62, a.y + ( n1 - .5 ) * .3 ), 1. );
 		float gl = dot( r.c, vec3( .3, .6, .1 ) ); r.c = mix( vec3( gl ), r.c, .62 ) * .78; r.n *= 1.5; mixin( m, r, rk, 1. );
 	}
+	{ float sh_ = stand * ( 1. - rk ); float gl = dot( m.c, vec3( .3, .6, .1 ) ); m.c = mix( m.c, mix( m.c, tf * gl * 7., .45 ) * .36, sh_ ); }  // under a stand of grass little light is left
 	// what lies under water
-	bool salt = wp.y < 0.3 && wl < -100.; float surf = salt ? run_up( p, TIME ) : wl, under = surf - wp.y; float damp = smoothstep( -.42 - .25 * n1, .02, under ) * step( -90., surf );
+	bool salt = wp.y < 1.1 && wl < -100. && shore_at( p ) > -26.; vec2 sw = salt ? swash( p ) : vec2( 0. ); float surf = salt ? sw.x * step( shore_at( p ), 6. ) : wl, under = surf - wp.y; float damp = salt ? smoothstep( -.10 - .10 * n1, .03, sw.y - wp.y ) : smoothstep( -.42 - .25 * n1, .02, under ) * step( -90., surf ); float sheen = salt ? smoothstep( -.02, .05, sw.y - wp.y ) * smoothstep( .10, -.02, under ) * mk.b : 0.;  // the film a wave leaves on the sand
 	if ( ! salt && ( wl < -100. || big.y < .38 ) ) { damp = 0.; under = -1.; }
-	if ( under > .02 && surf > -90. ) { m.c *= 1. + caustic( wp, under ) * sun_color.a * max( sun_dir.y, 0. ); m.c = mix( m.c, m.c * vec3( .45, .55, .38 ), clamp( under * .5, 0., .75 ) ); }
+	if ( under > .02 && surf > -90. ) { m.c *= 1. + caustic( wp, under, salt ? vec3( 1. ) : vec3( 0., swell.x, max( swell.y, .5 ) ) ) * sun_color.a * smoothstep( 0., .35, sun_dir.y ); m.c = mix( m.c, m.c * vec3( .45, .55, .38 ), clamp( under * .5, 0., .75 ) ); }
 	// what the ground remembers: prints, drips
 	vec2 e = abs( p - hero.xz ); if ( max( e.x, e.y ) < GROUND * .5 - .3 ) {
 		vec2 gu = p / GROUND; float s_ = 1. / 512.; vec4 g = texture( ground_map, gu ); float gx = texture( ground_map, gu + vec2( s_, 0. ) ).r - texture( ground_map, gu - vec2( s_, 0. ) ).r, gz = texture( ground_map, gu + vec2( 0., s_ ) ).r - texture( ground_map, gu - vec2( 0., s_ ) ).r;
@@ -49,6 +53,7 @@ void fragment() {
 	// rain: soaks in, darkens, and stands in the hollows
 	float flat_ = smoothstep( .93, .995, big.y ), pud = smoothstep( .42, .30, m.h + ( n1 - .5 ) * .5 - wet * .22 ) * flat_ * smoothstep( .45, .95, wet ) * ( 1. - mk.b * .8 ) * ( 1. - rk ); float w_ = max( wet * .85, damp );
 	m.c *= mix( 1., mix( .52, .74, m.r * 0. + rk ), w_ ); m.r = mix( m.r, mix( .42, .26, flat_ * ( .4 + rk ) ), w_ * .85 );
+	pud = max( pud, sheen * .85 );
 	vec2 rp = vec2( 0. ); if ( pud > .01 && rain > .01 && detail > .5 && dist < 40. ) { for ( int k = 0; k < 2; k++ ) { vec2 c = p * ( 2.4 + float( k ) ) + float( k ) * 7.7, id = floor( c ), h2 = hash2( id ); float t = fract( TIME * .9 + h2.x * 7. ); vec2 d = fract( c ) - .5 - ( h2 - .5 ) * .5; float l = length( d ), wv = sin( ( l - t * .45 ) * 60. ) * exp( -abs( l - t * .45 ) * 26. ) * ( 1. - t ); rp += normalize( d + 1e-4 ) * wv * step( h2.y, .3 + rain ) * .5; } }
 	m.c = mix( m.c, m.c * .45, pud ); m.r = mix( m.r, .03, pud ); m.n = mix( m.n, rp, pud );
 	float fadeN = mix( 1., .35, smoothstep( 30., 220., dist ) ); N = normalize( big + vec3( m.n.x, 0., m.n.y ) * 1.05 * fadeN * ( 1. - pud * .8 ) );

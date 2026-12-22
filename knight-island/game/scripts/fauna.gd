@@ -154,7 +154,7 @@ func live( b: Beast, dt: float, d: float, night: bool ) -> void:
 			if away.length() < 6.: b.to = p + away.normalized() * 8.; b.fear = maxf( b.fear, .5 )
 			var v := b.to - p; v.y = 0.; b.face( v, dt, 1.6 ); var sp := clampf( v.length() * .4, 0., .30 + b.fear * 1.4 ); var q := p + Vector3( sin( b.yaw ), 0, cos( b.yaw ) ) * sp * dt; var w := Land.fresh( q.x, q.z ); if w - ground( q ) < .2: b.to = b.home; q = p; b.yaw += dt; w = Land.fresh( p.x, p.z )
 			q.y = w + .012 * sin( b.clock * 2.1 ); b.global_position = q; b.rotation = Vector3( .03 * sin( b.clock * 1.7 ), b.yaw, .035 * sin( b.clock * 1.3 ) ); b.act.z = .5 * sin( b.clock * .45 ) * smoothstep( .2, .6, sin( b.clock * .21 ) ); var dab := smoothstep( .86, .95, sin( b.clock * .27 + b.home.z ) ); b.act.w = dab * 1.5
-			if sp > .12 and randf() < dt * 5. and d < 40.: n.core.water_hit( q.x, q.z, .05, .35 + sp, .5 )
+			if d < 16.: n.core.water_body( 900 + b.id, q.x, q.z, .13, .09, sin( b.yaw ) * sp, cos( b.yaw ) * sp )
 		"gull2", "buzzard": _soar( b, dt )
 		"crab", "bluecrab":
 			if b.t > b.wait_: b.t = 0.; b.wait_ = randf_range( 1.5, 6. ); b.state = "go" if randf() < .5 else "rest"; b.side = 1. if randf() < .5 else -1.; b.yaw_to = b.yaw + randf_range( -.7, .7 )
@@ -215,7 +215,7 @@ func _beast( b: Beast, dt: float, d: float, night: bool, hero: Vector3, away: Ve
 		A.speed_scale = clampf( b.spd / ( { doe = { walk = 1.1, trot = 3.4, run = 9.5 }, wolf = { walk = 1., trot = 2.9, run = 8.5 } }[ b.kind ][ c ] * s ), .5, 1.6 ) * 1.25
 		if b.spd > 4. and d < 45.: b.step_ += dt * b.spd; if b.step_ > 3.: b.step_ = 0.; Sound.play( "step_grass", p, -10., .8, 8. ); fx_step( b )
 	else: b.spd = 0.; A.speed_scale = 1.25
-	var w := Land.water_level( p.x, p.z ); if w > p.y + .1 and b.spd > .3 and randf() < dt * 7.: n.core.water_hit( p.x, p.z, 6., 1.5, .4 ); b.wet_ = 1.
+	var w := Land.water_level( p.x, p.z ); if d < 18.: n.core.grass_body( p.x, p.z, .55 * b.scale.x, sin( b.yaw ) * b.spd, cos( b.yaw ) * b.spd, dt * 3. ); if w > p.y + .06: b.wet_ = 1.; for i in 2: var e: Vector3 = Vector3( sin( b.yaw ), 0, cos( b.yaw ) ) * ( .38 if i == 0 else -.42 ); n.core.water_body( 700 + b.id * 2 + i, p.x + e.x, p.z + e.z, .11, minf( w - p.y, .8 ), sin( b.yaw ) * b.spd, cos( b.yaw ) * b.spd )
 	b.wet_ = maxf( 0., b.wet_ - dt * .02 ); seat( b, dt )
 func fx_step( b: Beast ) -> void:
 	var p := b.global_position
