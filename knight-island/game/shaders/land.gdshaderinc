@@ -68,9 +68,9 @@ float gust( vec2 p ) { vec2 q = p - wind.xy * wind.w; return textureLod( noise_m
 global uniform sampler2D grass_map : filter_linear, repeat_disable;  // what grows here: height /1.3 m, how close, how dry, which kind
 global uniform sampler2D town_crack : filter_linear_mipmap_anisotropic, repeat_enable; global uniform sampler2D town_kind : filter_linear, repeat_disable;
 const float CRACK = 40.96;  // how near a crack, tone of the plate, where soil gathers first, how high it stands
-float loam( vec4 b, float want, float kerb ) { return b.b * .86 + smoothstep( .45, .92, b.r ) * .34 + exp( -sq( ( kerb + .22 ) / .30 ) ) * .42 * smoothstep( .15, .6, b.b ) - .80 + want; }  // above nothing there is soil, and more of it the higher
+float loam( vec4 b, float want, float kerb ) { want = min( want, mix( .36, 1., smoothstep( -.5, .8, kerb ) ) ); return b.b * .86 + smoothstep( .45, .92, b.r ) * .34 + exp( -sq( ( kerb + .22 ) / .30 ) ) * .42 * smoothstep( .15, .6, b.b ) - .80 + want; }  // above nothing there is soil, and more of it the higher
 vec4 sward( highp vec2 p ) { if ( in_town( p ) ) {  // grass stands where the street itself shows soil: in cracks, along the kerb, in the hollows
-		vec4 v = textureLod( town_veg, ( p - TOWN.xy ) / TOWN.zw, 0. ), b = textureLod( town_crack, p / CRACK, 0. ); float d = loam( b, v.g, town_at( p ).y ); v.g = step( .004, v.g ) * smoothstep( -.06, .03, d ); v.r = max( v.r, .10 ) * mix( .75, 2.3, smoothstep( -.02, .42, d ) ); return v; }
+		vec4 v = textureLod( town_veg, ( p - TOWN.xy ) / TOWN.zw, 0. ), b = textureLod( town_crack, p / CRACK, 0. ); float kb = town_at( p ).y, d = loam( b, v.g, kb ); v.g = step( .004, v.g ) * smoothstep( -.06, .03, d ); v.r = min( max( v.r, .10 ) * mix( .75, 2., smoothstep( -.02, .42, d ) ), mix( .34, .70, smoothstep( .5, 3.9, kb ) ) * ( .75 + .5 * b.g ) ); return v; }  // on the road it stays below the knee, in the parks it reaches the hip
 	return textureLod( grass_map, land_uv( p ), 0. ); }
 global uniform float grass_end;  // where the last blade stands
 vec3 turf( highp vec2 p, vec4 g, float n ) {  // the colour of a field seen from above; blades and the land under and beyond them share it

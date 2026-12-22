@@ -21,8 +21,15 @@ for n in parts: sc.collection.objects.link( n ); n.select_set( True )
 bpy.context.view_layer.objects.active = parts[ 0 ]
 if len( parts ) > 1: bpy.ops.object.join()
 ob = bpy.context.view_layer.objects.active; ob.name = NAME; me = ob.data
-CUT = float( a[ 9 ] ) if len( a ) > 9 else 0.  # a scan's own piece of ground is cut away
-if CUT: import bmesh; bm = bmesh.new(); bm.from_mesh( me ); z0 = sorted( v.co.z for v in bm.verts )[ len( bm.verts ) // 200 ]; hi_ = max( v.co.z for v in bm.verts ); bmesh.ops.bisect_plane( bm, geom=bm.verts[ : ] + bm.edges[ : ] + bm.faces[ : ], plane_co=( 0, 0, z0 + ( hi_ - z0 ) * CUT ), plane_no=( 0, 0, 1 ), clear_inner=True ); bm.to_mesh( me ); bm.free()
+CUT = [ float( x ) for x in a[ 9 ].split( ',' ) ] if len( a ) > 9 else [ 0. ]  # a scan's own piece of ground is cut away: height at the left and right side, then what is left of the width
+if any( CUT ):
+	import bmesh
+	bm = bmesh.new(); bm.from_mesh( me ); P = np.array( [ v.co[ : ] for v in bm.verts ] ); lo, hi = P.min( 0 ), P.max( 0 ); side = int( np.argmin( ( hi - lo )[ :2 ] ) ); z = lambda f: lo[ 2 ] + ( hi[ 2 ] - lo[ 2 ] ) * f
+	def off( co, no ): bmesh.ops.bisect_plane( bm, geom=bm.verts[ : ] + bm.edges[ : ] + bm.faces[ : ], plane_co=co, plane_no=no, clear_inner=True )
+	c0, c1 = CUT[ 0 ], CUT[ min( 1, len( CUT ) - 1 ) ]; tilt = math.atan2( z( c1 ) - z( c0 ), hi[ side ] - lo[ side ] ); no = [ 0, 0, math.cos( tilt ) ]; no[ side ] = -math.sin( tilt ); at = [ 0, 0, z( c0 ) ]; at[ side ] = lo[ side ]; off( at, no )
+	if len( CUT ) > 3:
+		for x, k in ( ( CUT[ 2 ], 1 ), ( CUT[ 3 ], -1 ) ): q = [ 0, 0, 0 ]; q[ side ] = x; e = [ 0, 0, 0 ]; e[ side ] = k; off( q, e )
+	bm.to_mesh( me ); bm.free(); me.transform( Matrix.Rotation( tilt if side == 0 else -tilt, 4, 'Y' if side == 0 else 'X' ) )
 co = np.empty( len( me.vertices ) * 3, np.float32 ); me.vertices.foreach_get( 'co', co ); co = co.reshape( -1, 3 ); lo, hi = np.percentile( co, .05, 0 ), np.percentile( co, 99.95, 0 ); d = hi - lo
 M = Matrix.Translation( Vector( ( -( lo[ 0 ] + hi[ 0 ] ) / 2, -( lo[ 1 ] + hi[ 1 ] ) / 2, -co[ :, 2 ].min() ) ) ); long = max( d[ 0 ], d[ 1 ] ) if LEN > 0 else d[ 2 ]; s = abs( LEN ) / long if LEN else 1.
 R = Matrix.Rotation( math.radians( TURN + ( 90 if LEN > 0 and d[ 0 ] > d[ 1 ] else 0 ) ), 4, 'Z' ); me.transform( R @ Matrix.Scale( s, 4 ) @ M ); print( NAME, 'was', d.round( 2 ), 'scale', round( s, 3 ), 'tris', sum( len( p.vertices ) - 2 for p in me.polygons ) )

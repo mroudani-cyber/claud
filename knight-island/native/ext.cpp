@@ -234,7 +234,8 @@ public:
 		auto& t = trees[ i ]; const bool was = t.down, land = t.step( dt, w.w ); a.append( land ? 2 : was ? 3 : t.falling ? 1 : 0 ); a.append( t.angle ); a.append( t.fallDir ); a.append( t.leaves ); a.append( t.hitEnergy ); return a;
 	}
 	// ---- things that warm, soak, burn and blow away; animals that hear
-	int thing_add( int mat, double mass, double size, double x, double y, double z, bool fixed ) { world::Thing t; t.mat = (world::Mat) mat; t.mass = mass; t.size = size; t.x = x; t.y = y; t.z = z; t.fixed = fixed; w.things.push_back( t ); return (int) w.things.size() - 1; }
+	int thing_add( int mat, double mass, double size, double x, double y, double z, bool fixed ) { world::Thing t; t.mat = (world::Mat) mat; t.mass = mass; t.size = size; t.x = x; t.y = y; t.z = z; t.fixed = fixed; if ( ! spare.empty() ) { const int i = spare.back(); spare.pop_back(); w.things[ i ] = t; return i; } w.things.push_back( t ); return (int) w.things.size() - 1; }
+	std::vector<int> spare; void thing_drop( int i ) { if ( i < 0 || i >= (int) w.things.size() ) return; w.things[ i ].x = w.things[ i ].y = 9e6; w.things[ i ].fixed = true; spare.push_back( i ); }  // its number can be used again
 	void thing_move( int i, double x, double y, double z ) { if ( i >= 0 && i < (int) w.things.size() ) { w.things[ i ].x = x; w.things[ i ].y = y; w.things[ i ].z = z; } }
 	void thing_heat( int i, double joules ) { if ( i >= 0 && i < (int) w.things.size() ) w.heat( w.things[ i ], joules ); }
 	Array thing( int i ) { Array a; if ( i < 0 || i >= (int) w.things.size() ) return a; auto& t = w.things[ i ]; a.append( t.tempC ); a.append( t.wet ); a.append( t.fuel ); a.append( t.burning ); a.append( t.broken ); return a; }
@@ -267,16 +268,48 @@ protected:
 		for ( int i = 0; i < m; i++ ) { v[ i ] = A[ i ].v; no[ i ] = A[ i ].n; for ( int k = 0; k < 4; k++ ) ta[ i * 4 + k ] = A[ i ].t[ k ]; co[ i ] = A[ i ].c; uv[ i ] = A[ i ].u; } memcpy( ix.ptrw(), F.data(), F.size() * 4 );
 		Array o; o.resize( 13 ); o[ 0 ] = v; o[ 1 ] = no; o[ 2 ] = ta; o[ 3 ] = co; o[ 4 ] = uv; o[ 12 ] = ix; return o;
 	}
+	// ---- hard things of the town: cars, lamps, crates. Rows of 12: model, x, y, z, yaw, pitch, roll, scale, chance, paint, how old, how it stands (0 laid on the ground as it slopes, 1 upright on it, 2 at the height given)
+	struct Thing { int m; bool hid; Vector3 o; float T[ 16 ]; }; std::vector<Thing> stuff; int kinds_ = 0;
+	void things_set( const PackedFloat32Array& r, const PackedFloat32Array& dims ) {  // dims: half width, half length of every model
+		const int n = r.size() / 12; kinds_ = dims.size() / 2; stuff.resize( n ); const float* q = r.ptr();
+		for ( int i = 0; i < n; i++, q += 12 ) {
+			Thing& t = stuff[ i ]; t.m = (int) q[ 0 ]; t.hid = false; Vector3 o( q[ 1 ], q[ 2 ], q[ 3 ] ); const double cy = std::cos( q[ 4 ] ), sy = std::sin( q[ 4 ] ), s = q[ 7 ]; Vector3 X( cy, 0, -sy ), Z( sy, 0, cy ), Y( 0, 1, 0 );
+			if ( q[ 11 ] < 1.5f ) {
+				if ( q[ 11 ] < .5f ) {  // four corners on the ground
+					const double w = std::max( dims[ t.m * 2 ] * s * .8, .08 ), l = std::max( dims[ t.m * 2 + 1 ] * s * .66, .08 ); auto h = [ & ]( double a, double b ) { const Vector3 p = o + X * a + Z * b; return ground_at( p.x, p.z ); }; const double a = h( -w, -l ), b = h( w, -l ), c = h( -w, l ), d = h( w, l );
+					o.y += ( a + b + c + d ) * .25; X.y = std::clamp( ( b + d - a - c ) / ( 4 * w ), -.6, .6 ); Z.y = std::clamp( ( c + d - a - b ) / ( 4 * l ), -.6, .6 ); X.normalize(); Y = Z.cross( X ).normalized(); Z = X.cross( Y ).normalized();
+				} else o.y += ground_at( o.x, o.z );
+			}
+			Basis B; B.set_column( 0, X ); B.set_column( 1, Y ); B.set_column( 2, Z ); B = B * Basis::from_euler( Vector3( q[ 5 ], 0, q[ 6 ] ) ); put_( t, Transform3D( B.scaled_local( Vector3( s, s, s ) ), o ) ); t.T[ 12 ] = q[ 8 ]; t.T[ 13 ] = 0; t.T[ 14 ] = q[ 9 ]; t.T[ 15 ] = q[ 10 ];
+		}
+	}
+	void put_( Thing& t, const Transform3D& x ) { t.o = x.origin; for ( int r = 0; r < 3; r++ ) { for ( int c = 0; c < 3; c++ ) t.T[ r * 4 + c ] = x.basis.rows[ r ][ c ]; t.T[ r * 4 + 3 ] = x.origin[ r ]; } }
+	Array things_near( const Vector3& e, const PackedFloat32Array& reach ) const {  // for every model three lists: near, middle, far
+		std::vector<std::vector<float>> L( kinds_ * 3 ); for ( const Thing& t : stuff ) { if ( t.hid ) continue; const float* r = reach.ptr() + t.m * 3; const double dx = t.o.x - e.x, dz = t.o.z - e.z; if ( std::abs( dx ) > r[ 2 ] || std::abs( dz ) > r[ 2 ] ) continue; const double d = t.o.distance_to( e ) / std::max( 1.f, t.T[ 5 ] ); const int k = d < r[ 0 ] ? 0 : d < r[ 1 ] ? 1 : d < r[ 2 ] ? 2 : 3; if ( k < 3 ) { auto& v = L[ t.m * 3 + k ]; v.insert( v.end(), t.T, t.T + 16 ); } }
+		Array A; A.resize( L.size() ); for ( size_t i = 0; i < L.size(); i++ ) { PackedFloat32Array p; p.resize( L[ i ].size() ); if ( ! L[ i ].empty() ) memcpy( p.ptrw(), L[ i ].data(), L[ i ].size() * 4 ); A[ i ] = p; } return A;
+	}
+	PackedInt32Array things_round( const Vector3& p, double r ) const { PackedInt32Array R; for ( size_t i = 0; i < stuff.size(); i++ ) { const Thing& t = stuff[ i ]; if ( ! t.hid && std::abs( t.o.x - p.x ) < r && std::abs( t.o.z - p.z ) < r && std::abs( t.o.y - p.y ) < r + 6 ) R.push_back( i ); } return R; }
+	int things_kind( int i ) const { return stuff[ i ].m; }
+	Transform3D things_at( int i ) const { const float* T = stuff[ i ].T; return Transform3D( Basis( T[ 0 ], T[ 1 ], T[ 2 ], T[ 4 ], T[ 5 ], T[ 6 ], T[ 8 ], T[ 9 ], T[ 10 ] ), stuff[ i ].o ); }
+	void things_put( int i, const Transform3D& x ) { put_( stuff[ i ], x ); }
+	void things_hide( int i, bool h ) { stuff[ i ].hid = h; }
+	void things_mark( int i, int slot, float v ) { stuff[ i ].T[ 12 + slot ] = v; }
+	float things_tell( int i, int slot ) const { return stuff[ i ].T[ 12 + slot ]; }
+	Array mesh_open( const PackedByteArray& b, int64_t at, int nv, int ni, const Vector3& lo, const Vector3& size ) const {  // places in 16 bits, normals folded onto a square, picture places in 16 bits
+		const uint8_t* p = b.ptr() + at; PackedVector3Array V, N; PackedVector2Array U; PackedInt32Array I; V.resize( nv ); N.resize( nv ); U.resize( nv ); I.resize( ni ); Vector3 *v = V.ptrw(), *n = N.ptrw(); Vector2* u = U.ptrw(); int32_t* x = I.ptrw(); const uint16_t* q = (const uint16_t*) p; const int16_t* o = (const int16_t*) ( q + nv * 3 ); const uint16_t* t = (const uint16_t*) ( o + nv * 2 ); const uint16_t* f = t + nv * 2;
+		for ( int i = 0; i < nv; i++ ) { v[ i ] = lo + Vector3( q[ i * 3 ], q[ i * 3 + 1 ], q[ i * 3 + 2 ] ) / 65535. * size; double a = o[ i * 2 ] / 32767., c = o[ i * 2 + 1 ] / 32767., z = 1 - std::abs( a ) - std::abs( c ); if ( z < 0 ) { const double k = ( 1 - std::abs( c ) ) * ( a < 0 ? -1 : 1 ); c = ( 1 - std::abs( a ) ) * ( c < 0 ? -1 : 1 ); a = k; } n[ i ] = Vector3( a, c, z ).normalized(); u[ i ] = Vector2( t[ i * 2 ] / 65535., t[ i * 2 + 1 ] / 65535. ); }
+		for ( int i = 0; i < ni; i++ ) x[ i ] = f[ i ]; Array A; A.push_back( V ); A.push_back( N ); A.push_back( U ); A.push_back( I ); return A;
+	}
 	static void _bind_methods() {
 #define M( n, ... ) ClassDB::bind_method( D_METHOD( #n, ##__VA_ARGS__ ), &IslandCore::n )
 		M( dense, "arrays", "top", "edge" );
 		M( weather, "wind", "dir", "rain", "air_c", "sun" ); M( sea, "wind", "fetch" ); M( blown_sand, "wind", "wet" ); M( leaf_loss, "wind", "autumn" ); M( drops, "mmh" );
 		M( land_set, "h", "w", "n", "size" ); M( town_set, "ground", "w", "n", "x0", "z0", "vegs", "top", "top_ch" ); M( town_height, "x", "z" ); M( town_kerb, "x", "z" ); M( town_field ); M( town_tops ); M( town_shade, "sun" ); M( flow_set, "f16" ); M( fields_setup, "pool_n", "pool_dx", "meadow_n", "meadow_dx" ); M( water_wind, "u", "dir", "height", "length", "swell" ); M( water_body, "id", "x", "z", "r", "sub", "vx", "vz" ); M( water_hit, "x", "z", "mass", "speed", "depth" );
-		M( grass_body, "x", "z", "r", "ux", "uz", "weight" ); M( grass_blast, "x", "z", "r", "power", "ux", "uz" ); M( fields_swap ); M( fields_work, "dt", "x", "z", "rain", "rise" ); M( fields_take ); M( water_energy ); M( wave, "x", "z", "a", "b", "c" ); M( shore_image ); M( veg_image, "masks", "shape" ); M( veg_at, "x", "z" ); M( tiles_at, "corners", "size", "kind" ); M( scan_pack, "a", "b", "m", "n", "skip" ); M( town_sky_set, "rgba", "w", "n" ); M( ivy_spots, "v", "uv", "uv2", "index", "houses", "at", "eye", "r", "step" ); M( grass_tile, "size", "count", "seg", "kind" ); M( mirror_level, "x", "y", "z", "fx", "fz", "half", "was" ); M( noise_set, "rgba" ); M( sea_look, "t", "lake1", "lake2", "breaker", "dx", "dz", "run" ); M( water_level, "x", "z" ); M( fresh_near, "x", "z", "r" ); M( gust, "x", "z" ); M( shore_at, "x", "z" );
+		M( grass_body, "x", "z", "r", "ux", "uz", "weight" ); M( grass_blast, "x", "z", "r", "power", "ux", "uz" ); M( fields_swap ); M( fields_work, "dt", "x", "z", "rain", "rise" ); M( fields_take ); M( water_energy ); M( wave, "x", "z", "a", "b", "c" ); M( shore_image ); M( veg_image, "masks", "shape" ); M( veg_at, "x", "z" ); M( tiles_at, "corners", "size", "kind" ); M( scan_pack, "a", "b", "m", "n", "skip" ); M( things_set, "rows", "dims" ); M( things_near, "eye", "reach" ); M( things_round, "p", "r" ); M( things_kind, "i" ); M( things_at, "i" ); M( things_put, "i", "x" ); M( things_hide, "i", "h" ); M( things_mark, "i", "slot", "v" ); M( things_tell, "i", "slot" ); M( mesh_open, "b", "at", "nv", "ni", "lo", "size" ); M( town_sky_set, "rgba", "w", "n" ); M( ivy_spots, "v", "uv", "uv2", "index", "houses", "at", "eye", "r", "step" ); M( grass_tile, "size", "count", "seg", "kind" ); M( mirror_level, "x", "y", "z", "fx", "fz", "half", "was" ); M( noise_set, "rgba" ); M( sea_look, "t", "lake1", "lake2", "breaker", "dx", "dz", "run" ); M( water_level, "x", "z" ); M( fresh_near, "x", "z", "r" ); M( gust, "x", "z" ); M( shore_at, "x", "z" );
 		M( ground_stamp, "x", "y", "along", "across", "yaw", "print", "press", "wet" ); M( ground_step, "dt", "x", "y", "wash" ); M( ground_cut, "x0", "y0", "x1", "y1", "r", "to" );
 		M( strike, "mat", "mass", "size", "wet", "thick", "bmat", "bmass", "bspeed", "edge", "sharp" );
 		M( tree_add, "dia", "height", "crown" ); M( tree_chop, "i", "bmat", "mass", "speed", "edge", "sharp", "dir" ); M( tree_mass, "i" ); M( tree_step, "i", "dt" );
-		M( thing_add, "mat", "mass", "size", "x", "y", "z", "fixed" ); M( thing_move, "i", "x", "y", "z" ); M( thing_heat, "i", "joules" ); M( thing, "i" );
+		M( thing_add, "mat", "mass", "size", "x", "y", "z", "fixed" ); M( thing_move, "i", "x", "y", "z" ); M( thing_heat, "i", "joules" ); M( thing_drop, "i" ); M( thing, "i" );
 		M( animal_add, "x", "y", "nerve", "top" ); M( animal_move, "i", "x", "y" ); M( animal_fear, "i" ); M( noise, "x", "y", "db" ); M( lightning, "x", "y" ); M( world_step, "dt" );
 #undef M
 	}

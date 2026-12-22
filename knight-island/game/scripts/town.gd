@@ -2,7 +2,7 @@ class_name Town extends Node3D
 # The city over the water: Lower Manhattan as surveyed, twenty years after the last siren. Walls come ready from city_mesh.py; everything else is laid out here as the hero comes near.
 const Z := -940.; const X0 := -1060.; const Z0 := -3250.; const W := 2048; const H := 2304
 static var on := false; static var kinds: Image; static var info := {}
-var wall_mat: ShaderMaterial; var street_mat: ShaderMaterial; var street: MeshInstance3D; var tiles: Array = []; var bodies := {}; var field := PackedFloat32Array(); var raw := PackedByteArray(); var sun_tex: ImageTexture; var sun_was := Vector3( 9, 9, 9 ); var job := -1; var job_im: Image; var tick := 0.; var keep: Array = []; var trees: Scatter; var ground_near := {}; var sharp := 0; var ivy: Ivy
+var wall_mat: ShaderMaterial; var street_mat: ShaderMaterial; var street: MeshInstance3D; var tiles: Array = []; var bodies := {}; var field := PackedFloat32Array(); var raw := PackedByteArray(); var sun_tex: ImageTexture; var sun_was := Vector3( 9, 9, 9 ); var job := -1; var job_im: Image; var tick := 0.; var keep: Array = []; var trees: Scatter; var ground_near := {}; var sharp := 0; var ivy: Ivy; var things: Things
 static func pic( f: String ) -> Image: var i := Image.new(); i.load_png_from_buffer( FileAccess.get_file_as_bytes( f ) ); return i
 static func maps() -> void:  # before anything asks how high the ground is
 	if on or not FileAccess.file_exists( "res://city/city.json" ): return
@@ -22,19 +22,19 @@ func build( q: Dictionary, say: Callable = Callable() ) -> void:
 	for i in n: for t in 6: for c in 4: px[ ( ( i / 256 * 6 + t ) * 256 + i % 256 ) * 4 + c ] = src[ i * 24 + t * 4 + c ]
 	var houses := ImageTexture.create_from_image( Image.create_from_data( 256, rows * 6, false, Image.FORMAT_RGBAF, px.to_byte_array() ) ); keep.append( houses )
 	wall_mat = ShaderMaterial.new(); wall_mat.shader = load( "res://shaders/facade.gdshader" ); street_mat = ShaderMaterial.new(); street_mat.shader = load( "res://shaders/street.gdshader" )
-	sharp = Scans.edge( q.tier ); var sc: Array = await Scans.arrays( q.tier, func( f: float ) -> void: if say.is_valid(): await say.call( f * .6 ) )
+	sharp = Scans.edge( q.tier ); var sc: Array = await Scans.arrays( q.tier, func( f: float ) -> void: if say.is_valid(): await say.call( f * .5 ) )
 	for m: ShaderMaterial in [ wall_mat, street_mat ]: m.set_shader_parameter( "colors", sc[ 0 ] ); m.set_shader_parameter( "normals", sc[ 1 ] )
 	wall_mat.set_shader_parameter( "houses", houses ); wall_mat.set_shader_parameter( "signs", load( "res://city/signs.png" ) ); wall_mat.set_shader_parameter( "spray", load( "res://city/spray.webp" ) )
 	var i := 0
 	for t: Dictionary in info.tiles:
 		var A := []; A.resize( Mesh.ARRAY_MAX ); A[ Mesh.ARRAY_VERTEX ] = part( t.v ).to_vector3_array(); A[ Mesh.ARRAY_NORMAL ] = part( t.nn ).to_vector3_array(); A[ Mesh.ARRAY_TEX_UV ] = part( t.uv ).to_vector2_array(); A[ Mesh.ARRAY_TEX_UV2 ] = part( t.uv2 ).to_vector2_array(); A[ Mesh.ARRAY_INDEX ] = part( t.i ).to_int32_array()
 		var m := ArrayMesh.new(); m.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, A ); m.surface_set_material( 0, wall_mat ); var o := MeshInstance3D.new(); o.mesh = m; o.position = Vector3( t.at[ 0 ], 0, t.at[ 1 ] ); add_child( o ); tiles.append( [ o, t, Vector2( t.at[ 0 ], t.at[ 1 ] ) ] ); i += 1
-		if say.is_valid() and i % 30 == 0: await say.call( .6 + .4 * float( i ) / info.tiles.size() )
-	ivy = Ivy.new(); add_child( ivy ); ivy.build( self, src, q.tier ); field = Land.core.town_field(); street = MeshInstance3D.new(); street.material_override = street_mat; street.custom_aabb = AABB( Vector3( -5000, -80, -5000 ), Vector3( 10000, 200, 10000 ) ); street.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child( street ); shade( Vector3( .3, .8, .5 ) ); quality( q )
+		if say.is_valid() and i % 30 == 0: await say.call( .5 + .15 * float( i ) / info.tiles.size() )
+	ivy = Ivy.new(); add_child( ivy ); ivy.build( self, src, q.tier ); things = Things.new(); add_child( things ); await things.build( q, func( f: float ) -> void: if say.is_valid(): await say.call( .65 + .35 * f ) ); field = Land.core.town_field(); street = MeshInstance3D.new(); street.material_override = street_mat; street.custom_aabb = AABB( Vector3( -5000, -80, -5000 ), Vector3( 10000, 200, 10000 ) ); street.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child( street ); shade( Vector3( .3, .8, .5 ) ); quality( q )
 func part( a: Array ) -> PackedByteArray: return raw.slice( int( a[ 0 ] ), int( a[ 0 ] ) + int( a[ 1 ] ) )
 func quality( q: Dictionary ) -> void:
 	if not on or street == null: return
-	street.mesh = Game.me.land.net( [ .5, .32, .25, .20 ][ q.tier ], [ 32, 40, 64, 80 ][ q.tier ], 9, false ) if Game.me and Game.me.land else null; for m: ShaderMaterial in [ wall_mat, street_mat ]: m.set_shader_parameter( "full", 1. if q.tier > 0 else 0. ); m.set_shader_parameter( "march", [ 0, 6, 14, 18 ][ q.tier ] )
+	things.quality( q ); street.mesh = Game.me.land.net( [ .5, .32, .25, .20 ][ q.tier ], [ 32, 40, 64, 80 ][ q.tier ], 9, false ) if Game.me and Game.me.land else null; for m: ShaderMaterial in [ wall_mat, street_mat ]: m.set_shader_parameter( "full", 1. if q.tier > 0 else 0. ); m.set_shader_parameter( "march", [ 0, 6, 14, 18 ][ q.tier ] )
 func shade( sun: Vector3 ) -> void: _shade( sun ); _shown( sun )
 func _shade( sun: Vector3 ) -> void: job_im = Land.core.town_shade( sun )
 func _shown( sun: Vector3 ) -> void:
@@ -48,7 +48,7 @@ func follow( eye: Vector3, hero: Vector3, sun: Vector3, dt: float ) -> void:
 	if job >= 0:
 		if WorkerThreadPool.is_task_completed( job ): WorkerThreadPool.wait_for_task_completion( job ); job = -1; _shown( asked )
 	elif sun.distance_to( sun_was ) > .004: asked = sun; job = WorkerThreadPool.add_task( _shade.bind( sun ) )
-	ivy.follow( eye ); if tick > 0.: return
+	ivy.follow( eye ); things.follow( eye, hero, dt ); if tick > 0.: return
 	tick = .3; solids( hero )
 func solids( p: Vector3, r := 70. ) -> void:  # what can be touched exists only round the hero
 	var want := {}

@@ -243,7 +243,7 @@ func _meshes( tag: String, size: Array ) -> Array:
 func prop( tag: String, at: Vector3, yaw: float, size: Array ) -> RigidBody3D:
 	var L := _meshes( tag, size ); var bb: AABB = L.pop_back(); var P: Array = PROP[ tag ]; var s: float = maxf( size[ 0 ], maxf( size[ 1 ], size[ 2 ] ) ) / maxf( maxf( bb.size.x, bb.size.y ), bb.size.z ); s = clampf( s, .2, 5. ); if absf( s - 1. ) < .12: s = 1.
 	return _body( L, P[ 0 ], P[ 1 ], Transform3D( Basis( Vector3.UP, yaw ), at ), s, bb, tag )
-func _body( L: Array, mat: String, mass_: float, x: Transform3D, s: float, bb: AABB, tag: String ) -> RigidBody3D:
+func _body( L: Array, mat: String, mass_: float, x: Transform3D, s: float, bb: AABB, tag: String, hull: Mesh = null ) -> RigidBody3D:
 	var b := RigidBody3D.new(); b.collision_layer = 8; b.collision_mask = 1 | 2 | 8; b.mass = mass_; b.set_meta( "mat", mat ); b.set_meta( "tag", tag ); b.set_meta( "vol", mass_ / ( RHO.get( mat, 600. ) * ( .45 if tag in [ "barrel", "bucket", "crate", "chest" ] else 1. ) ) ); b.set_meta( "h", minf( bb.size.y, minf( bb.size.x, bb.size.z ) * 2. ) * s ); b.linear_damp = .08; b.angular_damp = .35; b.can_sleep = true; var pm := PhysicsMaterial.new(); pm.friction = .7; pm.bounce = { Wood = .28, Stone = .2, Iron = .15 }.get( mat, .2 ); b.physics_material_override = pm; b.contact_monitor = true; b.max_contacts_reported = 2; b.body_entered.connect( _knock.bind( b ) )
 	if tag in [ "barrel", "crate", "bucket", "basket", "stool" ]: b.set_meta( "breaks", true )
 	var c0 := bb.get_center() * s
@@ -254,11 +254,12 @@ func _body( L: Array, mat: String, mass_: float, x: Transform3D, s: float, bb: A
 		i.position = -c0
 		b.add_child( i )
 		var cs := CollisionShape3D.new()
-		var h := m.create_convex_shape( true, true ) as ConvexPolygonShape3D
+		var h := ( hull if hull else m ).create_convex_shape( true, true ) as ConvexPolygonShape3D
 		var hp := h.points
 		for k in hp.size(): hp[ k ] = hp[ k ] * s - c0
 		var h2 := ConvexPolygonShape3D.new(); h2.points = hp; cs.shape = h2; b.add_child( cs )
 	add_child( b ); b.global_transform = x * Transform3D( Basis(), c0 ); bodies.append( b ); var id: int = core.thing_add( MAT.find( mat ), mass_, bb.size.length() * s * .4, x.origin.x, x.origin.z, x.origin.y, false ); b.set_meta( "id", id ); burn[ id ] = b; return b
+func forget( b: RigidBody3D ) -> void: bodies.erase( b ); was_in.erase( b ); burn.erase( b.get_meta( "id", -1 ) ); core.thing_drop( b.get_meta( "id", -1 ) ); b.queue_free()  # it lies among the scenery again
 func lamp( b: RigidBody3D ) -> void: var l := OmniLight3D.new(); l.light_color = Color( 1., .66, .34 ); l.omni_range = 7.; l.light_energy = 1.1; b.add_child( l ); b.set_meta( "lamp", l )
 func _knock( other: Node, b: RigidBody3D ) -> void:
 	var v := b.linear_velocity.length() + b.angular_velocity.length() * .2; if v < .7 or time - float( b.get_meta( "kt", -1. ) ) < .12: return
