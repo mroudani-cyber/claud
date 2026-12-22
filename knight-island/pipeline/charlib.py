@@ -91,9 +91,10 @@ def rest_frames( rig, nm ):
 		th, ca, fo, ba = ( H( f'{ b }_{ s }' ) for b in ( 'thigh', 'calf', 'foot', 'ball' ) ); toe = ( ba - fo ) * ( 1, 1, 0 ); R[ f'thigh_{ s }' ] = frame( ca - th, toe ); R[ f'calf_{ s }' ] = frame( fo - ca, toe ); R[ f'foot_{ s }' ] = frame( toe, np.array( ( 0, 0, 1. ) ) ); R[ f'ball_{ s }' ] = frame( toe, np.array( ( 0, 0, 1. ) ) )
 	return R
 def slerp( a, q, t ): return Quaternion().slerp( q, t )
-def retarget( rig, clips, splay=0., fps=30 ):
+def retarget( rig, clips, splay=0., fps=30, opt_name='x' ):
 	"""clips: {new name: (source clip, options)}; every bone turns in the world by what the source bone turned, after lining the two rest poses up"""
-	sc = bpy.context.scene; have = set( bpy.data.objects ); src = {}
+	sc = bpy.context.scene; have = set( bpy.data.objects ); src = {}; info = {}
+	for a in list( bpy.data.actions ): bpy.data.actions.remove( a )
 	for f in sorted( glob.glob( UAL + '/**/UAL?_Standard.glb', recursive=True ) ):
 		a0 = set( bpy.data.actions ); o0 = set( bpy.data.objects ); bpy.ops.import_scene.gltf( filepath=f ); arm = next( o for o in set( bpy.data.objects ) - o0 if o.type == 'ARMATURE' )
 		for a in set( bpy.data.actions ) - a0: src.setdefault( a.name.split( '.' )[ 0 ], ( arm, a ) )
@@ -104,9 +105,14 @@ def retarget( rig, clips, splay=0., fps=30 ):
 		ar, act = src[ cl ]; ar.animation_data_create(); ar.animation_data.action = act
 		if hasattr( ar.animation_data, 'action_slot' ) and act.slots: ar.animation_data.action_slot = act.slots[ 0 ]
 		for t in ar.animation_data.nla_tracks: t.mute = True
-		f0, f1 = act.frame_range; sfps = sc.render.fps; f0 += opt.get( 'from', 0 ) * sfps; f1 = min( f1, act.frame_range[ 0 ] + opt[ 'to' ] * sfps ) if 'to' in opt else f1; n = max( 2, int( round( ( f1 - f0 ) / sfps * fps ) ) + 1 ); Q = { b: np.empty( ( n, 4 ) ) for b in names }; L = np.empty( ( n, 3 ) )
+		f0, f1 = act.frame_range; sfps = sc.render.fps; f0 += opt.get( 'from', 0 ) * sfps; f1 = min( f1, act.frame_range[ 0 ] + opt[ 'to' ] * sfps ) if 'to' in opt else f1; n = max( 2, int( round( ( f1 - f0 ) / sfps * fps ) ) + 1 ); cyc = opt.get( 'cycle' ); xf = np.linspace( f0, f1, n )
+		if cyc:  # one second long, left heel strikes at zero; its real length and ground speed go to the side file
+			m_ = 60; tr = []
+			for i in range( m_ ): f = f0 + ( f1 - f0 ) * i / m_; sc.frame_set( int( f ), subframe=f - int( f ) ); tr.append( [ np.array( ar.matrix_world @ ar.pose.bones[ b ].head ) for b in ( 'ball_l', 'ball_r', 'foot_l', 'foot_r', 'pelvis' ) ] )
+			tr = np.array( tr ); T_ = ( f1 - f0 ) / sfps; fw = -( tr[ :, :4, 1 ] - tr[ :, 4:, 1 ] ); vz = ( np.roll( fw, -1, 0 ) - np.roll( fw, 1, 0 ) ) / ( 2 * T_ / m_ ); low = tr[ :, :2, 2 ] < tr[ :, :2, 2 ].min( 0 ) + .02; sp = abs( float( np.median( vz[ :, :2 ][ low ] ) ) ) * ratio; k0 = int( fw[ :, 2 ].argmax() ); rk = ( int( fw[ :, 3 ].argmax() ) - k0 ) % m_ / m_; info[ new ] = { 'length': round( T_, 3 ), 'speed': round( float( sp ), 3 ), 'right': round( rk, 3 ) }; n = 31; xf = f0 + ( k0 / m_ + np.linspace( 0, 1, n ) ) % 1. * ( f1 - f0 ); print( 'CYCLE', new, info[ new ] )
+		Q = { b: np.empty( ( n, 4 ) ) for b in names }; L = np.empty( ( n, 3 ) )
 		for i in range( n ):
-			f = f0 + ( f1 - f0 ) * i / ( n - 1 ); sc.frame_set( int( f ), subframe=f - int( f ) ); W = {}
+			f = float( xf[ i ] ); sc.frame_set( int( f ), subframe=f - int( f ) ); W = {}
 			for b in order:
 				s = N( b ); p = par[ b ]
 				if s in SB and b != 'Root':
@@ -147,7 +153,7 @@ def retarget( rig, clips, splay=0., fps=30 ):
 	for a in list( bpy.data.actions ):
 		if a.name not in made: bpy.data.actions.remove( a )
 	for b in rig.pose.bones: b.matrix_basis = Matrix()
-	print( 'CLIPS', len( made ) ); return made
+	print( 'CLIPS', len( made ) ); import json; json.dump( info, open( OUT + opt_name + '.json', 'w' ) ); return made
 def export( f, objs, anim=True ):
 	only( objs ); bpy.ops.export_scene.gltf( filepath=OUT + f, use_selection=True, export_materials='EXPORT', export_image_format='NONE', export_vertex_color='ACTIVE', export_yup=True, export_skins=True, export_def_bones=False, export_animations=anim, export_animation_mode='ACTIONS', export_force_sampling=False, export_optimize_animation_size=True, export_morph=False, export_rest_position_armature=True )
 	print( 'WROTE', f, os.path.getsize( OUT + f ) // 1024, 'KB', sum( ntris( o ) for o in objs if o.type == 'MESH' ), 'tris' )

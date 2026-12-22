@@ -15,7 +15,7 @@ static func get_( who: String, n: String ) -> Material:
 	n = n.get_slice( ".", 0 )
 	match n:
 		"armour": return wear( n, "armour", "armour", { metal = 1., detail = .16, detail_rep = 9., tint = Vector3( 1.06, 1.05, 1.04 ) } )
-		"steel": return wear( n, "steel", "steel", { metal = 1., bump = .35, tint = Vector3( .80, .805, .82 ), rough_mul = .95 } )
+		"steel": return wear( n, "steel", "steel", { metal = 1., bump = .55, tint = Vector3( .62, .625, .64 ), rough_mul = 1.05 } )
 		"gunmetal": return wear( n, "steel", "steel", { metal = 1., bump = .3, rep = Vector2( 2, 2 ), tint = Vector3( .20, .205, .22 ), rough_mul = 1.05 } )
 		"steel_bright", "blade": return wear( "blade", "steel", "steel", { metal = 1., bump = .22, tint = Vector3( .92, .93, .95 ), rough_mul = .62 } )
 		"brass", "brass_worn": return wear( "brass", "steel", "steel", { metal = 1., bump = .45, tint = Vector3( .95, .67, .30 ), rough_mul = .95 } )

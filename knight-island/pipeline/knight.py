@@ -30,7 +30,29 @@ for v in bm.verts:
 			y = e.other_vert( x )
 			if y not in seen: seen.add( y ); st.append( y )
 	if len( g ) < 120: junk += g
-bmesh.ops.delete( bm, geom=junk, context='VERTS' ); bm.to_mesh( a.data ); bm.free(); only( [ a, src ] ); bpy.ops.object.join(); a = bpy.context.view_layer.objects.active; P[ 'armour' ] = a; print( 'CUT', int( bad.sum() ), 'crumbs', len( junk ) )
+bmesh.ops.delete( bm, geom=junk, context='VERTS' ); bm.to_mesh( a.data ); bm.free(); only( [ a, src ] ); bpy.ops.object.join(); a = bpy.context.view_layer.objects.active; P[ 'armour' ] = a
+def elbows( o ):  # one smooth hand-over from upper arm to forearm: plates bend together instead of tearing
+	V = arr( o.data.vertices, 'co', 3 ); gi = { g.name: g.index for g in o.vertex_groups }; H = lambda b: np.array( rig.matrix_world @ rig.data.bones[ b ].head_local )
+	names = { g.index: g.name for g in o.vertex_groups }; webs = []
+	for q in 'lr':  # what hangs around the elbow belongs to the arm, not to the ribs or hips
+		u, e, h = H( 'upperarm_' + q ), H( 'lowerarm_' + q ), H( 'hand_' + q )
+		def seg( p, a, b ): d = b - a; k = np.clip( ( ( p - a ) @ d ) / ( d @ d ), 0, 1 ); return np.linalg.norm( p - a - k[ :, None ] * d, axis=1 ), k
+		( d1, k1 ), ( d2, k2 ) = seg( V, u, e ), seg( V, e, h ); near = ( np.minimum( d1, d2 ) < .17 ) & ( np.abs( V[ :, 0 ] ) > .285 ) & ( V[ :, 0 ] * ( 1 if q == 'l' else -1 ) > 0 ) & ( ( k1 > .45 ) | ( d2 < d1 ) )
+		if o.name.startswith( 'armour' ):  # the sculpt is one skin: cut where the arm had grown onto the body
+			dm = np.array( [ names[ max( v.groups, key=lambda g: g.weight ).group ] if v.groups else '' for v in o.data.vertices ] ); body_v = ~near & np.isin( dm, ( 'pelvis', 'spine_01', 'spine_02', 'spine_03', 'thigh_l', 'thigh_r' ) ) & ( V[ :, 2 ] < 1.40 ); webs += [ f.index for f in o.data.polygons if any( near[ i ] for i in f.vertices ) and any( body_v[ i ] for i in f.vertices ) ]
+		for i in np.nonzero( near )[ 0 ]:
+			v = o.data.vertices[ i ]; bad_ = [ g.group for g in v.groups if names[ g.group ] not in ( 'upperarm_' + q, 'lowerarm_' + q, 'hand_' + q ) ]; have_ = sum( g.weight for g in v.groups if g.group not in bad_ )
+			for b in bad_: o.vertex_groups[ b ].remove( [ int( i ) ] )
+			if have_ < .05: o.vertex_groups[ gi[ 'upperarm_' + q ] ].add( [ int( i ) ], 1., 'REPLACE' )
+	for q in 'lr':
+		u, e, h = H( 'upperarm_' + q ), H( 'lowerarm_' + q ), H( 'hand_' + q ); ax = ( e - u ) / np.linalg.norm( e - u ) + ( h - e ) / np.linalg.norm( h - e ); ax /= np.linalg.norm( ax ); gu, gl = o.vertex_groups[ gi[ 'upperarm_' + q ] ], o.vertex_groups[ gi[ 'lowerarm_' + q ] ]
+		for v in o.data.vertices:
+			w = { g.group: g.weight for g in v.groups }; tot = w.get( gu.index, 0 ) + w.get( gl.index, 0 )
+			if tot < .2 or np.linalg.norm( V[ v.index ] - e ) > .32: continue
+			t = np.clip( ( ( V[ v.index ] - e ) @ ax + .055 ) / .11, 0, 1 ); t = t * t * ( 3 - 2 * t ); gu.add( [ v.index ], float( tot * ( 1 - t ) ), 'REPLACE' ); gl.add( [ v.index ], float( tot * t ), 'REPLACE' )
+	if webs: bm = bmesh.new(); bm.from_mesh( o.data ); bm.faces.ensure_lookup_table(); bmesh.ops.delete( bm, geom=[ bm.faces[ i ] for i in set( webs ) ], context='FACES' ); bmesh.ops.delete( bm, geom=[ v for v in bm.verts if not v.link_faces ], context='VERTS' ); bm.to_mesh( o.data ); bm.free(); print( 'WEBS', len( set( webs ) ) )
+a.name = 'armour'; elbows( a ); elbows( P[ 'mail_hauberk' ] ) if 'mail_hauberk' in P else None
+print( 'CUT', int( bad.sum() ), 'crumbs', len( junk ) )
 hi = []
 for n in ( 'armour', 'helm' ): q = P[ n ].copy(); q.data = P[ n ].data.copy(); q.name = 'hi_' + n; q.vertex_groups.clear(); hi.append( q )
 bpy.data.libraries.write( HOME + '/knight-island/pipeline/build/knight_hi.blend', set( hi ) ); [ bpy.data.objects.remove( q ) for q in hi ]; dec( a, 34000 )
@@ -102,5 +124,31 @@ for c_ in range( ch ):
 	for j in range( seg ): wj = np.clip( 1 - np.abs( np.clip( tj, 0, seg - 1 ) - j ), 0, 1 ); Wt[ f'cape_{ c_ }_{ j }' ] = wc * wj * ( 1 - Wt[ 'spine_03' ] )
 weights( cape, Wt ); parts.append( cape )
 for o in parts: skin( o, rig ); print( 'PART', o.name, ntris( o ), [ m.name for m in o.data.materials ] )
-rig.name = 'rig'; made = retarget( rig, KNIGHT if 'noanim' not in sys.argv else { k: KNIGHT[ k ] for k in ( 'idle', 'jog' ) }, splay=.16 ); rig.data.pose_position = 'POSE'
+def unweb( o, lim=2.1 ):  # move the arms; skin that has to stretch between arm and body was never two parts: cut it
+	rig.data.pose_position = 'POSE'; me = o.data; ed = np.empty( len( me.edges ) * 2, np.int32 ); me.edges.foreach_get( 'vertices', ed ); ed = ed.reshape( -1, 2 ); V = arr( me.vertices, 'co', 3 ); L0 = np.linalg.norm( V[ ed[ :, 0 ] ] - V[ ed[ :, 1 ] ], axis=1 ); worst = np.ones( len( ed ) ); H = lambda b: rig.matrix_world @ rig.data.bones[ b ].head_local
+	for q, sg in ( ( 'l', 1 ), ( 'r', -1 ) ):
+		hx = ( H( 'lowerarm_' + q ) - H( 'upperarm_' + q ) ).cross( H( 'hand_' + q ) - H( 'lowerarm_' + q ) ).normalized()
+		for b, ax, an in ( ( 'upperarm_' + q, Vector( ( 1, 0, 0 ) ), -75 ), ( 'upperarm_' + q, Vector( ( 0, 1, 0 ) ), -45 * sg ), ( 'upperarm_' + q, Vector( ( 0, 0, 1 ) ), -50 * sg ), ( 'lowerarm_' + q, hx, 80 ), ( 'lowerarm_' + q, hx, -35 ) ):
+			pb = rig.pose.bones[ b ]; c = H( b ); pb.matrix = rig.matrix_world.inverted() @ Matrix.Translation( c ) @ Matrix.Rotation( math.radians( an ), 4, ax ) @ Matrix.Translation( -c ) @ rig.matrix_world @ rig.data.bones[ b ].matrix_local; bpy.context.view_layer.update(); ev = o.evaluated_get( bpy.context.evaluated_depsgraph_get() ); D = arr( ev.data.vertices, 'co', 3 ); L = np.linalg.norm( D[ ed[ :, 0 ] ] - D[ ed[ :, 1 ] ], axis=1 ); worst = np.maximum( worst, np.where( L > .016, L / np.maximum( L0, .004 ), 1 ) ); pb.matrix_basis = Matrix()
+	bad = { tuple( sorted( e ) ) for e in ed[ worst > lim ].tolist() }; bm = bmesh.new(); bm.from_mesh( me ); bm.verts.ensure_lookup_table(); fs = { f for e in bm.edges if tuple( sorted( ( e.verts[ 0 ].index, e.verts[ 1 ].index ) ) ) in bad for f in e.link_faces }; bmesh.ops.delete( bm, geom=list( fs ), context='FACES' ); bmesh.ops.delete( bm, geom=[ v for v in bm.verts if not v.link_faces ], context='VERTS' ); seen = set(); el_ = [ H( 'lowerarm_l' ), H( 'lowerarm_r' ) ]; junk = []
+	for v in bm.verts:  # scraps left around the elbows
+		if v in seen: continue
+		st, g = [ v ], []; seen.add( v )
+		while st:
+			x = st.pop(); g.append( x )
+			for e in x.link_edges:
+				y = e.other_vert( x )
+				if y not in seen: seen.add( y ); st.append( y )
+		if len( g ) < 400 and min( min( ( x.co - c ).length for x in g ) for c in el_ ) < .24: junk += g
+	for v in bm.verts:  # whatever stands far off the arm around the elbow
+		if v in junk: continue
+		for q in 'lr':
+			e_, u_, h_ = H( 'lowerarm_' + q ), H( 'upperarm_' + q ), H( 'hand_' + q )
+			if ( v.co - e_ ).length > .22 or v.co.x * e_.x < 0 or abs( v.co.x ) < .27: continue
+			far = min( ( v.co - a_ - ( b_ - a_ ) * min( 1, max( 0, ( v.co - a_ ).dot( b_ - a_ ) / ( b_ - a_ ).length_squared ) ) ).length for a_, b_ in ( ( u_, e_ ), ( e_, h_ ) ) )
+			if far > .118: junk.append( v )
+	bmesh.ops.delete( bm, geom=list( set( junk ) ), context='VERTS' ); print( 'SCRAPS', len( junk ) ); bm.to_mesh( me ); bm.free(); rig.data.pose_position = 'REST'; bpy.context.view_layer.update(); print( 'UNWEB', o.name, len( fs ) )
+for o in parts:
+	if o.name in ( 'shell', 'mail_' ): [ unweb( o, l ) for l in ( 1.9, 1.6, 1.5 ) ] if o.name == 'shell' else None
+rig.name = 'rig'; made = retarget( rig, KNIGHT if 'noanim' not in sys.argv else { k: KNIGHT[ k ] for k in ( 'idle', 'jog' ) }, splay=.16, opt_name='knight' ); rig.data.pose_position = 'POSE'
 export( 'knight.glb', [ rig ] + parts ); bpy.ops.wm.save_as_mainfile( filepath=HOME + '/knight-island/pipeline/build/knight.blend' )

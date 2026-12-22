@@ -6,6 +6,7 @@ func _ready() -> void:
 	if args.has( "impostors" ): var b: Node = load( "res://scripts/impbake.gd" ).new(); add_child( b ); set_process( false ); b.run(); return
 	if args.has( "model" ): show_model(); return
 	if args.has( "chars" ): show_chars(); return
+	if args.has( "pose" ): show_pose(); return
 	var Q := Q.duplicate(); if args.has( "fast" ): Q.shadow = 1; Q.grass = 1; Q.near = 10.; Q.mid = 26.; Q.reflect = 1
 	get_viewport().msaa_3d = int( args.get( "msaa", "0" ) ) as Viewport.MSAA
 	land = Land.new(); add_child( land ); land.build( Q ); skies = Skies.new(); add_child( skies ); skies.quality( Q, RenderingServer.get_current_rendering_method() == "forward_plus" )
@@ -54,3 +55,23 @@ func show_chars() -> void:  # chars=knight,wife clip=idle t=0.3 cams=full,face,b
 		for f in 3: await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png( OS.get_environment( "OUT" ) + "/%s_%s.png" % [ args.get( "tag", "c" ), v ] ); print( v, " prims ", Performance.get_monitor( Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME ) )
 	get_tree().quit()
+
+func show_pose() -> void:  # pose=1 mode=shotgun aim block v=x,z act=slash_a at=0.2 cams=.. : the knight handled by hand, no world needed
+	land = Land.new(); add_child( land ); land.build( Q ); skies = Skies.new(); add_child( skies ); skies.quality( Q, RenderingServer.get_current_rendering_method() == "forward_plus" ); skies.hour = float( args.get( "hour", "15" ) ); skies.put( 0., 3., 0. ); get_viewport().msaa_3d = Viewport.MSAA_4X
+	var b := Vector3( float( args.get( "x", "30" ) ), 0, float( args.get( "z", "300" ) ) ); b.y = Land.height( b.x, b.z ); set_process( false ); var who: String = args.get( "who", "knight" ); var k: Actor = Knight.new() if who == "knight" else Actor.new( who ); add_child( k ); k.position = b; var v := Vector3.ZERO
+	if args.has( "v" ): var q: PackedStringArray = args.v.split( "," ); v = Vector3( float( q[ 0 ] ), 0, float( q[ 1 ] ) )
+	if who == "knight": k.mode = args.get( "mode", "sword" ); k.in_hand = k.mode; k.shield_on = k.mode in [ "sword", "revolver", "torch" ]; k.aiming = args.has( "aim" ); k.blocking = args.has( "block" ); k.two = float( args.get( "two", "0" ) ); if args.has( "nohelm" ): k.set_helm( false )
+	k.rig.pitch = float( args.get( "pitch", "0" ) ); var at := float( args.get( "at", "0.8" ) ); var n := 70 + int( at * 60 ); var fire := int( args.get( "fire", "-1" ) ); await get_tree().physics_frame; await get_tree().physics_frame
+	if args.has( "state" ): k.to_state( args.state ); k.rig.foot_w = 0. if args.state in [ "swim", "air" ] else 1.
+	for i in n:
+		if i == 70:
+			if args.has( "act" ): k.act( args.act, 1., args.has( "upper" ) )
+			if args.has( "load" ): k.load_t = 0.; k.shells = 2; k.loads = 9
+			if args.has( "to" ): k.want( args.to )
+		if fire >= 0 and i == n - fire: k.fire_kick( 1. ); k.pump = 0. if args.has( "pump" ) else -1.
+		k.vel = v; k.rig.aim_w = 1. if args.has( "aim" ) else 0.; k.locomotion( 1. / 60., v, 0. ); if who == "knight": k.handle( 1. / 60. )
+		k.tick( 1. / 60. ); k.weather( 1. / 60., float( args.get( "rain", "0" ) ), 0., -999., 1. ); await get_tree().process_frame if i % 12 == 0 else get_tree().physics_frame
+		if i % 12 != 0: k.sk.advance( 1. / 60. ) if k.sk.has_method( "advance" ) else null
+	cam = Camera3D.new(); cam.near = .03; cam.far = 9000; add_child( cam ); land.follow( b, .1, 60. ); var a := deg_to_rad( float( args.get( "a", "25" ) ) ); var hh := float( args.get( "h", "1.35" ) ); var d := float( args.get( "d", "4.4" ) ); var ty := float( args.get( "ty", ".95" ) ); cam.fov = 30.; cam.position = b + Vector3( sin( a ) * d, hh, cos( a ) * d ); cam.look_at( b + Vector3( 0, ty, 0 ) )
+	for f in 2: await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png( OS.get_environment( "OUT" ) + "/%s.png" % args.get( "tag", "c" ) ); get_tree().quit()

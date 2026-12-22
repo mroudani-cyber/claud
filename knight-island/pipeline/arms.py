@@ -2,8 +2,9 @@
 # Frame: forward = -Y (game +Z), up = +Z (game +Y). Moving parts stay separate nodes on their real pivots.
 import sys, os; sys.path.insert( 0, os.path.dirname( os.path.abspath( __file__ ) ) )
 from charlib import *; import json
-KB = HOME + '/gun-knight-locomotion-test/'; J = json.load( open( KB + 'game/public/assets/knight.json' ) )[ 'weapons' ]; bpy.ops.wm.open_mainfile( filepath=KB + 'build/knight.blend' ); O = bpy.data.objects; mats = {}
-for w in ( 'shotgun', 'revolver', 'sword' ):
+SC = ( 'scabbard', 'chape', 'locket', 'throat', 'frog' ); KB = HOME + '/gun-knight-locomotion-test/'; J = json.load( open( KB + 'game/public/assets/knight.json' ) )[ 'weapons' ]; bpy.ops.wm.open_mainfile( filepath=KB + 'build/knight.blend' ); O = bpy.data.objects; mats = {}
+print( 'HOLSTER', ( O[ 'holster' ].matrix_world.inverted() @ O[ 'revolver' ].matrix_world ), O[ 'holster' ].matrix_world, O[ 'sword' ].matrix_world )
+for w in ( 'shotgun', 'revolver', 'sword', 'holster' ):
 	root = O[ w ]; I = root.matrix_world.inverted(); 
 	for q in J[ w ][ 'parts' ]:
 		o = O.get( q[ 'node' ] )
@@ -43,7 +44,8 @@ def lathe( prof, mat, at=( 0, 0, 0 ), axis='z', n=24 ):  # (radius, along)
 	for i in range( len( prof ) - 1 ):
 		for j in range( n ): F.append( ( i * n + j, i * n + ( j + 1 ) % n, ( i + 1 ) * n + ( j + 1 ) % n, ( i + 1 ) * n + j ) )
 	F.append( tuple( range( n ) )[ ::-1 ] ); F.append( tuple( range( ( len( prof ) - 1 ) * n, len( prof ) * n ) ) ); return mesh( V, F, mat )
-for w in ( 'shotgun', 'revolver', 'sword' ): finish( w, [ o for o in list( O ) if o.get( 'w' ) == w ] )
+for w in ( 'shotgun', 'revolver', 'sword', 'holster' ): finish( w, [ o for o in list( O ) if o.get( 'w' ) == w and not any( k in o[ 'part' ] for k in SC ) ] )
+finish( 'scabbard', [ o for o in list( O ) if o.get( 'w' ) == 'sword' and any( k in o[ 'part' ] for k in SC ) ] )
 # ---- the shield: bent boards under painted canvas, steel rim and boss, two leather grips. Face looks to -Y, point down. Origin between the grips.
 W, H, R = .30, .74, .46; hw = lambda v: W * ( 1. if v < .34 else math.sqrt( max( 0., 1 - ( ( v - .34 ) / .66 ) ** 2.35 ) ) ); top = lambda u: .022 * ( 1 - u * u )
 def sp( u, v, d=0. ): x = u * max( hw( v ), .004 ); a = x / R; z = H * ( .46 - v ) + top( u ) * ( 1 - v ); return np.array( ( math.sin( a ) * ( R + d ), -( math.cos( a ) * ( R + d ) - R ) - .030 * math.sin( v * 2.7 ) - .035, z ) )

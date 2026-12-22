@@ -1,0 +1,80 @@
+class_name Actor extends CharacterBody3D
+# A person: body, clips, rig, springs, and what the weather does to them.
+var who := "knight"; var model: Node3D; var sk: Skeleton3D; var rig: Rig; var tree: AnimationTree; var ap: AnimationPlayer; var bt: AnimationNodeBlendTree; var skins: Array[ MeshInstance3D ] = []; var sims: Array[ SpringBoneSimulator3D ] = []; var gait := {}
+var yaw := 0.; var vel := Vector3.ZERO; var speed := 0.; var phase := 0.; var state := "move"; var crouching := false; var swimming := false; var airborne := false; var air_t := 0.; var act_until := 0.; var act_name := ""; var slot := 0; var now := 0.
+var soak := 0.; var line := -99.; var mud := 0.; var soot := 0.; var breath := 0.; var cold := 0.; var acc := Vector3.ZERO; var last_v := Vector3.ZERO; var step_side := 0; var health := 100.; var dead := false; var sat := false
+const LOOPS := [ "idle", "talk", "walk", "walkback", "jogback", "stroll", "jog", "sprint", "crouch", "sneak", "fall", "swim", "tread", "sitting", "sittalk", "folded", "guard", "shield", "chop", "pistol", "dance", "lantern", "lean", "carry" ]
+signal stepped( foot: Vector3, hard: float )
+func _init( w := "knight" ) -> void: who = w
+func _ready() -> void:
+	collision_layer = 2; collision_mask = 1 | 8; floor_max_angle = deg_to_rad( 50 ); floor_snap_length = .45; safe_margin = .02; var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = .34 if who == "knight" else .27; s.height = 1.86 if who == "knight" else 1.6; c.shape = s; c.position.y = s.height * .5; add_child( c )
+	model = load( "res://chars/%s.glb" % who ).instantiate(); add_child( model ); skins = Wardrobe.dress( model, who ); sk = model.find_children( "*", "Skeleton3D", true, false )[ 0 ]; ap = model.find_children( "*", "AnimationPlayer", true, false )[ 0 ]; gait = JSON.parse_string( FileAccess.get_file_as_string( "res://chars/%s.json" % who ) )
+	for a in ap.get_animation_list(): ap.get_animation( a ).loop_mode = Animation.LOOP_LINEAR if String( a ) in LOOPS else Animation.LOOP_NONE
+	_tree(); rig = Rig.new(); rig.look_w = .8; rig.look = Vector3( 0, 1.72 if who == "knight" else 1.5, 8 ); rig.curl_w = { r = .8, l = .8 }; rig.curl = { r = [ .22, .28, .34, .40, .12 ], l = [ .22, .28, .34, .40, .12 ] }; sk.add_child( rig ); rig.setup( sk ); rig.ground = _foot; _springs()
+func clip( n: String ) -> AnimationNodeAnimation: var a := AnimationNodeAnimation.new(); a.animation = n; return a
+func _tree() -> void:
+	bt = AnimationNodeBlendTree.new(); var add := func( n: String, node: AnimationNode, L: Array ) -> void:
+		bt.add_node( n, node ); for i in L.size(): bt.connect_node( n, i, L[ i ] )
+	var b2 := func() -> AnimationNodeBlend2: var b := AnimationNodeBlend2.new(); b.sync = true; return b
+	for n: String in [ "idle", "walk", "walkback", "jog", "jogback", "sprint", "crouch", "sneak", "fall", "swim", "tread", "sitting", "folded" ]: add.call( "c_" + n, clip( n ), [] )
+	add.call( "run", b2.call(), [ "c_jog", "c_sprint" ] ); add.call( "fwd", b2.call(), [ "c_walk", "run" ] ); add.call( "back", b2.call(), [ "c_walkback", "c_jogback" ] ); add.call( "dir", b2.call(), [ "fwd", "back" ] ); add.call( "ts", AnimationNodeTimeScale.new(), [ "dir" ] ); add.call( "stand", b2.call(), [ "c_idle", "c_folded" ] ); add.call( "move", b2.call(), [ "stand", "ts" ] )
+	add.call( "cts", AnimationNodeTimeScale.new(), [ "c_sneak" ] ); add.call( "low", b2.call(), [ "c_crouch", "cts" ] ); add.call( "sts", AnimationNodeTimeScale.new(), [ "c_swim" ] ); add.call( "wet", b2.call(), [ "c_tread", "sts" ] )
+	var tr := AnimationNodeTransition.new(); tr.xfade_time = .24
+	for i in 5: tr.add_input( [ "move", "crouch", "air", "swim", "sit" ][ i ] ); tr.set_input_reset( i, false )
+	add.call( "base", tr, [ "move", "low", "c_fall", "wet", "c_sitting" ] ); var last := "base"; var flt := []; var an := ap.get_animation( "idle" )
+	for t in an.get_track_count():
+		var p := an.track_get_path( t ); var bn := String( p.get_concatenated_subnames() )
+		if not ( bn in [ "pelvis", "Root" ] or bn.begins_with( "thigh" ) or bn.begins_with( "calf" ) or bn.begins_with( "foot" ) or bn.begins_with( "ball" ) ): flt.append( p )
+	for i in 3:
+		var o := AnimationNodeOneShot.new(); o.fadein_time = .10; o.fadeout_time = .28; for p: NodePath in flt: o.set_filter_path( p, true )
+		add.call( "a%d" % i, clip( "interact" ), [] ); add.call( "t%d" % i, AnimationNodeTimeScale.new(), [ "a%d" % i ] ); add.call( "o%d" % i, o, [ last, "t%d" % i ] ); last = "o%d" % i
+	bt.connect_node( "output", 0, last ); tree = AnimationTree.new(); tree.tree_root = bt; model.add_child( tree ); tree.anim_player = tree.get_path_to( ap ); tree.active = true; tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL; tree.set( "parameters/base/transition_request", "move" )
+func has_clip( n: String ) -> bool: return ap.has_animation( n )
+func act( n: String, rate := 1., upper := false, fin := .10, fout := .28 ) -> float:  # play once over everything else; answers how long it lasts
+	if not has_clip( n ): return 0.
+	var old := slot; slot = ( slot + 1 ) % 3
+	# later layers win: fade the older ones when a lower layer starts
+	for i in 3: if i != slot and tree.get( "parameters/o%d/active" % i ): tree.set( "parameters/o%d/request" % i, AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT )
+	old = old; var o: AnimationNodeOneShot = bt.get_node( "o%d" % slot ); o.fadein_time = fin; o.fadeout_time = fout; o.filter_enabled = upper; ( bt.get_node( "a%d" % slot ) as AnimationNodeAnimation ).animation = n; tree.set( "parameters/t%d/scale" % slot, rate ); tree.set( "parameters/o%d/request" % slot, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE )
+	var L := ap.get_animation( n ).length / rate; act_until = now + L - fout * .5; act_name = n; return L
+func stop_act() -> void: for i in 3: tree.set( "parameters/o%d/request" % i, AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT )
+func busy() -> bool: return now < act_until
+func to_state( s: String ) -> void: if s != state: state = s; tree.set( "parameters/base/transition_request", s )
+func P( k: String, v: float ) -> void: tree.set( "parameters/" + k, v )
+func locomotion( dt: float, v: Vector3, face: float ) -> void:  # v in the world; the body faces "face" and its legs turn toward where it goes
+	var flat := Vector3( v.x, 0, v.z ); speed = flat.length(); var L := flat.rotated( Vector3.UP, -face ); var tw := 0.; var back := 0.
+	if speed > .25: tw = atan2( L.x, L.z ); if absf( tw ) > 1.75: tw = wrapf( tw + PI, -PI, PI ); back = 1.
+	rig.twist = lerp_angle( rig.twist, clampf( tw, -1.3, 1.3 ), 1. - exp( -9. * dt ) ); var cad := .74 + .095 * speed; var sw: float = gait.walk.speed * gait.walk.length; var sj: float = gait.jog.speed * gait.jog.length; var ss: float = gait.sprint.speed * gait.sprint.length; var stride := speed / cad; var a := clampf( ( stride - sw ) / ( sj - sw ), 0., 1. ); var run := smoothstep( 4.6, 7., speed ); var tot := lerpf( sw, lerpf( sj, ss, run ), a ); cad = speed / maxf( tot, .1 ); var m := smoothstep( .05, .7, speed )
+	P( "fwd/blend_amount", a ); P( "back/blend_amount", a ); P( "run/blend_amount", run ); P( "dir/blend_amount", lerpf( tree.get( "parameters/dir/blend_amount" ), back, 1. - exp( -12. * dt ) ) ); P( "ts/scale", cad if speed > .05 else .0 ); P( "move/blend_amount", lerpf( tree.get( "parameters/move/blend_amount" ), m, 1. - exp( -10. * dt ) ) ); var sn: float = gait.sneak.speed * gait.sneak.length; P( "low/blend_amount", m ); P( "cts/scale", clampf( speed / sn, 0., 1.6 ) ); P( "wet/blend_amount", smoothstep( .2, 1.2, speed ) ); P( "sts/scale", clampf( .5 + speed * .35, .5, 1.5 ) )
+	rig.spine_add.x = lerpf( rig.spine_add.x, -( .13 + .20 * smoothstep( 1., 6., speed ) ) if state == "move" and not busy() else 0., 1. - exp( -6. * dt ) )
+	if state in [ "move", "crouch" ] and speed > .3:
+		phase += ( cad if state == "move" else speed / sn ) * dt; var s := int( floor( phase * 2. ) )
+		if s != step_side: step_side = s; stepped.emit( to_global( Vector3( .13 if s % 2 == 0 else -.13, 0, .12 ) ), clampf( speed / 6., .15, 1. ) * ( .4 if crouching else 1. ) )
+	var A := ( vel - last_v ) / maxf( dt, .001 ); last_v = vel; acc = acc.lerp( A.limit_length( 25. ), 1. - exp( -7. * dt ) ); var la := acc.rotated( Vector3.UP, -face ); rig.lean = rig.lean.lerp( Vector2( clampf( -la.x * .012, -.16, .16 ), clampf( la.z * .010, -.10, .14 ) + ( .04 if speed > 5. else 0. ) ), 1. - exp( -8. * dt ) )
+func _foot( p: Vector3 ) -> Array:  # height of the ground under a foot, relative to the body's own floor
+	var w := to_global( p ); var y := Land.height( w.x, w.z ); var n: Vector3 = Land.normal( w.x, w.z ); var q := PhysicsRayQueryParameters3D.create( Vector3( w.x, global_position.y + .7, w.z ), Vector3( w.x, global_position.y - .6, w.z ), 1 ); var h: Dictionary = get_world_3d().direct_space_state.intersect_ray( q ) if is_inside_tree() else {}
+	if h: y = h.position.y; n = h.normal
+	return [ y - global_position.y, n.rotated( Vector3.UP, -rotation.y ) ]
+func _springs() -> void:
+	if who == "knight":
+		var c := Wardrobe.springs( sk, [ "cape_0", "cape_1", "cape_2", "cape_3", "cape_4" ], .55, .42, .62, .035, "" ); sims.append( c )
+		for q: String in [ "l", "r" ]: Wardrobe.capsule( c, "thigh_" + q, .125, .5, Vector3( 0, .22, 0 ) ); Wardrobe.capsule( c, "calf_" + q, .10, .5, Vector3( 0, .2, 0 ) ); Wardrobe.capsule( c, "upperarm_" + q, .09, .3, Vector3( 0, .12, 0 ) )
+		Wardrobe.capsule( c, "pelvis", .19, .42, Vector3( 0, 0, 0 ), Vector3.RIGHT ); Wardrobe.capsule( c, "spine_02", .165, .42, Vector3( 0, .06, -.0 ), Vector3.RIGHT )
+	else:
+		var L := []; for i in 8: L.append( "skirt_%d" % i )
+		var c := Wardrobe.springs( sk, L, .85, .45, .55, .02, "" ); sims.append( c )
+		for q: String in [ "l", "r" ]: Wardrobe.capsule( c, "thigh_" + q, .088, .46, Vector3( 0, .2, 0 ) ); Wardrobe.capsule( c, "calf_" + q, .075, .48, Vector3( 0, .2, 0 ) )
+		var H := []; for i in 7: H.append( "hair_%d" % i )
+		var h := Wardrobe.springs( sk, H, .7, .4, .5, .012, "" ); sims.append( h ); Wardrobe.capsule( h, "spine_03", .115, .34, Vector3( 0, .17, .01 ), Vector3.RIGHT ); Wardrobe.capsule( h, "neck_01", .055, .2, Vector3( 0, .06, 0 ) ); Wardrobe.capsule( h, "head", .088, .2, Vector3( 0, .085, -.005 ) )
+		for q: String in [ "l", "r" ]: Wardrobe.capsule( h, "upperarm_" + q, .06, .26, Vector3( 0, .06, 0 ) )
+		var b := SpringBoneSimulator3D.new(); sk.add_child( b ); b.setting_count = 2
+		for i in 2: var n: String = "breast_" + [ "l", "r" ][ i ]; b.set_root_bone_name( i, n ); b.set_end_bone_name( i, n ); b.set_extend_end_bone( i, true ); b.set_end_bone_length( i, .1 ); b.set_stiffness( i, 5. ); b.set_drag( i, .5 ); b.set_gravity( i, 0. )
+		sims.append( b )
+func weather( dt: float, rain: float, sheltered: float, wl: float, sun: float ) -> void:
+	soak = clampf( soak + ( rain * ( 1. - sheltered ) * .16 - ( .012 + sun * .02 ) * ( 1. - rain ) ) * dt, 0., 1. ); var y := global_position.y
+	if wl > y + .03: line = maxf( line, wl ) if line > -50. else wl; mud = maxf( 0., mud - dt * .5 ); soot = maxf( 0., soot - dt * .3 ) if wl > y + 1. else soot
+	elif line > -50.: line -= dt * ( .012 + sun * .02 ); if line < y - .1: line = -99.
+	for i in skins: i.set_instance_shader_parameter( "soak", Vector4( soak, line, mud, soot ) )
+	var w := Vector4( Land.wind_v.x, Land.wind_v.y, Land.wind_v.length(), 0 ); var f := Vector3( w.x, 0, w.y ).rotated( Vector3.UP, -rotation.y ) * ( .035 + .02 * sin( now * 2.3 ) + .015 * sin( now * 5.1 ) ) * .55
+	for s in sims: s.external_force = f if s.setting_count > 2 else Vector3.ZERO
+func tick( dt: float ) -> void: now += dt; tree.advance( dt )

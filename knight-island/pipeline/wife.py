@@ -76,4 +76,4 @@ for c in range( K ):
 weights( h, Wh )
 [ rigid( o, 'head' ) for o in ( eye, lash, teeth, brow ) if o ]; parts = [ join( [ o ], n ) for o, n in ( ( body, 'body_' ), ( dress, 'gown_' ), ( boots, 'boots_' ), ( eye, 'eyes_' ), ( lash, 'lashes_' ), ( teeth, 'teeth_' ), ( brow, 'brow_' ), ( h, 'hair_' ) ) if o ]
 for o in parts: skin( o, rig ); print( 'PART', o.name, ntris( o ), [ m.name for m in o.data.materials ] )
-rig.name = 'rig'; retarget( rig, WIFE if 'noanim' not in sys.argv else { k: WIFE[ k ] for k in ( 'idle', 'jog' ) }, splay=.06 ); rig.data.pose_position = 'POSE'; export( 'wife.glb', [ rig ] + parts ); bpy.ops.wm.save_as_mainfile( filepath=HOME + '/knight-island/pipeline/build/wife.blend' )
+rig.name = 'rig'; retarget( rig, WIFE if 'noanim' not in sys.argv else { k: WIFE[ k ] for k in ( 'idle', 'jog' ) }, splay=.06, opt_name='wife' ); rig.data.pose_position = 'POSE'; export( 'wife.glb', [ rig ] + parts ); bpy.ops.wm.save_as_mainfile( filepath=HOME + '/knight-island/pipeline/build/wife.blend' )

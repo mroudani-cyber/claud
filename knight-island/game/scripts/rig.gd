@@ -1,0 +1,90 @@
+class_name Rig extends SkeletonModifier3D
+# The part of the animation that answers to the world: feet on uneven ground, aim, both arms on whatever they hold,
+# recoil, look, leaning, breathing. Runs after the clips and before the springs. Character space: +Z forward, +X his left.
+const FING := [ "index", "middle", "ring", "pinky" ]
+var sk: Skeleton3D; var B := {}; var hinge := {}; var hand := {}; var knee := {}; var toe := {}; var fin := {}; var len_ := {}; var palm := {}
+# inputs, written by the actor every tick
+var twist := 0.; var pitch := 0.; var aim_yaw := 0.; var aim_w := 0.; var look := Vector3.ZERO; var look_w := 0.; var lean := Vector2.ZERO; var crouch := 0.; var foot_w := 1.; var ground: Callable; var root_y := 0.; var flinch := Vector3.ZERO; var breath := 0.; var effort := 0.; var drop := 0.; var spine_add := Vector3.ZERO; var head_add := Vector3.ZERO
+var curl := { r = [ .25, .3, .34, .38, .2 ], l = [ .25, .3, .34, .38, .2 ] }; var curl_w := { r = 0., l = 0. }
+var solve: Callable   # called once the torso is posed: the actor places weapons from the chest and fills in the arms
+var clock := 0.; var fo := { l = 0., r = 0. }; var fn := { l = Vector3.UP, r = Vector3.UP }; var pelvis_off := 0.
+static func fr( d: Vector3, s: Vector3 ) -> Basis: d = d.normalized(); s = ( s - d * s.dot( d ) ); s = s.normalized() if s.length_squared() > 1e-8 else d.cross( Vector3( .3, .5, .8 ) ).normalized(); return Basis( d, s, d.cross( s ) )
+func setup( s: Skeleton3D ) -> void:
+	sk = s
+	for i in sk.get_bone_count(): B[ sk.get_bone_name( i ) ] = i
+	for q: String in [ "l", "r" ]:
+		var U := rest( "upperarm_" + q ); var L := rest( "lowerarm_" + q ); var H := rest( "hand_" + q ); var u := L.origin - U.origin; var l := H.origin - L.origin; var h := u.normalized().cross( l.normalized() ).normalized()
+		hinge[ q ] = [ U.basis.inverse() * fr( u, h ), L.basis.inverse() * fr( l, h ) ]; len_[ "a" + q ] = [ u.length(), l.length() ]
+		var k := []; for f: String in FING: k.append( rest( f + "_01_" + q ).origin )
+			
+		var mid: Vector3 = ( k[ 0 ] + k[ 1 ] + k[ 2 ] + k[ 3 ] ) * .25; var f_ := mid - H.origin; var n: Vector3 = ( k[ 0 ] - k[ 3 ] ).cross( f_ ).normalized() * ( 1. if q == "l" else -1. ); hand[ q ] = H.basis.inverse() * fr( f_, n ); palm[ q ] = H.affine_inverse() * mid  # columns: fingers, back of hand, thumb side (left: +, right: -)
+		fin[ q ] = {}
+		for f: String in FING + [ "thumb" ]:
+			for j in 3:
+				var b := "%s_0%d_%s" % [ f, j + 1, q ]; if not B.has( b ): continue
+				var g := rest( b ); var ax: Vector3 = ( k[ 0 ] - k[ 3 ] ).normalized() * ( -1. if q == "l" else 1. )
+				if f == "thumb": ax = ( f_.normalized() + n * .35 ).normalized() * ( 1. if q == "l" else -1. )
+				fin[ q ][ b ] = [ B[ b ], g.basis.orthonormalized().inverse() * ax ]
+		var T := rest( "thigh_" + q ); var C := rest( "calf_" + q ); var F := rest( "foot_" + q ); var t := C.origin - T.origin; var c := F.origin - C.origin; var kn := Vector3( 1, 0, 0 )
+		knee[ q ] = [ T.basis.inverse() * fr( t, kn ), C.basis.inverse() * fr( c, kn ) ]; len_[ "k" + q ] = [ t.length(), c.length() ]; toe[ q ] = F.basis.inverse() * Basis()
+func rest( b: String ) -> Transform3D: return sk.get_bone_global_rest( B[ b ] )
+func g( b: String ) -> Transform3D: return sk.get_bone_global_pose( B[ b ] )
+func put( b: String, t: Transform3D ) -> void: sk.set_bone_global_pose( B[ b ], t )
+func turn( b: String, q: Basis ) -> void: var t := g( b ); t.basis = q * t.basis; put( b, t )
+func _process_modification_with_delta( dt: float ) -> void:
+	if sk == null: return
+	clock += dt; dt = minf( dt, .05 )
+	_legs( dt ); _torso()
+	if solve.is_valid(): solve.call( dt )
+	for q: String in [ "l", "r" ]: if curl_w[ q ] > .002: _curl( q )
+func _legs( dt: float ) -> void:
+	var P := g( "pelvis" ); if absf( twist ) > .001: P.basis = Basis( Vector3.UP, twist ) * P.basis
+	P.basis = Basis( Vector3( 1, 0, 0 ), lean.y * .5 ) * Basis( Vector3( 0, 0, 1 ), lean.x * .5 ) * P.basis; P.origin += Vector3( 0, -drop, 0 ); var low := 0.; var A := {}
+	var keep := {}; for q: String in [ "l", "r" ]: keep[ q ] = P * ( g( "pelvis" ).affine_inverse() * g( "foot_" + q ) )
+	for q: String in [ "l", "r" ]:
+		var want := 0.; var nn := Vector3.UP
+		if foot_w > .01 and ground.is_valid(): var r: Array = ground.call( keep[ q ].origin ); want = clampf( r[ 0 ], -.45, .45 ); nn = r[ 1 ]
+		fo[ q ] = lerpf( fo[ q ], want * foot_w, 1. - exp( -14. * dt ) ); fn[ q ] = ( fn[ q ] as Vector3 ).lerp( nn, 1. - exp( -12. * dt ) ).normalized(); low = minf( low, fo[ q ] )
+	pelvis_off = lerpf( pelvis_off, low, 1. - exp( -10. * dt ) ); P.origin.y += pelvis_off; put( "pelvis", P )
+	for q: String in [ "l", "r" ]:
+		var F: Transform3D = keep[ q ]; var lift := clampf( ( F.origin.y - rest( "foot_" + q ).origin.y ) / .16, 0., 1. ); F.origin.y += fo[ q ] - 0.; var tilt := Quaternion( Vector3.UP, ( fn[ q ] as Vector3 ).slerp( Vector3.UP, lift * .8 + ( 1. - foot_w ) * .2 ) ); F.basis = Basis( tilt ) * F.basis
+		var T := g( "thigh_" + q ); var kd := ( g( "calf_" + q ).origin - ( T.origin + F.origin ) * .5 ); var fwd: Vector3 = F.basis * ( toe[ q ] as Basis ) * Vector3( 0, 0, 1 ); var pole: Vector3 = kd.normalized() * 1.2 + fwd * .5 if kd.length() > .03 else fwd
+		_two( "thigh_" + q, "calf_" + q, "foot_" + q, F.origin, pole, knee[ q ], len_[ "k" + q ], F.basis, 1., 1., true )
+func _torso() -> void:
+	var up := Vector3.UP; var br := sin( clock * ( 1.55 + effort * 2.8 ) ) * ( .006 + .016 * effort ); var share := [ .30, .34, .36 ]; var yaw := -twist + aim_yaw * aim_w
+	for i in 3:
+		var b := "spine_0%d" % ( i + 1 ); var w: float = share[ i ]; turn( b, Basis( up, yaw * w ) * Basis( Vector3( 1, 0, 0 ), -pitch * aim_w * w * .9 + br * ( 1. if i == 2 else -.3 ) + ( lean.y * .5 + spine_add.x + flinch.x ) * w ) * Basis( Vector3( 0, 0, 1 ), ( lean.x * .5 + spine_add.z + flinch.z ) * w ) * Basis( up, ( spine_add.y + flinch.y ) * w ) )
+	var c := sin( clock * ( 1.55 + effort * 2.8 ) - .5 ) * ( .008 + .02 * effort ); for q: String in [ "l", "r" ]: turn( "clavicle_" + q, Basis( Vector3( 0, 0, 1 ), c * ( 1. if q == "l" else -1. ) ) )
+	if head_add != Vector3.ZERO: turn( "neck_01", Basis.from_euler( head_add * .4 ) ); turn( "head", Basis.from_euler( head_add * .6 ) )
+	if look_w > .01:
+		var H := g( "head" ); var d := ( look - H.origin ); var cur := H.basis * ( rest( "head" ).basis.inverse() * Vector3( 0, 0, 1 ) ); var chest := g( "spine_03" ).basis * ( rest( "spine_03" ).basis.inverse() * Vector3( 0, 0, 1 ) )
+		if d.length() > .05:
+			d = d.normalized(); var y := clampf( Vector2( chest.x, chest.z ).angle_to( Vector2( d.x, d.z ) ), -1.15, 1.15 ); var f := Vector3( chest.x, 0, chest.z ).normalized().rotated( up, -y ); f.y = clampf( d.y, -.6, .6 ); f = f.normalized(); var q := Quaternion( cur.normalized(), f ); var part := Quaternion.IDENTITY.slerp( q, .42 * look_w ); turn( "neck_01", Basis( part ) ); H = g( "head" ); cur = H.basis * ( rest( "head" ).basis.inverse() * Vector3( 0, 0, 1 ) ); turn( "head", Basis( Quaternion.IDENTITY.slerp( Quaternion( cur.normalized(), f ), look_w * .9 ) ) )
+# two bones to a point; the plane they bend in comes from the pole
+func _two( a: String, b: String, c: String, to: Vector3, pole: Vector3, fit: Array, L: Array, end: Basis, w: float, hw: float, leg := false ) -> void:
+	var A := g( a ); var Bt := g( b ); var C := g( c ); if w < 1.: to = C.origin.lerp( to, w )
+	var d := to - A.origin; var r := clampf( d.length(), .08, ( L[ 0 ] + L[ 1 ] ) * .9985 ); var n := d.normalized(); var al: float = ( L[ 0 ] * L[ 0 ] - L[ 1 ] * L[ 1 ] + r * r ) / ( 2. * r ); var hh := sqrt( maxf( L[ 0 ] * L[ 0 ] - al * al, 0. ) )
+	if w < 1.: pole = ( Bt.origin - ( A.origin + C.origin ) * .5 ).normalized().lerp( pole.normalized(), w )
+	var p := pole - n * pole.dot( n ); p = p.normalized() if p.length_squared() > 1e-6 else n.cross( Vector3( 1, 0, 0 ) ).normalized(); var E := A.origin + n * al + p * hh; var T := A.origin + n * r; var u := ( E - A.origin ).normalized(); var l := ( T - E ).normalized(); var h := p.cross( n ).normalized()
+	A.basis = Basis( A.basis.get_rotation_quaternion().slerp( ( fr( u, h ) * ( fit[ 0 ] as Basis ).inverse() ).get_rotation_quaternion(), w ) ); put( a, A ); Bt = g( b ); Bt.basis = Basis( Bt.basis.get_rotation_quaternion().slerp( ( fr( l, h ) * ( fit[ 1 ] as Basis ).inverse() ).get_rotation_quaternion(), w ) ); put( b, Bt )
+	C = g( c ); C.basis = Basis( C.basis.get_rotation_quaternion().slerp( end.get_rotation_quaternion(), hw ) ); put( c, C )
+# hand frame: x = fingers, y = back of the hand; basis given that way
+func reach( q: String, wrist: Vector3, frame: Basis, pole: Vector3, w: float, hw: float ) -> void:
+	var end: Basis = frame.orthonormalized() * ( hand[ q ] as Basis ).inverse(); var L: Array = len_[ "a" + q ]; var S := g( "upperarm_" + q ).origin; var over: float = ( wrist - S ).length() - ( L[ 0 ] + L[ 1 ] ) * .985  # shoulder gives before the elbow locks
+	if over > 0. and w > .01: var C := g( "clavicle_" + q ); var k := ( S - C.origin ); var qn := Quaternion( k.normalized(), ( k + ( wrist - S ).normalized() * minf( over, .09 ) ).normalized() ); C.basis = Basis( Quaternion.IDENTITY.slerp( qn, w ) ) * C.basis; put( "clavicle_" + q, C )
+	_two( "upperarm_" + q, "lowerarm_" + q, "hand_" + q, wrist, pole, hinge[ q ], L, end, w, w * hw )
+	# the forearm shares the turn of the wrist
+	var LA := g( "lowerarm_" + q ); var H := g( "hand_" + q ); var ax := ( H.origin - LA.origin ).normalized(); var now: Vector3 = H.basis * ( hand[ q ] as Basis ).y; var own: Vector3 = LA.basis * ( ( rest( "lowerarm_" + q ).basis.inverse() * rest( "hand_" + q ).basis ) * ( hand[ q ] as Basis ).y ); now = ( now - ax * now.dot( ax ) ); own = ( own - ax * own.dot( ax ) )
+	if now.length() > .2 and own.length() > .2: var t := own.normalized().signed_angle_to( now.normalized(), ax ); LA.basis = Basis( ax, t * .5 * w ) * LA.basis; put( "lowerarm_" + q, LA ); H = g( "hand_" + q ); H.basis = Basis( ax, -t * .5 * w ) * H.basis; put( "hand_" + q, H )
+func _curl( q: String ) -> void:
+	var w: float = curl_w[ q ]; var L: Array = curl[ q ]
+	for f in 5:
+		var name_: String = ( FING + [ "thumb" ] )[ f ]
+		for j in 3:
+			var b := "%s_0%d_%s" % [ name_, j + 1, q ]; if not fin[ q ].has( b ): continue
+			var e: Array = fin[ q ][ b ]; var a: float = L[ f ] * ( [ .95, 1.25, .9 ][ j ] if f < 4 else [ .4, .7, .8 ][ j ] ); var rst := sk.get_bone_rest( e[ 0 ] ).basis.get_rotation_quaternion(); var want := rst * Quaternion( e[ 1 ], a ); sk.set_bone_pose_rotation( e[ 0 ], sk.get_bone_pose_rotation( e[ 0 ] ).slerp( want, w ) )
+func hold( q: String, at: Vector3, f: Vector3, n: Vector3, pole: Vector3, w: float, along := .72, deep := .030 ) -> void:  # put the palm on a point of something
+	var F := fr( f, n ); var k: float = ( palm[ q ] as Vector3 ).length() * sk.get_bone_global_rest( B[ "hand_" + q ] ).basis.get_scale().x; reach( q, at - F.x * k * along + F.y * deep, F, pole, w, 1. )
+func palm_frame( q: String, along := .72, deep := .030 ) -> Transform3D:  # where a held thing sits now: x fingers, y back of hand, z thumb side
+	var H := g( "hand_" + q ); var F := H.basis.orthonormalized() * ( hand[ q ] as Basis ); var k: float = ( palm[ q ] as Vector3 ).length() * H.basis.get_scale().x; return Transform3D( Basis( F.x, F.y, F.z * ( 1. if q == "l" else -1. ) ), H.origin + F.x * k * along - F.y * deep )
+func on( bone: String, x: Transform3D ) -> Transform3D: return g( bone ) * rest( bone ).affine_inverse() * x
