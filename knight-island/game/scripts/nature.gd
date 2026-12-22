@@ -72,13 +72,13 @@ func bolt( p: Vector3 ) -> void:
 		a = b
 	var m := MeshInstance3D.new(); m.mesh = s.commit(); var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.albedo_color = Color( 9, 10, 14 ); mt.cull_mode = BaseMaterial3D.CULL_DISABLED; mt.disable_fog = true; m.material_override = mt; m.cast_shadow = 0; add_child( m ); fx.light( p + Vector3.UP * 4., Color( .75, .82, 1. ), 40., 60., 7. ); get_tree().create_timer( .16 ).timeout.connect( m.queue_free )
 # ---------------------------------------------------------------- water and the ground's memory
-var wave_tex: Array[ Texture2DArray ] = []; var touch_tex: ImageTexture; var job := -1; var owed := 0.; var tide := 0.
+var wave_tex: Array[ Texture2DArray ] = []; var touch_tex: ImageTexture; var job := -1; var blind := DisplayServer.get_name() == "headless"; var owed := 0.; var tide := 0.
 func _exit_tree() -> void: if job >= 0: WorkerThreadPool.wait_for_task_completion( job ); job = -1
 func _water( dt: float ) -> void:  # sea, pool and meadow are worked out on another core; here the finished step goes to the screen and the next one starts
 	if hero == null: return
 	var h := hero.global_position; gnd_t += dt; owed += dt; tide = fposmod( tide + dt, 7300. ); var g := RenderingServer; var v := wind; var lake := Vector2( lerpf( .10, .60, smoothstep( 3., 16., v ) ), lerpf( .60, 1.30, smoothstep( 1.5, 10., v ) ) ); var br := clampf( .40 + .42 * Land.sea_state.height, .4, 1.35 ); var d := Land.wind_v.normalized()
 	g.global_shader_parameter_set( "wtime", tide ); g.global_shader_parameter_set( "swell", Vector4( lake.x, lake.y, br, Land.sea_state.white ) ); core.sea_look( tide, lake.x, lake.y, br, d.x, d.y, fposmod( run, 6000. ) )
-	if job >= 0 and WorkerThreadPool.is_task_completed( job ):
+	if job >= 0 and ( blind or WorkerThreadPool.is_task_completed( job ) ):  # with no screen time runs faster than the clock, so wait for the answer
 		WorkerThreadPool.wait_for_task_completion( job ); job = -1; var P: Array = core.fields_take()
 		for k in 6: wave_tex[ k % 2 ].update_layer( P[ k ], k / 2 )
 		rip_tex.update( P[ 6 ] ); touch_tex.update( P[ 7 ] ); g.global_shader_parameter_set( "ripple_rect", Vector4( P[ 8 ].x, P[ 8 ].y, N * DX, 1. ) )

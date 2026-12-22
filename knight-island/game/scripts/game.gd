@@ -102,5 +102,6 @@ func _govern( dt: float ) -> void:  # give up a little sharpness before giving u
 func _lighten() -> void:
 	var r: Dictionary = Settings.q.duplicate(); r.grass = mini( r.grass, 1 ) if cut > 0 else r.grass
 	if cut > 1: r.shadow = mini( r.shadow, 1 ); r.ao = 0; r.volume = false; r.gi = false
+	r.reflect = mini( r.reflect, 2 - cut ); mirror.quality( r )  # the mirrored island is a second drawing: smaller first, then the sky alone
 	if cut == 1: grass.quality( r ); grass.follow( player.cam.global_position )
 	else: skies.quality( r, Settings.plus() )
