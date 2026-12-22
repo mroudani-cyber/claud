@@ -6,3 +6,6 @@ export GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$KEYSTORE GODOT_ANDROID_KEYSTORE_RELE
 $GD --headless --path "$KI/game" --export-release Windows "$O/KnightIsland.exe"
 $GD --headless --path "$KI/game" --export-release Android "$O/KnightIsland.apk"
 makensis -V2 -DOUT="$O" -DICO="$KI/game/icons/game.ico" "$KI/pipeline/setup.nsi"
+# the APK again with its textures zipped, aligned and signed
+BT=$ANDROID_HOME/build-tools/35.0.0; python3 "$KI/pipeline/pack_apk.py" "$O/KnightIsland.apk" "$O/p.apk"; $BT/zipalign -f -P 16 4 "$O/p.apk" "$O/KnightIsland.apk"; rm "$O/p.apk"
+$BT/apksigner sign --ks "$KEYSTORE" --ks-key-alias island --ks-pass file:"$KEYPASS" --v4-signing-enabled false "$O/KnightIsland.apk"; $BT/apksigner verify "$O/KnightIsland.apk"
