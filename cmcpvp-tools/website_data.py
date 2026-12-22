@@ -18,8 +18,11 @@ TIERS = ["HT1", "MT1", "LT1", "HT2", "MT2", "LT2", "HT3", "MT3", "LT3",
 KITS = {"Sword": "sword", "Axe": "axe", "Mace": "mace", "Crystal": "crystal",
         "UHC": "uhc", "Pot": "pot", "NethPot": "nethpot", "Sumo": "sumo"}
 REGIONS = ["Europe", "North America", "South America", "Asia", "Oceania", "Middle East", "Africa"]
-BADGES = ["Owner", "Co-Owner", "Manager", "Head Admin", "Admin", "Developer", "Senior Moderator",
-          "Moderator", "Trial Moderator", "Helper", "Head Tier Tester", "Tier Tester", "Partner",
+# the team page, highest first; the names are the Discord roles
+STAFF = ["Owner", "Co Owner", "Executive", "Manager", "Senior Admin", "Admin", "Developer", "Senior Moderator",
+         "Moderator", "Senior Helper", "Helper", "Support Team", "Head Tester", "Tester", "Event Manager",
+         "Media Manager", "Builder"]
+BADGES = STAFF + ["Partner",
           "YouTuber", "Streamer", "Content Creator", "Media", "Server Booster", "Early Supporter",
           "Beta Tester", "Legend", "MVP", "VIP"]
 OUT = os.path.join(os.path.dirname(__file__), "website", "assets", "data.js")
@@ -34,6 +37,14 @@ def api(path):
 
 
 ROLES = {}
+
+
+def display(name):
+    """Staff write their rank in their nickname ("Admin | Matrex"); the site shows the rank separately."""
+    parts = [p.strip() for p in name.split("|")]
+    if len(parts) > 1 and parts[-1] and any(p in STAFF for p in parts[:-1]):
+        return parts[-1]
+    return name
 
 
 def clean(text):
@@ -59,7 +70,7 @@ def main():
             tier = next((t for t in TIERS if t in names), None)
             players.append({
                 "id": u["id"],
-                "name": m.get("nick") or u.get("global_name") or u["username"],
+                "name": display(m.get("nick") or u.get("global_name") or u["username"]),
                 "avatar": u.get("avatar"),
                 "tier": tier,
                 "kits": [KITS[n] for n in KITS if n in names],
@@ -87,7 +98,7 @@ def main():
 
     wanted = set(TIERS) | set(KITS) | set(REGIONS) | set(BADGES)
     role_map = {i: n for i, n in roles.items() if n in wanted}   # lets the login page read a member's roles
-    data = {"updated": datetime.date.today().isoformat(), "roles": role_map, "players": players, "news": news}
+    data = {"updated": datetime.date.today().isoformat(), "roles": role_map, "staff": STAFF, "players": players, "news": news}
     with open(OUT, "w", encoding="utf-8") as f:
         f.write("// Built by website_data.py from the CMCPVP Discord. Do not edit by hand.\n")
         f.write("window.CMDATA = " + json.dumps(data, ensure_ascii=False, indent=1) + ";\n")

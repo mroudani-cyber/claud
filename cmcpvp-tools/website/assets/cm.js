@@ -78,3 +78,8 @@ if (!CM.ip) {
   relabel(); new MutationObserver(relabel).observe(document.body, { childList: true, subtree: true });
 }
 document.querySelectorAll("[data-discord]").forEach((el) => (el.href = CM.discord));
+// The hosted site has its own staff form at /apply/ (it works without the game server). The copy the plugin serves keeps #apply.
+if (!window.CM_LIVE) {
+  const own = () => { if (location.hash.split("?")[0] === "#apply") location.replace("/apply/"); };
+  own(); addEventListener("hashchange", own);
+}

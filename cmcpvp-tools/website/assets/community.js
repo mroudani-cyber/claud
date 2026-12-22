@@ -16,8 +16,16 @@ const oops = 'The game server didn’t answer. Try again in a minute.';
 
 /* ---------- the team ---------- */
 let teamWas = '';
+const face = p => { const def = `https://cdn.discordapp.com/embed/avatars/${Number(BigInt(p.id) >> 22n) % 6}.png`; return `<span class="ava"><img src="${p.avatar ? `https://cdn.discordapp.com/avatars/${p.id}/${p.avatar}.png?size=128` : def}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${def}'"></span>`; };
+// the hosted site: everyone with a staff role on our Discord (assets/data.js), so it shows without the game server too
+const discordTeam = box => {
+  const data = window.CMDATA || {}, order = data.staff || [], is = p => order.filter(r => p.badges.includes(r));
+  const list = (data.players || []).map(p => ({ ...p, is: is(p) })).filter(p => p.is.length).sort((a, b) => order.indexOf(a.is[0]) - order.indexOf(b.is[0]) || a.name.localeCompare(b.name));
+  box.innerHTML = list.length ? `<div class="cards">${list.map(p => `<a class="plc" style="text-decoration:none" href="https://discord.com/users/${esc(p.id)}" target="_blank" rel="noopener">${face(p)}<span class="nm">${esc(p.name)}</span><span class="rktag" style="background:var(--r);color:#fff">${esc(p.is[0])}</span><span class="sub">${esc(p.is.slice(1).join(', ') || 'Message on Discord')}</span></a>`).join('')}</div>` : '<div class="emptybox">Nobody has a staff role yet.</div>';
+};
 const team = async () => {
   const box = $('#teamList');
+  if (!window.CM_LIVE) { if (!teamWas) { teamWas = 'discord'; discordTeam(box); } return; }
   try {
     const list = await get('/api/staff'), now = JSON.stringify(list);
     if (now === teamWas) return; teamWas = now;
