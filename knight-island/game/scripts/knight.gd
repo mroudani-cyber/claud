@@ -140,7 +140,7 @@ func _solve( dt: float ) -> void:
 		var wrist := C * p; var o := ( C.basis * out ).normalized(); var el := ( C.basis * pole ).normalized(); wrist = wrist.lerp( Vector3( kn_.x - .07, maxf( kn_.y + .20, .55 ), maxf( kn_.z, .12 ) + .20 ), knee_up ); o = o.lerp( Vector3( .22, .30, .92 ).normalized(), knee_up ).normalized(); el = el.lerp( Vector3( 1., -.12, .05 ), knee_up ).normalized();  # held over the raised knee, its foot in front of the shin
 		var S_ := rig.g( "upperarm_l" ).origin; var guess := ( wrist - ( S_ + ( wrist - S_ ) * .45 + el * .2 ) ).normalized(); rig.reach( "l", wrist + C.basis * push_off, Rig.fr( guess, o ), el, 1., 1. )
 		for i in 5:  # the shield is strapped to the forearm: where it would touch him, the arm holds it further off
-			var s0 := _strapped( o ); var s1 := fit( "shield", s0, ALL_ | HEAD_ | 512, Vector3( 0, .1, 0 ), 1., 1.2, .012, .55 ); fit_was.erase( "shield" ); var by := s1.origin - s0.origin; if by.length() < .003 and s0.basis.z.angle_to( s1.basis.z ) < .02: break
+			var s0 := _strapped( o ); var s1 := fit( "shield", s0, ALL_ | HEAD_ | 512, Vector3( 0, .1, 0 ), 1., 1.2, .012, .55 ); fit_was.erase( "shield" ); s1.origin.y += _dug( s1 ); var by := s1.origin - s0.origin; if by.length() < .003 and s0.basis.z.angle_to( s1.basis.z ) < .02: break
 			push_off = push_off.lerp( push_off + C.basis.inverse() * by, .8 ).limit_length( .30 ); o = ( s1.basis.z ).normalized(); guess = ( wrist + C.basis * push_off - ( S_ + ( wrist - S_ ) * .45 + el * .2 ) ).normalized(); rig.reach( "l", wrist + C.basis * push_off, Rig.fr( guess, o ), el, 1., 1. ); _fit_pose()
 		push_off *= exp( -5. * dt ); arms.shield.transform = _strapped( o ); rig.curl_w.l = 1.; rig.curl.l = [ 1.1, 1.12, 1.15, 1.15, .7 ]
 	else: rig.curl_w.l = lerpf( rig.curl_w.l, 1. if gun or in_hand == "axe" and two > .3 else 0., 1. - exp( -12. * dt ) )
@@ -199,6 +199,11 @@ func _hung() -> void:  # last of all, when arms and legs are where they will be 
 	arms.holster.transform = ho * HOL; if in_hand != "revolver": arms.revolver.transform = ho
 	if not shield_on: arms.shield.transform = fit( "shield_", stowed( "shield" ), ALL_, Vector3( 0, .1, 0 ), 1., 3. )
 var push_off := Vector3.ZERO; var knee_up := 0.
+func _dug( x: Transform3D ) -> float:  # how deep the edge of the shield is in the ground
+	if swimming or airborne or not rig.ground.is_valid(): return 0.
+	var low := Vector3( 0, 9., 0 ); for q: Vector3 in RIM: var p := x * q; if p.y < low.y: low = p
+	return maxf( 0., float( rig.ground.call( low )[ 0 ] ) + .02 - low.y ) if low.y < .4 else 0.
+const RIM: Array[ Vector3 ] = [ Vector3( 0, -.41, 0 ), Vector3( .17, -.24, 0 ), Vector3( -.17, -.24, 0 ), Vector3( .27, 0, 0 ), Vector3( -.27, 0, 0 ), Vector3( .28, .35, 0 ), Vector3( -.28, .35, 0 ) ]
 func _strapped( o: Vector3 ) -> Transform3D: var hw := rig.g( "hand_l" ).origin; var x := ( rig.g( "lowerarm_l" ).origin - hw ).normalized(); var z := ( o - x * o.dot( x ) ).normalized(); var b := Basis( x, z.cross( x ), z ); return Transform3D( b, hw + x * .105 + z * .078 + b * Vector3( 0, .02, 0 ) )
 func stowed( n: String ) -> Transform3D:
 	var s: Array = STOW[ n ]; var x := rig.on( s[ 0 ], s[ 1 ] ); var k: String = "holster" if n == "revolver" else n
