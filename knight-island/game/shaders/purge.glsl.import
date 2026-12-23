@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://b23ff8qkng14y"
+path="res://.godot/imported/purge.glsl-364f90f307e4897847318de14efbdafd.res"
+
+[deps]
+
+source_file="res://shaders/purge.glsl"
+dest_files=["res://.godot/imported/purge.glsl-364f90f307e4897847318de14efbdafd.res"]
+
+[params]
+

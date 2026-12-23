@@ -13,7 +13,7 @@ void fragment() {
 }
 float D_( float a, float h ) { float a2 = a * a; float d = h * h * ( a2 - 1. ) + 1.; return a2 / ( 3.14159 * d * d ); }
 void light() {
-	float nl = dot( NORMAL, LIGHT ); vec3 wr = vec3( .34, .12, .07 ); vec3 d = clamp( ( nl + wr ) / ( ( 1. + wr ) * ( 1. + wr ) ), 0., 1. ); float sh = clamp( ATTENUATION, 0., 1. ); vec3 bleed = pow( vec3( sh ), vec3( .75, 1., 1.1 ) );
+	float nl = dot( NORMAL, LIGHT ); vec3 wr = vec3( .19, .085, .06 ); vec3 d = clamp( ( nl + wr ) / ( ( 1. + wr ) * ( 1. + wr ) ), 0., 1. ); float sh = clamp( ATTENUATION, 0., 1. ); vec3 bleed = pow( vec3( sh ), vec3( .75, 1., 1.1 ) );
 	DIFFUSE_LIGHT += ( LIGHT_COLOR * ( LIGHT_IS_DIRECTIONAL ? skyl : 1. ) ) * d * ( float( LIGHT_IS_DIRECTIONAL ) * bleed + ( 1. - float( LIGHT_IS_DIRECTIONAL ) ) * ATTENUATION ) / 3.14159;
 	vec3 H = normalize( LIGHT + VIEW ); float nh = max( dot( NORMAL, H ), 0. ), vh = max( dot( VIEW, H ), 0. ), nv = max( dot( NORMAL, VIEW ), .05 ), l = max( nl, 0. ); float F = .028 + .972 * pow( 1. - vh, 5. ); float r = ROUGHNESS; float s = D_( r * r, nh ) * .75 + D_( r * r * .35, nh ) * .25; SPECULAR_LIGHT += ( LIGHT_COLOR * ( LIGHT_IS_DIRECTIONAL ? skyl : 1. ) ) * ATTENUATION * SPECULAR_AMOUNT * 1.6 * s * F * l / ( 4. * mix( nv, 1., r ) * mix( max( l, .05 ), 1., r ) + .001 );
 }
