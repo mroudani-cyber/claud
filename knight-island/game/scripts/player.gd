@@ -60,6 +60,7 @@ func fwd() -> Vector3: return Vector3( sin( cy ), 0, cos( cy ) )
 func aim_dir() -> Vector3: return Vector3( sin( cy ) * cos( cp ), sin( cp ), cos( cy ) * cos( cp ) )
 # ---------------------------------------------------------------- one frame
 func step( dt: float ) -> void:
+	since_hurt += dt
 	if hitstop > 0.: hitstop -= dt; dt *= .12
 	dt = minf( dt, .05 ); hurt = move_toward( hurt, 0., dt * .7 ); var S: Dictionary = Settings.opt
 	var js := Vector2( Input.get_joy_axis( 0, JOY_AXIS_RIGHT_X ), Input.get_joy_axis( 0, JOY_AXIS_RIGHT_Y ) ); if js.length() > .15 and not frozen: look += js * js.length() * dt * 2.6
@@ -160,10 +161,13 @@ func _landed( v: float, dep: float ) -> void:
 	var h := top_y - k.global_position.y; var hard := clampf( -v / 9., .15, 1. ); n.footstep( k, k.global_position + k.global_basis.x * .14, hard ); n.footstep( k, k.global_position - k.global_basis.x * .14, hard ); n.shake = maxf( n.shake, hard * .25 ); Sound.play( "touchdown", k.global_position + Vector3.UP * .5, lerpf( -20., -5., hard ) ); k.rig.dip_v += clampf( -v * .42, .5, 4.6 ); if h > 2.6: k.act( "land", 1.7, false, .06, .35 );
 	if dep > .3: n.splash( k.global_position, 60., -v )
 	if h > 4.2 and dep < .8: harm( ( h - 4.2 ) * 17., Vector3.UP )
+var since_hurt := 9.
 func harm( a: float, from: Vector3 ) -> void:
 	if k.dead or roll > .05 and roll < .7: return
 	if k.blocking and from.length() > .1 and from.normalized().dot( fwd() ) > .3 and k.shield_on: Sound.play( "clang", head(), 0. ); k.push_l = -1.; k.kick.v += Vector3( 0, 0, -2.6 ); fx.puff( "spark", k.global_position + Vector3( 0, 1.2, 0 ) + fwd() * .5, -fwd() ); stamina -= .12; did.emit( "block" ); return
-	k.health -= a; hurt = 1.; k.act( "hit" if randf() < .6 else "hithead", 1., true ); Sound.play( "pain", head(), -5. ); n.shake = maxf( n.shake, .3 ); k.body_kick.v += Vector3( -1., randf_range( -1, 1 ), 0 ); hud.buzz( 60 )
+	if since_hurt < .30: return  # ten of them at once do not land ten blows in one moment
+	k.health -= a; hurt = 1.; if since_hurt > 1.3 or a > 20.: k.act( "hit" if randf() < .6 else "hithead", 1., true )  # nor hold him helpless
+	since_hurt = 0.; Sound.play( "pain", head(), -5. ); n.shake = maxf( n.shake, .3 ); k.body_kick.v += Vector3( -1., randf_range( -1, 1 ), 0 ); hud.buzz( 60 )
 	if k.health <= 0.: k.health = 0.; k.dead = true; dead_t = 0.; k.act( "death", 1., false, .1, 0. ); k.act_until = INF; swinging = false; k.aiming = false; k.blocking = false
 func _dead( dt: float ) -> void:
 	dead_t += dt; hud.fade = smoothstep( 3., 4.6, dead_t )

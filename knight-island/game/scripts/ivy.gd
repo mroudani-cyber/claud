@@ -12,8 +12,7 @@ static func spray( seed_: int, leaves: int, size: float, fine := true ) -> Array
 			for k in P.size() + 1:
 				var x: float = 0. if k == 0 else P[ k - 1 ][ 0 ] * side; var y: float = .38 if k == 0 else P[ k - 1 ][ 1 ]; var z := .13 * absf( x ) - .24 * ( x * x + y * y ) * ( .6 + tw.x ); var n := Vector3( -.13 * signf( x if k > 0 else side * .4 ) + .48 * x * ( .6 + tw.x ), .48 * y * ( .6 + tw.x ), 1. ).normalized()
 				st.set_normal( b * n ); st.set_uv( Vector2( x, y ) ); st.set_uv2( tw ); st.set_color( Color( maxf( y, 0. ) * .8, 0, 0, clampf( .25 + deep * .85, 0., 1. ) ) ); st.add_vertex( at + b * Vector3( x, y, z ) * s ); base += 1
-			for k in P.size() - 1: if side > 0.: st.add_index( c0 ); st.add_index( c0 + k + 1 ); st.add_index( c0 + k + 2 )
-			else: st.add_index( c0 ); st.add_index( c0 + k + 2 ); st.add_index( c0 + k + 1 )
+			for k in P.size() - 1: st.add_index( c0 ); st.add_index( c0 + k + ( 1 if side > 0. else 2 ) ); st.add_index( c0 + k + ( 2 if side > 0. else 1 ) )
 	return st.commit()
 func build( t: Town, h: PackedFloat32Array, tier: int ) -> void:
 	town = t; houses = h; sharp = tier; mat = ShaderMaterial.new(); mat.shader = load( "res://shaders/ivy.gdshader" )

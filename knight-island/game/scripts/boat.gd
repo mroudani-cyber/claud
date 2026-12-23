@@ -41,8 +41,8 @@ func shore( taken := Vector3.INF ) -> Vector3:  # the nearest place one can step
 func leave() -> void:
 	var to := shore(); if to == Vector3.INF: return
 	var k := kn.k; on = false; k.in_hand = had; k.shield_on = had_shield; k.yaw = atan2( to.x - k.global_position.x, to.z - k.global_position.z ); k.rotation = Vector3( 0, k.yaw, 0 ); hop[ k ] = { t = 0., from = k.global_position, to = to, in_ = false, yaw = k.yaw }; kn.safe = to; kn.hv = Vector3.ZERO; kn.vy = 0.
-	if mate: mate = false; var t2 := shore( to ); if t2 == Vector3.INF: t2 = to + Vector3( .6, 0, .3 )
-	else: moor = Vector4( global_position.x, global_position.z, yaw, 0 ); body.collision_layer = 1; return
+	if not mate: moor = Vector4( global_position.x, global_position.z, yaw, 0 ); body.collision_layer = 1; return
+	mate = false
 	var t3 := shore( to ); wife.yaw = k.yaw; wife.rotation = Vector3( 0, k.yaw, 0 ); hop[ wife ] = { t = -.5, from = wife.global_position, to = t3 if t3 != Vector3.INF else to + Vector3( .6, 0, .3 ), in_ = false, yaw = k.yaw }; moor = Vector4( global_position.x, global_position.z, yaw, 0 ); body.collision_layer = 1
 # ---- the boat itself
 func drive( mv: Vector2, hard_: bool ) -> void: way = mv; fast = hard_ and mv.y > .3

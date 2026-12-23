@@ -13,6 +13,7 @@ for f in glob.glob( G + '/sky/*.hdr' ): tex( f, hq=True, mips=False )
 for f in glob.glob( G + '/tex/*.png' ): tex( f, hq=f.endswith( '_c.png' ) )
 for f in glob.glob( G + '/chars/*.png' ): tex( f, hq=True )
 for f in glob.glob( G + '/fauna/*.png' ): tex( f, hq=True )
+for f in glob.glob( G + '/infected/*.webp' ) + glob.glob( G + '/infected/*.png' ): tex( f, hq=True )
 for f in glob.glob( G + '/ui/*.png' ): tex( f, mode=0 )
 for f in glob.glob( G + '/models/*.glb' ) + glob.glob( G + '/places/*.glb' ) + glob.glob( G + '/chars/*.glb' ) + glob.glob( G + '/fauna/*.glb' ):
 	ch = '/chars/' in f or '/fauna/' in f

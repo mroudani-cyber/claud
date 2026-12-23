@@ -135,6 +135,7 @@ func hit( r: Dictionary, dir: Vector3, b: Dictionary ) -> int:  # b: mat, mass, 
 		if r.under and r.under.has( "position" ) and p.distance_to( r.under.position ) < 1.2: core.ground_stamp( r.under.position.x, r.under.position.z, .06, .06, 0., .5, 0., 0. )
 		return 10 if s else 10
 	var wetness := wet; var S: Dictionary = core.strike( MAT.find( m ), 400. if not r.has( "node" ) or not r.node is RigidBody3D else ( r.node as RigidBody3D ).mass, 1., wetness, .3, MAT.find( b.mat ), b.mass, b.speed, b.edge, b.sharp ); var out: int = S.out
+	if r.has( "beast" ) and r.beast is Horde.Ashen: r.beast.hurt( E, p, dir ); return out
 	if r.has( "beast" ): r.beast.hurt( E, p, dir ); fx.puff( "fur", p, n - dir * .3, 1. ); Sound.play( "thump", p, -4. ); return out
 	if r.node is Actor: Sound.play( "clang" if m == "Steel" else "thump", p, -6. ); ( r.node as Actor ).act( "hit", 1., true ); return out
 	if r.has( "set" ) and Scatter.TREE.has( r.set ): _chop( r, dir, b, bullet ); return out

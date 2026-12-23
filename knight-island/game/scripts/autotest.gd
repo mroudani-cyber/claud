@@ -181,7 +181,7 @@ func s_poses() -> void:
 		arm( w ); await wait( .5 ); p.held.aim = true; await wait( .8 ); await around( w, k, 2.1, 1.25, [ 60., 180., 300. ] ); p.held.clear(); await wait( .5 )
 # ---------------------------------------------------------------- behaviour
 func logic() -> void: for m: String in PARTS: await call( m )
-const PARTS := [ "t_move", "t_arms", "trees", "t_world", "t_walk" ]
+const PARTS := [ "t_move", "t_arms", "trees", "t_world", "t_walk", "t_ashen" ]
 func t_move() -> void:
 	ok( "stands on the ground at home", absf( k.global_position.y - Land.height( k.global_position.x, k.global_position.z ) ) < .4, k.global_position ); await wait( .6 ); ok( "is on the floor", p.ground, p.ground )
 	at( 42, 428, PI * .5 ); await wait( .4 ); var a := k.global_position; p.stick = Vector2( 0, 1 ); await wait( 2. ); var d := k.global_position.distance_to( a ); ok( "jogs about 4 m/s", d > 5.6 and d < 9., d ); p.held.sprint = true; await wait( .8 ); a = k.global_position; await wait( 1. ); d = k.global_position.distance_to( a ); ok( "sprints about 6 m/s", d > 5. and d < 7.2, d ); ok( "she keeps up", g.wife.global_position.distance_to( k.global_position ) < 7., g.wife.global_position.distance_to( k.global_position ) ); p.held.clear(); p.stick = Vector2.ZERO; await wait( .7 ); ok( "stops", p.hv.length() < .1, p.hv.length() )
@@ -234,6 +234,21 @@ func t_world() -> void:
 	q2 = wolf.global_position; at( q2.x + 9., q2.z, 0. ); arm( "sword" ); for i in 60: await wait( .1 ); if k.health < 70.: break
 	ok( "wolves bite at night", k.health < 100. or p.hurt > 0., [ k.health, wolf.state ] ); k.health = 100.; var h0 := wolf.hp; for i in 16: if not wolf.dead: turn( wolf.global_position ); p.stamina = 1.; k.health = 100.; p.tap( "attack" ); await wait( .4 )
 	ok( "sword hurts a wolf", wolf.hp < h0, [ h0, wolf.hp ] ); k.health = 5.; p.harm( 50., Vector3.ZERO ); await wait( 6.5 ); ok( "wakes at home after dying", not k.dead and k.health > 90. and k.global_position.distance_to( p.spawn ) < 40., [ k.health, k.global_position ] )
+func t_ashen() -> void:  # they sleep, hear, find their way round a block, strike, reel, fall
+	var H := g.horde; H.town = false; g.wife.stay = true; at( -38, -1826, PI ); await wait( 2.5 ); H.clear(); var hero := k.global_position; ok( "the way is worked out", Land.core.horde_way( hero.x + 20., hero.z ).y > 5. or Land.core.horde_way( hero.x, hero.z + 20. ).y > 5. )
+	var spot := func( lo: float, hi: float ) -> Vector3:
+		for i in 900: var q := hero + Vector3( randf_range( -80, 80 ), 0, randf_range( -80, 80 ) ); var w: Vector3 = Land.core.horde_way( q.x, q.z ); if w.y > lo and w.y < hi and Land.core.horde_open( q.x, q.z ): q.y = Land.height( q.x, q.z ); return q
+		return Vector3( 0, -999, 0 )
+	var a: Horde.Ashen = H.spawn( "jacket", spot.call( 40., 46. ), 0. ); a.story = true; var d0 := a.global_position.distance_to( hero ); await wait( 2. ); ok( "asleep it stays put", a.state == "sleep" and a.global_position.distance_to( k.global_position ) > d0 - 2., a.state ); p.stamina = 1.; arm( "revolver" ); await wait( .8 ); p.held.aim = true; await wait( .6 ); p.shoot(); p.held.clear(); await wait( .5 ); ok( "a shot is heard", a.state in [ "search", "hunt" ], a.state )
+	k.health = 100.; var T_ := 0.; var slow := 0.; while T_ < 40. and k.health >= 100. and not a.dead: await wait( .25 ); T_ += .25; slow = maxf( slow, a.stuck ); p.hv = Vector3.ZERO
+	ok( "it comes round the corners and strikes", k.health < 100., [ "after", T_, "health", k.health, "distance", a.global_position.distance_to( k.global_position ), a.state ] ); arm( "sword" ); await wait( .9 ); var c := 0; while not a.dead and c < 24: turn( a.global_position ); p.stamina = 1.; k.health = 100.; p.tap( "attack" ); await wait( .45 ); c += 1; print( "  cut ", c, " hp ", a.hp, " at ", a.global_position.distance_to( k.global_position ), " ", a.state )
+	ok( "the sword puts it down", a.dead and c < 16, [ "swings", c, a.hp ] ); k.health = 100.; var b: Horde.Ashen = H.spawn( "shirt", k.global_position + Vector3( 0, 0, -7. ), 0., "hunt" ); b.seen = 9.; b.story = true; arm( "shotgun" ); k.shells = 6; await wait( .9 ); c = 0; while not b.dead and c < 6: k.health = 100.; k.shells = 6; await aim_at( b.global_position + Vector3( 0, 1.2, 0 ), .35 ); p.tap( "attack" ); await wait( .75 ); c += 1; print( "  shot ", c, " hp ", b.hp, " at ", b.global_position.distance_to( k.global_position ), " ", b.state )
+	p.held.clear(); ok( "the shotgun stops a runner", b.dead and c < 5, [ "shots", c, b.hp ] ); H.clear(); for i in 10: var q: Vector3 = spot.call( 30., 60. ); var x := H.spawn( [ "jacket", "suit", "shirt", "skirt", "jacket" ][ i % 5 ], q, 0., "hunt" ); x.seen = 30.; x.story = true
+	T_ = 0.; while T_ < 24.: k.health = 100.; await wait( .1 ); T_ += .1; for x in H.L: x.seen = 9.
+	var near_ := H.near( k.global_position, 6. ); var low := 1e9; for x in H.L: low = minf( low, x.global_position.y - Land.height( x.global_position.x, x.global_position.z ) )
+	ok( "a horde arrives", near_ >= 8, [ "of 10", near_, H.L.map( func( x: Horde.Ashen ) -> String: return "%s %.0f %s st%.1f" % [ x.kind, x.global_position.distance_to( k.global_position ), x.state, x.stuck ] ) ] ); ok( "none sinks into the street", low > -.2, low ); var mn := 9.; for x in H.L: for y in H.L: if x != y: mn = minf( mn, x.global_position.distance_to( y.global_position ) )
+	ok( "they do not stand in one another", mn > .3, mn ); H.clear(); var u: Horde.Ashen = H.spawn( "brute", k.global_position + Vector3( 0, 0, -11. ), 0., "hunt" ); u.seen = 30.; u.story = true; k.health = 100.; T_ = 0.; while T_ < 14. and k.health >= 100.: await wait( .25 ); T_ += .25; u.seen = 9.
+	ok( "the brute hits hard", k.health < 85., [ k.health, T_, u.state ] ); H.clear(); k.health = 100.; H.town = true; H.quiet_t = 0.; await wait( 14. ); ok( "the streets fill again", H.alive() >= 4, H.alive() )
 func t_walk() -> void:
 	var a: Vector3; var d: float
 	# walk through the places without getting stuck
