@@ -20,7 +20,7 @@ void vertex() {
 	float L = up, lay = v / ( v + .30 ); vec2 off = o * smoothstep( 0., .9, b ) * min( 1., .35 + up ); if ( v > .03 ) { vec2 f = fl / v, s = vec2( -f.y, f.x ); off += f * L * lay * .96 + s * sin( wtime * ( 2.2 + v * 2. ) - up * 4.5 + ph ) * .10 * L * lay; }
 	// whoever swims or rows through it pushes it aside
 	for ( int k = 0; k < 2; k++ ) { highp vec3 h = ( k == 0 ? hero : mate ) + vec3( 0., .85, 0. ); vec3 q = w + vec3( off.x, 0., off.y ) - h; float l = length( q * vec3( 1., .75, 1. ) ), R = 1.15; if ( l < R ) { float f = 1. - l / R; off += q.xz / max( length( q.xz ), .08 ) * f * R * .85 * smoothstep( 0., .5, b ); } }
-	if ( boat_at.w > 0. ) { vec2 q = w.xz + off - boat_at.xy; float s = sin( boat_at.z ), c = cos( boat_at.z ); vec2 e = vec2( q.x * c - q.y * s, q.x * s + q.y * c ); if ( abs( e.x ) < .9 && abs( e.y ) < 2.6 && w.y > surf_ - .4 ) w.y -= .4 * ( 1. - abs( e.x ) / .9 ) * b; }
+	if ( boat_at.w > 0. ) { vec2 q = w.xz + off - boat_at.xy; float s = sin( boat_at.z ), c = cos( boat_at.z ); vec2 e = vec2( q.x * c - q.y * s, q.x * s + q.y * c ); if ( abs( e.x ) < .9 && abs( e.y ) < ( boat_at.w > 1.5 ? 3.4 : 2.6 ) && w.y > surf_ - .4 ) w.y -= .4 * ( 1. - abs( e.x ) / .9 ) * b; }
 	float m = length( off ), M = L * .97 + .001; if ( m > M ) { off *= M / m; m = M; } w.xz += off; w.y -= L - sqrt( max( L * L - m * m, 0. ) );
 	float lose = COLOR.g * ( .012 + .02 * length( o ) + .03 * min( v, 1.5 ) ); w += N * sin( wtime * ( 2.1 + v * 3. ) + ph * 3. - up * 5. ) * lose;
 	// no further than the surface: what is longer drifts along it

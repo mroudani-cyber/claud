@@ -1,6 +1,6 @@
 class_name Player extends Node3D
 # The player's side of the knight: camera, movement, weapons, and what his hands can do.
-var k: Knight; var cam := Camera3D.new(); var n: Nature; var fx: Fx; var hud: Hud; var wife: Wife; var boat: Boat; var car: Car
+var k: Knight; var cam := Camera3D.new(); var n: Nature; var fx: Fx; var hud: Hud; var wife: Wife; var boat: Boat; var boats: Array[ Boat ] = []; var car: Car
 var cy := 0.; var cp := -.08; var dist := 3.1; var side := 1.; var dist_now := 3.; var fov_now := 62.; var cam_at := Vector3.ZERO; var kick_p := 0.; var kick_y := 0.; var stick := Vector2.ZERO; var look := Vector2.ZERO; var held := {}; var frozen := true; var title := true
 var hv := Vector3.ZERO; var vy := 0.; var ground := true; var air := 0.; var top_y := 0.; var stamina := 1.; var swim := false; var roll := -1.; var roll_v := Vector3.ZERO; var jump_t := -1.; var wake := 0.; var crouch_on := false
 var combo := 0; var combo_until := 0.; var queued := false; var tip := []; var struck := {}; var swinging := false; var peak := 0.; var swooshed := false; var hitstop := 0.; var aim_hold := 0.; var fire_want := 0.; var cool := 0.; var pump_in := -1.; var throw_t := -1.; var daggers := 6; var flying: Array = []; var stuck: Array = []; var flame: Fx.Flame; var torch_lit := true; var torch_wet := 0.; var hint := {}; var hint_t := 0.; var breath_t := 2.; var dead_t := 0.; var spawn := Vector3( 108.5, 0, -34.5 ); var spawn_yaw := 2.4; var noise_r := 0.; var safe := Vector3.ZERO; var hurt := 0.; var bump := 0.; var bump_s := 1.; var mark_ := Vector3.INF
@@ -129,15 +129,19 @@ func step( dt: float ) -> void:
 	k.locomotion( dt, hv, k.yaw ); k.handle( dt ); k.tick( dt ); k.weather( dt, n.rain, n.sheltered( p ), wl, maxf( Skies.sun_v.y, 0. ) * ( 1. - n.storm ) )
 	k.stir( dt, n, wl ); _weapons( dt ); _flying( dt ); _torch( dt ); _breath( dt ); _hints( dt ); camera( dt )
 	k.health = minf( 100., k.health + dt * ( 2.2 if hurt <= 0. else 0. ) ) if not k.dead else 0.
+func aboard( b: Boat ) -> void: boat = b; k.boat = b; wife.boat = b
 func _aboard( dt: float, mv: Vector2 ) -> void:  # he sits with his back to the way he goes and pulls
-	boat.drive( mv, pressed( "sprint" ) ); var up := boat.ride( k, dt ); if boat.on and not up: k.yaw = wrapf( boat.yaw + PI, -PI, PI )
+	boat.drive( mv, pressed( "sprint" ) ); var up := boat.ride( k, dt ); if boat.on and not up: k.yaw = wrapf( boat.yaw + ( 0. if boat.motor_ else PI ), -PI, PI )
 	hv = Vector3.ZERO; vy = 0.; ground = true; air = 0.; top_y = k.global_position.y; swim = false; roll = -1.; aim_hold = 0.; k.vel = hv; k.crouching = false; k.swimming = false; k.aiming = false; k.blocking = false; k.to_state( "sit" if boat.on else "air" ); k.rig.foot_w = 0.; k.rig.aim_w = 0.; k.rig.pitch = 0.
-	var beat := boat.go_() > .05; var lk := wife.global_position + Vector3( 0, 1.1, 0 ) if boat.mate and fmod( k.now, 9. ) < 5.5 else k.global_position + Vector3( sin( boat.yaw + 1.3 ), .3, cos( boat.yaw + 1.3 ) ) * 6.; k.rig.look = k.rig.look.lerp( k.to_local( lk ), 1. - exp( -3. * dt ) ); k.rig.look_w = lerpf( k.rig.look_w, .7, 1. - exp( -4. * dt ) ); k.rig.effort = lerpf( k.rig.effort, .75 if boat.fast and beat else .25 if beat else 0., 1. - exp( -.4 * dt ) )
-	k.locomotion( dt, hv, k.yaw ); k.rig.spine_add.x = lerpf( k.rig.spine_add.x, ( ( boat.ang[ 0 ] + boat.ang[ 1 ] ) * .5 - .16 ) * 1.05, 1. - exp( -14. * dt ) ) if boat.on and not up else 0.; k.handle( dt ); k.tick( dt ); k.weather( dt, n.rain, 0., -999., maxf( Skies.sun_v.y, 0. ) * ( 1. - n.storm ) )
+	if boat.motor_ and absf( boat.v ) > 2.:
+		if moved: car.free_look = 1.4
+		car.free_look -= dt; if car.free_look < 0.: cy = lerp_angle( cy, boat.yaw, 1. - exp( -2. * dt ) ); cp = lerpf( cp, -.13, 1. - exp( -1.4 * dt ) )
+	var beat := boat.go_() > .05 and not boat.motor_; var lk := wife.global_position + Vector3( 0, 1.1, 0 ) if boat.mate and fmod( k.now, 9. ) < 5.5 else k.global_position + Vector3( sin( boat.yaw + 1.3 ), .3, cos( boat.yaw + 1.3 ) ) * 6.; k.rig.look = k.rig.look.lerp( k.to_local( lk ), 1. - exp( -3. * dt ) ); k.rig.look_w = lerpf( k.rig.look_w, .7, 1. - exp( -4. * dt ) ); k.rig.effort = lerpf( k.rig.effort, .75 if boat.fast and beat else .25 if beat else 0., 1. - exp( -.4 * dt ) )
+	k.locomotion( dt, hv, k.yaw ); k.rig.spine_add.x = lerpf( k.rig.spine_add.x, ( ( boat.ang[ 0 ] + boat.ang[ 1 ] ) * .5 - .16 ) * 1.05, 1. - exp( -14. * dt ) ) if boat.on and not up and not boat.motor_ else 0.; k.handle( dt ); k.tick( dt ); k.weather( dt, n.rain, 0., -999., maxf( Skies.sun_v.y, 0. ) * ( 1. - n.storm ) )
 	_weapons( dt ); _flying( dt ); _torch( dt ); _breath( dt ); camera( dt ); hint_t -= dt; if hint_t > 0.: return
 	hint_t = .25; hint = {}; if frozen or not boat.on or up: return
 	if absf( boat.v ) < 1.6 and boat.shore() != Vector3.INF: hint = { do = "leave", text = "Step ashore" }
-	elif boat.v > .5 or boat.shore() == Vector3.INF: hint = { do = "cross", text = "Row home" if boat.far_side() or boat.global_position.z < -560. and boat.yaw < PI * .5 and boat.yaw > -PI * .5 else "Row to the City" }
+	elif boat.v > .5 or boat.shore() == Vector3.INF: hint = { do = "cross", text = ( "Go home" if boat.motor_ else "Row home" ) if boat.far_side() or boat.global_position.z < -560. and boat.yaw < PI * .5 and boat.yaw > -PI * .5 else "Cross to the City" if boat.motor_ else "Row to the City" }
 func _driving( dt: float, mv: Vector2 ) -> void:
 	car.drive( mv, pressed( "sprint" ) ); var up := car.ride( k, dt ); if car.on and not up: k.yaw = car.yaw
 	hv = Vector3.ZERO; vy = 0.; ground = true; air = 0.; top_y = k.global_position.y; swim = false; roll = -1.; aim_hold = 0.; k.vel = hv; k.crouching = false; k.swimming = false; k.aiming = false; k.blocking = false; k.to_state( "sit" if car.on else "move" ); k.rig.foot_w = 0.; k.rig.aim_w = 0.; if car.on: safe = k.global_position
@@ -323,7 +327,9 @@ func _hints( dt: float ) -> void:
 	for f: Dictionary in n.fires: if f.at.distance_to( p ) < 2. and f.tended: hint = { do = "douse", text = "Put the fire out", f = f } if f.node.want > 0. and k.in_hand != "torch" else { do = "torch", text = "Light the torch" } if f.node.want > 0. and not torch_lit else { do = "light", text = "Light the fire", f = f } if f.node.want <= 0. else {}; if hint: return
 	if wife.global_position.distance_to( p ) < 2.4 and not held.get( "aim", false ) and not swinging and hv.length() < .6 and absf( fwd().signed_angle_to( ( wife.global_position - cam.global_position ) * Vector3( 1, 0, 1 ), Vector3.UP ) ) < .22: hint = { do = "talk", text = "Talk" }; return
 	var w := Land.fresh( p.x + sin( k.yaw ) * .7, p.z + cos( k.yaw ) * .7 ); if w > p.y - .8 and k.health < 95.: hint = { do = "drink", text = "Drink" }; return
-	if boat and boat.global_position.distance_to( p ) < 4.2: hint = { do = "board", text = "Get in" }; return
+	for b_: Boat in boats:
+		if b_.global_position.distance_to( p ) < ( 4.8 if b_.motor_ else 4.2 ) and ( b_ == boat or b_.global_position.distance_to( p ) < boat.global_position.distance_to( p ) ): hint = { do = "board", text = "Get in the launch" if b_.motor_ else "Get in", b = b_ }
+	if hint: return
 	if car: var c_ := car.near( p ); if c_: hint = { do = "car", text = "Drive", i = c_.i } if c_.alive else { do = "dead", text = "Try the engine" }; return
 	for b in n.bodies: if is_instance_valid( b ) and b.has_meta( "tag" ) and b.global_position.distance_to( p ) < 1.6 and b.mass < 40.: hint = { do = "kick", text = "Kick it", b = b }; return
 func use() -> void:
@@ -331,11 +337,11 @@ func use() -> void:
 	match hint.do:
 		"talk": wife.talk()
 		"story": Story.me.used_ = true
-		"board": boat.board()
+		"board": aboard( hint.b ); boat.board()
 		"car": car.board( hint.i )
 		"dead": Sound.play( "starter", k.global_position, -8., .8 ); Horde.me.hear( k.global_position, 14. ); hud.toast( "Nothing", "The battery is long gone. Try another" )
 		"leave": ( car if car and car.on else boat ).leave()
-		"cross": ( Game.me as Game ).travel( hint.text != "Row home", true )
+		"cross": ( Game.me as Game ).travel( not "ome" in hint.text, true )
 		"torch": torch_lit = true; torch_wet = 0.; Sound.play( "ignite", head() ); k.act( "interact", 2., true )
 		"light": k.act( "gather", 1.6, false ); var f: Dictionary = hint.f; get_tree().create_timer( .8 ).timeout.connect( func() -> void: f.node.want = 1.; f.doused = 0.; Sound.play( "ignite", f.at ) ); did.emit( "campfire" )
 		"douse": k.act( "gather", 1.8, false ); var f: Dictionary = hint.f; get_tree().create_timer( .7 ).timeout.connect( func() -> void: f.node.want = 0.; Sound.play( "sizzle", f.at ); fx.puff( "mist", f.at, Vector3.UP, 1.4 ) )
@@ -346,7 +352,7 @@ func use() -> void:
 func camera( dt: float ) -> void:
 	if title or film: return
 	var S: Dictionary = Settings.opt; var a := k.aim if k.mode in [ "shotgun", "revolver" ] else k.block * .35; var rgt := Vector3( -cos( cy ), 0, sin( cy ) ); var row := boat != null and boat.on; var dr := car != null and car.on; var h := 1.30 if row else 1.15 + car.bb.size.y * .35 if dr else 1.52 - .42 * ( 1. if crouch_on and ground else 0. ) + ( .1 if swim else 0. ); var base := k.global_position + Vector3( 0, h, 0 ); cam_at.x = lerpf( cam_at.x, base.x, 1. - exp( -26. * dt ) ); cam_at.z = lerpf( cam_at.z, base.z, 1. - exp( -26. * dt ) ); cam_at.y = lerpf( cam_at.y, base.y, 1. - exp( -11. * dt ) ); if cam_at.distance_to( base ) > 4.: cam_at = base
-	var piv := cam_at + rgt * side * lerpf( .42 if not dr else 0., .56, a ) + Vector3( 0, .30 * a, 0 ); var d := Vector3( sin( cy + kick_y ) * cos( cp + kick_p ), sin( cp + kick_p ), cos( cy + kick_y ) * cos( cp + kick_p ) ).normalized(); var want := lerpf( dist * ( 1.5 if row else 1. ) if not dr else car.bb.size.z * 1.12 + 1.6 + absf( car.v ) * .035, 1.42, a ) + smoothstep( 4., 7., hv.length() ) * .45; var sp := get_world_3d().direct_space_state
+	var piv := cam_at + rgt * side * lerpf( .42 if not dr else 0., .56, a ) + Vector3( 0, .30 * a, 0 ); var d := Vector3( sin( cy + kick_y ) * cos( cp + kick_p ), sin( cp + kick_p ), cos( cy + kick_y ) * cos( cp + kick_p ) ).normalized(); var want := lerpf( dist * ( ( 1.5 if not boat.motor_ else 2.6 + absf( boat.v ) * .04 ) if row else 1. ) if not dr else car.bb.size.z * 1.12 + 1.6 + absf( car.v ) * .035, 1.42, a ) + smoothstep( 4., 7., hv.length() ) * .45; var sp := get_world_3d().direct_space_state
 	var q := PhysicsRayQueryParameters3D.create( cam_at, piv + rgt * side * .15, 1, n.scatter.trunk_rids() ); var hit := sp.intersect_ray( q ); if hit: piv = cam_at + ( hit.position - cam_at ) * .6
 	var free := want; var sh := SphereShape3D.new(); sh.radius = .17; var pq := PhysicsShapeQueryParameters3D.new(); pq.shape = sh; pq.transform = Transform3D( Basis(), piv ); pq.motion = -d * want; pq.collision_mask = 1; pq.exclude = n.scatter.trunk_rids(); var m := sp.cast_motion( pq ); if m.size() > 0: free = want * m[ 0 ]  # trunks are looked past, not bumped into
 	pq.exclude = []; pq.motion = Vector3.ZERO; for i in 6:

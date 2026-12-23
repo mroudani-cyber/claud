@@ -34,7 +34,7 @@ func _run( fresh: bool ) -> void:
 func _end() -> void: stop(); g.menu( true ); g.menu_.open( "credits" )
 func _stage( B: Dictionary ) -> void:  # everybody to their places while the picture is dark
 	if B.has( "hour" ): g.skies.hour = B.hour
-	n.set_weather( B.get( "wx", "cloudy" ), true ); n.hour_rate = B.get( "rate", 24. / 14400. ); if g.boat.on: g.boat.drop()
+	n.set_weather( B.get( "wx", "cloudy" ), true ); n.hour_rate = B.get( "rate", 24. / 14400. ); for b_: Boat in g.boats: b_.drop()
 	g.car.drop()
 	pl.place( B.at, B.get( "yaw", 0. ) ); pl.k.dead = false; pl.k.health = 100.; pl.stamina = 1.; w.warp( pl.k.global_position ); w.visible = not B.get( "alone", false ); w.stay = B.get( "alone", false ); if B.has( "elin" ): w.global_position = B.elin; w.global_position.y = Land.height( B.elin.x, B.elin.z )
 	pl.camera( 1. ); var e := pl.cam.global_position; g.town.follow( e, pl.k.global_position, g.skies.sun_now, 1. ); g.scatter.follow( pl.k.global_position, true ); g.grass.follow( pl.k.global_position ); g.reef.follow( pl.k.global_position, true ); for i in ( 3 if quick else 14 ): await get_tree().process_frame
@@ -121,17 +121,49 @@ func hold( at: Vector3, r: float, secs: float, text: String, kinds: Array, most:
 func film( shots: Array, keys: Array = [], keep := false ) -> void:  # [ seconds, from, to, look from, look to, fov, fov ]
 	var m := gen; skip_shot = false; pl.film = true; pl.frozen = true; g.hud.show = false; bars_to = 1.; g.hud.c.drop(); _empty( true ); if Settings.q.tier > 1: pl.cam.attributes = dof
 	if keys: _words( keys, m )
-	for a: Array in shots:
-		var T: float = a[ 0 ] if not quick else .02; shot = a; cam_t = 0.; skip = false
+	for a0: Array in shots:
+		var a := _free( a0 ); var T: float = a[ 0 ] if not quick else .02; shot = a; cam_t = 0.; skip = false
 		if snap.is_valid(): cam_t = T * .6; await snap.call( "c%02d_b%d" % [ ch + 1, beat + 1 ] )
 		while cam_t < T: await _f( m ); cam_t += get_process_delta_time()
 	while keys and not said_: await _f( m )
 	shot = []; if not keep: film_end()
+func _trees( st: String, p: Vector3, r: float ) -> Array:
+	var out := []; var sc := n.scatter; var A: PackedFloat32Array = sc.data[ st ]; var C := {}; var m := int( ceil( r / 40. ) ); for i in range( -m, m + 1 ): for j in range( -m, m + 1 ): C[ sc.cell_of( p.x + i * 40., p.z + j * 40. ) ] = 1
+	for c: int in C:
+		for q: Array in sc.parts[ st ].get( c, [] ):
+			for i in range( q[ 1 ], q[ 1 ] + q[ 2 ] ): var o := i * 16; if A[ o + 13 ] < .5 and Vector2( A[ o + 3 ] - p.x, A[ o + 11 ] - p.z ).length() < r: out.append( i )
+	return out
+func _free( s: Array ) -> Array:  # no camera stands in a tree, a wall or behind one: it walks round what it looks at until the view is open
+	if s.size() < 5: return s
+	var R := []; var sc := n.scatter; var mid: Vector3 = ( s[ 1 ] + s[ 3 ] ) * .5; var wide: float = ( s[ 1 ] as Vector3 ).distance_to( s[ 3 ] )
+	for st: String in Scatter.TREE.keys():
+		for i: int in _trees( st, mid, minf( wide * .5 + 26., 90. ) ):
+			var x := sc.xform( st, i ); var ab: AABB = ( sc.meshes[ st + "0" ][ sc.variant( st, i ) ] as Mesh ).get_aabb(); var k := x.basis.y.length(); R.append( [ x.origin, ab.size.x * k * .42, ab.size.y * k * ( .12 if st == "fir" else .30 if st == "broad" else 0. ), ab.size.y * k ] )
+	var sp := g.get_world_3d().direct_space_state
+	var bad := func( a: Vector3, l: Vector3 ) -> float:
+		var hit := sp.intersect_ray( PhysicsRayQueryParameters3D.create( a, a + ( l - a ) * .94, 1 | 8 ) ); if hit: return 12.
+		if wide < 30. and sp.intersect_ray( PhysicsRayQueryParameters3D.create( l, l + ( a - l ) * .98, 1 | 8 ) ): return 12.
+		var c := 0.; var A := Vector2( a.x, a.z ); var D := Vector2( l.x, l.z ) - A; var len2 := maxf( D.length_squared(), .01 )
+		for t: Array in R:  # the line of sight against every crown: a cone over a bare trunk
+			var o: Vector3 = t[ 0 ]; var O := Vector2( o.x, o.z ); var k := clampf( ( O - A ).dot( D ) / len2, 0., .97 ); var off := O.distance_to( A + D * k ); if off > t[ 1 ] + .5: continue
+			var h: float = lerpf( a.y, l.y, k ) - o.y; if h < 0. or h > t[ 3 ]: continue
+			var rr: float = maxf( t[ 1 ] * ( 1. - .75 * ( h - t[ 2 ] ) / maxf( t[ 3 ] - t[ 2 ], .1 ) ), .35 ) if h > t[ 2 ] else .35; if off < rr + ( .6 if k < .1 else 0. ): c += 6. if k < .15 else 2.
+		return c
+	var best := s; var bc: float = bad.call( s[ 1 ], s[ 3 ] ) + bad.call( s[ 2 ], s[ 4 ] ); if bc < .5: return s
+	var C := []
+	for up: float in ( [ 0., 1.5, 4., 9., 16. ] if wide > 6. else [ 0., .35 ] ):
+		for i in 24: var ang := ( ( i + 1 ) / 2 ) * ( 1. if i % 2 else -1. ) * TAU / 24.; if wide <= 40. or absf( ang ) < .9: C.append( [ absf( ang ) * .9 + up * .15, ang, up ] )
+	C.sort_custom( func( x: Array, y: Array ) -> bool: return x[ 0 ] < y[ 0 ] )
+	for q: Array in C:
+		if q[ 0 ] >= bc: break
+		var a: Vector3 = s[ 3 ] + ( s[ 1 ] - s[ 3 ] ).rotated( Vector3.UP, q[ 1 ] ) + Vector3( 0, q[ 2 ], 0 ); var b: Vector3 = s[ 4 ] + ( s[ 2 ] - s[ 4 ] ).rotated( Vector3.UP, q[ 1 ] ) + Vector3( 0, q[ 2 ], 0 ); a.y = maxf( a.y, Land.height( a.x, a.z ) + .3 ); b.y = maxf( b.y, Land.height( b.x, b.z ) + .3 ); var c: float = bad.call( a, s[ 3 ] ) + bad.call( b, s[ 4 ] ) + q[ 0 ]
+		if c < bc: bc = c; best = s.duplicate(); best[ 1 ] = a; best[ 2 ] = b
+	return best
 var said_ := true; var snap := Callable(); var held := []; var bare := true; var lips := {}; var played_b := func() -> void: pass
 func _words( keys: Array, m: int ) -> void: said_ = false; await talk( keys, .45 ); if gen == m: said_ = true
 func _empty( on_: bool ) -> void:  # nobody talks to his wife with a sword in his hand and a steel lid on his face
 	var k := pl.k
-	if k.swimming or g.boat.on or g.car.on: return
+	if k.swimming or pl.boat.on or g.car.on: return
 	if on_ and held.is_empty():
 		k.hat_finish(); held = [ k.in_hand, k.shield_on, k.helm ]; k.in_hand = ""; k.shield_on = false; k.blocking = false
 		if bare: k.set_helm( false )

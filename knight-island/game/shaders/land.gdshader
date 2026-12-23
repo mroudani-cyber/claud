@@ -7,6 +7,7 @@ uniform sampler2DArray normals : filter_linear_mipmap_anisotropic, repeat_enable
 uniform float detail = 1.0;  // 0 phone, 1 full
 varying highp vec3 wp;
 uniform vec4 fine = vec4( 0., 0., 0., 0. );  // the raised patch round the hero: middle, half width, 1 = this is it
+float beach_( vec4 mk, float y ) { return max( mk.b, smoothstep( 1.6, .5, y ) ); }  // where only sand could lie, and sand lies no steeper than 34 degrees
 // which scan rules a spot: layer, how wide it lies, how deep it goes, how sure; side = it hangs on a cliff
 float rule( vec2 p, float y, vec4 mk, float hollow, float steep, float rk, out float sz, out float deep, out bool side ) {
 	float bank_ = hollow * step( .3, y + 100. * step( mk.b, .4 ) ), sand_ = max( smoothstep( .15, .85, mk.b ), smoothstep( .6, .2, y ) * ( 1. - mk.g ) ), k = 0., sure = 1.; sz = 2.6; deep = .075; side = false;
@@ -21,7 +22,7 @@ void vertex() {
 	if ( in_town( w.xz ) ) { w.y = -90.; wp = w.xyz; } else  // the streets have a skin of their own
 	if ( fine.w > .5 ) {
 		w.y = height_at( w.xz ); wp = w.xyz; vec2 luv = land_uv( w.xz ); vec4 mk = textureLod( mask_map, luv, 0. ), sh = textureLod( shape_map, luv, 0. ); vec3 b = vec3( sh.r * 2. - 1., 0., sh.g * 2. - 1. ); b.y = sqrt( max( .02, 1. - dot( b.xz, b.xz ) ) ); float steep = 1. - b.y, sz, deep; bool side;
-		float k = rule( w.xz, w.y, mk, sh.a, steep, max( mk.g, smoothstep( .28, .42, steep ) ), sz, deep, side ), fall = smoothstep( fine.z - 1.5, fine.z - 5., edge );
+		float k = rule( w.xz, w.y, mk, sh.a, steep, max( mk.g, smoothstep( .28 - .14 * beach_( mk, wp.y ), .42 - .20 * beach_( mk, wp.y ), steep ) ), sz, deep, side ), fall = smoothstep( fine.z - 1.5, fine.z - 5., edge );
 		if ( ! side ) { vec2 uv = w.xz; if ( k == 6. && mk.a <= .5 ) uv += .3 * sz; float cell = max( length( c ) * .020, .02 ), h = textureLod( colors, vec3( uv / sz, k ), max( log2( cell * 2048. / sz ) - .8, 0. ) ).a; w.xyz += b * ( h - .60 ) * deep * 1.15 * fall; }
 	} else {
 		ivec2 i = clamp( ivec2( round( ( w.xz + LAND * .5 ) / LCELL ) ), ivec2( 0 ), ivec2( LN - 1 ) ); w.y = texelFetch( height_map, i, 0 ).r + VERTEX.y; wp = w.xyz; if ( edge < fine.z - 1.3 ) w.y -= 1.5;  // makes room for the patch
@@ -43,7 +44,7 @@ void mixin( inout Mat a, Mat b, float w, float sharp ) { if ( w <= .001 ) return
 void fragment() {
 	vec2 p = wp.xz, luv = land_uv( p ); vec4 mk = texture( mask_map, luv ), sh = texture( shape_map, luv ); vec3 big = vec3( sh.r * 2. - 1., 0., sh.g * 2. - 1. ); big.y = sqrt( max( .02, 1. - dot( big.xz, big.xz ) ) ); { vec3 gn = cross( dFdy( wp ), dFdx( wp ) ); gn = normalize( gn + vec3( 0., 1e-9, 0. ) ) * ( gn.y < 0. ? -1. : 1. ); big = normalize( mix( big, gn, smoothstep( .12, .40, big.y - gn.y ) ) ); }  // a cliff inside one cell shows its own face
 	vec2 dx = dFdx( p ), dy = dFdy( p ); vec3 wdx = dFdx( wp ), wdy = dFdy( wp ); float n1 = texture( noise_map, p * .021 ).b, n2 = texture( noise_map, p * .0043 + .37 ).a, dist = length( VERTEX );
-	float steep = 1. - big.y, rk = max( mk.g, smoothstep( .28, .42, steep ) ); lit_ = 1.; skyl = sunlit( ( INV_VIEW_MATRIX * vec4( VERTEX, 1. ) ).xyz ); spec_ = .3; float pit = 0.; highp vec3 wq = wp;
+	float steep = 1. - big.y, rk = max( mk.g, smoothstep( .28 - .14 * beach_( mk, wp.y ), .42 - .20 * beach_( mk, wp.y ), steep ) ); lit_ = 1.; skyl = sunlit( ( INV_VIEW_MATRIX * vec4( VERTEX, 1. ) ).xyz ); spec_ = .3; float pit = 0.; highp vec3 wq = wp;
 	{	// relief: the scan that rules here is carved, and carries the others along
 		float sz, deep; bool side; float k = rule( p, wp.y, mk, sh.a, steep, rk, sz, deep, side ); if ( fine.w > .5 ) deep *= mix( 1., .45, smoothstep( 11., 4., dist ) );  // what the mesh already raises need not be dug twice
 		float go = reach_( dist, deep ); deep *= go;

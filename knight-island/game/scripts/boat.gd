@@ -1,7 +1,7 @@
 class_name Boat extends Node3D
 # The skiff between the island and the city. He rows with his back to the bow, she sits in the stern and looks past him. It rides the water that is really there.
 const LONG := 4.7; const LOCK := Vector3( .77, .47, -.42 ); const HOME := Vector3( 220.1, 0, -420. ); const PIER := Vector3( 217.5, 0, -388.2 ); const SEAT := .335
-var n: Nature; var kn: Player; var wife: Wife; var on := false; var mate := false; var yaw := PI; var v := 0.; var w := 0.; var beat := 0.; var pull := 0.; var way := Vector2.ZERO; var fast := false; var oars: Array[ MeshInstance3D ] = []; var ang := [ 0., 0. ]; var dip := [ 0., 0. ]; var body: AnimatableBody3D; var heave := 0.; var hv := 0.; var tilt := Vector2.ZERO; var tv := Vector2.ZERO; var hop := {}; var moor := Vector4( HOME.x, HOME.z, PI, 0 ); var wait := 0.; var had := ""; var had_shield := true; var stir_t := 0.; var low := { }; var told := false; var wet := [ false, false ]
+var n: Nature; var kn: Player; var wife: Wife; var on := false; var mate := false; var yaw := PI; var v := 0.; var w := 0.; var beat := 0.; var pull := 0.; var way := Vector2.ZERO; var fast := false; var oars: Array[ MeshInstance3D ] = []; var ang := [ 0., 0. ]; var dip := [ 0., 0. ]; var body: AnimatableBody3D; var heave := 0.; var hv := 0.; var tilt := Vector2.ZERO; var tv := Vector2.ZERO; var hop := {}; var moor := Vector4( HOME.x, HOME.z, PI, 0 ); var wait := 0.; var had := ""; var had_shield := true; var stir_t := 0.; var low := { }; var told := false; var wet := [ false, false ]; var motor_ := false; var hv_side := 0.
 func build( nature: Nature, p: Player, m: Wife ) -> void:
 	n = nature; kn = p; wife = m; var g := Scatter.glb( "res://models/boat.glb" )
 	for k: String in [ "hull", "oar", "oar" ]:
@@ -26,14 +26,16 @@ func ride( a: Actor, dt: float ) -> bool:  # puts one of them where he belongs; 
 func board() -> void:
 	if on: return
 	var k := kn.k; k.hat_finish(); had = k.in_hand; had_shield = k.shield_on; k.in_hand = ""; k.shield_on = false; kn.swim = false; kn.swinging = false; k.swimming = false; kn.crouch_on = false; on = true; wait = 0.; hop[ k ] = { t = 0., from = k.global_position, in_ = true, yaw = k.yaw }; kn.cy = yaw; kn.cp = -.12; body.collision_layer = 0; kn.did.emit( "boat" )
-	if not told: told = true; kn.hud.toast( "The skiff", "Forward and back to row, left and right to turn, sprint to pull hard" )
+	if not told: told = true; hello()
+func hello() -> void: kn.hud.toast( "The skiff", "Forward and back to row, left and right to turn, sprint to pull hard" )
+func line_() -> String: return [ "Mind the oars.", "Row, then. I'll watch the shore.", "It's further than it looks." ].pick_random()
 func drop() -> void:  # out of it at once: the story moves on
 	if not on: return
 	on = false; mate = false; kn.k.in_hand = had; kn.k.shield_on = had_shield; body.collision_layer = 1; hop.clear()
-func join() -> void: mate = true; hop[ wife ] = { t = 0., from = wife.global_position, in_ = true, yaw = wife.yaw }; wife.say( [ "Mind the oars.", "Row, then. I'll watch the shore.", "It's further than it looks." ].pick_random(), "" )
+func join() -> void: mate = true; hop[ wife ] = { t = 0., from = wife.global_position, in_ = true, yaw = wife.yaw }; wife.say( line_(), "" )
 func shore( taken := Vector3.INF ) -> Vector3:  # the nearest place one can step out on
 	var sp := get_world_3d().direct_space_state; var wl := global_position.y; var best := Vector3.INF; var bd := 9.
-	for r: float in [ 1.5, 2.1, 2.8, 3.6, 4.4 ]:
+	for r: float in ( [ 1.5, 2.1, 2.8, 3.6, 4.4 ] if not motor_ else [ 1.8, 2.4, 3.1, 3.9, 4.7, 5.5 ] ):
 		for i in 16:
 			var a := i / 16. * TAU; var p := global_position + Vector3( sin( a ), 0, cos( a ) ) * r; var q := PhysicsRayQueryParameters3D.create( p + Vector3( 0, 4.6, 0 ), p + Vector3( 0, -.6, 0 ), 1 ); var h := sp.intersect_ray( q ); var y: float = h.position.y if h else Land.height( p.x, p.z )
 			if y < wl + .12 or y > wl + 3.1 or h and h.normal.y < .7 or taken != Vector3.INF and Vector2( p.x - taken.x, p.z - taken.z ).length() < .9: continue
@@ -41,12 +43,20 @@ func shore( taken := Vector3.INF ) -> Vector3:  # the nearest place one can step
 			var d := r + ( y - wl ) * .4; if d < bd: bd = d; best = p
 		if best != Vector3.INF: return best
 	return best
+func beside( to: Vector3 ) -> Vector3:  # solid, level and dry, next to where he lands
+	var sp := get_world_3d().direct_space_state
+	for r: float in [ .95, 1.3, 1.8, 2.5 ]:
+		for i in 12:
+			var ang_ := i / 12. * TAU; var p := to + Vector3( sin( ang_ ), 0, cos( ang_ ) ) * r; var h := sp.intersect_ray( PhysicsRayQueryParameters3D.create( p + Vector3( 0, 1.4, 0 ), p + Vector3( 0, -.8, 0 ), 1 ) ); var y: float = maxf( h.position.y if h else -99., Land.height( p.x, p.z ) )
+			if absf( y - to.y ) > .6 or y < level( p.x, p.z ) + .12: continue
+			p.y = y; if sp.intersect_ray( PhysicsRayQueryParameters3D.create( to + Vector3( 0, .9, 0 ), p + Vector3( 0, .9, 0 ), 1 ) ).is_empty(): return p
+	return to
 func leave() -> void:
 	var to := shore(); if to == Vector3.INF: return
 	var k := kn.k; on = false; k.in_hand = had; k.shield_on = had_shield; k.yaw = atan2( to.x - k.global_position.x, to.z - k.global_position.z ); k.rotation = Vector3( 0, k.yaw, 0 ); hop[ k ] = { t = 0., from = k.global_position, to = to, in_ = false, yaw = k.yaw }; kn.safe = to; kn.hv = Vector3.ZERO; kn.vy = 0.
 	if not mate: moor = Vector4( global_position.x, global_position.z, yaw, 0 ); body.collision_layer = 1; return
 	mate = false
-	var t3 := shore( to ); wife.yaw = k.yaw; wife.rotation = Vector3( 0, k.yaw, 0 ); hop[ wife ] = { t = -.5, from = wife.global_position, to = t3 if t3 != Vector3.INF else to + Vector3( .6, 0, .3 ), in_ = false, yaw = k.yaw }; moor = Vector4( global_position.x, global_position.z, yaw, 0 ); body.collision_layer = 1
+	var t3 := shore( to ); wife.yaw = k.yaw; wife.rotation = Vector3( 0, k.yaw, 0 ); hop[ wife ] = { t = -.5, from = wife.global_position, to = t3 if t3 != Vector3.INF else beside( to ), in_ = false, yaw = k.yaw }; moor = Vector4( global_position.x, global_position.z, yaw, 0 ); body.collision_layer = 1
 # ---- the boat itself
 func drive( mv: Vector2, hard_: bool ) -> void: way = mv; fast = hard_ and mv.y > .3
 func step( dt: float ) -> void:
@@ -66,7 +76,7 @@ func step( dt: float ) -> void:
 	# it floats on the water under its bow, stern and sides
 	var a := level( p.x + f.x * 1.5, p.z + f.z * 1.5 ); var b := level( p.x - f.x * 1.5, p.z - f.z * 1.5 ); var c := level( p.x + s.x * .5, p.z + s.z * .5 ); var d := level( p.x - s.x * .5, p.z - s.z * .5 ); var up := ( a + b + c + d ) * .25; hv += ( ( up - heave ) * 46. - hv * 8. ) * dt; heave += hv * dt; if absf( heave - up ) > 1.2: heave = up; hv = 0.
 	var want := Vector2( -atan2( a - b, 3. ) - pull * signf( way.y ) * .012 - clampf( v, 0., 6. ) * .006, atan2( c - d, 1. ) * .6 + w * .05 ); tv += ( ( want - tilt ) * 34. - tv * 6. ) * dt; tilt += tv * dt; tilt = tilt.clamp( Vector2( -.5, -.5 ), Vector2( .5, .5 ) )
-	global_transform = Transform3D( Basis.from_euler( Vector3( tilt.x, yaw, tilt.y ) ), Vector3( p.x, heave, p.z ) ); RenderingServer.global_shader_parameter_set( "boat_at", Vector4( p.x, p.z, yaw, 1. ) )
+	global_transform = Transform3D( Basis.from_euler( Vector3( tilt.x, yaw, tilt.y ) ), Vector3( p.x, heave, p.z ) )
 	_oars( dt ); stir_t -= dt; if stir_t < 0. and absf( v ) > .4: stir_t = .11; var q := p + f * signf( v ) * LONG * .42; n.core.water_hit( q.x, q.z, .55, clampf( absf( v ) * .10, .05, .5 ), .25 ); q = p - f * signf( v ) * LONG * .5; n.core.water_hit( q.x, q.z, .45, -clampf( absf( v ) * .06, .03, .3 ), .15 )
 	if not on and p.distance_to( kn.k.global_position ) > 240. and kn.k.global_position.distance_to( HOME ) < 60.: berth( Vector4( HOME.x, HOME.z, PI, 0 ) )
 	if on and not mate and not wife.stay and not hop.has( kn.k ):  # she comes too

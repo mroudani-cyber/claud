@@ -38,7 +38,7 @@ float lace( highp vec2 p, float cover, vec2 drift, float s ) {  // torn foam tha
 	if ( cover < .004 ) return 0.; float t = wtime * .31, a = fract( t ), b = fract( t + .5 ), w = abs( a * 2. - 1. ); vec4 A = texture( foam_tex, ( p - drift * a * 3.2 ) * s ), B = texture( foam_tex, ( p - drift * b * 3.2 ) * s + .37 ); vec2 q = mix( A.rg, B.rg, w ); float v = q.x * .74 + q.y * .26, th = 1. - cover; return smoothstep( th - .06, th + .22, v + cover * .12 ) * mix( .55, 1., cover );
 }
 void fragment() {
-	if ( boat_at.w > 0. ) { vec2 b = wp.xz - boat_at.xy; float bs = sin( boat_at.z ), bc = cos( boat_at.z ); b = vec2( b.x * bc - b.y * bs, b.x * bs + b.y * bc ); float bt = b.y / 2.35; if ( abs( bt ) < 1. && abs( b.x ) < .70 * ( bt > 0. ? pow( 1. - pow( bt, 2.7 ), .6 ) : 1. - pow( -bt, 3.2 ) * .46 ) ) discard; }  // no sea inside the skiff
+	if ( boat_at.w > 0. ) { vec2 b = wp.xz - boat_at.xy; float bs = sin( boat_at.z ), bc = cos( boat_at.z ); b = vec2( b.x * bc - b.y * bs, b.x * bs + b.y * bc ); bool big = boat_at.w > 1.5; float bt = b.y / ( big ? 3.17 : 2.35 ); if ( abs( bt ) < 1. && abs( b.x ) < ( big ? .86 : .70 ) * ( bt > 0. ? pow( 1. - pow( bt, 2.7 ), .6 ) : 1. - pow( -bt, 3.2 ) * .46 ) ) discard; }  // no sea inside the skiff
 	if ( miss > 0. ) discard; if ( kind == 2 ) { vec2 a = abs( rp - net.xy ); if ( max( a.x, a.y ) < net.z - 2.6 ) discard; }
 	bool salt = kind == 0; float dist = length( VERTEX ); highp vec2 p = wp.xz; vec4 fl = salt ? vec4( 0. ) : texture( flow_map, land_uv( p ) ); float lake = salt ? 0. : clamp( fl.a, 0., 1. ), fast = length( fl.xy ), falls = salt ? 0. : smoothstep( .55, 1.1, steepv );
 	// the slope of the water: every wave in the engine's three tiles, and the pool of moving water round the hero
