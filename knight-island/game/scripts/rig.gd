@@ -34,13 +34,36 @@ func turn( b: String, q: Basis ) -> void: var t := g( b ); t.basis = q * t.basis
 func _process_modification_with_delta( dt: float ) -> void:
 	if sk == null: return
 	clock += dt; dt = minf( dt, .05 )
-	_legs( dt ); _torso()
+	hdt = minf( dt, .04 ); _legs( dt ); _torso()
 	if solve.is_valid(): solve.call( dt )
 	for q: String in [ "l", "r" ]: if curl_w[ q ] > .002: _curl( q )
 	if B.has( "skirt_0_4" ): _skirt()
+# ---- a foot that stands, stands: it keeps its place in the world until it lifts. Whoever turns on the spot steps round, one foot after the other
+var pace := 0.; var plant := { l = { on = false, wait = false, p = Vector3.ZERO, yaw = 0., off = Vector3.ZERO, yo = 0., st = -1., v = Vector3.ZERO, yv = 0. }, r = { on = false, wait = false, p = Vector3.ZERO, yaw = 0., off = Vector3.ZERO, yo = 0., st = -1., v = Vector3.ZERO, yv = 0. } }
+func _plant( q: String, F: Transform3D, rel: Transform3D, floor_: float, dt: float ) -> Transform3D:
+	var L: Dictionary = plant[ q ]; var M: Dictionary = plant[ "r" if q == "l" else "l" ]; var X := sk.global_transform; var ball := F * rel.origin; var ry := rest( "ball_" + q ).origin.y; var hb := ball.y - ry; var wb := X * ball; var yaw := atan2( X.basis.z.x, X.basis.z.z ); var lim := .15 + .035 * pace; var up := 0.; var was: Vector3 = L.off; var wasy: float = L.yo; var h := maxf( hdt, .001 )
+	if foot_w < .6 or ( L.off as Vector3 ).length() > .8 or L.on and wb.distance_to( L.p ) > 1.2: L.on = false; L.st = -1.; L.wait = false; L.off = Vector3.ZERO; L.yo = 0.; L.v = Vector3.ZERO; L.yv = 0.; was = L.off; wasy = 0.
+	else:
+		if hb > .05: L.wait = false
+		if L.on:
+			var o: Vector3 = L.p - wb; o.y = 0.; var y := wrapf( L.yaw - yaw, -PI, PI )
+			if hb > .05: L.on = false
+			elif o.length() > lim or absf( y ) > .62:
+				if pace > 2.4: L.on = false; L.wait = true
+				elif M.st < 0.: L.on = false; L.st = 0.
+				else: o = o.limit_length( lim + .1 ); y = clampf( y, -.8, .8 ); L.off = o; L.yo = y
+			else: L.off = o; L.yo = y
+		elif hb < .03 and not L.wait and L.st < 0.: L.on = true; L.p = wb + L.off; L.yaw = yaw + L.yo
+	if L.on: L.v = ( ( L.off as Vector3 ) - was ) / h; L.v = ( L.v as Vector3 ).limit_length( 7. ); L.yv = clampf( ( L.yo - wasy ) / h, -6., 6. )
+	else: var w := 17. if L.st >= 0. else 13.; L.v += ( -( L.off as Vector3 ) * w * w - ( L.v as Vector3 ) * 2. * w ) * h; L.off += ( L.v as Vector3 ) * h; L.yv += ( -L.yo * w * w - L.yv * 2. * w ) * h; L.yo += L.yv * h  # it swings on from the speed it had
+	if L.st >= 0.: L.st += dt / .27; up = sin( clampf( L.st, 0., 1. ) * PI ) * .055; if L.st >= 1.: L.st = -1.
+	if absf( L.yo ) > .001: F = Transform3D( Basis( Vector3.UP, L.yo ), ball - Basis( Vector3.UP, L.yo ) * ball ) * F
+	F.origin += X.basis.inverse() * ( L.off as Vector3 ) + Vector3( 0, up, 0 ); var sink := floor_ + ry - ( F * rel.origin ).y; if sink > 0. and foot_w > .3: F.origin.y += sink * foot_w  # no toe goes into the ground
+	return F
 func _legs( dt: float ) -> void:
 	var P := g( "pelvis" ); if absf( twist ) > .001: P.basis = Basis( Vector3.UP, twist ) * P.basis
 	P.basis = Basis( Vector3( 1, 0, 0 ), lean.y * .5 ) * Basis( Vector3( 0, 0, 1 ), lean.x * .5 ) * P.basis; P.origin += Vector3( 0, -drop, 0 ); var low := 0.; var A := {}
+	var rel := {}; for q: String in [ "l", "r" ]: rel[ q ] = g( "foot_" + q ).affine_inverse() * g( "ball_" + q )
 	var keep := {}; for q: String in [ "l", "r" ]: keep[ q ] = P * ( g( "pelvis" ).affine_inverse() * g( "foot_" + q ) )
 	for q: String in [ "l", "r" ]:
 		var want := 0.; var nn := Vector3.UP
@@ -48,7 +71,7 @@ func _legs( dt: float ) -> void:
 		fo[ q ] = lerpf( fo[ q ], want * foot_w, 1. - exp( -26. * dt ) ); fn[ q ] = ( fn[ q ] as Vector3 ).lerp( nn, 1. - exp( -12. * dt ) ).normalized(); low = minf( low, fo[ q ] )
 	pelvis_off = lerpf( pelvis_off, low, 1. - exp( -( 20. if low < pelvis_off else 10. ) * dt ) ); P.origin.y += pelvis_off; put( "pelvis", P )
 	for q: String in [ "l", "r" ]:
-		var F: Transform3D = keep[ q ]; var lift := clampf( ( F.origin.y - rest( "foot_" + q ).origin.y ) / .16, 0., 1. ); F.origin.y += fo[ q ] - 0.; var tilt := Quaternion( Vector3.UP, ( fn[ q ] as Vector3 ).lerp( Vector3.UP, lift * .8 + ( 1. - foot_w ) * .2 ).normalized() ); F.basis = Basis( tilt ) * F.basis
+		var F: Transform3D = keep[ q ]; var lift := clampf( ( F.origin.y - rest( "foot_" + q ).origin.y ) / .16, 0., 1. ); F.origin.y += fo[ q ] - 0.; var tilt := Quaternion( Vector3.UP, ( fn[ q ] as Vector3 ).lerp( Vector3.UP, lift * .8 + ( 1. - foot_w ) * .2 ).normalized() ); F.basis = Basis( tilt ) * F.basis; F = _plant( q, F, rel[ q ], fo[ q ], dt )
 		var T := g( "thigh_" + q ); var kd := ( g( "calf_" + q ).origin - ( T.origin + F.origin ) * .5 ); var fwd: Vector3 = F.basis * ( toe[ q ] as Basis ) * Vector3( 0, 0, 1 ); var pole: Vector3 = kd.normalized() * 1.2 + fwd * .5 if kd.length() > .03 else fwd
 		_two( "thigh_" + q, "calf_" + q, "foot_" + q, F.origin, pole, knee[ q ], len_[ "k" + q ], F.basis, 1., 1., true )
 var bench := 0.  # 0 to 1: she sits, and the cloth lies on whatever she sits on
@@ -93,6 +116,7 @@ func _skirt() -> void:  # a long skirt goes where knees and calves push it; the 
 			elif bench > .01 and at.y + w.y < seat + .02 and at.z < edge:  # no way down through the board: it spreads in folds, and what is left of it heaps up
 				var flat: Vector3 = Vector3( o.x, 0, o.z ) * float( [ .16, .10, .05, .03, .02 ][ laid ] ) + Vector3( 0, seat + .02 + .012 * ( laid % 2 ) - at.y, 0 ); laid = mini( laid + 1, 4 ); w = w.lerp( flat, bench )
 			sk.set_bone_global_pose( G[ 2 ][ j ], Transform3D( Basis( Quaternion( v.normalized(), w.normalized() ) ) * M.basis * G[ 1 ][ j ], at ) ); at += w
+var lp := Vector2.ZERO; var lv := Vector2.ZERO; var hdt := .016  # where the head points, on a spring
 func _torso() -> void:
 	var up := Vector3.UP; var br := sin( clock * ( 1.55 + effort * 2.8 ) ) * ( .006 + .016 * effort ); var share := [ .30, .34, .36 ]; var yaw := -twist + aim_yaw * aim_w
 	for i in 3:
@@ -102,7 +126,7 @@ func _torso() -> void:
 	if look_w > .01:
 		var H := g( "head" ); var d := ( look - H.origin ); var cur := H.basis * ( rest( "head" ).basis.inverse() * Vector3( 0, 0, 1 ) ); var chest := g( "spine_03" ).basis * ( rest( "spine_03" ).basis.inverse() * Vector3( 0, 0, 1 ) )
 		if d.length() > .05:
-			d = d.normalized(); var y := clampf( Vector2( chest.x, chest.z ).angle_to( Vector2( d.x, d.z ) ), -1.15, 1.15 ); var f := Vector3( chest.x, 0, chest.z ).normalized().rotated( up, -y ); f.y = clampf( d.y, -.6, .6 ); f = f.normalized(); var q := Quaternion( cur.normalized(), f ); var part := Quaternion.IDENTITY.slerp( q, .42 * look_w ); turn( "neck_01", Basis( part ) ); H = g( "head" ); cur = H.basis * ( rest( "head" ).basis.inverse() * Vector3( 0, 0, 1 ) ); turn( "head", Basis( Quaternion.IDENTITY.slerp( Quaternion( cur.normalized(), f ), look_w * .9 ) ) )
+			d = d.normalized(); var y := clampf( Vector2( chest.x, chest.z ).angle_to( Vector2( d.x, d.z ) ), -1.15, 1.15 ); var dy := clampf( d.y, -.6, .6 ); lv += ( ( Vector2( y, dy ) - lp ) * 121. - lv * 22. ) * hdt; lp += lv * hdt; y = lp.x; var f := Vector3( chest.x, 0, chest.z ).normalized().rotated( up, -y ); f.y = lp.y; f = f.normalized(); var q := Quaternion( cur.normalized(), f ); var part := Quaternion.IDENTITY.slerp( q, .42 * look_w ); turn( "neck_01", Basis( part ) ); H = g( "head" ); cur = H.basis * ( rest( "head" ).basis.inverse() * Vector3( 0, 0, 1 ) ); turn( "head", Basis( Quaternion.IDENTITY.slerp( Quaternion( cur.normalized(), f ), look_w * .9 ) ) )
 # two bones to a point; the plane they bend in comes from the pole
 func _two( a: String, b: String, c: String, to: Vector3, pole: Vector3, fit: Array, L: Array, end: Basis, w: float, hw: float, leg := false ) -> void:
 	var A := g( a ); var Bt := g( b ); var C := g( c ); if w < 1.: to = C.origin.lerp( to, w )

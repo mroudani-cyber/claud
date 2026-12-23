@@ -25,7 +25,7 @@ func wait( s: float ) -> void:
 func shot( t: String ) -> void:
 	get_viewport().disable_3d = false; g.set_process( false ); for i in 2: await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png( OS.get_environment( "OUT" ) + "/%s.png" % ( t + g.args.get( "tag", "" ) ) ); print( t, " prims ", Performance.get_monitor( Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME ), " draws ", Performance.get_monitor( Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME ) ); get_viewport().disable_3d = true; g.set_process( true )
-func at( x: float, z: float, yaw := 0., pitch := -.08 ) -> void: p.place( Vector3( x, 0, z ), yaw ); p.cp = pitch; g.wife.warp( k.global_position ); g.scatter.follow( k.global_position, true ); p.dist_now = p.dist
+func at( x: float, z: float, yaw := 0., pitch := -.08 ) -> void: p.place( Vector3( x, 0, z ), yaw ); p.cp = pitch; g.wife.warp( k.global_position ); g.scatter.follow( k.global_position, true ); g.reef.follow( k.global_position, true ); p.dist_now = p.dist
 func face( q: Vector3 ) -> void: var o := p.cam.global_position; var d := q - o; p.cy = atan2( d.x, d.z ); p.cp = atan2( d.y, Vector2( d.x, d.z ).length() ); k.yaw = p.cy
 func turn( q: Vector3 ) -> void: var d := q - k.global_position; p.cy = atan2( d.x, d.z ); p.cp = -.15
 func aim_at( q: Vector3, s := .5 ) -> void:

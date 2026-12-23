@@ -13,7 +13,7 @@ func quality( q: Dictionary, plus: bool ) -> void:
 	clouds.quality( q.tier )
 	sun.shadow_enabled = q.shadow > 0; sun.directional_shadow_mode = [ 0, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS ][ q.shadow ]; sun.directional_shadow_max_distance = [ 0., 70., 130., 220. ][ q.shadow ]; sun.directional_shadow_blend_splits = q.shadow > 2
 	RenderingServer.directional_shadow_atlas_set_size( [ 1024, 2048, 4096, 8192 ][ q.shadow ], true ); RenderingServer.directional_soft_shadow_filter_set_quality( [ 0, 1, 2, 3 ][ q.shadow ] )
-	env.glow_enabled = q.bloom; env.glow_intensity = .55; env.glow_bloom = .02; env.glow_hdr_threshold = 1.35; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	env.glow_enabled = q.bloom; env.glow_intensity = .30; env.glow_bloom = 0.; env.glow_hdr_threshold = 2.6; env.glow_hdr_scale = 1.2; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	env.adjustment_enabled = true; env.adjustment_contrast = 1.05; env.adjustment_saturation = 1.08
 	if plus:
 		env.ssao_enabled = q.ao > 0; env.ssao_radius = 1.4; env.ssao_intensity = 2.2; env.ssil_enabled = q.ao > 1; env.ssr_enabled = q.reflect > 1; env.sdfgi_enabled = q.gi; env.sdfgi_use_occlusion = true; env.sdfgi_cascades = 4; env.sdfgi_min_cell_size = .25; env.sdfgi_energy = .9

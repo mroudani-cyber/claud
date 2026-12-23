@@ -64,8 +64,6 @@ func show_pose() -> void:  # pose=1 mode=shotgun aim block v=x,z act=slash_a at=
 	if who == "knight": k.mode = args.get( "mode", "sword" ); k.in_hand = k.mode; k.shield_on = k.mode in [ "sword", "revolver", "torch" ]; k.aiming = args.has( "aim" ); k.blocking = args.has( "block" ); k.two = float( args.get( "two", "0" ) ); if args.has( "nohelm" ): k.set_helm( false )
 	if args.has( "hat" ): var q: PackedStringArray = args.hat.split( "," ); k.STOW.helm[ 1 ] = Knight.E( Vector3( float( q[ 0 ] ), float( q[ 1 ] ), float( q[ 2 ] ) ), float( q[ 3 ] ), float( q[ 4 ] ), float( q[ 5 ] ) )
 	k.rig.pitch = float( args.get( "pitch", "0" ) ); var at := float( args.get( "at", "0.8" ) ); var n := 70 + int( at * 60 ); var fire := int( args.get( "fire", "-1" ) ); await get_tree().physics_frame; await get_tree().physics_frame
-	if args.has( "nosim" ): k.sims[ 0 ].active = false
-	if args.has( "nocol" ): for q in k.sims[ 0 ].get_children(): q.queue_free()
 	if args.has( "nocape" ): for i: MeshInstance3D in k.find_children( "*cape*", "MeshInstance3D", true, false ): i.visible = false
 	if args.has( "hide" ): for i: MeshInstance3D in k.find_children( "*%s*" % args.hide, "MeshInstance3D", true, false ): i.visible = false; print( "hidden ", i.name )
 	if args.has( "state" ): k.to_state( args.state ); k.rig.foot_w = 0. if args.state in [ "swim", "air" ] else 1.

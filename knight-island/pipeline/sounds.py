@@ -65,7 +65,6 @@ def swish( s, f0, f1 ): t = T( s ); u = np.sin( np.pi * t / s ) ** 2.2; n = whit
 for i in range( 3 ): save( 'swing_%d' % i, swish( .34 + i * .04, 420 + 60 * i, 1700 + 250 * i ), .6 )
 for i in range( 4 ):
 	f = g.uniform( 620, 980 ); R = [ 1, 1.51, 2.14, 2.83, 3.57, 4.42, 5.61, 7.05 ]; y = modes( 1.5, [ ( f * r * g.uniform( .98, 1.02 ), .42 / ( 1 + .35 * k ), 1 / ( 1 + .3 * k ) ) for k, r in enumerate( R ) ] ) + band( white( 1.5 ), 2000, 14000 ) * np.exp( -T( 1.5 ) / .006 ) * 2.2; save( 'clang_%d' % i, room( y, .5, .3 ), .8 )
-for i in range( 4 ): save( 'armour_%d' % i, seq( .4, [ ( g.uniform( 0, .2 ), modes( .2, [ ( f, .018, 1 ), ( f * 1.43, .013, .7 ), ( f * 2.27, .009, .5 ) ] ), g.uniform( .3, 1 ) ) for f in g.uniform( 1100, 3400, 6 ) ] + [ ( 0, band( white( .3 ), 2500, 8000 ) * np.sin( np.pi * T( .3 ) / .3 ) ** 2 * .10, 1 ) ] ), .4 )
 for i in range( 3 ): f = g.uniform( 150, 230 ); save( 'chop_%d' % i, modes( .5, [ ( f, .055, 1.2 ), ( f * 2.4, .035, .8 ), ( f * 4.3, .018, .6 ), ( f * 7.9, .008, .5 ) ] ) + band( white( .5 ), 600, 6000 ) * np.exp( -T( .5 ) / .011 ) * 1.4, .9 )
 for i in range( 3 ): f = g.uniform( 1500, 2600 ); save( 'stone_%d' % i, modes( .4, [ ( f, .012, 1 ), ( f * 1.73, .008, .8 ), ( f * .41, .02, .7 ) ] ) + band( white( .4 ), 900, 11000 ) * np.exp( -T( .4 ) / .013 ) * 1.2 + band( white( .4 ), 2500, 9000 ) * np.exp( -T( .4 ) / .09 ) * .12, .8 )
 for i in range( 3 ): save( 'dirt_%d' % i, band( white( .45 ), 60, 500 ) * np.exp( -T( .45 ) / .035 ) * 3 + band( white( .45 ), 900, 6000 ) * np.exp( -T( .45 ) / .07 ) * .4, .8 )
@@ -108,5 +107,5 @@ for i in range( 6 ):
 	P, a = [], 0.
 	for _ in range( g.integers( 4, 9 ) ): d = g.uniform( .05, .22 ); P.append( ( a, d, g.uniform( .7, 1.3 ), g.uniform( .7, 1.3 ), g.choice( [ 0, 0, .03, .08 ] ) ) ); a += d + g.uniform( .02, .13 )
 	save( 'song_%d' % i, room( song( P, g.uniform( 2600, 4600 ) ), .8, .3, 5000 ), .4 )
-for i in range( 2 ): save( 'breath_%d' % i, band( white( .6 ), 500, 2800 ) * np.sin( np.pi * T( .6 ) / .6 ) ** 2, .2 ); save( 'grunt_%d' % i, voice( .26, [ ( 0, 118 + 10 * i ), ( .3, 150 + 12 * i ), ( 1, 96 ) ], [ ( ( 520, 640, 480 ), 1 ), ( ( 1150, 1250, 1050 ), .4 ) ], .25, 110, .03 ) * hull( .26, .02, .13 ), .5 )
+for i in range( 2 ): save( 'breath_%d' % i, band( white( .6 ), 500, 2800 ) * np.sin( np.pi * T( .6 ) / .6 ) ** 2, .2 )
 print( len( os.listdir( OUT ) ), 'sounds', sum( os.path.getsize( OUT + f ) for f in os.listdir( OUT ) ) // 1024, 'KB' )

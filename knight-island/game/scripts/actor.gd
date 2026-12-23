@@ -50,7 +50,7 @@ func busy() -> bool: return now < act_until
 func to_state( s: String ) -> void: if s != state: state = s; tree.set( "parameters/base/transition_request", s )
 func P( k: String, v: float ) -> void: tree.set( "parameters/" + k, v )
 func locomotion( dt: float, v: Vector3, face: float ) -> void:  # v in the world; the body faces "face" and its legs turn toward where it goes
-	var flat := Vector3( v.x, 0, v.z ); speed = flat.length(); var L := flat.rotated( Vector3.UP, -face ); var tw := 0.; var back := 0.
+	var flat := Vector3( v.x, 0, v.z ); speed = flat.length(); rig.pace = speed; var L := flat.rotated( Vector3.UP, -face ); var tw := 0.; var back := 0.
 	if speed > .25: tw = atan2( L.x, L.z ); if absf( tw ) > 1.75: tw = wrapf( tw + PI, -PI, PI ); back = 1.
 	rig.twist = lerp_angle( rig.twist, clampf( tw, -1.3, 1.3 ), 1. - exp( -9. * dt ) ); var cad := .74 + .095 * speed; var sw: float = gait.walk.speed * gait.walk.length; var sj: float = gait.jog.speed * gait.jog.length; var ss: float = gait.sprint.speed * gait.sprint.length; var stride := speed / cad; var a := clampf( ( stride - sw ) / ( sj - sw ), 0., 1. ); var run := smoothstep( 4.6, 7., speed ); var tot := lerpf( sw, lerpf( sj, ss, run ), a ); cad = speed / maxf( tot, .1 ); var m := smoothstep( .05, .7, speed )
 	P( "fwd/blend_amount", a ); P( "back/blend_amount", a ); P( "run/blend_amount", run ); P( "dir/blend_amount", lerpf( tree.get( "parameters/dir/blend_amount" ), back, 1. - exp( -12. * dt ) ) ); P( "ts/scale", cad if speed > .05 else .0 ); P( "move/blend_amount", lerpf( tree.get( "parameters/move/blend_amount" ), m, 1. - exp( -10. * dt ) ) ); var sn: float = gait.sneak.speed * gait.sneak.length; P( "low/blend_amount", m ); P( "cts/scale", clampf( speed / sn, 0., 1.6 ) ); P( "wet/blend_amount", smoothstep( .2, 1.2, speed ) ); P( "sts/scale", clampf( .5 + speed * .35, .5, 1.5 ) )
@@ -71,9 +71,7 @@ func _foot( p: Vector3 ) -> Array:  # height of the ground under a foot, relativ
 func _springs() -> void:
 	slip.top_level = true; add_child( slip ); slip.global_position = global_position; seen = global_position
 	if who == "knight":
-		var c := Wardrobe.springs( sk, [ "cape_0", "cape_1", "cape_2", "cape_3", "cape_4" ], .55, .42, .62, .035, slip ); sims.append( c )
-		for q: String in [ "l", "r" ]: Wardrobe.capsule( c, "thigh_" + q, .155, .5, Vector3( 0, .22, 0 ) ); Wardrobe.capsule( c, "calf_" + q, .115, .5, Vector3( 0, .2, 0 ) ); Wardrobe.capsule( c, "upperarm_" + q, .09, .3, Vector3( 0, .12, 0 ) )
-		Wardrobe.capsule( c, "pelvis", .295, .66, Vector3( 0, -.05, 0 ), Vector3.RIGHT ); Wardrobe.capsule( c, "spine_02", .20, .46, Vector3( 0, .04, -.0 ), Vector3.RIGHT )
+		pass  # his cape is cloth of its own, see knight.gd
 	else:
 		var L := []; for i in 8: L.append( "skirt_%d" % i )
 		var c := Wardrobe.springs( sk, L, 1.7, .45, .40, .02, slip ); sims.append( c )

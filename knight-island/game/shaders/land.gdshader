@@ -28,6 +28,15 @@ void vertex() {
 	}
 	VERTEX = ( inverse( MODEL_MATRIX ) * w ).xyz;
 }
+vec3 vn( vec2 p ) {  // soft noise with its slope
+	vec2 i = floor( p ), f = p - i, u = f * f * f * ( f * ( f * 6. - 15. ) + 10. ), du = 30. * f * f * ( f * ( f - 2. ) + 1. ); float a = hash1( i ), b = hash1( i + vec2( 1., 0. ) ), c = hash1( i + vec2( 0., 1. ) ), d = hash1( i + 1. ), k = a - b - c + d;
+	return vec3( a + ( b - a ) * u.x + ( c - a ) * u.y + k * u.x * u.y, du * ( vec2( b - a, c - a ) + k * u.yx ) );
+}
+vec4 blown( vec2 p, vec2 dx, vec2 dy, float dry ) {  // sand the wind has laid: ripples that fork and die out, over soft hollows. xy slope, z height 0..1, w how rippled
+	const vec2 D = vec2( .37, .93 ); vec3 a = vn( p * .47 ), b = vn( p * 1.7 + 7.3 ), c = vn( p * .19 + 3.1 ), e = vn( p * .83 + 11. ); float ph = dot( p, D ) * 46. + a.x * 21. + b.x * 4.6; vec2 g = D * 46. + a.yz * .47 * 21. + b.yz * 1.7 * 4.6;
+	float s = ph + .55 * sin( ph ), w = max( abs( dot( g, dx ) ), abs( dot( g, dy ) ) ), k = dry * smoothstep( .28, .62, c.x * .6 + e.x * .4 ) * ( 1. - smoothstep( 1.1, 2.6, w ) );
+	return vec4( g * cos( s ) * ( 1. + .55 * cos( ph ) ) * .0042 * k + e.yz * .83 * .085 + c.yz * .19 * .30, .5 + .5 * sin( s ), k );
+}
 struct Mat { vec3 c; float h; vec2 n; float r; float o; };
 Mat lay( vec2 uv, float k, vec2 dx, vec2 dy ) { vec4 a = textureGrad( colors, vec3( uv, k ), dx, dy ), b = textureGrad( normals, vec3( uv, k ), dx, dy ); return Mat( a.rgb, a.a, b.xy * 2. - 1., b.z, b.w ); }
 void mixin( inout Mat a, Mat b, float w, float sharp ) { if ( w <= .001 ) return; float d = clamp( ( w * 2. - 1. ) + ( b.h - a.h ) * sharp * ( 1. - abs( w * 2. - 1. ) ) * 2.4, -1., 1. ), k = smoothstep( -.22, .22, d ); a.c = mix( a.c, b.c, k ); a.h = mix( a.h, b.h, k ); a.n = mix( a.n, b.n, k ); a.r = mix( a.r, b.r, k ); a.o = mix( a.o, b.o, k ); }
@@ -58,7 +67,7 @@ void fragment() {
 	if ( bank > .3 && mk.b < .6 ) { Mat q = lay( p / 1.9 + .3, 6., dx / 1.9, dy / 1.9 ); q.c *= .72; mixin( m, q, smoothstep( .55, .98, bank + ( n1 - .5 ) * .35 ), 1. ); }
 	if ( mk.b > .02 || wp.y < .6 ) {
 		Mat s = lay( p / 1.35, 3., dx / 1.35, dy / 1.35 ), s2 = lay( r1 * p / 3.3, 3., r1 * dx / 3.3, r1 * dy / 3.3 ); s.c = mix( s.c, s2.c, .45 ); s.n = s.n * .5 + s2.n * .5; s.c *= vec3( 1.06, .98, .86 ) * mix( .86, 1.1, n1 );
-		float rip = sin( dot( p, wind.xy ) * 38. + texture( noise_map, p * .05 ).b * 22. ); s.n += wind.xy * rip * .16 * smoothstep( 4., 9., wind.z ) * step( 1.2, wp.y );  // wind ripples in dry sand
+		vec4 bl = blown( p, dx, dy, smoothstep( .9, 1.6, wp.y ) ); s.n -= bl.xy * 1.15; s.c *= mix( 1., mix( .80, 1.10, bl.z ), bl.w ) * mix( .90, 1.06, vn( p * .33 + 5. ).x ); s.h = mix( s.h, s.h * .6 + bl.z * .4, bl.w );  // coarse dark grains gather in the troughs
 		mixin( m, s, max( smoothstep( .15, .85, mk.b ), smoothstep( .6, .2, wp.y ) * ( 1. - mk.g ) ), .8 );
 	}
 	vec3 N = big;
