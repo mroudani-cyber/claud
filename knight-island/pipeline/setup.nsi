@@ -16,10 +16,10 @@ SetCompressorDictSize 64
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
-VIProductVersion "1.1.0.0"
+VIProductVersion "1.2.0.0"
 VIAddVersionKey "ProductName" "Knight Island"
 VIAddVersionKey "FileDescription" "Knight Island setup"
-VIAddVersionKey "FileVersion" "1.1.0"
+VIAddVersionKey "FileVersion" "1.2.0"
 VIAddVersionKey "LegalCopyright" "Knight Island"
 Section
 	SetOutPath "$INSTDIR"

@@ -1,6 +1,6 @@
 KNIGHT ISLAND
 
-The island, the weather, the water, the animations and every sound were made for this game.
+The island, the City, the story, the weather, the water, the infected and the sound effects were made for this game.
 
 ANIMALS
 Made from real scans and models, reduced, repainted and given new bones and movement for this game.
@@ -19,6 +19,35 @@ Public domain (CC0):
 Golden eagle, Common raven, Barn owl, Rough-legged buzzard by Virtual Museums of Małopolska.
 Yamame salmon, Carp, Asian paddle crab, Forest green tree frog by ffish.asia / floraZia.com.
 "Venus", a Shetland fourareen by Scottish Maritime Museum.
+
+THE CITY'S VEHICLES
+Stripped, wrecked, rusted and given wheels that turn for this game.
+Used under Creative Commons Attribution 4.0 (creativecommons.org/licenses/by/4.0):
+"Old Taxicab - Low poly model" by Daniel Zhabotinsky. sketchfab.com/3d-models/9e8f92a215784f3d8aaaaeab1bef54c4
+"Generic 90s light pickup - Low poly model" by Daniel Zhabotinsky. sketchfab.com/3d-models/6c48c94be8974dc7a5932f697c0ba68f
+"Generic Japan pickup - Low poly model" by Daniel Zhabotinsky. sketchfab.com/3d-models/ca1962844c344c048d5dd90d5750a610
+"Light Box Truck - Low poly model" by Daniel Zhabotinsky. sketchfab.com/3d-models/cbc508a5ad424d79b2f2c8a3de7e1cd3
+"Old Ambulance van - Low Poly model" by Daniel Zhabotinsky. sketchfab.com/3d-models/2856dd3c61f940909dced9a5c0379484
+"2008 Baird Silver Coronet Taxicab" by Andrew Duong. sketchfab.com/3d-models/d4c035d5857f4b49baf2ee27f7051a16
+"2007 Baird C-Series Ambulance" by Andrew Duong. sketchfab.com/3d-models/fcc1aed5629849e6bc6d01bd1ca3c7e6
+"2001 Crown Victoria Police Interceptor Game Prop" by 8sianDude. sketchfab.com/3d-models/9f30d360cee343efb5a441978ddb57bd
+"RandomLab 020 Abandoned VOLVO" by rajatonvimma. sketchfab.com/3d-models/0323b1df8d364c5e9227489b8c0cbcda
+"Rusted Carwreck" by laszlog. sketchfab.com/3d-models/abfa2cf5257b499abfe717c24d49f81c
+"Jeep" by DJMaesen. sketchfab.com/3d-models/8dd9a0b3faa84aaa813431b44c716a6d
+"HUMMER H2" by Peter_D. sketchfab.com/3d-models/5cd3ea8eb94c4f5597cc086b2df40e58
+"Low Poly Car - Chevrolet C10 Pickup 1963" by ROH3D. sketchfab.com/3d-models/679354c151984747bb74310ec5af8995
+"destroyed Bus 01" by o0ozexo0o. sketchfab.com/3d-models/fdf39ca893a64368af45f82a6b6d68a4
+"Generic Town Bus" by own.guest. sketchfab.com/3d-models/14fe03d792914d51b6c6250b393c44fd
+"Volvo WXLL Heil Front Load Refuse Truck" by Trashbulldogproductions. sketchfab.com/3d-models/c999333c40c54b50ac2e33fefc3df62e
+"Kirpi Mrap (Lowpoly + Free 3d Model)" by zakirakil. sketchfab.com/3d-models/ab989d1db61345cf9c1bbb641985d6bd
+"M142 HIMARS | FREE MODEL | ANIMATION" by Denys Cherkasov. sketchfab.com/3d-models/53c53a112c674d29a2afdbddbe3cecb5
+"Sikorsky UH-60 Black Hawk" by helijah. sketchfab.com/3d-models/ee81eb66006b4d8980d0cf9ff6304b69
+
+THE CITY'S BUILDINGS
+Heights and outlines follow public data of the City of New York (NYC Open Data). The City of this game is made up; what happens in it never happened.
+
+VOICES
+Read by the official voices of Fish Audio (fish.audio), a text-to-speech service.
 
 CHARACTERS
 "Medieval dress" and "Medieval boots" by punkduck, from the MakeHuman community, changed for this game. Creative Commons Attribution 4.0.
