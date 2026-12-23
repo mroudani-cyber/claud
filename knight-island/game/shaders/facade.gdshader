@@ -52,7 +52,7 @@ void fragment() {
 			if ( pr > 0. && z > 0. ) { float b = .02 + z * .05; lit_ *= smoothstep( cw + b, cw - b, abs( Q.x + sl.x * z ) ); }
 			if ( side > .5 && in_ < .5 ) ao = mix( 1., .55, clamp( z / max( pr + dp, .1 ), 0., 1. ) );
 		}
-		vec2 mid = ( lo + hi ) * .5, ha = ( hi - lo ) * .5; float cv = has * cover( P.x - mid.x, ha.x, fw ) * cover( P.y - mid.y, ha.y, fw ), avg = has * clamp( ha.x * 2. / bw, 0., 1. ) * clamp( ha.y * 2. / zone, 0., 1. ); cv = mix( cv, avg, smoothstep( .35, 1.1, fw / bw * 1.6 ) ), farw = smoothstep( .22, .75, fw / min( bw, fl ) * 1.6 );  // far off, windows melt into a tone, and so does all that differs from one to the next
+		vec2 mid = ( lo + hi ) * .5, ha = ( hi - lo ) * .5; float cv = has * cover( P.x - mid.x, ha.x, fw ) * cover( P.y - mid.y, ha.y, fw ), avg = has * clamp( ha.x * 2. / bw, 0., 1. ) * clamp( ha.y * 2. / zone, 0., 1. ); cv = mix( cv, avg, smoothstep( .35, 1.1, fw / bw * 1.6 ) ); float farw = smoothstep( .22, .75, fw / min( bw, fl ) * 1.6 );  // far off, windows melt into a tone, and so does all that differs from one to the next
 		float win = mix( cv, in_, step( .5, near_ ) ); if ( near_ > .001 && near_ < .999 ) win = mix( cv, in_, near_ );
 		// ---- the wall itself
 		vec2 uw = vec2( u - x + Q.x, v - y + Q.y ); if ( side > .5 ) uw = abs( dot( Ns, T ) ) > .5 ? vec2( z + iu * 1.7, uw.y ) : vec2( uw.x, z + iv ); vec2 nx; float rel = near_ * reach_( dist, .02 );

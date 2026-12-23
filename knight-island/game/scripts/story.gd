@@ -16,7 +16,7 @@ func begin( c: int, b := 0 ) -> void:
 func stop() -> void: gen += 1; on = false; _clear(); music( "" ); pl.frozen = false; g.hud.show = true; H.town = true; H.clear(); w.hush = false; n.set_weather( Settings.opt.get( "weather", "auto" ) if Settings.opt.has( "weather" ) else "auto" )
 func _clear() -> void:
 	for t in things_: if is_instance_valid( t ): t.queue_free()
-	things_.clear(); obj = {}; want = {}; clock = -1.; bars_to = 0.; bars = 0.; shot = []; map.visible = false; get_viewport().disable_3d = snap.is_valid(); cards = []; sub_t = 0.; voice.stop(); fight = false; _empty( false ); pl.film = false; pl.cam.attributes = null; board.dark = 0.; H.crowd = 1.; pl.k.visible = true; w.visible = true; marked = Vector3.INF
+	things_.clear(); obj = {}; want = {}; clock = -1.; bars_to = 0.; bars = 0.; shot = []; map.visible = false; get_viewport().disable_3d = snap.is_valid(); cards = []; sub_t = 0.; over.title = ""; over.marks = []; over.way = []; voice.stop(); fight = false; _empty( false ); pl.film = false; pl.cam.attributes = null; board.dark = 0.; H.crowd = 1.; pl.k.visible = true; w.visible = true; marked = Vector3.INF
 func _run( fresh: bool ) -> void:
 	gen += 1; var m := gen; _clear(); H.clear(); var C: Dictionary = chapters[ ch ]; var B: Dictionary = C.beats[ beat ]; w.hush = true; w.stay = false
 	if fresh and beat == 0 and C.has( "brief" ) and not quickstart: g.hud.show = false; pl.frozen = true; await brief( C )
@@ -27,11 +27,15 @@ func _run( fresh: bool ) -> void:
 		pl.spawn = pl.k.global_position; g.save_(); H.crowd = C.get( "crowd", .6 ); H.town = C.get( "town", true ); pl.frozen = false; g.hud.show = true; await ( B.run as Callable ).call()
 		if gen != m: return
 		beat += 1; played_b.call(); if beat < C.beats.size():
-			B = C.beats[ beat ]; continue
+			B = C.beats[ beat ]; _drift( B ); continue
 		beat = 0; ch += 1; done = maxi( done, ch )
 		if ch >= chapters.size(): ch = 0; g.save_(); _end(); return
 		g.save_(); _run( true ); return
 func _end() -> void: stop(); g.menu( true ); g.menu_.open( "credits" )
+func _drift( B: Dictionary ) -> void:  # on the way to the next place the day and the weather move towards what waits there
+	if B.has( "wx" ) and B.wx != n.now_kind: n.set_weather( B.wx )
+	var gap := fposmod( float( B.get( "hour", g.skies.hour ) ) - g.skies.hour, 24. ); if gap > 12.: gap = 0.
+	n.hour_rate = maxf( B.get( "rate", 24. / 14400. ), gap / 200. )
 func _stage( B: Dictionary ) -> void:  # everybody to their places while the picture is dark
 	if B.has( "hour" ): g.skies.hour = B.hour
 	n.set_weather( B.get( "wx", "cloudy" ), true ); n.hour_rate = B.get( "rate", 24. / 14400. ); for b_: Boat in g.boats: b_.drop()

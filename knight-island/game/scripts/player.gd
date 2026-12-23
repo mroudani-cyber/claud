@@ -75,7 +75,7 @@ func step( dt: float ) -> void:
 	mv = mv.limit_length( 1. ); if k.dead: mv = Vector2.ZERO; _dead( dt )
 	if boat and ( boat.here( k ) or boat.hop.has( k ) ): _aboard( dt, mv ); return
 	if car and ( car.here( k ) or car.hop.has( k ) ): _driving( dt, mv ); return
-	var gun: bool = k.mode in [ "shotgun", "revolver" ]; var aimk := pressed( "aim" ) and not k.dead and not swim and roll < 0.; aim_hold = maxf( 0., aim_hold - dt ); k.aiming = gun and ( aimk or aim_hold > 0. ) and k.load_t < 0. and k.hat_t < 0.; k.blocking = k.mode in [ "sword", "torch" ] and aimk and not swinging and k.hat_t < 0.; var strafe := k.aiming or k.blocking or ( aimk and k.mode == "axe" )
+	k.tumble = roll >= 0.; var gun: bool = k.mode in [ "shotgun", "revolver" ]; var aimk := pressed( "aim" ) and not k.dead and not swim and roll < 0.; aim_hold = maxf( 0., aim_hold - dt ); k.aiming = gun and ( aimk or aim_hold > 0. ) and k.load_t < 0. and k.hat_t < 0.; k.blocking = k.mode in [ "sword", "torch" ] and aimk and not swinging and k.hat_t < 0.; var strafe := k.aiming or k.blocking or ( aimk and k.mode == "axe" )
 	k.two = move_toward( k.two, 1. if k.mode == "axe" and k.draw_t < 0. and ( aimk or swinging or combo_until > k.now ) else 0., dt * 5. ); var sprint := pressed( "sprint" ) and mv.y > .3 and not strafe and stamina > .02 and not crouch_on and not swinging
 	# ---- where to and how fast
 	var p := k.global_position; var wl := Land.calm( p.x, p.z ); var gy := Land.height( p.x, p.z ); var dep := maxf( wl - p.y, 0. ); var f := fwd(); var r := Vector3( -f.z, 0, f.x ); var dir := f * mv.y + r * mv.x; var top := lerpf( 1.6, 4.1, smoothstep( .45, .95, mv.length() ) )

@@ -133,7 +133,7 @@ func _solve( dt: float ) -> void:
 		var kn_ := rig.g( "calf_l" ).origin; var up_k := ( kn_ - rig.g( "thigh_l" ).origin ).normalized(); knee_up = lerpf( knee_up, smoothstep( -.75, -.15, up_k.y ), 1. - exp( -18. * dt ) )
 		var wrist := C * p; var o := ( C.basis * out ).normalized(); var el := ( C.basis * pole ).normalized(); wrist = wrist.lerp( Vector3( kn_.x - .07, maxf( kn_.y + .20, .55 ), maxf( kn_.z, .12 ) + .20 ), knee_up ); o = o.lerp( Vector3( .22, .30, .92 ).normalized(), knee_up ).normalized(); el = el.lerp( Vector3( 1., -.12, .05 ), knee_up ).normalized();  # held over the raised knee, its foot in front of the shin
 		var S_ := rig.g( "upperarm_l" ).origin; var guess := ( wrist - ( S_ + ( wrist - S_ ) * .45 + el * .2 ) ).normalized(); rig.reach( "l", wrist + C.basis * push_off, Rig.fr( guess, o ), el, 1., 1. )
-		for i in 3:  # the shield is strapped to the forearm: where it would touch him, the arm holds it further off
+		for i in 5:  # the shield is strapped to the forearm: where it would touch him, the arm holds it further off
 			var s0 := _strapped( o ); var s1 := fit( "shield", s0, ALL_ | HEAD_, Vector3( 0, .1, 0 ), 1., 1.2, .012, .55 ); fit_was.erase( "shield" ); var by := s1.origin - s0.origin; if by.length() < .003 and s0.basis.z.angle_to( s1.basis.z ) < .02: break
 			push_off = push_off.lerp( push_off + C.basis.inverse() * by, .8 ).limit_length( .30 ); o = ( s1.basis.z ).normalized(); guess = ( wrist + C.basis * push_off - ( S_ + ( wrist - S_ ) * .45 + el * .2 ) ).normalized(); rig.reach( "l", wrist + C.basis * push_off, Rig.fr( guess, o ), el, 1., 1. )
 		push_off *= exp( -5. * dt ); arms.shield.transform = _strapped( o ); rig.curl_w.l = 1.; rig.curl.l = [ 1.1, 1.12, 1.15, 1.15, .7 ]
@@ -184,8 +184,10 @@ func stowed( n: String ) -> Transform3D:
 	if hang.has( k ): var a: Vector3 = ( hang[ k ] as Spring ).x; var top := x.origin; x = Transform3D( Basis.from_euler( a ), Vector3.ZERO ) * Transform3D( x.basis, Vector3.ZERO ); x.origin = top
 	if n == "shield" and in_hand != "shotgun": x.origin += ( rig.g( "spine_03" ) * rig.rest( "spine_03" ).affine_inverse() ).basis * Vector3( 0, .01, -.085 )  # room for the gun slung under it
 	return x
+var squat := 0.; var tumble := false
 func _shotgun( C: Transform3D, b: Vector3, dt: float ) -> void:
-	var low := C * E( Vector3( -.085, -.085, .34 ), -.58, .66, .15 ); var port := C * E( Vector3( -.02, -.03, .34 ), .62, .95, -.25 ); var A := Transform3D( Basis( Vector3.UP, rig.aim_yaw * ( 1. - rig.aim_w ) ), C.origin ); var sh := rig.g( "upperarm_r" ).origin; var up_ := Transform3D( Basis( Vector3.UP, rig.aim_yaw * rig.aim_w ) * Basis( X, -pitch_() ), Vector3( sh.x + .055, sh.y + .035, sh.z + .015 ) ) * E( Vector3( 0, 0, .385 ), 0., 0. ); A = A
+	squat = move_toward( squat, 1. if crouching and not tumble else 0., dt * 3. )
+	var low := C * E( Vector3( -.075, -.095, .395 ) + Vector3( .015, .02, .045 ) * squat, -.58 + .16 * squat, .66 + .10 * squat, .15 ); var port := C * E( Vector3( -.02, -.03, .34 ), .62, .95, -.25 ); var A := Transform3D( Basis( Vector3.UP, rig.aim_yaw * ( 1. - rig.aim_w ) ), C.origin ); var sh := rig.g( "upperarm_r" ).origin; var up_ := Transform3D( Basis( Vector3.UP, rig.aim_yaw * rig.aim_w ) * Basis( X, -pitch_() ), Vector3( sh.x + .055, sh.y + .035, sh.z + .015 ) ) * E( Vector3( 0, 0, .385 ), 0., 0. ); A = A
 	var x := low.interpolate_with( port, smoothstep( .55, .9, bob ) * ( 1. - aim ) ).interpolate_with( up_, smoothstep( 0., 1., aim ) ); x.origin += C.basis * b; var tilt := 0.
 	if load_t >= 0.: tilt = 1.; x = x.interpolate_with( C * E( Vector3( -.10, -.02, .33 ), .10, .42, -.55 ), .85 * smoothstep( 0., .2, load_t + float( loads < 5 ) ) )
 	x = x * Transform3D( Basis.from_euler( Vector3( kick_r.x.x, kick_r.x.y, kick_r.x.z ) * .55 ), kick.x * .55 ); x = x * E( Vector3.ZERO, sway.y, sway.x )
