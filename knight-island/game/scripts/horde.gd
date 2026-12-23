@@ -62,7 +62,7 @@ func _did( w: String ) -> void:
 func hear( p: Vector3, r: float ) -> void:
 	for a in L: if not a.dead and a.global_position.distance_to( p ) < r * ( 1. - a.K[ 6 ] ) and a.state in [ "sleep", "wander", "eat", "search" ]: a.to = p; if a.state != "search": a.state = "search"; a.t = -randf_range( .1, .9 ); a.seen = 0.
 func wake( a: Ashen, call := true ) -> void:
-	if a.dead or a.state in [ "hunt", "scream", "claw" ]: return
+	if a.dead or a.state in [ "hunt", "scream", "claw", "still", "come" ]: return
 	a.state = "hunt"; a.t = 0.; a.seen = 6.; if call: for b in L: if b != a and not b.dead and b.global_position.distance_to( a.global_position ) < 13. and b.state in [ "sleep", "wander", "eat", "search" ]: b.state = "search"; b.to = pl.k.global_position; b.t = -randf_range( .2, 1.2 )
 	if a.kind == "skirt" and call and alarm <= 0.: a.state = "scream"; a.t = 0.; a.play( "hithead", .15, .45 ); Sound.play( "ash_scream", a.global_position + Vector3( 0, 1.5, 0 ), 6., 1., 30. ); alarm = 25.; hear( a.global_position, 95. )
 	elif randf() < .7: Sound.play( "ash_roar" if a.kind == "brute" else "ash_call", a.global_position + Vector3( 0, 1.5, 0 ), 2. if a.kind == "brute" else -3., 1., 14. )
@@ -76,7 +76,7 @@ func follow( dt: float ) -> void:
 		var q := a.lag; a.lag = 0.; _live( a, minf( q, .4 ), hero, d ); a.mi.visible = d < 170.; if a.mi.visible: a.ap.advance( q * a.rate )
 		if ( a.dead and a.t > 9. and ( d > 45. or ( a.global_position - eye ).dot( F ) < 0. ) ) or not a.story and d > 175.: L.remove_at( j ); a.queue_free()
 func _people( dt: float, hero: Vector3, eye: Vector3, F: Vector3 ) -> void:  # the streets are never empty for long, and nobody appears before his eyes
-	if not town or not Town.inside( hero ) or pl.title: return
+	if not town or not Town.inside( hero ) or pl.title or pl.film: return
 	quiet_t -= dt; if quiet_t > 0.: return
 	quiet_t = .5; var have := alive()
 	var night: bool = Game.me.skies.hour < 6.2 or Game.me.skies.hour > 19.5; if have >= int( most * crowd * ( 1.15 if night else .8 ) ): return
@@ -103,6 +103,8 @@ func _live( a: Ashen, dt: float, hero: Vector3, d_eye: float ) -> void:
 		if a.state in [ "sleep", "wander", "eat" ] and d < 14. and pl.hv.length() > 3.2 and randf() < .10: a.state = "search"; a.to = hero; a.t = -.3
 	a.call_t -= dt; if a.call_t < 0.: a.call_t = randf_range( 5., 17. ) * ( .5 if a.state == "hunt" else 1. ); if d < 45.: Sound.play( "ash_breath" if a.state != "hunt" else "ash_call", p + Vector3( 0, 1.5, 0 ), -9. if a.state != "hunt" else -6., 1. if a.kind != "brute" else .7 )
 	match a.state:
+		"still": a.play( a.clip if a.clip in [ "crouch", "idle" ] else "idle", .4, .5 ); hot = a.heat
+		"come": var v2 := a.to - p; v2.y = 0.; hot = .2; if v2.length() > 1.2: dir = v2.normalized(); want = .62
 		"sleep": a.play( "idle", .4, .55 ); if a.t > 22. and randf() < dt * .05: a.state = "wander"; a.to = p + Vector3( randf_range( -14, 14 ), 0, randf_range( -14, 14 ) ); a.t = 0.
 		"wander", "search":
 			var w := a.to - p; w.y = 0.; hot = .30 if a.state == "wander" else .55
@@ -142,7 +144,7 @@ func _live( a: Ashen, dt: float, hero: Vector3, d_eye: float ) -> void:
 	if d_eye < 45.: a.vy = -1. if a.is_on_floor() else a.vy - 13. * dt; a.velocity = go + Vector3( 0, a.vy, 0 ); a.floor_snap_length = .5; _step( a, go, dt ); a.velocity *= dt / maxf( get_physics_process_delta_time() if Engine.is_in_physics_frame() else get_process_delta_time(), .0001 ); a.move_and_slide(); a.global_position.y = maxf( a.global_position.y, gy - .3 )
 	else: a.global_position += go * dt; a.global_position.y = lerpf( p.y, Land.height( a.global_position.x, a.global_position.z ), 1. - exp( -12. * dt ) )
 	var made := Vector2( a.global_position.x - p.x, a.global_position.z - p.z ).length(); a.stuck = a.stuck + dt if want > .5 and made < want * dt * .25 else maxf( 0., a.stuck - dt * 2. ); if a.stuck > .9: a.stuck = 0.; a.side = -a.side; a.global_position += Vector3( cos( a.yaw ), .05, -sin( a.yaw ) ) * a.side * .35
-	if a.strike < 0. and a.state in [ "wander", "search", "hunt" ]:
+	if a.strike < 0. and a.state in [ "wander", "search", "hunt", "come" ]:
 		if a.spd < .25: a.play( "idle", .3 )
 		elif a.spd < 1.7: a.play( "walk", .3, clampf( a.spd / .95, .5, 1.7 ) )
 		elif a.spd < 3.1: a.play( "trot", .25, clampf( a.spd / 2.4, .7, 1.4 ) )

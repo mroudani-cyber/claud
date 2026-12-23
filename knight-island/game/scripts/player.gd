@@ -161,7 +161,7 @@ func _landed( v: float, dep: float ) -> void:
 	var h := top_y - k.global_position.y; var hard := clampf( -v / 9., .15, 1. ); n.footstep( k, k.global_position + k.global_basis.x * .14, hard ); n.footstep( k, k.global_position - k.global_basis.x * .14, hard ); n.shake = maxf( n.shake, hard * .25 ); Sound.play( "touchdown", k.global_position + Vector3.UP * .5, lerpf( -20., -5., hard ) ); k.rig.dip_v += clampf( -v * .42, .5, 4.6 ); if h > 2.6: k.act( "land", 1.7, false, .06, .35 );
 	if dep > .3: n.splash( k.global_position, 60., -v )
 	if h > 4.2 and dep < .8: harm( ( h - 4.2 ) * 17., Vector3.UP )
-var since_hurt := 9.
+var since_hurt := 9.; var film := false
 func harm( a: float, from: Vector3 ) -> void:
 	if k.dead or roll > .05 and roll < .7: return
 	if k.blocking and from.length() > .1 and from.normalized().dot( fwd() ) > .3 and k.shield_on: Sound.play( "clang", head(), 0. ); k.push_l = -1.; k.kick.v += Vector3( 0, 0, -2.6 ); fx.puff( "spark", k.global_position + Vector3( 0, 1.2, 0 ) + fwd() * .5, -fwd() ); stamina -= .12; did.emit( "block" ); return
@@ -308,6 +308,7 @@ func _breath( dt: float ) -> void:
 func _hints( dt: float ) -> void:
 	hint_t -= dt; if hint_t > 0.: return
 	hint_t = .2; hint = {}; var p := k.global_position; if frozen or k.dead or swim: return
+	if Story.me: hint = Story.me.hint(); if hint: return
 	for f: Dictionary in n.fires: if f.at.distance_to( p ) < 2. and f.tended: hint = { do = "douse", text = "Put the fire out", f = f } if f.node.want > 0. and k.in_hand != "torch" else { do = "torch", text = "Light the torch" } if f.node.want > 0. and not torch_lit else { do = "light", text = "Light the fire", f = f } if f.node.want <= 0. else {}; if hint: return
 	if wife.global_position.distance_to( p ) < 2.4 and not held.get( "aim", false ) and not swinging and hv.length() < .6 and absf( fwd().signed_angle_to( ( wife.global_position - cam.global_position ) * Vector3( 1, 0, 1 ), Vector3.UP ) ) < .22: hint = { do = "talk", text = "Talk" }; return
 	var w := Land.fresh( p.x + sin( k.yaw ) * .7, p.z + cos( k.yaw ) * .7 ); if w > p.y - .8 and k.health < 95.: hint = { do = "drink", text = "Drink" }; return
@@ -317,6 +318,7 @@ func use() -> void:
 	if hint.is_empty(): return
 	match hint.do:
 		"talk": wife.talk()
+		"story": Story.me.used_ = true
 		"board": boat.board()
 		"leave": boat.leave()
 		"cross": ( Game.me as Game ).travel( hint.text != "Row home", true )
@@ -328,7 +330,7 @@ func use() -> void:
 	hint_t = .8; hint = {}
 # ---------------------------------------------------------------- camera
 func camera( dt: float ) -> void:
-	if title: return
+	if title or film: return
 	var S: Dictionary = Settings.opt; var a := k.aim if k.mode in [ "shotgun", "revolver" ] else k.block * .35; var rgt := Vector3( -cos( cy ), 0, sin( cy ) ); var row := boat != null and boat.on; var h := 1.30 if row else 1.52 - .42 * ( 1. if crouch_on and ground else 0. ) + ( .1 if swim else 0. ); var base := k.global_position + Vector3( 0, h, 0 ); cam_at.x = lerpf( cam_at.x, base.x, 1. - exp( -26. * dt ) ); cam_at.z = lerpf( cam_at.z, base.z, 1. - exp( -26. * dt ) ); cam_at.y = lerpf( cam_at.y, base.y, 1. - exp( -11. * dt ) ); if cam_at.distance_to( base ) > 4.: cam_at = base
 	var piv := cam_at + rgt * side * lerpf( .42, .56, a ) + Vector3( 0, .30 * a, 0 ); var d := Vector3( sin( cy + kick_y ) * cos( cp + kick_p ), sin( cp + kick_p ), cos( cy + kick_y ) * cos( cp + kick_p ) ).normalized(); var want := lerpf( dist * ( 1.5 if row else 1. ), 1.42, a ) + smoothstep( 4., 7., hv.length() ) * .45; var sp := get_world_3d().direct_space_state
 	var q := PhysicsRayQueryParameters3D.create( cam_at, piv + rgt * side * .15, 1, n.scatter.trunk_rids() ); var hit := sp.intersect_ray( q ); if hit: piv = cam_at + ( hit.position - cam_at ) * .6

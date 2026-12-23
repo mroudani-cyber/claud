@@ -27,6 +27,9 @@ func board() -> void:
 	if on: return
 	var k := kn.k; k.hat_finish(); had = k.in_hand; had_shield = k.shield_on; k.in_hand = ""; k.shield_on = false; kn.swim = false; kn.swinging = false; k.swimming = false; kn.crouch_on = false; on = true; wait = 0.; hop[ k ] = { t = 0., from = k.global_position, in_ = true, yaw = k.yaw }; kn.cy = yaw; kn.cp = -.12; body.collision_layer = 0; kn.did.emit( "boat" )
 	if not told: told = true; kn.hud.toast( "The skiff", "Forward and back to row, left and right to turn, sprint to pull hard" )
+func drop() -> void:  # out of it at once: the story moves on
+	if not on: return
+	on = false; mate = false; kn.k.in_hand = had; kn.k.shield_on = had_shield; body.collision_layer = 1; hop.clear()
 func join() -> void: mate = true; hop[ wife ] = { t = 0., from = wife.global_position, in_ = true, yaw = wife.yaw }; wife.say( [ "Mind the oars.", "Row, then. I'll watch the shore.", "It's further than it looks." ].pick_random(), "" )
 func shore( taken := Vector3.INF ) -> Vector3:  # the nearest place one can step out on
 	var sp := get_world_3d().direct_space_state; var wl := global_position.y; var best := Vector3.INF; var bd := 9.

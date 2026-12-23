@@ -1,0 +1,944 @@
+{
+"a1": [
+"k",
+"Tomas",
+"It started the way they always start. A border. A deadline. A man at a desk who was sure.",
+8.11
+],
+"a2": [
+"k",
+"Tomas",
+"Eleven days. That is how long the third war lasted, if you only count the missiles.",
+6.3
+],
+"a3": [
+"k",
+"Tomas",
+"Then somebody opened a box called Halcyon. A fever, made to order. It was meant to burn out an army in one night.",
+9.19
+],
+"a4": [
+"k",
+"Tomas",
+"It took nine cities in a week. Ours was the fourth.",
+4.01
+],
+"a5": [
+"k",
+"Tomas",
+"The ones who died were the lucky ones. The rest got up again, still burning. We call them the Ashen.",
+8.1
+],
+"a6": [
+"k",
+"Tomas",
+"I kept armour for a museum. Elin kept people alive. When the City fell, I took the one thing off my shelves that teeth don't go through.",
+10.28
+],
+"a7": [
+"k",
+"Tomas",
+"Four hundred and twelve days. She says I can take it off now. I tell her, tomorrow.",
+6.81
+],
+"b1": [
+"e",
+"Elin",
+"You slept in it again.",
+1.52
+],
+"b2": [
+"k",
+"Tomas",
+"It was cold. Steel remembers the fire longer than I do.",
+4.25
+],
+"b3": [
+"e",
+"Elin",
+"Then bring me something to remember. We're out of wood. One tree, Tomas. And mind which way it leans.",
+6.92
+],
+"b4": [
+"e",
+"Elin",
+"That one will see us through the week. Come. Light the fire by the lake, and I'll pretend it's breakfast.",
+7.39
+],
+"b5": [
+"e",
+"Elin",
+"It's only the smoke.",
+2.46
+],
+"b6": [
+"k",
+"Tomas",
+"There is no smoke yet. Elin. Give me your hand.",
+4.05
+],
+"b7": [
+"e",
+"Elin",
+"Not through the gauntlet. You won't feel it through the gauntlet.",
+3.36
+],
+"b8": [
+"k",
+"Tomas",
+"You're burning.",
+0.93
+],
+"b9": [
+"e",
+"Elin",
+"Nine days. Since the drowned man on the beach. I pulled him out, and he looked at me, and he breathed.",
+6.77
+],
+"b10": [
+"k",
+"Tomas",
+"Nine days, and you let me chop wood?",
+2.71
+],
+"b11": [
+"e",
+"Elin",
+"You were happy. I didn't want to be the one to end it.",
+3.28
+],
+"b12": [
+"e",
+"Elin",
+"Cold slows it. That much I know. The falls. Take me under the falls, and then we'll be afraid.",
+6.66
+],
+"b13": [
+"e",
+"Elin",
+"Oh. Oh, that's better. I can hear myself think. Tomas, the handset. Do you hear that?",
+6.45
+],
+"b14": [
+"r",
+"Dr. Marrow",
+"This is Haven, in the City. We have the serum. If you can hear this, you are not alone. Follow my voice.",
+6.67
+],
+"b15": [
+"k",
+"Tomas",
+"It's a trick of the hills.",
+1.53
+],
+"b16": [
+"e",
+"Elin",
+"Then climb one. The old temple. Nothing stands between there and the City but water.",
+5.97
+],
+"b17": [
+"r",
+"Dr. Marrow",
+"This is Haven, in the City. Bridge plaza, east side. We have the serum. We will wait for you.",
+6.38
+],
+"b18": [
+"e",
+"Elin",
+"Four hundred days, and there was a voice the whole time.",
+3.03
+],
+"b19": [
+"k",
+"Tomas",
+"Pack for the cold. We go when the weather lets us.",
+3.68
+],
+"c1": [
+"k",
+"Tomas",
+"We called it the island because it never needed another name. Nine hundred metres of water between us and everything we ran from.",
+8.43
+],
+"c2": [
+"k",
+"Tomas",
+"I used to think the sea would hold them back. The sea doesn't hold anything back. It only takes its time.",
+6.97
+],
+"c3": [
+"e",
+"Elin",
+"Tomas. Wake up. There's someone on the beach.",
+3.39
+],
+"c4": [
+"e",
+"Elin",
+"They're walking out of the water. How are they walking out of the water?",
+3.5
+],
+"c5": [
+"k",
+"Tomas",
+"Stay by the fire. Whatever you hear, you stay in the light.",
+4.07
+],
+"c6": [
+"k",
+"Tomas",
+"They came along the bottom. Nine hundred metres, in the dark, along the bottom.",
+6.45
+],
+"c7": [
+"e",
+"Elin",
+"More of them! By the boats!",
+2.25
+],
+"c8": [
+"e",
+"Elin",
+"Look at the sleeve. That's a uniform. He was somebody's sergeant.",
+4.15
+],
+"c9": [
+"d",
+"Dane",
+"Cole? Sergeant Cole, is that you? I've got your handset moving. Please say it's you.",
+5.71
+],
+"c10": [
+"k",
+"Tomas",
+"It isn't Cole. I'm sorry. He walked out of the sea an hour ago.",
+5.31
+],
+"c11": [
+"d",
+"Dane",
+"Copy. That's... copy. He went out to check a buoy. That was in March.",
+5.55
+],
+"c12": [
+"e",
+"Elin",
+"Ask him about Haven. Ask him about the serum.",
+3.21
+],
+"c13": [
+"d",
+"Dane",
+"You've heard the broadcast. Right. Yes, ma'am. Haven. It's still on the air. I can talk you in, if you come.",
+7.22
+],
+"c14": [
+"d",
+"Dane",
+"My name is Dane. Corporal, for what that's worth. It's good to hear somebody breathe.",
+5.19
+],
+"c15": [
+"k",
+"Tomas",
+"He took a long time to say yes.",
+2.21
+],
+"c16": [
+"e",
+"Elin",
+"He's been alone. People forget the words. The tide turns at dawn, Tomas.",
+7.07
+],
+"d1": [
+"k",
+"Tomas",
+"She was the doctor who stayed. When they flew the others out, she gave her seat to a boy with a broken arm.",
+6.62
+],
+"d2": [
+"k",
+"Tomas",
+"I went back for her with a boat and a museum on my back. Five hundred years old, that breastplate. It had never been asked to do its work before.",
+9.86
+],
+"d3": [
+"k",
+"Tomas",
+"I promised her we would never see that skyline again.",
+3.06
+],
+"d4": [
+"e",
+"Elin",
+"You row, I'll worry. We've always divided things fairly.",
+3.92
+],
+"d5": [
+"e",
+"Elin",
+"It's green. Look at it. It's all gone green.",
+3.31
+],
+"d6": [
+"k",
+"Tomas",
+"Nobody told the trees.",
+1.66
+],
+"d7": [
+"e",
+"Elin",
+"If it gets worse. If I stop knowing you.",
+2.96
+],
+"d8": [
+"k",
+"Tomas",
+"No.",
+0.66
+],
+"d9": [
+"e",
+"Elin",
+"I'm a doctor, I have to say it out loud. It goes for the warm things first. Names. Faces. You'd be the last to go. I'd like you to know that.",
+8.98
+],
+"d10": [
+"k",
+"Tomas",
+"Then keep hold of me, and I'll keep rowing.",
+2.92
+],
+"d11": [
+"d",
+"Dane",
+"I can see you. Little boat, south side. Land at the old ferry steps. And sir? Whisper. From here on, everybody whispers.",
+9.11
+],
+"f1": [
+"v",
+"Col. Voss",
+"Citizens. The City is closed. The bridges are closed. Stay in your homes, and stay cool. Help is on its way.",
+10.12
+],
+"f2": [
+"k",
+"Tomas",
+"That was Colonel Voss, on the last day of the old world. He closed the bridges with two million people on the wrong side.",
+8.39
+],
+"f3": [
+"k",
+"Tomas",
+"There was a plan, for when even that was not enough. They called it Clean Slate. They always give it a gentle name.",
+8.89
+],
+"f4": [
+"d",
+"Dane",
+"They sleep standing up. Go slow, stay low, and they won't know you from the wind. Run, and the whole street wakes.",
+7.59
+],
+"f5": [
+"d",
+"Dane",
+"There's a helicopter down by the park. The battery should still be good. With that in your handset, I can hold you all the way uptown.",
+7.19
+],
+"f6": [
+"e",
+"Elin",
+"They're still dressed for work.",
+1.52
+],
+"f7": [
+"d",
+"Dane",
+"One more thing. The women with the red sleeves. We call them Howlers. If one of them sees you, don't let her finish.",
+7.47
+],
+"f8": [
+"k",
+"Tomas",
+"Got it. It's warm. It's still warm.",
+3.37
+],
+"f9": [
+"d",
+"Dane",
+"Loud and clear! I mean, loud and clear. Whispering. Sorry. It's been a while since anything worked.",
+7.12
+],
+"f10": [
+"e",
+"Elin",
+"Dane. How long have you been on your own?",
+2.82
+],
+"f11": [
+"d",
+"Dane",
+"Oh, you know. I've got the broadcast for company. Broadway's your road, ma'am. Straight up the middle.",
+6.42
+],
+"g1": [
+"k",
+"Tomas",
+"They used to hold parades here. Paper falling from every window like snow.",
+5.06
+],
+"g2": [
+"k",
+"Tomas",
+"The last thing that fell on Broadway made a hole forty metres wide, and nobody ever learned whose it was.",
+7.08
+],
+"g3": [
+"d",
+"Dane",
+"Hold up. I've got movement, a lot of it, coming down from the north. They heard something. Was that you?",
+6.72
+],
+"g4": [
+"k",
+"Tomas",
+"It is now. Elin, behind me.",
+2.56
+],
+"g5": [
+"e",
+"Elin",
+"Tomas, on your left!",
+2.15
+],
+"g6": [
+"d",
+"Dane",
+"They're thinning out! I don't believe it. What are you wearing?",
+3.71
+],
+"g7": [
+"k",
+"Tomas",
+"Milan. Fourteen fifty.",
+2.64
+],
+"g8": [
+"e",
+"Elin",
+"That one had a wedding ring. I keep looking at their hands.",
+3.61
+],
+"g9": [
+"k",
+"Tomas",
+"Don't look at their hands.",
+1.48
+],
+"g10": [
+"e",
+"Elin",
+"Somebody should.",
+1.05
+],
+"h1": [
+"k",
+"Tomas",
+"There is one place in the City they never dropped anything on. Not in eleven days. Nobody gave an order. Nobody had to.",
+9.33
+],
+"h2": [
+"e",
+"Elin",
+"Why have they stopped? They were right behind us.",
+3.2
+],
+"h3": [
+"k",
+"Tomas",
+"They won't come in.",
+1.16
+],
+"h4": [
+"e",
+"Elin",
+"Look at them. They aren't hunting. They're standing in line. Tomas, I think they're visiting.",
+5.81
+],
+"h5": [
+"k",
+"Tomas",
+"They don't remember anything.",
+1.53
+],
+"h6": [
+"a",
+"",
+"Water. Is it... raining?",
+3.53
+],
+"h7": [
+"e",
+"Elin",
+"He spoke. You heard him. He spoke!",
+3.01
+],
+"h8": [
+"k",
+"Tomas",
+"They make noises.",
+1.37
+],
+"h9": [
+"e",
+"Elin",
+"It's raining. He's been standing in the rain for hours. He's cold, Tomas. He's cold, and he came back.",
+7.36
+],
+"h10": [
+"k",
+"Tomas",
+"If that's true. If that's true, then every one of them I ever.",
+5.29
+],
+"h11": [
+"e",
+"Elin",
+"Not now. Carry it later. I'll help you. The hospital had records. If anybody measured this, it's written down.",
+7.56
+],
+"i1": [
+"r",
+"Dr. Marrow",
+"Doctor Ines Marrow, field hospital, day nineteen. We are putting them in rows now. It is the only tidy thing left.",
+7.72
+],
+"i2": [
+"k",
+"Tomas",
+"Three hundred beds on the lawn of City Hall. She had been one of the names on the doors. Elin knew her.",
+7.6
+],
+"i3": [
+"e",
+"Elin",
+"She taught me to suture on an orange. If Ines is behind that voice, then we're all right.",
+5.21
+],
+"i4": [
+"e",
+"Elin",
+"Her notes. She'd have kept them dry. Try the crates by the tents.",
+4.36
+],
+"i5": [
+"r",
+"Dr. Marrow",
+"Day thirty-one. Subject forty was brought in from the river. Core temperature, twenty-nine degrees. He asked me for the time.",
+7.38
+],
+"i6": [
+"r",
+"Dr. Marrow",
+"Day thirty-three. Three more from the cold room. The fever doesn't kill what they were. It buries it. Cool them, and they come up for air.",
+8.66
+],
+"i7": [
+"r",
+"Dr. Marrow",
+"Day thirty-four. Cold is not enough. They need blood from someone who was bitten and never burned. I have tested four thousand people. I have not found one.",
+9.89
+],
+"i8": [
+"e",
+"Elin",
+"She did it. She actually did it. It's a treatment, not a cure, but it's real.",
+5.73
+],
+"i9": [
+"k",
+"Tomas",
+"Elin. Don't move. Behind the trucks.",
+3.47
+],
+"i10": [
+"d",
+"Dane",
+"Oh no. That's the Warden. He was an orderly. He's had a year to grow. Aim for the head, sir, the rest of him is stone!",
+7.81
+],
+"i11": [
+"e",
+"Elin",
+"Take the inhibitors. Two doses. That's twelve hours, perhaps. That's a long time. That's a whole night.",
+7.16
+],
+"j1": [
+"r",
+"Dr. Marrow",
+"This is Haven, in the City. Bridge plaza, east side. We have the serum. We will wait for you.",
+6.63
+],
+"j2": [
+"k",
+"Tomas",
+"I had heard that voice so often by then, I could have sung it. That should have told me something. People don't say a thing the same way twice.",
+9.72
+],
+"j3": [
+"e",
+"Elin",
+"I can see the light. Tomas, there's a light on.",
+3.17
+],
+"j4": [
+"e",
+"Elin",
+"Ines? Ines, it's Elin.",
+2.34
+],
+"j5": [
+"r",
+"Dr. Marrow",
+"This is Haven, in the City. We have the serum. If you can hear this, you are not alone.",
+8.36
+],
+"j6": [
+"k",
+"Tomas",
+"It's a tape.",
+0.93
+],
+"j7": [
+"k",
+"Tomas",
+"Dane. Where is Haven?",
+2.63
+],
+"j8": [
+"d",
+"Dane",
+"You're standing in it. Doctor Marrow died in November. There's just me. There's only ever been me.",
+6.53
+],
+"j9": [
+"k",
+"Tomas",
+"You let us walk through that for a tape?",
+2.03
+],
+"j10": [
+"d",
+"Dane",
+"If I turn it off, then it's over. Then that's all of it. I couldn't be the last voice. I'm sorry. I'm so sorry.",
+7.35
+],
+"j11": [
+"e",
+"Elin",
+"The speaker. Tomas, they can hear the speaker. All of them can.",
+4.81
+],
+"j12": [
+"d",
+"Dane",
+"I can kill the sound from here, but the line is slow. Three minutes. Keep them off the plaza for three minutes!",
+6.74
+],
+"j13": [
+"d",
+"Dane",
+"That's it. It's off. It's quiet. God, it's quiet.",
+3.77
+],
+"j14": [
+"e",
+"Elin",
+"Don't be angry with him. I'd have left it on, too.",
+3.43
+],
+"j15": [
+"k",
+"Tomas",
+"Elin. Elin! Stay with me. Look at me.",
+4.12
+],
+"l1": [
+"v",
+"Col. Voss",
+"Automatic notice. Haven has gone silent. By standing order, the City is presumed lost. Clean Slate is authorised for sunrise.",
+11.41
+],
+"l2": [
+"k",
+"Tomas",
+"He hadn't been keeping a lie alive. He had been holding a door shut. As long as someone was talking, they would not burn the City.",
+9.0
+],
+"l3": [
+"e",
+"Elin",
+"Go. I'll stay in the cold with the door locked. I can still count to a hundred. Go and get him.",
+6.34
+],
+"l4": [
+"k",
+"Tomas",
+"An hour. If I'm late, you may be as rude as you like.",
+4.42
+],
+"l5": [
+"d",
+"Dane",
+"You don't have to come. I've got two rounds and a window. I've had it planned for ages.",
+5.21
+],
+"l6": [
+"k",
+"Tomas",
+"Put it down, Corporal. That's an order.",
+2.66
+],
+"l7": [
+"d",
+"Dane",
+"You're not even a real knight, are you?",
+2.13
+],
+"l8": [
+"k",
+"Tomas",
+"No. I dusted them.",
+2.4
+],
+"l9": [
+"d",
+"Dane",
+"Don't come close. It's in my hands already. See? They glow. I thought they'd be warm. They're not. Everything else is just cold.",
+9.11
+],
+"l10": [
+"d",
+"Dane",
+"Marrow's lab. West checkpoint, by the rocket truck. The machine still runs. All it ever needed was the blood. Take my key.",
+8.51
+],
+"l11": [
+"k",
+"Tomas",
+"You kept them talking for a year, Dane. That's a year nobody dropped anything on this City. That was you.",
+7.08
+],
+"l12": [
+"d",
+"Dane",
+"Is it raining? I'd like it if it was raining.",
+2.69
+],
+"l13": [
+"k",
+"Tomas",
+"Yes. It's raining.",
+2.11
+],
+"m1": [
+"k",
+"Tomas",
+"On the third day of the fever, one of them got me by the neck, through the rings. I waited to burn. I sat in the armour hall with a revolver and waited.",
+10.87
+],
+"m2": [
+"k",
+"Tomas",
+"I never did. I never told her, either. I thought it was luck, and you don't say luck out loud.",
+7.45
+],
+"m3": [
+"e",
+"Elin",
+"Day three? You were bitten on day three?",
+3.34
+],
+"m4": [
+"k",
+"Tomas",
+"You'd have worried.",
+1.01
+],
+"m5": [
+"e",
+"Elin",
+"Four thousand people. Ines tested four thousand people, and it was the man who polishes the helmets.",
+6.76
+],
+"m6": [
+"e",
+"Elin",
+"Take off the gauntlet. This is going to be a big needle and I'm not at my best.",
+4.49
+],
+"m7": [
+"e",
+"Elin",
+"The machine needs four minutes, and it's as loud as a train. Can you give me four minutes?",
+4.97
+],
+"m8": [
+"k",
+"Tomas",
+"I can give you four minutes.",
+1.66
+],
+"m9": [
+"e",
+"Elin",
+"Two of them! Tomas, there are two of them!",
+3.15
+],
+"m10": [
+"e",
+"Elin",
+"It's clear. It's supposed to go clear, and it's clear. Hold my arm. Don't look away.",
+5.67
+],
+"m11": [
+"e",
+"Elin",
+"It's like someone opened a window.",
+1.75
+],
+"m12": [
+"v",
+"Col. Voss",
+"Clean Slate in fifteen minutes. All personnel are to leave the City. Thank you for your service.",
+8.06
+],
+"o1": [
+"k",
+"Tomas",
+"Fifteen minutes. A mile and a half of dead streets, and every one of them awake.",
+6.1
+],
+"o2": [
+"e",
+"Elin",
+"I can run. I can run! Don't you dare carry me.",
+4.0
+],
+"o3": [
+"k",
+"Tomas",
+"The river road! Don't stop for anything!",
+3.12
+],
+"o4": [
+"e",
+"Elin",
+"Those are just the ranging shots! They're finding the distance!",
+4.01
+],
+"o5": [
+"k",
+"Tomas",
+"Into the boat! Go, go!",
+2.44
+],
+"o6": [
+"e",
+"Elin",
+"They're looking up. All of them. They're just looking up.",
+3.64
+],
+"o7": [
+"k",
+"Tomas",
+"Some of them were cold enough to know.",
+2.03
+],
+"p1": [
+"k",
+"Tomas",
+"It has been a hundred and six days. She takes her temperature every morning and writes it on the door. Thirty-seven. Thirty-seven. Thirty-seven.",
+10.11
+],
+"p2": [
+"k",
+"Tomas",
+"I took it off, in the end. The first night, I couldn't sleep for how light I was.",
+6.34
+],
+"p3": [
+"e",
+"Elin",
+"You're wearing it again.",
+1.28
+],
+"p4": [
+"k",
+"Tomas",
+"The tree might fall on me.",
+1.77
+],
+"p5": [
+"e",
+"Elin",
+"Light the fire, then come up to the temple. The set is working. It's your blood, so it's your speech.",
+6.85
+],
+"p6": [
+"k",
+"Tomas",
+"This is. Well, this is nobody. My name is Tomas Hale. I kept the armour at the museum. If you can hear this, find the coldest water you can, and write down what I'm about to tell you.",
+13.29
+],
+"p7": [
+"k",
+"Tomas",
+"They are not gone. The ones who burned. Get them cold, and they come up for air. I did not know that, and I will carry it. You know it now. So put the axe down, and listen.",
+13.93
+],
+"p8": [
+"e",
+"Elin",
+"Somebody's on the beach.",
+1.39
+],
+"p9": [
+"k",
+"Tomas",
+"I see him.",
+0.99
+],
+"p10": [
+"e",
+"Elin",
+"The water's cold today. It's your choice, love. It always was.",
+4.37
+],
+"p11": [
+"a",
+"",
+"Where. Where is this? Is it over?",
+4.01
+],
+"p12": [
+"k",
+"Tomas",
+"Yes. It's over. Sit down. She'll want to look at your hands.",
+5.52
+],
+"p13": [
+"e",
+"Elin",
+"Thirty-one degrees and climbing. What's your name?",
+2.97
+],
+"p14": [
+"a",
+"",
+"Cole. I'm... Sergeant Cole. I was checking a buoy.",
+4.8
+]
+}
