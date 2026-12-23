@@ -1,6 +1,6 @@
 class_name Actor extends CharacterBody3D
 # A person: body, clips, rig, springs, and what the weather does to them.
-var who := "knight"; var model: Node3D; var sk: Skeleton3D; var rig: Rig; var tree: AnimationTree; var ap: AnimationPlayer; var bt: AnimationNodeBlendTree; var skins: Array[ MeshInstance3D ] = []; var sims: Array[ SpringBoneSimulator3D ] = []; var gait := {}
+var who := "knight"; var face: Face; var model: Node3D; var sk: Skeleton3D; var rig: Rig; var tree: AnimationTree; var ap: AnimationPlayer; var bt: AnimationNodeBlendTree; var skins: Array[ MeshInstance3D ] = []; var sims: Array[ SpringBoneSimulator3D ] = []; var gait := {}
 var afloat := 0.; var was_wet := false; const grav := { 5: .62, 8: .40, 7: .5 }; var gown_k := 1.7; var slip := Node3D.new(); var faced := 0.; var seen := Vector3.ZERO  # the air cloth and hair feel: dragged along by the body, so a run streams them a little and not flat
 var yaw := 0.; var vel := Vector3.ZERO; var speed := 0.; var phase := 0.; var state := "move"; var crouching := false; var swimming := false; var airborne := false; var air_t := 0.; var act_until := 0.; var act_name := ""; var act_whole := false; var slot := 0; var now := 0.
 var soak := 0.; var line := -99.; var mud := 0.; var soot := 0.; var breath := 0.; var cold := 0.; var acc := Vector3.ZERO; var last_v := Vector3.ZERO; var step_side := 0; var health := 100.; var dead := false; var sat := false
@@ -10,7 +10,7 @@ signal stepped( foot: Vector3, hard: float )
 func _init( w := "knight" ) -> void: who = w
 func _ready() -> void:
 	collision_layer = 2; collision_mask = 1 | 8; floor_max_angle = deg_to_rad( 50 ); floor_snap_length = .45; safe_margin = .02; var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = .34 if who == "knight" else .27; s.height = 1.86 if who == "knight" else 1.6; c.shape = s; cap = c; c.position.y = s.height * .5; add_child( c )
-	model = load( "res://chars/%s.glb" % who ).instantiate(); add_child( model ); skins = Wardrobe.dress( model, who ); sk = model.find_children( "*", "Skeleton3D", true, false )[ 0 ]; ap = model.find_children( "*", "AnimationPlayer", true, false )[ 0 ]; gait = JSON.parse_string( FileAccess.get_file_as_string( "res://chars/%s.json" % who ) )
+	model = load( "res://chars/%s.glb" % who ).instantiate(); add_child( model ); skins = Wardrobe.dress( model, who ); face = Face.new( self ); sk = model.find_children( "*", "Skeleton3D", true, false )[ 0 ]; ap = model.find_children( "*", "AnimationPlayer", true, false )[ 0 ]; gait = JSON.parse_string( FileAccess.get_file_as_string( "res://chars/%s.json" % who ) )
 	for a in ap.get_animation_list(): ap.get_animation( a ).loop_mode = Animation.LOOP_LINEAR if String( a ) in LOOPS else Animation.LOOP_NONE
 	_tree(); rig = Rig.new(); rig.look_w = .8; rig.look = Vector3( 0, 1.72 if who == "knight" else 1.5, 8 ); rig.curl_w = { r = .8, l = .8 }; rig.curl = { r = [ .22, .28, .34, .40, .12 ], l = [ .22, .28, .34, .40, .12 ] }; sk.add_child( rig ); rig.setup( sk ); rig.ground = _foot; _springs()
 var cap: CollisionShape3D
@@ -136,7 +136,8 @@ func _thaw( dt: float ) -> void:  # legs that stand still under a moving body: w
 		stiff_t = -.4; thaws += 1; tree.active = false; tree.active = true
 		for i in 3: tree.set( "parameters/o%d/request" % i, AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT )
 func tick( dt: float ) -> void:
-	now += dt; var d := global_position - seen; seen = global_position
+	now += dt; var cam_ := get_viewport().get_camera_3d(); if cam_: face.tick( dt, cam_.global_position )
+	var d := global_position - seen; seen = global_position
 	if d.length() > 1.5:
 		slip.global_position = seen; for s in sims: s.reset()
 	else:

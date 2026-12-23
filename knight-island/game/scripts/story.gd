@@ -5,7 +5,7 @@ signal never
 var g: Game; var pl: Player; var w: Wife; var H: Horde; var n: Nature; var on := false; var ch := 0; var beat := 0; var gen := 0; var L := {}; var obj := {}; var board := Board.new(); var cl := CanvasLayer.new(); var map := ColorRect.new(); var mm := ShaderMaterial.new(); var over := Overlay.new(); var bars := 0.; var bars_to := 0.; var cam_t := 0.; var shot := []; var sway := 0.; var skip := false; var voice := AudioStreamPlayer.new(); var mus := [ AudioStreamPlayer.new(), AudioStreamPlayer.new() ]; var mu := 0; var now_m := ""; var vol := [ -60., -60. ]; var duck := 0.; var things_: Array[ Node3D ] = []; var want := {}; var used_ := false; var clock := -1.; var clock_text := ""; var sub_ := []; var sub_t := 0.; var cards: Array = []; var card_t := 0.; var fight := false; var done := 0; var dof := CameraAttributesPractical.new(); var notes_ := {}; var hush := 0.; var marked := Vector3.INF; var deaths := 0; var played := 0.; var quick := false; var sky_ := []; var say_n := 0
 var chapters: Array = []  # { title, where, beats = [ { at, yaw, hour, wx, run }, ... ] }
 func start_( g_: Game ) -> void:
-	me = self; g = g_; pl = g.player; w = g.wife; H = g.horde; n = g.nature; L = JSON.parse_string( FileAccess.get_file_as_string( "res://story/lines.json" ) ); cl.layer = 6; add_child( cl ); mm.shader = load( "res://shaders/brief.gdshader" ); map.material = mm; map.set_anchors_preset( Control.PRESET_FULL_RECT ); map.mouse_filter = Control.MOUSE_FILTER_IGNORE; map.visible = false; cl.add_child( map ); over.s = self; board.s = self
+	me = self; g = g_; pl = g.player; w = g.wife; H = g.horde; n = g.nature; L = JSON.parse_string( FileAccess.get_file_as_string( "res://story/lines.json" ) ); lips = JSON.parse_string( FileAccess.get_file_as_string( "res://story/lips.json" ) ); cl.layer = 6; add_child( cl ); mm.shader = load( "res://shaders/brief.gdshader" ); map.material = mm; map.set_anchors_preset( Control.PRESET_FULL_RECT ); map.mouse_filter = Control.MOUSE_FILTER_IGNORE; map.visible = false; cl.add_child( map ); over.s = self; board.s = self
 	for c: Control in [ over, board ]: c.set_anchors_preset( Control.PRESET_FULL_RECT ); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; cl.add_child( c )
 	voice.bus = "Voice" if AudioServer.get_bus_index( "Voice" ) >= 0 else "Master"; add_child( voice ); for m: AudioStreamPlayer in mus: m.volume_db = -60.; m.bus = "Music" if AudioServer.get_bus_index( "Music" ) >= 0 else "Master"; add_child( m )
 	dof.dof_blur_amount = .055; write()
@@ -16,7 +16,7 @@ func begin( c: int, b := 0 ) -> void:
 func stop() -> void: gen += 1; on = false; _clear(); music( "" ); pl.frozen = false; g.hud.show = true; H.town = true; H.clear(); w.hush = false; n.set_weather( Settings.opt.get( "weather", "auto" ) if Settings.opt.has( "weather" ) else "auto" )
 func _clear() -> void:
 	for t in things_: if is_instance_valid( t ): t.queue_free()
-	things_.clear(); obj = {}; want = {}; clock = -1.; bars_to = 0.; bars = 0.; shot = []; map.visible = false; get_viewport().disable_3d = false; cards = []; sub_t = 0.; voice.stop(); fight = false; pl.film = false; pl.cam.attributes = null; board.dark = 0.; H.crowd = 1.; pl.k.visible = true; w.visible = true; marked = Vector3.INF
+	things_.clear(); obj = {}; want = {}; clock = -1.; bars_to = 0.; bars = 0.; shot = []; map.visible = false; get_viewport().disable_3d = snap.is_valid(); cards = []; sub_t = 0.; voice.stop(); fight = false; _empty( false ); pl.film = false; pl.cam.attributes = null; board.dark = 0.; H.crowd = 1.; pl.k.visible = true; w.visible = true; marked = Vector3.INF
 func _run( fresh: bool ) -> void:
 	gen += 1; var m := gen; _clear(); H.clear(); var C: Dictionary = chapters[ ch ]; var B: Dictionary = C.beats[ beat ]; w.hush = true; w.stay = false
 	if fresh and beat == 0 and C.has( "brief" ) and not quickstart: g.hud.show = false; pl.frozen = true; await brief( C )
@@ -50,7 +50,9 @@ func fade( a: float, s := .8 ) -> void: var tw := create_tween(); tw.tween_prope
 func line( k: String, gap := .28 ) -> void:
 	var m := gen; var q: Array = L[ k ]; skip = false; var s := load( "res://story/vo/%s.ogg" % k ) as AudioStream; voice.stream = s; voice.play(); sub_ = [ q[ 1 ], q[ 2 ], q[ 0 ] ]; var T: float = q[ 3 ]; sub_t = T + .5; duck = T + .2; say_n += 1; if quick: T = .02; voice.stop(); sub_t = 0.
 	if q[ 0 ] == "e" and w.visible and w.speed < .4 and not w.busy() and shot.is_empty() and T > 1.6: w.act( "talk", 1., false, .3, .5 )
+	var fc: Face = w.face if q[ 0 ] == "e" else pl.k.face if q[ 0 ] == "k" else null; if fc and lips.has( k ) and not map.visible: fc.say( lips[ k ][ 1 ], lips[ k ][ 0 ] )
 	var t := 0.; while t < T and not skip: await _f( m ); t += get_process_delta_time()
+	if fc: fc.hush()
 	if skip: voice.stop(); sub_t = .1; duck = 0.; skip = false
 	await wait( gap )
 func talk( ks: Array, gap := .30 ) -> void:
@@ -116,20 +118,28 @@ func hold( at: Vector3, r: float, secs: float, text: String, kinds: Array, most:
 		if extra.is_valid() and not fired and t > T * .5: fired = true; extra.call()
 	clock = -1.; fight = false; obj = {}; for a in mine: if is_instance_valid( a ): a.story = false; a.state = "wander"
 func film( shots: Array, keys: Array = [], keep := false ) -> void:  # [ seconds, from, to, look from, look to, fov, fov ]
-	var m := gen; skip_shot = false; pl.film = true; pl.frozen = true; g.hud.show = false; bars_to = 1.; g.hud.c.drop(); if Settings.q.tier > 1: pl.cam.attributes = dof
+	var m := gen; skip_shot = false; pl.film = true; pl.frozen = true; g.hud.show = false; bars_to = 1.; g.hud.c.drop(); _empty( true ); if Settings.q.tier > 1: pl.cam.attributes = dof
 	if keys: _words( keys, m )
 	for a: Array in shots:
 		var T: float = a[ 0 ] if not quick else .02; shot = a; cam_t = 0.; skip = false
+		if snap.is_valid(): cam_t = T * .6; await snap.call( "c%02d_b%d" % [ ch + 1, beat + 1 ] )
 		while cam_t < T: await _f( m ); cam_t += get_process_delta_time()
 	while keys and not said_: await _f( m )
 	shot = []; if not keep: film_end()
-var said_ := true; var played_b := func() -> void: pass
+var said_ := true; var snap := Callable(); var held := []; var bare := true; var lips := {}; var played_b := func() -> void: pass
 func _words( keys: Array, m: int ) -> void: said_ = false; await talk( keys, .45 ); if gen == m: said_ = true
-func film_end() -> void: pl.film = false; pl.frozen = false; g.hud.show = true; bars_to = 0.; pl.cam.attributes = null; pl.cam_at = pl.k.global_position + Vector3( 0, 1.5, 0 ); shot = []
+func _empty( on_: bool ) -> void:  # nobody talks to his wife with a sword in his hand and a steel lid on his face
+	var k := pl.k
+	if k.swimming or g.boat.on: return
+	if on_ and held.is_empty():
+		k.hat_finish(); held = [ k.in_hand, k.shield_on, k.helm ]; k.in_hand = ""; k.shield_on = false; k.blocking = false
+		if bare: k.set_helm( false )
+	elif not on_ and held: k.in_hand = held[ 0 ]; k.shield_on = held[ 1 ]; k.set_helm( held[ 2 ] ); held = []
+func film_end() -> void: _empty( false ); pl.film = false; pl.frozen = false; g.hud.show = true; bars_to = 0.; pl.cam.attributes = null; pl.cam_at = pl.k.global_position + Vector3( 0, 1.5, 0 ); shot = []
 func card( rows: Array, s := 6. ) -> void: cards = rows; card_t = s
 func face( a: Node3D, p: Vector3 ) -> void: a.yaw = atan2( p.x - a.global_position.x, p.z - a.global_position.z ); a.rotation.y = a.yaw; if a == pl.k: pl.cy = a.yaw
 func pose( who: Actor, at: Vector3, look: Vector3 ) -> void:
-	who.global_position = Vector3( at.x, Land.height( at.x, at.z ) + .03, at.z ); who.hv = Vector3.ZERO if who == w else who.get( "hv" )
+	who.global_position = Vector3( at.x, Land.height( at.x, at.z ) + .03, at.z );
 	if who == pl.k: pl.hv = Vector3.ZERO; pl.vy = 0.; pl.safe = who.global_position; pl.top_y = who.global_position.y
 	face( who, look )
 func at_( a: Vector3, up := 0. ) -> Vector3: return Vector3( a.x, Land.height( a.x, a.z ) + up, a.z )
@@ -143,16 +153,20 @@ func brief( C: Dictionary ) -> void:
 	mm.set_shader_parameter( "tint", C.get( "tint", Vector3( 1., .62, .28 ) ) ); var i := 0
 	for a: Dictionary in C.brief:
 		mm.set_shader_parameter( "glitch", 1. ); create_tween().tween_method( func( v: float ) -> void: mm.set_shader_parameter( "glitch", v ), 1., 0., .35 ); Sound.ui( "tick", -8. ); over.marks = a.get( "marks", [] ); over.way = a.get( "way", [] ); over.mt = 0.; mm.set_shader_parameter( "burn", 0. )
-		var live: bool = a.has( "live" ); var T: float = a.get( "t", L[ a.say ][ 3 ] + .9 if a.has( "say" ) else 3.5 ) if not quick else .02; map.visible = not live; get_viewport().disable_3d = not live; pl.film = live; if live: shot = [ T ] + a.live; cam_t = 0.; if a.has( "at" ): pl.k.global_position = at_( a.at ); if a.has( "hour" ): g.skies.hour = a.hour
+		var live: bool = a.has( "live" ); var T_: float = L[ a.say ][ 3 ] if a.has( "say" ) else 4.; var T: float = a.get( "t", L[ a.say ][ 3 ] + .9 if a.has( "say" ) else 3.5 ) if not quick else .02; map.visible = not live; get_viewport().disable_3d = not live or snap.is_valid(); pl.film = live; if live: shot = [ T_ ] + a.live; cam_t = 0.; if a.has( "at" ): pl.k.global_position = at_( a.at ); if a.has( "hour" ): g.skies.hour = a.hour
 		if a.has( "say" ): line( a.say )
 		var t := 0.; skip = false
+		if snap.is_valid():
+			var u := .75; cam_t = T_ * u; if not live: look( ( a.eye[ 0 ] as Vector3 ).lerp( a.eye[ 1 ], u ), ( a.to[ 0 ] as Vector3 ).lerp( a.to[ 1 ], u ), lerpf( a.fov[ 0 ], a.fov[ 1 ], u ) if a.has( "fov" ) else 38., 2.2, a.get( "ring", Vector3.INF ) )
+			over.t = 9.; over.mt = 6.; if a.has( "burn" ): mm.set_shader_parameter( "burn", .5 )
+			await snap.call( "m%02d_%d" % [ ch + 1, i + 1 ] )
 		while t < T:
 			await _f( m ); t += get_process_delta_time(); if skip_shot: skip_shot = false; voice.stop(); sub_t = 0.; break
 			var k := smoothstep( 0., 1., t / T ) * .75 + t / T * .25; cam_t = t
 			if a.has( "burn" ): mm.set_shader_parameter( "burn", t / T )
 			if not live: look( ( a.eye[ 0 ] as Vector3 ).lerp( a.eye[ 1 ], k ), ( a.to[ 0 ] as Vector3 ).lerp( a.to[ 1 ], k ), lerpf( a.fov[ 0 ], a.fov[ 1 ], k ) if a.has( "fov" ) else 38., t, a.get( "ring", Vector3.INF ) )
 		i += 1
-	create_tween().tween_property( board, "dark", 1., .5 ); await wait( .5 ); map.visible = false; get_viewport().disable_3d = false; over.title = ""; over.marks = []; over.way = []; bars_to = 0.; shot = []; pl.film = false; pl.cam.attributes = null; music( C.get( "music", "dread" ) )
+	create_tween().tween_property( board, "dark", 1., .5 ); await wait( .5 ); map.visible = false; get_viewport().disable_3d = snap.is_valid(); over.title = ""; over.marks = []; over.way = []; bars_to = 0.; shot = []; pl.film = false; pl.cam.attributes = null; music( C.get( "music", "dread" ) )
 func look( e: Vector3, to: Vector3, fov: float, t: float, ring := Vector3.INF ) -> void:
 	e += Vector3( sin( t * .7 ), sin( t * .9 + 1. ) * .6, sin( t * .6 + 2. ) ) * e.distance_to( to ) * .0014; var b := Basis.looking_at( to - e ); var s := get_viewport().get_visible_rect().size; var tn := tan( deg_to_rad( fov ) * .5 ); over.e = e; over.b = b; over.tn = tn
 	mm.set_shader_parameter( "eye", e ); mm.set_shader_parameter( "cx", b.x ); mm.set_shader_parameter( "cy", b.y ); mm.set_shader_parameter( "cz", b.z ); mm.set_shader_parameter( "tan_", tn ); mm.set_shader_parameter( "aspect", s.x / s.y ); mm.set_shader_parameter( "ring", Vector4( ring.x, ring.z, fmod( t * 170., 520. ), 1. - fmod( t * 170., 520. ) / 520. ) if ring != Vector3.INF else Vector4.ZERO ); mm.set_shader_parameter( "far_", maxf( 1800., e.y * 5. ) )
@@ -234,5 +248,5 @@ class Overlay extends Control:
 			var m: Array = marks[ i ]; var age := mt - .35 - i * .45; if age < 0.: continue
 			var p := pt( m[ 0 ] ); if p.x > 1e5: continue
 			var c: Color = Color( .95, .25, .12 ) if m.size() > 3 and m[ 3 ] else Color( 1., .80, .5 ); var r := 13. + 26. * ( 1. - clampf( age * 3., 0., 1. ) ); draw_arc( p, r, 0, TAU, 40, c, 2.5, true ); draw_circle( p, 3.5, c ); draw_arc( p, 13. + fmod( age, 1.6 ) * 34., 0, TAU, 40, Color( c, .5 * ( 1. - fmod( age, 1.6 ) / 1.6 ) ), 2., true )
-			var side := 1. if p.x < size.x * .62 else -1.; var k := clampf( age * 3. - .4, 0., 1. ); var a := p + Vector2( side * 10., -10. ); var q := a + Vector2( side * 46., -46. ) * k; draw_line( a, q, c, 2., true ); var tw := tf.get_string_size( m[ 1 ], HORIZONTAL_ALIGNMENT_LEFT, -1, 30 ).x; tw = maxf( tw, sf.get_string_size( m[ 2 ], HORIZONTAL_ALIGNMENT_LEFT, -1, 27 ).x ) + 12.; if k >= 1.: var x := q.x if side > 0. else q.x - tw * clampf( age * 3. - 1.4, 0., 1. ); draw_line( q, q + Vector2( side * tw * clampf( age * 3. - 1.4, 0., 1. ), 0 ), c, 2., true ); draw_string( tf, Vector2( ( q.x if side > 0. else q.x - tw ) + 6., q.y - 10. ), ( m[ 1 ] as String ).left( int( maxf( age - .5, 0. ) * 40. ) ), HORIZONTAL_ALIGNMENT_LEFT, -1, 30, B ); draw_string( sf, Vector2( ( q.x if side > 0. else q.x - tw ) + 6., q.y + 28. ), ( m[ 2 ] as String ).left( int( maxf( age - .8, 0. ) * 44. ) ), HORIZONTAL_ALIGNMENT_LEFT, -1, 27, Color( B, .78 ) )
+			var side := 1. if p.x < size.x * .62 else -1.; var k := clampf( age * 3. - .4, 0., 1. ); var a := p + Vector2( side * 10., -10. ); var q := a + Vector2( side * 46., -46. ) * k; draw_line( a, q, c, 2., true ); var tw := tf.get_string_size( m[ 1 ], HORIZONTAL_ALIGNMENT_LEFT, -1, 30 ).x; tw = maxf( tw, sf.get_string_size( m[ 2 ], HORIZONTAL_ALIGNMENT_LEFT, -1, 27 ).x ) + 12.; if k >= 1.: var x := q.x if side > 0. else q.x - tw * clampf( age * 3. - 1.4, 0., 1. ); draw_line( q, q + Vector2( side * tw * clampf( age * 3. - 1.4, 0., 1. ), 0 ), c, 2., true ); draw_string( tf, Vector2( ( q.x if side > 0. else q.x - tw ) + 6., q.y - 10. ), ( m[ 1 ] as String ).left( int( maxf( age - .5, 0. ) * 40. ) ), HORIZONTAL_ALIGNMENT_LEFT, -1, 30, B ); draw_string( sf, Vector2( ( q.x if side > 0. else q.x - tw ) + 6., q.y + 33. ), ( m[ 2 ] as String ).left( int( maxf( age - .8, 0. ) * 44. ) ), HORIZONTAL_ALIGNMENT_LEFT, -1, 27, Color( B, .78 ) )
 		draw_string( sf, Vector2( L_, h * 1.0 + 40. ), "%06.1f N   %06.1f W   ALT %04d" % [ absf( e.z ), absf( e.x ), int( e.y ) ], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color( B, .45 ) )

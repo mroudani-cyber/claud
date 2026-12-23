@@ -33,17 +33,17 @@ func pack( kinds: Array, at: Vector3, r: float, state := "sleep" ) -> Array:
 	return o
 # ---------------------------------------------------------------- the book
 func write() -> void:
-	var q := Vector3( 74, 0, -1124 ); var isl := Vector3( 0, 20, 0 ); var town := Vector3( -30, 0, -2100 )
+	var q := Vector3( 74, 0, -1174 ); var isl := Vector3( 0, 20, 0 ); var town := Vector3( -30, 0, -2100 )
 	chapters = [
 		{ title = "The Cold House", where = [ "Day 412", "05:50", "The island" ], music = "theme", town = false, beats = [
 			{ at = Vector3( 112, 0, -34 ), yaw = 2.4, hour = 6.6, wx = "breezy", run = c1_wake }, { at = Vector3( 112, 0, -34 ), yaw = 2.4, hour = 7.2, wx = "breezy", run = c1_wood }, { at = Vector3( 40, 0, 140 ), yaw = 0., hour = 8., wx = "breezy", run = c1_fire }, { at = Vector3( 60, 0, -60 ), yaw = PI, hour = 9., wx = "cloudy", run = c1_falls }, { at = Vector3( -40, 0, 30 ), yaw = 5., hour = 16., wx = "cloudy", run = c1_temple } ],
 			brief = [
 				{ say = "a1", eye = [ Vector3( 900, 1500, 900 ), Vector3( 500, 1300, 500 ) ], to = [ town, town ], fov = [ 40., 38. ], marks = [ [ Vector3( 0, 40, -1700 ), "THE CITY", "2.1 million people" ] ] },
 				{ say = "a2", eye = [ Vector3( -300, 420, -1000 ), Vector3( -120, 380, -1200 ) ], to = [ Vector3( -20, 60, -1750 ), Vector3( 0, 80, -1850 ) ], ring = Vector3( -36, 0, -1822 ), marks = [ [ Vector3( -36, 0, -1822 ), "DAY 9", "one of eleven", true ] ] },
-				{ say = "a3", live = [ Vector3( -38, 4.2, -1800 ), Vector3( -38, 3.4, -1808 ), Vector3( -38, 5., -1850 ), Vector3( -38, 5.5, -1850 ), 52., 46. ], at = Vector3( -36, 0, -1790 ), hour = 18.6 },
+				{ say = "a3", live = [ Vector3( -38, 4.2, -1800 ), Vector3( -38, 3.4, -1808 ), Vector3( -38, 5., -1850 ), Vector3( -38, 5.5, -1850 ), 52., 46. ], at = Vector3( -36, 0, -1790 ), hour = 16.9 },
 				{ say = "a4", eye = [ Vector3( 200, 900, -900 ), Vector3( -100, 1250, -1100 ) ], to = [ town, town ], burn = true, marks = [ [ Vector3( -54, 0, -2540 ), "HALCYON", "first case", true ], [ Vector3( 440, 0, -2300 ), "+6 HOURS", "sector lost", true ], [ Vector3( -255, 0, -3120 ), "+9 HOURS", "sector lost", true ] ] },
 				{ say = "a5", eye = [ Vector3( -600, 300, -1700 ), Vector3( -420, 240, -1900 ) ], to = [ Vector3( -50, 40, -2400 ), Vector3( -50, 40, -2500 ) ], ring = Vector3( -54, 0, -2540 ) },
-				{ say = "a6", eye = [ Vector3( 700, 700, -1500 ), Vector3( 420, 560, -900 ) ], to = [ Vector3( 74, 0, -1200 ), Vector3( 150, 0, -500 ) ], way = [ Vector3( 74, 5, -1124 ), Vector3( 140, 5, -800 ), Vector3( 215, 5, -420 ) ], marks = [ [ Vector3( 215, 4, -400 ), "THE ISLAND", "nobody's, then ours" ] ] },
+				{ say = "a6", eye = [ Vector3( 700, 700, -1500 ), Vector3( 420, 560, -900 ) ], to = [ Vector3( 74, 0, -1200 ), Vector3( 150, 0, -500 ) ], way = [ Vector3( 74, 5, -1165 ), Vector3( 140, 5, -800 ), Vector3( 215, 5, -420 ) ], marks = [ [ Vector3( 215, 4, -400 ), "THE ISLAND", "nobody's, then ours" ] ] },
 				{ say = "a7", eye = [ Vector3( 480, 420, 380 ), Vector3( 230, 110, 90 ) ], to = [ isl, Vector3( 117, 22, -46 ) ], marks = [ [ Vector3( 117, 24, -46 ), "HOME", "two people" ] ] } ] },
 		{ title = "What the Tide Brought", where = [ "Day 412", "23:20", "South shore" ], music = "dread", town = false, tint = Vector3( .75, .72, .55 ), beats = [
 			{ at = Vector3( 32, 0, 154 ), yaw = 0., hour = 23.3, wx = "rain", run = c2_wake }, { at = Vector3( 40, 0, 380 ), yaw = 0., hour = 23.8, wx = "rain", run = c2_beach }, { at = Vector3( -60, 0, 392 ), yaw = 4.7, hour = .6, wx = "storm", run = c2_jetty }, { at = Vector3( -118, 0, 388 ), yaw = 4., hour = 1.5, wx = "rain", run = c2_radio } ],
@@ -54,15 +54,15 @@ func write() -> void:
 			{ at = Vector3( 170, 0, -330 ), yaw = 2.6, hour = 5.9, wx = "cloudy", run = c3_shore }, { at = SKIFF, yaw = PI, hour = 6.4, wx = "cloudy", run = c3_row }, { at = q, yaw = PI, hour = 7.4, wx = "cloudy", run = c3_land } ],
 			brief = [
 				{ say = "d1", eye = [ Vector3( 300, 380, -2000 ), Vector3( 120, 300, -2200 ) ], to = [ Vector3( -54, 10, -2540 ), Vector3( -54, 10, -2540 ) ], marks = [ [ Vector3( -54, 4, -2540 ), "FIELD HOSPITAL", "evacuated day 11" ] ] },
-				{ say = "d2", eye = [ Vector3( 500, 520, -1500 ), Vector3( 460, 420, -900 ) ], to = [ Vector3( 74, 0, -1200 ), Vector3( 150, 0, -700 ) ], way = [ Vector3( -54, 5, -2540 ), Vector3( -40, 5, -1826 ), Vector3( 74, 5, -1124 ), Vector3( 215, 5, -420 ) ] },
+				{ say = "d2", eye = [ Vector3( 500, 520, -1500 ), Vector3( 460, 420, -900 ) ], to = [ Vector3( 74, 0, -1200 ), Vector3( 150, 0, -700 ) ], way = [ Vector3( -54, 5, -2540 ), Vector3( -40, 5, -1826 ), Vector3( 74, 5, -1165 ), Vector3( 215, 5, -420 ) ] },
 				{ say = "d3", eye = [ Vector3( 330, 60, -240 ), Vector3( 250, 24, -330 ) ], to = [ Vector3( 74, 60, -1300 ), Vector3( 40, 90, -1400 ) ], fov = [ 46., 34. ] } ] },
 		{ title = "Whisper", where = [ "Day 413", "08:05", "The Battery" ], music = "dread", crowd = .55, beats = [
-			{ at = q, yaw = PI, hour = 8.1, wx = "cloudy", run = c4_steps }, { at = Vector3( -165, 0, -1508 ), yaw = 1.2, hour = 9., wx = "cloudy", run = c4_heli }, { at = HELI, yaw = 2., hour = 9.6, wx = "cloudy", run = c4_road } ],
+			{ at = q, yaw = PI, hour = 8.1, wx = "cloudy", run = c4_steps }, { at = Vector3( -176, 0, -1282 ), yaw = 4.3, hour = 9., wx = "cloudy", run = c4_heli }, { at = HELI, yaw = 2., hour = 9.6, wx = "cloudy", run = c4_road } ],
 			brief = [
 				{ say = "f1", eye = [ Vector3( 1500, 700, -1700 ), Vector3( 1150, 520, -1900 ) ], to = [ Vector3( 500, 0, -2300 ), Vector3( 700, 0, -2420 ) ], marks = [ [ Vector3( 779, 60, -2425 ), "EAST BRIDGE", "closed", true ] ] },
 				{ say = "f2", eye = [ Vector3( 760, 300, -2000 ), Vector3( 700, 180, -2150 ) ], to = [ Vector3( 640, 0, -2440 ), Vector3( 700, 20, -2440 ) ], ring = Vector3( 640, 0, -2440 ) },
 				{ say = "f3", eye = [ Vector3( 0, 2300, -1500 ), Vector3( 0, 1900, -1700 ) ], to = [ town, town ], burn = true, marks = [ [ Vector3( -30, 0, -2100 ), "CLEAN SLATE", "standing order", true ] ] },
-				{ t = 5., eye = [ Vector3( 420, 420, -900 ), Vector3( 100, 260, -1020 ) ], to = [ Vector3( 0, 0, -1300 ), Vector3( -60, 0, -1350 ) ], way = [ Vector3( 74, 4, -1124 ), Vector3( 37, 4, -1400 ), Vector3( -99, 4, -1580 ), Vector3( -219, 4, -1421 ), Vector3( -300, 4, -1338 ) ], marks = [ [ Vector3( 74, 4, -1124 ), "FERRY STEPS", "landing" ], [ Vector3( -300, 4, -1338 ), "HELICOPTER", "battery" ] ] } ] },
+				{ t = 5., eye = [ Vector3( 420, 420, -900 ), Vector3( 100, 260, -1020 ) ], to = [ Vector3( 0, 0, -1300 ), Vector3( -60, 0, -1350 ) ], way = [ Vector3( 74, 4, -1172 ), Vector3( -16, 4, -1208 ), Vector3( -96, 4, -1246 ), Vector3( -176, 4, -1282 ), Vector3( -300, 4, -1338 ) ], marks = [ [ Vector3( 74, 4, -1172 ), "FERRY STEPS", "landing" ], [ Vector3( -300, 4, -1338 ), "HELICOPTER", "battery" ] ] } ] },
 		{ title = "Broadway", where = [ "Day 413", "11:30", "Lower Broadway" ], music = "dread", crowd = .8, beats = [
 			{ at = BOWL, yaw = PI, hour = 11.6, wx = "breezy", run = c5_up }, { at = Vector3( -2, 0, -1651 ), yaw = 3.4, hour = 12.2, wx = "breezy", run = c5_crater }, { at = CRATER, yaw = PI, hour = 13., wx = "cloudy", run = c5_after } ],
 			brief = [
@@ -75,7 +75,7 @@ func write() -> void:
 			{ at = Vector3( -130, 0, -2538 ), yaw = 1.6, hour = 18.2, wx = "cloudy", run = c7_lawn }, { at = Vector3( -62, 0, -2500 ), yaw = PI, hour = 18.9, wx = "cloudy", run = c7_warden }, { at = Vector3( -62, 0, -2500 ), yaw = PI, hour = 19.4, wx = "cloudy", run = c7_dose } ],
 			brief = [
 				{ say = "i1", eye = [ Vector3( 180, 330, -2280 ), Vector3( 60, 210, -2400 ) ], to = [ Vector3( -54, 0, -2540 ), Vector3( -54, 0, -2540 ) ], marks = [ [ Vector3( -54, 3, -2540 ), "FIELD HOSPITAL", "300 beds" ] ] },
-				{ say = "i2", live = [ Vector3( -88, 2.6, -2512 ), Vector3( -80, 2.2, -2518 ), Vector3( -52, 1.6, -2540 ), Vector3( -46, 1.6, -2542 ), 50., 44. ], at = Vector3( -110, 0, -2500 ), hour = 18.4 } ] },
+				{ say = "i2", live = [ Vector3( -88, 2.6, -2512 ), Vector3( -80, 2.2, -2518 ), Vector3( -52, 1.6, -2540 ), Vector3( -46, 1.6, -2542 ), 50., 44. ], at = Vector3( -110, 0, -2500 ), hour = 17.2 } ] },
 		{ title = "Haven", where = [ "Day 413", "21:40", "Bridge plaza" ], music = "dread", crowd = .9, beats = [
 			{ at = Vector3( -46, 0, -2532 ), yaw = 1.6, hour = 20.6, wx = "cloudy", run = c8_east }, { at = Vector3( 441, 0, -2303 ), yaw = 1.8, hour = 21.4, wx = "cloudy", run = c8_plaza }, { at = Vector3( 634, 0, -2432 ), yaw = 2., hour = 22., wx = "cloudy", run = c8_hold }, { at = Vector3( 634, 0, -2432 ), yaw = 2., hour = 22.4, wx = "rain", run = c8_fall } ],
 			brief = [
@@ -95,7 +95,7 @@ func write() -> void:
 			{ at = Vector3( -480, 0, -2500 ), yaw = 0., hour = 5.4, wx = "breezy", rate = 24. / 9000., run = c11_run } ],
 			brief = [
 				{ say = "m12", eye = [ Vector3( -30, 2000, -1300 ), Vector3( -30, 1500, -1500 ) ], to = [ town, town ], burn = true, marks = [ [ Vector3( -30, 0, -2100 ), "CLEAN SLATE", "T minus 15:00", true ] ] },
-				{ say = "o1", eye = [ Vector3( -900, 700, -1900 ), Vector3( -500, 520, -1300 ) ], to = [ Vector3( -500, 0, -2200 ), Vector3( -200, 0, -1500 ) ], way = [ Vector3( -487, 4, -2511 ), Vector3( -495, 4, -2191 ), Vector3( -639, 4, -1989 ), Vector3( -518, 4, -1787 ), Vector3( -219, 4, -1421 ), Vector3( -99, 4, -1580 ), Vector3( 37, 4, -1571 ), Vector3( 74, 4, -1124 ) ], marks = [ [ Vector3( 74, 4, -1124 ), "THE BOAT", "1.5 miles" ] ] } ] },
+				{ say = "o1", eye = [ Vector3( -900, 700, -1900 ), Vector3( -500, 520, -1300 ) ], to = [ Vector3( -500, 0, -2200 ), Vector3( -200, 0, -1500 ) ], way = [ Vector3( -487, 4, -2511 ), Vector3( -495, 4, -2191 ), Vector3( -639, 4, -1989 ), Vector3( -518, 4, -1787 ), Vector3( -382, 4, -1636 ), Vector3( -200, 4, -1448 ), Vector3( -66, 4, -1288 ), Vector3( 74, 4, -1172 ) ], marks = [ [ Vector3( 74, 4, -1172 ), "THE BOAT", "1.5 miles" ] ] } ] },
 		{ title = "The Long Warm Day", where = [ "Day 520", "17:30", "The island" ], music = "hope", town = false, tint = Vector3( 1., .78, .44 ), beats = [
 			{ at = Vector3( 112, 0, -34 ), yaw = 2.4, hour = 16.8, wx = "clear", run = c12_home }, { at = Vector3( 40, 0, 140 ), yaw = 0., hour = 17.6, wx = "clear", run = c12_speech }, { at = Vector3( 40, 0, 330 ), yaw = 0., hour = 18.4, wx = "clear", run = c12_beach } ],
 			brief = [
@@ -150,25 +150,25 @@ func c2_radio() -> void:
 # ---------------------------------------------------------------- III
 func c3_shore() -> void: card( [ "The Crossing", "Day 413. First light", "North shore" ] ); voices( [ "d4" ] ); await go( SKIFF, 7., "Go down to the skiff" )
 func c3_row() -> void:
-	var m := gen; var b := g.boat; if b.global_position.distance_to( SKIFF ) > 60.: b.berth( Vector4( Boat.HOME.x, Boat.HOME.z, PI, 0 ) )
-	aim( "Get in, and row for the City", b.global_position ); if quick: b.global_position = Vector3( 74, 0, -1080 ); pl.place( Vector3( 74, 0, -1124 ), PI )
+	var m := gen; await wait( .1 ); var b := g.boat; if b.global_position.distance_to( SKIFF ) > 60.: b.berth( Vector4( Boat.HOME.x, Boat.HOME.z, PI, 0 ) )
+	aim( "Get in, and row for the City", b.global_position ); if quick: b.global_position = Vector3( 74, 0, -1080 ); pl.place( Vector3( 74, 0, -1174 ), PI )
 	while not b.on and pl.k.global_position.z > -1050.: await _f( m )
 	music( "theme" ); var q := Boat.quay(); aim( "Row for the City", Vector3( q.x, 0, q.z ) ); var L_ := [ [ -520., [ "d5", "d6" ] ], [ -700., [ "d7", "d8", "d9", "d10" ] ], [ -960., [ "d11" ] ] ]; var z := pl.k.global_position.z
 	while pl.k.global_position.z > q.z + 26.:
 		z = pl.k.global_position.z; if L_ and z < L_[ 0 ][ 0 ]: voices( L_.pop_front()[ 1 ] )
 		await _f( m )
-	aim( "Land at the old ferry steps", at_( Vector3( 74, 0, q.z - 6. ) ) ); while b.on or pl.k.global_position.z > q.z + 2.: await _f( m )
+	aim( "Land at the old ferry steps", at_( Vector3( 74, 0, q.z - 9. ) ) ); while b.on or pl.k.global_position.z > q.z + 2.: await _f( m )
 	obj = {}
 func c3_land() -> void:
 	var c := pl.k.global_position; await wait( 1. ); music( "dread" ); film( [ scene_( 8., c + Vector3( 3, 1.2, 7 ), c + Vector3( 1.4, 1., 5 ), c + Vector3( 0, 10, -40 ), c + Vector3( 0, 46, -90 ), 52., 44. ), round_( pl.k, 4., .5, 2. ) ] ); await done_(); await fade( 1., 1.2 )
 # ---------------------------------------------------------------- IV
 func c4_steps() -> void:
-	card( [ "Whisper", "Day 413. 08:05", "The Battery, south end of the City" ] ); voices( [ "f4" ] ); await go( Vector3( 30, 0, -1240 ), 14., "Leave the ferry steps" ); voices( [ "f5" ] ); H.town = false; for i in 7: foe( [ "suit", "jacket", "suit" ][ i % 3 ], ring_( Vector3( 35, 0, -1390 ), 6., 34. ) )
-	await go( Vector3( 37, 0, -1400 ), 16., "Go by them. Crouch, and slowly" ); voices( [ "f6" ] ); pack( [ "suit", "suit", "jacket", "shirt", "suit" ], Vector3( -30, 0, -1600 ), 26. ); await go( Vector3( -99, 0, -1586 ), 14., "Go by them. Crouch, and slowly" )
+	card( [ "Whisper", "Day 413. 08:05", "The Battery, south end of the City" ] ); voices( [ "f4" ] ); H.town = false; for i in 7: foe( [ "suit", "jacket", "suit" ][ i % 3 ], ring_( Vector3( -92, 0, -1244 ), 5., 30. ) )
+	await go( Vector3( -16, 0, -1208 ), 13., "Leave the ferry steps" ); voices( [ "f5" ] ); await go( Vector3( -96, 0, -1246 ), 14., "Go by them. Crouch, and slowly" ); voices( [ "f6" ] ); pack( [ "suit", "suit", "jacket", "shirt", "suit" ], Vector3( -178, 0, -1282 ), 20. ); await go( Vector3( -176, 0, -1282 ), 14., "Go by them. Crouch, and slowly" )
 func c4_heli() -> void:
-	H.town = false; var h := foe( "skirt", ring_( Vector3( -219, 0, -1424 ), 0., 8. ), "sleep" ); voices( [ "f7" ] ); pack( [ "jacket", "suit", "jacket", "suit" ], Vector3( -230, 0, -1410 ), 22. ); await go( Vector3( -224, 0, -1414 ), 13., "Past the Howler" ); pack( [ "jacket", "shirt" ], HELI, 14. ); await use_at( HELI, "Take the battery", "Find the helicopter in the park", 3., 1.6 )
+	H.town = false; var h := foe( "skirt", ring_( Vector3( -244, 0, -1312 ), 0., 8. ), "sleep" ); voices( [ "f7" ] ); pack( [ "jacket", "suit", "jacket", "suit" ], Vector3( -250, 0, -1316 ), 20. ); await go( Vector3( -252, 0, -1316 ), 13., "Past the Howler" ); pack( [ "jacket", "shirt" ], HELI, 14. ); await use_at( HELI, "Take the battery", "Find the helicopter in the park", 3., 1.6 )
 	meet( dry( HELI, 1. ), 1.9, 1.2 ); film( [ round_( pl.k, 4., .6, 1.8 ), two( 7., .1, 3. ), over_( pl.k, w, 5. ), two( 9., -.3, 3.6, .5 ) ], [ "f8", "f9", "f10", "f11" ] ); await done_(); if is_instance_valid( h ): h.story = false
-func c4_road() -> void: H.town = true; await go( Vector3( -165, 0, -1508 ), 14., "Back to Broadway", true ); foe( "shirt", ring_( pl.k.global_position, 24., 34. ), "hunt" ); foe( "shirt", ring_( pl.k.global_position, 24., 34. ), "hunt" ); await wait( 1. ); await go( BOWL, 16., "Back to Broadway" )
+func c4_road() -> void: H.town = true; await go( Vector3( -226, 0, -1414 ), 14., "East, to Broadway", true ); await go( Vector3( -165, 0, -1508 ), 14., "East, to Broadway", true ); foe( "shirt", ring_( pl.k.global_position, 24., 34. ), "hunt" ); foe( "shirt", ring_( pl.k.global_position, 24., 34. ), "hunt" ); await wait( 1. ); await go( Vector3( -80, 0, -1598 ), 14., "East, to Broadway" ); await go( BOWL, 16., "To the foot of Broadway" )
 # ---------------------------------------------------------------- V
 func c5_up() -> void:
 	card( [ "Broadway", "Day 413. 11:30" ] ); await go( Vector3( 26, 0, -1595 ), 14., "North, up Broadway" ); var A := pack( [ "suit", "jacket", "shirt", "suit", "jacket" ], Vector3( 0, 0, -1655 ), 16., "wander" ); await go( Vector3( 2, 0, -1645 ), 12., "North, up Broadway" ); A = A.filter( func( a: Variant ) -> bool: return is_instance_valid( a ) ); await kill( A, "Clear the road" )
@@ -236,7 +236,7 @@ func c10_clear() -> void:
 # ---------------------------------------------------------------- XI
 func c11_run() -> void:
 	var m := gen; card( [ "Clean Slate", "Day 414. 05:20", "Get to the boat" ] ); music( "fight" ); g.boat.berth( Vector4( Boat.quay().x, Boat.quay().z, PI * .5, 0 ) ); voices( [ "o2", "o3" ] ); w.stay = false; H.crowd = 1.3
-	var W := [ Vector3( -442, 0, -2405 ), Vector3( -495, 0, -2298 ), Vector3( -495, 0, -2191 ), Vector3( -495, 0, -2084 ), Vector3( -551, 0, -1977 ), Vector3( -613, 0, -1943 ), Vector3( -582, 0, -1851 ), Vector3( -518, 0, -1787 ), Vector3( -440, 0, -1640 ), Vector3( -330, 0, -1500 ), Vector3( -219, 0, -1421 ), Vector3( -165, 0, -1508 ), Vector3( -99, 0, -1586 ), Vector3( 26, 0, -1580 ), Vector3( 37, 0, -1400 ), Vector3( 60, 0, -1250 ), Vector3( 74, 0, -1126 ) ]; var T := 780.; var i := 0; var hit := 6.; var told := false; if quick: i = W.size() - 1; pl.place( W[ i ], 0. )
+	var W := [ Vector3( -442, 0, -2405 ), Vector3( -495, 0, -2298 ), Vector3( -495, 0, -2191 ), Vector3( -495, 0, -2084 ), Vector3( -551, 0, -1977 ), Vector3( -613, 0, -1943 ), Vector3( -582, 0, -1851 ), Vector3( -518, 0, -1787 ), Vector3( -418, 0, -1700 ), Vector3( -382, 0, -1636 ), Vector3( -306, 0, -1604 ), Vector3( -232, 0, -1488 ), Vector3( -160, 0, -1408 ), Vector3( -66, 0, -1288 ), Vector3( 14, 0, -1228 ), Vector3( 74, 0, -1174 ) ]; var T := 780.; var i := 0; var hit := 6.; var told := false; if quick: i = W.size() - 1; pl.place( W[ i ], 0. )
 	while i < W.size():
 		var p: Vector3 = at_( W[ i ] ); if obj.is_empty() or obj.at != p: aim( "Get to the boat", p, 16. )
 		await _f( m ); var dt := get_process_delta_time(); T -= dt; clock = T; hit -= dt; if hit < 0.:

@@ -20,15 +20,17 @@ for who, f in ( ( 'knight', '/skins/middleage_caucasian_male/middleage_lightskin
 	c = rd( U + f )[ ..., :3 ]; n = 2048; plain = np.median( c[ 330:480, 560:900 ].reshape( -1, 3 ), 0 ); m = np.zeros( ( n, n ), np.float32 ); cv2.fillPoly( m, [ np.array( ( ( 0, 420 ), ( 0, 1500 ), ( 640, 1700 ), ( 1300, 1650 ), ( 1310, 760 ), ( 1260, 430 ), ( 1080, 300 ), ( 420, 300 ) ) ) ], 1. ); m[ 1660:, :700 ] = 1; keep = np.zeros_like( m ); keep[ 690:960, 0:340 ] = 1; keep[ 1290:1640, 480:900 ] = 1; m = G( m * ( 1 - keep ), 9 ); g = np.random.default_rng( 1 ).normal( 0, .012, ( n, n, 1 ) ).astype( np.float32 ); c = c * ( 1 - m[ ..., None ] ) + ( plain + G( g, 1 )[ ..., None ] ) * m[ ..., None ]
 	if who == 'knight': c[ 1500:, 1960: ] = plain
 	else: c[ 1650:, 1960: ] = plain
-	hairy = np.zeros( ( n, n ), np.float32 ); Z = np.load( A + f'/{ who }_strokes.npz' ); rr = np.random.default_rng( 5 ); hc = np.array( ( .055, .085, .16 ) if who == 'knight' else ( .035, .052, .095 ) ); q4 = 4
-	for kind, op, th in ( ( 'scalp', .55, 1 ), ( 'beard', .62, 1 ), ( 'brow', .80, 1 ) ):
+	hairy = np.zeros( ( n, n ), np.float32 ); Z = np.load( A + f'/{ who }_strokes.npz' ); rr = np.random.default_rng( 5 ); 
+	for kind, op, th in ( ( 'scalp', .55, 1 ), ( 'beard', .62, 1 ), ( 'brow', .50, 1 ) ):
 		if kind not in Z.files: continue
+		hc = np.array( dict( knight=dict( scalp=( .075, .11, .20 ), beard=( .068, .10, .18 ), brow=( .085, .115, .19 ) ), wife=dict( scalp=( .115, .155, .26 ) ) )[ who ][ kind ] )
 		U_ = Z[ kind ]; cov = np.zeros( ( n * 2, n * 2 ), np.float32 ); shade = np.zeros( ( n * 2, n * 2 ), np.float32 )
 		for st in U_:
 			if np.isnan( st ).any() or np.abs( np.diff( st, axis=0 ) ).max() > .012: continue
+			if kind == 'beard' and ( st[ 0, 0 ] > .72 and st[ 0, 1 ] < .17 or st[ 0, 1 ] > .87 and rr.random() < .80 + ( .96 - st[ 0, 1 ] ) * 5 ): continue  # none inside the mouth, little on the throat
 			v = float( rr.uniform( .55, 1.5 ) ); pt = np.round( np.stack( [ st[ :, 0 ], 1 - st[ :, 1 ] ], 1 ) * n * 2 * 16 ).astype( np.int32 ).reshape( -1, 1, 2 ); cv2.polylines( cov, [ pt ], False, 1., th, cv2.LINE_AA, 4 ); cv2.polylines( shade, [ pt ], False, v, th, cv2.LINE_AA, 4 )
-		if kind == 'scalp': d = cv2.resize( G( cov, 14 ), ( n, n ), interpolation=cv2.INTER_AREA ); d = np.clip( d * 5, 0, 1 ); op2 = np.clip( op + d * .4, 0, .96 )
-		cov = cv2.resize( cov, ( n, n ), interpolation=cv2.INTER_AREA ); shade = cv2.resize( shade, ( n, n ), interpolation=cv2.INTER_AREA ) / np.maximum( cov, .05 ); k = np.clip( cov * 1.3, 0, 1 ) * ( op2 if kind == 'scalp' else op ); base = d * .75 if kind == 'scalp' else np.clip( G( cov, 7 ) * .55, 0, .4 ); c = c * ( 1 - base[ ..., None ] ) + hc * .85 * base[ ..., None ]; c = c * ( 1 - k[ ..., None ] ) + hc * np.clip( shade, .4, 1.6 )[ ..., None ] * k[ ..., None ]; hairy = np.maximum( hairy, np.maximum( base, k ) ); print( who, kind, round( float( k.mean() ), 4 ) )
+		if kind == 'scalp': d = cv2.resize( G( cov, 14 ), ( n, n ), interpolation=cv2.INTER_AREA ); d = np.clip( d * ( 5 if who == 'knight' else 3.2 ), 0, 1 ); op2 = np.clip( op + d * .4, 0, .96 )
+		cov = cv2.resize( cov, ( n, n ), interpolation=cv2.INTER_AREA ); shade = cv2.resize( shade, ( n, n ), interpolation=cv2.INTER_AREA ) / np.maximum( cov, .05 ); k = np.clip( cov * 1.3, 0, 1 ) * ( op2 if kind == 'scalp' else op ); base = d * .75 if kind == 'scalp' else np.clip( G( cov, 7 ) * ( .55 if kind == 'beard' else .30 ), 0, .4 ); c = c * ( 1 - base[ ..., None ] ) + hc * .85 * base[ ..., None ]; c = c * ( 1 - k[ ..., None ] ) + hc * np.clip( shade, .4, 1.6 )[ ..., None ] * k[ ..., None ]; hairy = np.maximum( hairy, np.maximum( base, k ) ); print( who, kind, round( float( k.mean() ), 4 ) )
 	lum = c.mean( 2 ); hp = lum - G( lum, 5 ); gx = np.gradient( hp, axis=1 ) * 9; gy = np.gradient( hp, axis=0 ) * 9; nm = np.dstack( [ lum * 0 + 1, gy * .5 + .5, -gx * .5 + .5 ] )
 	red = np.clip( ( c[ ..., 2 ] - c[ ..., 1 ] * 1.25 ) * 3, 0, 1 ); w( who + '_skin_c.png', c ); pack( who + '_skin_n.png', nm, np.clip( .47 - red * .10 - hp * 2., .25, .7 ) * ( 1 - hairy ) + .92 * hairy, np.clip( 1 + hp * 2.5, .6, 1 ) * ( 1 - hairy * .5 ) )
 for who, f in ( ( 'knight', 'grey_eye' ), ( 'wife', 'brownlight_eye' ) ): w( who + '_eye_c.png', rd( U + f'/eyes/materials/{ f }.png' )[ ..., :3 ] )

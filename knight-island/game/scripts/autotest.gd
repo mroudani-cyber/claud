@@ -181,7 +181,7 @@ func s_poses() -> void:
 		arm( w ); await wait( .5 ); p.held.aim = true; await wait( .8 ); await around( w, k, 2.1, 1.25, [ 60., 180., 300. ] ); p.held.clear(); await wait( .5 )
 # ---------------------------------------------------------------- behaviour
 func logic() -> void: for m: String in PARTS: await call( m )
-const PARTS := [ "t_move", "t_arms", "trees", "t_world", "t_walk", "t_ashen" ]
+const PARTS := [ "t_move", "t_arms", "trees", "t_world", "t_walk", "t_ashen", "t_story1", "t_story2" ]
 func t_move() -> void:
 	ok( "stands on the ground at home", absf( k.global_position.y - Land.height( k.global_position.x, k.global_position.z ) ) < .4, k.global_position ); await wait( .6 ); ok( "is on the floor", p.ground, p.ground )
 	at( 42, 428, PI * .5 ); await wait( .4 ); var a := k.global_position; p.stick = Vector2( 0, 1 ); await wait( 2. ); var d := k.global_position.distance_to( a ); ok( "jogs about 4 m/s", d > 5.6 and d < 9., d ); p.held.sprint = true; await wait( .8 ); a = k.global_position; await wait( 1. ); d = k.global_position.distance_to( a ); ok( "sprints about 6 m/s", d > 5. and d < 7.2, d ); ok( "she keeps up", g.wife.global_position.distance_to( k.global_position ) < 7., g.wife.global_position.distance_to( k.global_position ) ); p.held.clear(); p.stick = Vector2.ZERO; await wait( .7 ); ok( "stops", p.hv.length() < .1, p.hv.length() )
@@ -234,6 +234,18 @@ func t_world() -> void:
 	q2 = wolf.global_position; at( q2.x + 9., q2.z, 0. ); arm( "sword" ); for i in 60: await wait( .1 ); if k.health < 70.: break
 	ok( "wolves bite at night", k.health < 100. or p.hurt > 0., [ k.health, wolf.state ] ); k.health = 100.; var h0 := wolf.hp; for i in 16: if not wolf.dead: turn( wolf.global_position ); p.stamina = 1.; k.health = 100.; p.tap( "attack" ); await wait( .4 )
 	ok( "sword hurts a wolf", wolf.hp < h0, [ h0, wolf.hp ] ); k.health = 5.; p.harm( 50., Vector3.ZERO ); await wait( 6.5 ); ok( "wakes at home after dying", not k.dead and k.health > 90. and k.global_position.distance_to( p.spawn ) < 40., [ k.health, k.global_position ] )
+func t_story1() -> void: await _story( 0, 6 )
+func t_story2() -> void: await _story( 6, 12 )
+func _story( a: int, b: int ) -> void:  # every beat from end to end, at a run: nothing may hang, throw him in the sea or leave the camera behind
+	var S := g.story; S.quick = true; g.menu( false )
+	for c in range( a, b ):
+		S.begin( c ); await wait( .1 ); var last := -1; var t := 0.; var seen_ := 0; var stuck := ""
+		while S.on and S.ch == c:
+			await get_tree().process_frame; t += get_process_delta_time(); if S.ch != c: break
+			if S.beat != last: last = S.beat; seen_ += 1; t = 0.; print( "  chapter %d beat %d at %s" % [ c + 1, last + 1, k.global_position ] )
+			k.health = 100.; if t > 25.: stuck = "beat %d: %s" % [ last + 1, S.obj ]; break
+		var fin: bool = stuck == "" and seen_ == S.chapters[ c ].beats.size(); ok( "chapter %d runs through" % ( c + 1 ), fin, stuck if stuck else str( seen_ ) )
+	S.stop(); g.menu( false ); await wait( .3 ); ok( "the story lets go of him", not p.frozen and not p.film and not p.title and g.hud.show, [ p.frozen, p.film, p.title ] ); S.quick = false
 func t_ashen() -> void:  # they sleep, hear, find their way round a block, strike, reel, fall
 	var H := g.horde; H.town = false; g.wife.stay = true; at( -38, -1826, PI ); await wait( 2.5 ); H.clear(); var hero := k.global_position; ok( "the way is worked out", Land.core.horde_way( hero.x + 20., hero.z ).y > 5. or Land.core.horde_way( hero.x, hero.z + 20. ).y > 5. )
 	var spot := func( lo: float, hi: float ) -> Vector3:

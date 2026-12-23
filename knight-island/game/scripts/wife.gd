@@ -27,7 +27,7 @@ func startle( p: Vector3 ) -> void:
 	var d := global_position.distance_to( p ); if d < 14.: fear = maxf( fear, 1. - d / 14. ); if fear > .55 and randf() < .30 and line_t < 6.: act( "cower", .6, true, .08, .5 ); say( [ "By the saints, that's loud!", "Warn me first!", "My ears..." ].pick_random(), "" )
 var hush := false
 func say( t: String, clip_ := "" ) -> void:
-	if not hush: says.emit( t )
+	if not hush: says.emit( t ); face.chat = t.length() * .055
 	line_t = randf_range( 26., 55. ); if clip_ != "" and not busy(): act( clip_, 1., speed > .4, .2, .4 )
 func talk() -> void:
 	yaw = atan2( kn.k.global_position.x - global_position.x, kn.k.global_position.z - global_position.z ); var h := n.skies.hour; var p := global_position; var L: Array = []
