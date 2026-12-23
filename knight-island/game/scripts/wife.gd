@@ -102,10 +102,13 @@ func step( dt: float ) -> void:
 	# ---- where she wants to be
 	var back := Vector3( sin( kn.cy ), 0, cos( kn.cy ) ); var left := Vector3( back.z, 0, -back.x ); var goal := kp + left * 1.25 * kn.side - back * ( 1.0 if not k.aiming else 1.6 )
 	if k.speed > 1.: var f := Vector3( sin( k.yaw ), 0, cos( k.yaw ) ); goal = kp + Vector3( f.z, 0, -f.x ) * 1.15 - f * .7
+	var tight := k.crouching and k.speed < 1. and not k.swimming  # down on one knee he needs room: the scabbard stands out behind him and the cape lies round him
+	if tight: var f := Vector3( sin( k.yaw ), 0, cos( k.yaw ) ); var sd := Vector3( f.z, 0, -f.x ); goal = kp + sd * 1.75 * ( 1. if ( p - kp ).dot( sd ) > 0. else -1. ) + f * .25
 	if wolf != Vector3.INF: goal = kp + ( kp - wolf ).normalized() * 1.4
 	if spot != Vector3.INF: goal = spot; if k.speed > 2. or d > 9.: spot = Vector3.INF
 	if stay: goal = p
-	var to := goal - p; to.y = 0.; var gd := to.length(); if not moving and gd > ( 1.5 if k.speed < .5 else .7 ) and not ( busy() and act_name in [ "gather", "warm", "talk" ] and k.speed < .5 and d < 4. ): moving = true
+	var to := goal - p; to.y = 0.; var gd := to.length(); if tight and not moving and not stay and spot == Vector3.INF and wolf == Vector3.INF and Vector2( p.x - kp.x, p.z - kp.z ).length() < 1.45 and not busy(): moving = true
+	if not moving and gd > ( 1.5 if k.speed < .5 else .7 ) and not ( busy() and act_name in [ "gather", "warm", "talk" ] and k.speed < .5 and d < 4. ): moving = true
 	if moving and gd < .35: moving = false; spot = Vector3.INF if spot == Vector3.INF else spot
 	var top := 0.; if moving: top = clampf( ( k.speed if spot == Vector3.INF else 0. ) + ( gd - .5 ) * 1.1, .7, 6.2 ) if spot == Vector3.INF else 1.35
 	if d > 55. or p.y < -30. or ( stuck_t > 4. and d > 8. ): if not stay or d > 160.: var b := kp - Vector3( sin( kn.cy ), 0, cos( kn.cy ) ) * 7.; if Land.height( b.x, b.z ) > Land.water_level( b.x, b.z ) - 1.: warp( b ); stuck_t = 0.; return
