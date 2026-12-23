@@ -82,6 +82,7 @@ func step( dt: float ) -> void:
 		vy = lerpf( vy, clampf( ( wl - 1.22 - p.y ) * 5., -3., 3. ), 1. - exp( -6. * dt ) )
 	else: want *= 1. - .6 * smoothstep( .15, 1.1, dep ); hv = hv.move_toward( want, ( 9. if moving else 12. ) * dt ); vy = -1. if ground else maxf( vy - 13. * dt, -30. );
 	if ground and not swimming and hv.length() > .3: step_up( dt, hv )
+	if ground and not swimming and not kn.swim and climb <= 0. and hv.length() > .05: _edge( p )
 	climb -= dt; if climb > 0. and ground: vy = 0.
 	floor_snap_length = .45 if ground and not swimming and climb <= 0. else 0.; velocity = hv + Vector3( 0, vy, 0 ); move_and_slide(); ground = is_on_floor() or p.y < gy + .03 or climb > 0.; fell_t = 0. if ground or swimming else fell_t + dt; var rv := get_real_velocity(); rv.y = 0.; if moving and rv.length() < top * .3:
 		stuck_t += dt
@@ -118,3 +119,9 @@ func _light() -> void:
 	var gr := Gradient.new(); gr.offsets = PackedFloat32Array( [ 0., .25, 1. ] ); gr.colors = PackedColorArray( [ Color( 1, .92, .7, 1. ), Color( .8, .6, .35, .45 ), Color( 0, 0, 0, 0 ) ] ); var gt := GradientTexture2D.new(); gt.gradient = gr; gt.fill = GradientTexture2D.FILL_RADIAL; gt.fill_from = Vector2( .5, .5 ); gt.fill_to = Vector2( .5, 0. ); gt.width = 64; gt.height = 64; gm.albedo_texture = gt; gq.material = gm
 	var gi := MeshInstance3D.new(); gi.mesh = gq; gi.position.y = -.20; gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; lamp.add_child( gi )
 func _pane() -> ShaderMaterial: var m := Mats.pane( Vector3( 1., .84, .58 ), .8, .05 ); m.set_shader_parameter( "local", true ); m.set_shader_parameter( "glow", Vector3( .42, .19, .055 ) ); return m
+func _edge( p: Vector3 ) -> void:  # nobody walks off a quay backwards while looking at her husband
+	for i in 16:
+		var v := Vector3( sin( i * TAU / 8. ), 0, cos( i * TAU / 8. ) ); var o := hv.dot( v ); if o <= .01: continue
+		var r := p + v * .8; var h := Land.height( r.x, r.z ); if h > p.y - .75 or Land.calm( r.x, r.z ) - h < .8: continue
+		var pl := n.ray( r + Vector3( 0, .9, 0 ), r - Vector3( 0, .75, 0 ), 1, [ get_rid(), kn.k.get_rid() ] ); if pl and str( pl.get( "mat", "" ) ) != "Water": continue  # planks over the water
+		hv -= v * o

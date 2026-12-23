@@ -49,6 +49,10 @@ func beside( to: Vector3 ) -> Vector3:  # solid, level and dry, next to where he
 		for i in 12:
 			var ang_ := i / 12. * TAU; var p := to + Vector3( sin( ang_ ), 0, cos( ang_ ) ) * r; var h := sp.intersect_ray( PhysicsRayQueryParameters3D.create( p + Vector3( 0, 1.4, 0 ), p + Vector3( 0, -.8, 0 ), 1 ) ); var y: float = maxf( h.position.y if h else -99., Land.height( p.x, p.z ) )
 			if absf( y - to.y ) > .6 or y < level( p.x, p.z ) + .12: continue
+			var lip := false
+			for e_: Vector3 in [ Vector3( .45, 0, 0 ), Vector3( -.45, 0, 0 ), Vector3( 0, 0, .45 ), Vector3( 0, 0, -.45 ) ]:
+				var h2 := sp.intersect_ray( PhysicsRayQueryParameters3D.create( p + e_ + Vector3( 0, 1.4, 0 ), p + e_ + Vector3( 0, -.8, 0 ), 1 ) ); if maxf( h2.position.y if h2 else -99., Land.height( p.x + e_.x, p.z + e_.z ) ) < y - .4: lip = true
+			if lip: continue  # not on the edge of the quay
 			p.y = y; if sp.intersect_ray( PhysicsRayQueryParameters3D.create( to + Vector3( 0, .9, 0 ), p + Vector3( 0, .9, 0 ), 1 ) ).is_empty(): return p
 	return to
 func leave() -> void:
@@ -56,7 +60,8 @@ func leave() -> void:
 	var k := kn.k; on = false; k.in_hand = had; k.shield_on = had_shield; k.yaw = atan2( to.x - k.global_position.x, to.z - k.global_position.z ); k.rotation = Vector3( 0, k.yaw, 0 ); hop[ k ] = { t = 0., from = k.global_position, to = to, in_ = false, yaw = k.yaw }; kn.safe = to; kn.hv = Vector3.ZERO; kn.vy = 0.
 	if not mate: moor = Vector4( global_position.x, global_position.z, yaw, 0 ); body.collision_layer = 1; return
 	mate = false
-	var t3 := shore( to ); wife.yaw = k.yaw; wife.rotation = Vector3( 0, k.yaw, 0 ); hop[ wife ] = { t = -.5, from = wife.global_position, to = t3 if t3 != Vector3.INF else beside( to ), in_ = false, yaw = k.yaw }; moor = Vector4( global_position.x, global_position.z, yaw, 0 ); body.collision_layer = 1
+	var t3 := beside( to ); if t3 == to: t3 = shore( to )
+	wife.yaw = k.yaw; wife.rotation = Vector3( 0, k.yaw, 0 ); hop[ wife ] = { t = -.5, from = wife.global_position, to = t3 if t3 != Vector3.INF else to, in_ = false, yaw = k.yaw }; moor = Vector4( global_position.x, global_position.z, yaw, 0 ); body.collision_layer = 1
 # ---- the boat itself
 func drive( mv: Vector2, hard_: bool ) -> void: way = mv; fast = hard_ and mv.y > .3
 func step( dt: float ) -> void:
