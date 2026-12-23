@@ -12,7 +12,7 @@ static func wear( key: String, c: String, n: String, p := {}, drape := false ) -
 	cache[ key ] = m; return m
 static func strand( key: String, c: String, a: Color, b: Color, brow := false, flutter := 0. ) -> ShaderMaterial:
 	if cache.has( key ): return cache[ key ]
-	var m := ShaderMaterial.new(); m.shader = load( "res://shaders/hair.gdshader" ); m.set_shader_parameter( "tc", t( c + "_c" ) ); m.set_shader_parameter( "tn", t( "hair_n" ) ); m.set_shader_parameter( "root_color", a ); m.set_shader_parameter( "tip_color", b ); m.set_shader_parameter( "brow", 1. if brow else 0. ); m.set_shader_parameter( "flutter", flutter ); m.set_shader_parameter( "cut", .3 if brow else .34 ); cache[ key ] = m; return m
+	var m := ShaderMaterial.new(); m.shader = load( "res://shaders/hair_soft.gdshader" if RenderingServer.get_current_rendering_method() == "forward_plus" else "res://shaders/hair.gdshader" ); m.set_shader_parameter( "tc", t( c + "_c" ) ); m.set_shader_parameter( "tn", t( "hair_n" ) ); m.set_shader_parameter( "root_color", a ); m.set_shader_parameter( "tip_color", b ); m.set_shader_parameter( "grey", .5 if key == "knight_hair" else 0. ); m.set_shader_parameter( "flutter", flutter ); m.set_shader_parameter( "cut", .3 if brow else .34 ); cache[ key ] = m; return m
 static func get_( who: String, n: String ) -> Material:
 	n = n.get_slice( ".", 0 )
 	match n:
@@ -35,27 +35,36 @@ static func get_( who: String, n: String ) -> Material:
 		"gown": return wear( n, "gown", "gown", { cloth = 1., td = "linen", detail = .30, detail_rep = 16., back = .12, flutter = .8 }, true )
 		"hose": return wear( n, "linen", "linen", { tint = Vector3( 1.9, 1.62, 1.22 ), cloth = 1., rep = Vector2( 1., 1. ) } )
 		"boots": return wear( n, "boots", "boots", {} )
-		"teeth": return wear( n, "teeth", "skin", { rough_add = -.25 } )
+		"teeth": var m := ShaderMaterial.new(); m.shader = load( "res://shaders/teeth.gdshader" ); m.set_shader_parameter( "tc", t( "teeth_c" ) ); return m
 		"bore": var b := StandardMaterial3D.new(); b.albedo_color = Color( .01, .01, .01 ); b.roughness = .9; return b
-		"hair": return strand( who + "_hair", "hair", Color( .175, .12, .09 ), Color( .34, .24, .175 ), false, 1. ) if who == "wife" else strand( who + "_hair", "hair", Color( .20, .145, .11 ), Color( .36, .27, .20 ) )
+		"hair": return strand( who + "_hair", "hair", Color( .175, .12, .09 ), Color( .34, .24, .175 ), false, 1. ) if who == "wife" else strand( who + "_hair", "hair", Color( .135, .096, .072 ), Color( .27, .195, .14 ) )
+		"fine": var b: ShaderMaterial = ( get_( who, "hair" ) as ShaderMaterial ).duplicate(); b.shader = load( "res://shaders/hair_fine.gdshader" ); b.render_priority = 1; return b
+		"beard": var b := strand( who + "_beard", "hair", Color( .12, .082, .06 ), Color( .20, .135, .095 ) ); b.set_shader_parameter( "gloss", .30 ); b.set_shader_parameter( "grey", .8 if who == "knight" else 0. ); b.shader = load( "res://shaders/hair_fine.gdshader" ); return b
+		"brows": var b := strand( who + "_brows", "hair", Color( .15, .105, .078 ), Color( .20, .14, .10 ) ); b.set_shader_parameter( "gloss", .18 ); b.shader = load( "res://shaders/hair_fine.gdshader" ); return b
 		"brow", "lash":
 			var bk := who + n
 			if not cache.has( bk ): var m := ShaderMaterial.new(); m.shader = load( "res://shaders/lash.gdshader" ); m.set_shader_parameter( "tc", t( n + "_c" ) ); m.set_shader_parameter( "tint", ( Color( .13, .085, .06 ) if who == "knight" else Color( .10, .06, .04 ) ) if n == "brow" else Color( .03, .02, .015 ) ); m.set_shader_parameter( "amount", ( .42 if who == "knight" else .72 ) if n == "brow" else .9 ); m.render_priority = 1; cache[ bk ] = m
 			return cache[ bk ]
 		"skin":
 			var k := who + "_skin"
-			if not cache.has( k ): var m := ShaderMaterial.new(); m.shader = load( "res://shaders/skin.gdshader" ); m.set_shader_parameter( "tc", t( k + "_c" ) ); m.set_shader_parameter( "tn", t( k + "_n" ) ); m.set_shader_parameter( "td", t( "skin_n" ) ); m.set_shader_parameter( "tint", Vector3( .52, .445, .415 ) if who == "wife" else Vector3( .57, .50, .47 ) ); cache[ k ] = m
+			if not cache.has( k ): var m := ShaderMaterial.new(); m.shader = load( "res://shaders/skin.gdshader" ); m.set_shader_parameter( "tc", t( k + "_c" ) ); m.set_shader_parameter( "tn", t( k + "_n" ) ); m.set_shader_parameter( "td", t( "skin_n" ) ); m.set_shader_parameter( "fc", t( who + "_face_c" ) ); m.set_shader_parameter( "fn_", t( who + "_face_n" ) ); m.set_shader_parameter( "has_face", 1. ); m.set_shader_parameter( "tint", Vector3( .53, .445, .41 ) if who == "wife" else Vector3( .52, .43, .39 ) ); cache[ k ] = m
 			return cache[ k ]
 		"eye":
 			var k := who + "_eye"
-			if not cache.has( k ): var m := ShaderMaterial.new(); m.shader = load( "res://shaders/eye.gdshader" ); m.set_shader_parameter( "tc", t( k + "_c" ) ); m.set_shader_parameter( "iris", Vector3( .74, .70, .66 ) if who == "knight" else Vector3.ONE ); cache[ k ] = m
+			if not cache.has( k ): var m := ShaderMaterial.new(); m.shader = load( "res://shaders/eye.gdshader" ); m.set_shader_parameter( "tc", t( k + "_c" ) ); m.set_shader_parameter( "iris", Vector3( .44, .50, .56 ) if who == "knight" else Vector3( .58, .52, .53 ) ); cache[ k ] = m
 			return cache[ k ]
 	push_warning( "no material " + n ); return Mats.house( n )
 static func dress( root: Node, who: String ) -> Array[ MeshInstance3D ]:
 	var out: Array[ MeshInstance3D ] = []
 	for i: MeshInstance3D in root.find_children( "*", "MeshInstance3D", true, false ):
-		for s in i.mesh.get_surface_count(): var m := i.mesh.surface_get_material( s ); i.set_surface_override_material( s, get_( who, m.resource_name if m else "steel" ) )
-		i.set_instance_shader_parameter( "soak", Vector4( 0, -99, 0, 0 ) ); out.append( i )
+		for s in i.mesh.get_surface_count(): var m := i.mesh.surface_get_material( s ); i.set_surface_override_material( s, get_( who, "beard" if i.name.begins_with( "beard" ) else "brows" if i.name.begins_with( "brows" ) else "fine" if i.name.begins_with( "hairfine" ) else m.resource_name if m else "steel" ) )
+		i.set_instance_shader_parameter( "soak", Vector4( 0, -99, 0, 0 ) ); out.append( i ); var hn := String( i.name ); var reach := 7. if RenderingServer.get_current_rendering_method() == "forward_plus" else 4.  # hair by hair near by, broader strips far away
+		if hn.begins_with( "head" ) or hn.begins_with( "teeth" ) or hn.begins_with( "lash" ) or hn.begins_with( "eye" ): i.lod_bias = 8.
+		if hn.begins_with( "hair" ) or hn.begins_with( "beard" ) or hn.begins_with( "brows" ): i.lod_bias = 12.
+		if hn.begins_with( "hairfine" ): i.visibility_range_end = reach; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif hn.begins_with( "hair_" ): i.visibility_range_end = reach
+		elif hn.begins_with( "hairfar" ): i.visibility_range_begin = reach
+		elif hn.begins_with( "beard" ) or hn.begins_with( "brows" ): i.visibility_range_end = reach * 1.4; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return out
 # ---- springs. Chains are bone runs name_0..name_n
 static func capsule( sim: Node3D, bone: String, r: float, h: float, at := Vector3.ZERO, along := Vector3.UP ) -> void:

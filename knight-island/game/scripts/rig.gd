@@ -59,6 +59,7 @@ func _process_modification_with_delta( dt: float ) -> void:
 	if solve.is_valid(): solve.call( dt )
 	for q: String in [ "l", "r" ]: if curl_w[ q ] > .002: _curl( q )
 	if B.has( "skirt_0_4" ): _skirt()
+	face_x = g( "head" )
 # ---- a foot that stands, stands: it keeps its place in the world until it lifts. Whoever turns on the spot steps round, one foot after the other
 var pace := 0.; var plant := { l = { on = false, wait = false, p = Vector3.ZERO, yaw = 0., off = Vector3.ZERO, yo = 0., st = -1., v = Vector3.ZERO, yv = 0. }, r = { on = false, wait = false, p = Vector3.ZERO, yaw = 0., off = Vector3.ZERO, yo = 0., st = -1., v = Vector3.ZERO, yv = 0. } }
 func _plant( q: String, F: Transform3D, rel: Transform3D, floor_: float, dt: float ) -> Transform3D:
@@ -87,6 +88,7 @@ func _air( q: String, F: Transform3D, P: Transform3D ) -> Transform3D:
 	var hip := g( "thigh_" + q ).origin; var L: float = len_[ "k" + q ][ 0 ] + len_[ "k" + q ][ 1 ]; var go := clampf( pace / 4., 0., 1. ); var up := smoothstep( -1.5, 2.5, rise ); var first := q == lead; var sx := ( hip.x - P.origin.x ) * .25
 	var a := Vector3( sx, -.74, .30 ) if first else Vector3( sx, -.90, -.36 ); var b := Vector3( sx, -.93, .17 ) if first else Vector3( sx, -.88, -.13 ); var s := Vector3( sx, -.90, .05 if first else -.04 ); var to := s.lerp( b.lerp( a, up ), go ) * L; to.x = sx
 	var pitch := lerpf( .30, .55 if not first else .12, up ) ; var B_ := Basis( Vector3( 1, 0, 0 ), pitch ) * rest( "foot_" + q ).basis.orthonormalized(); return Transform3D( Basis( F.basis.get_rotation_quaternion().slerp( B_.get_rotation_quaternion(), air_w ) ), F.origin.lerp( hip + Basis( Vector3.UP, twist ) * to, air_w ) )
+var face_x := Transform3D()  # the head as it ended up: outside of this the skeleton only shows the clip
 func _legs( dt: float ) -> void:
 	air_w = lerpf( air_w, air_to, 1. - exp( -( 15. if air_to > air_w else 20. ) * dt ) ); var n_ := maxi( 1, ceili( dt / .008 ) ); for i in n_: dip_v += ( -dip * 190. - dip_v * 19. ) * dt / n_; dip += dip_v * dt / n_
 	var P := g( "pelvis" ); if absf( twist ) > .001: P.basis = Basis( Vector3.UP, twist ) * P.basis

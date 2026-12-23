@@ -190,7 +190,7 @@ func t_move() -> void:
 	# every weapon change
 	for m: String in [ "shotgun", "revolver", "axe", "torch", "sword" ]: p.pick( m ); await wait( .9 ); ok( "draws the " + m, k.in_hand == m and k.mode == m, k.in_hand )
 	# the helmet comes off by hand, hangs at his hip in every stance, and goes back on
-	p.tap( "helm" ); await wait( .5 ); ok( "hand free for the helmet", k.in_hand == "" and k.hat_t > 0., [ k.in_hand, k.hat_t ] ); p.pick( "revolver" ); await wait( 2.6 ); ok( "face shows, helmet on the belt", not k.helm and k.hat_u >= 1. and k.hat.visible and k.hair_m.visible, k.hat_u ); await wait( .8 ); ok( "a weapon asked for meanwhile is drawn after", k.in_hand == "revolver", k.in_hand ); p.pick( "sword" ); await wait( .9 )
+	p.tap( "helm" ); await wait( .5 ); ok( "hand free for the helmet", k.in_hand == "" and k.hat_t > 0., [ k.in_hand, k.hat_t ] ); p.pick( "revolver" ); await wait( 2.6 ); ok( "face shows, helmet on the belt", not k.helm and k.hat_u >= 1. and k.hat.visible and k.hair_m[ 0 ].visible, k.hat_u ); await wait( .8 ); ok( "a weapon asked for meanwhile is drawn after", k.in_hand == "revolver", k.in_hand ); p.pick( "sword" ); await wait( .9 )
 	for c: bool in [ false, true ]: p.crouch_on = c; await wait( 1.2 ); var hp: Vector3 = k.hat.transform * Knight.HAT_C - k.rig.g( "pelvis" ).origin; ok( "helmet outside the body " + ( "crouched" if c else "standing" ), Vector2( hp.x, hp.z ).length() > .27 and k.hat.position.y + 1.72 > .2, hp )
 	p.crouch_on = false; p.tap( "helm" ); await wait( 1. ); p.tap( "roll" ); await wait( .1 ); ok( "a roll in the middle ends it cleanly", k.helm and k.hat_t < 0. and k.in_hand == "sword" and not k.hat.visible, [ k.helm, k.in_hand ] ); await wait( 1.3 )
 	# she never slides along in a pose, and hangs in no air

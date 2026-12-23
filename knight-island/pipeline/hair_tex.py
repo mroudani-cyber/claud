@@ -1,0 +1,15 @@
+# hair_tex.py : strips of single hairs for the ribbons of heads.py, roots at the top. hair_c.png: brightness of the hair, which hair, depth, cover. hair_n.png: roundness across, -, rough, cavity
+import numpy as np, cv2, os
+O = os.path.join( os.path.dirname( os.path.abspath( __file__ ) ), '../game/chars/' ); r = np.random.default_rng( 21 ); W, Ht = 4096, 2048; q = 2; col = np.full( ( Ht, W * q ), .5, np.float32 ); idd = np.zeros_like( col ); al = np.zeros_like( col ); nx = np.zeros_like( col ); t = np.arange( Ht ) / Ht; x0 = 0
+for kind, n, w, m, th in ( ( 'dense', 4, 400, 95, 4.6 ), ( 'mid', 8, 160, 20, 4.4 ), ( 'few', 8, 80, 4, 5.4 ), ( 'one', 8, 40, 1, 11. ) ):
+	for s in range( n ):
+		a, wd = x0 * q, w * q; c = a + wd / 2
+		for k in np.argsort( r.random( m ) ):
+			off = ( ( k + .5 ) / m - .5 ) * .84 + r.normal( 0, .02 ) if m > 1 else 0.; end = off * r.uniform( .55, 1.05 ) + r.normal( 0, .05 if m > 1 else 0 ); wv = r.normal( 0, .022, 3 ) if m > 1 else np.zeros( 3 ); ph = r.random( 3 ) * 6.3
+			X = c + wd * np.clip( off + ( end - off ) * t ** 1.4 + sum( wv[ i ] * np.sin( t * ( 2.2 + 2.3 * i ) + ph[ i ] ) for i in range( 3 ) ) * t ** .5, -.47, .47 ); L = 1. if kind == 'one' else 1. - abs( r.normal( 0, .16 if kind != 'dense' else .10 ) ); t0 = 0 if kind in ( 'one', 'few' ) else r.random() ** 1.6 * .035; T = th * r.uniform( .72, 1.2 ); v = np.clip( r.normal( .62, .17 ), .25, 1. ); i_ = r.random(); z = r.random()
+			tp = T * np.clip( ( L - t ) / .16, 0, 1 ) ** .7; ys = np.nonzero( ( t >= t0 ) & ( t < L ) )[ 0 ]; h = int( np.ceil( T ) ) + 2; xi = np.floor( X[ ys ] ).astype( int )[ :, None ] + np.arange( -h, h + 1 ); d = ( xi - X[ ys ][ :, None ] ) / np.maximum( tp[ ys ][ :, None ], .3 ); cv = np.clip( ( 1 - abs( d ) ) * tp[ ys ][ :, None ] + .5, 0, 1 ) * np.clip( tp[ ys ][ :, None ] / 1.2, 0, 1 ); Y = np.repeat( ys[ :, None ], xi.shape[ 1 ], 1 ); ok = ( cv > .02 ) & ( xi >= a + 1 ) & ( xi < a + wd - 1 ); Y, xi, cv, d = Y[ ok ], xi[ ok ], cv[ ok ], d[ ok ]
+			al[ Y, xi ] = np.maximum( al[ Y, xi ], cv ); u = cv; col[ Y, xi ] = col[ Y, xi ] * ( 1 - u ) + v * ( .72 + .28 * z ) * u; idd[ Y, xi ] = np.where( u > .5, i_, idd[ Y, xi ] ); nx[ Y, xi ] = nx[ Y, xi ] * ( 1 - u ) + np.clip( d, -1, 1 ) * .8 * u
+		x0 += w
+sh = lambda a: cv2.resize( a, ( W, Ht ), interpolation=cv2.INTER_AREA ); al, col, nx, idd = sh( al ), sh( col ), sh( nx ), sh( idd )
+B = np.where( al > .02, 1, 0 ).astype( np.float32 ); f = cv2.GaussianBlur( col * B, ( 0, 0 ), 8 ) / np.maximum( cv2.GaussianBlur( B, ( 0, 0 ), 8 ), 1e-3 ); col = np.where( al > .02, col, np.where( f > .05, f, .55 ) ); u8 = lambda a: ( np.clip( a, 0, 1 ) * 255 + .5 ).astype( np.uint8 )
+cv2.imwrite( O + 'hair_c.png', np.dstack( [ u8( col ), u8( idd ), u8( col ), u8( al ) ] ) ); cv2.imwrite( O + 'hair_n.png', np.dstack( [ u8( al * 0 + .45 ), u8( al * 0 + .5 ), u8( nx * .5 + .5 ), u8( .5 + col * .5 ) ] ) ); print( 'hair', x0, 'cover', [ round( float( al[ :Ht // 2, a:b ].mean() ), 2 ) for a, b in ( ( 0, 1600 ), ( 1600, 2880 ), ( 2880, 3520 ), ( 3520, 3840 ) ) ] )

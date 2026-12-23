@@ -46,7 +46,7 @@ func _ready() -> void:
 	for i: MeshInstance3D in model.find_children( "cape_*", "MeshInstance3D", true, false ): cape = Cloth.new( sk, i, func( _v: Vector3, w: Dictionary ) -> bool: return w.get( "spine_03", 0. ) > .5, .30 ); skins.append( cape.mi ); cape.mi.set_instance_shader_parameter( "soak", Vector4( 0, -99, 0, 0 ) )
 	_fit_load(); rig.solve = _solve; set_helm( true )
 # ---- the helmet: the right hand lifts it off, the left helps if it is free, and it hangs on his belt by its strap
-const HAT_C := Vector3( 0, 1.72, .07 ); const HAT_S := 2.1; var hat: MeshInstance3D; var hair_m: MeshInstance3D; var hat_t := -1.; var hat_to := true; var hat_had := ""; var hat_u := 0.
+const HAT_C := Vector3( 0, 1.72, .07 ); const HAT_S := 2.1; var hat: MeshInstance3D; var hair_m: Array[ MeshInstance3D ] = []; var hat_t := -1.; var hat_to := true; var hat_had := ""; var hat_u := 0.
 var straps: Array[ MeshInstance3D ] = []; var ride := 0.
 func _hat_ride() -> void:  # after the cape has moved: the helmet lies on it, and the strap runs round its edge to the belt
 	for b in straps: b.visible = hat_u >= 1. and hat.visible
@@ -61,7 +61,7 @@ func set_helm( on: bool ) -> void: helm = on; hat_to = on; hat_t = -1.; hat_u = 
 func _hat_show() -> void:
 	var worn := helm and hat_t < 0.; hat.visible = not worn; for i: MeshInstance3D in model.find_children( "*", "MeshInstance3D", true, false ):
 		if i.name.begins_with( "helm_" ): i.visible = worn
-		if i.name.begins_with( "hair_" ): i.visible = hat_u > .10; hair_m = i  # pressed flat for as long as the steel is on it
+		if i.name.begins_with( "hair" ) or i.name.begins_with( "beard" ): i.visible = hat_u > .10; if not i in hair_m: hair_m.append( i )  # pressed flat for as long as the steel is on it
 func hands_full() -> bool: return draw_t >= 0. or hat_t >= 0.
 func move_helm( on: bool ) -> bool:
 	if hands_full() or load_t >= 0. or pump >= 0.: return false
@@ -78,7 +78,8 @@ func _hat( C: Transform3D ) -> void:
 	if hat_t < 0.:
 		if hat.visible: hat.transform = _hat_at( hat_u ) * Transform3D( Basis(), -HAT_C )
 		return
-	var k := smoothstep( .28, .82, hat_t ); hat_u = 1. - k if hat_to else k; hair_m.visible = hat_u > .10; var x := _hat_at( hat_u ); hat.transform = x * Transform3D( Basis(), -HAT_C ); var pole := C.basis * Vector3( -.75, -.55, -.30 ); rig.head_add = Vector3( .22 * smoothstep( .10, .30, hat_t ) * ( 1. - smoothstep( .45, .65, hat_t ) ) if not hat_to else .22 * smoothstep( .45, .65, hat_t ) * ( 1. - smoothstep( .80, .95, hat_t ) ), 0, 0 )
+	var k := smoothstep( .28, .82, hat_t ); hat_u = 1. - k if hat_to else k; for h_ in hair_m: h_.visible = hat_u > .10
+	var x := _hat_at( hat_u ); hat.transform = x * Transform3D( Basis(), -HAT_C ); var pole := C.basis * Vector3( -.75, -.55, -.30 ); rig.head_add = Vector3( .22 * smoothstep( .10, .30, hat_t ) * ( 1. - smoothstep( .45, .65, hat_t ) ) if not hat_to else .22 * smoothstep( .45, .65, hat_t ) * ( 1. - smoothstep( .80, .95, hat_t ) ), 0, 0 )
 	var w := smoothstep( .12, .28, hat_t ) * ( 1. - smoothstep( .82, .90, hat_t ) ); rig.hold( "r", x * Vector3( -.128, -.085, .055 ), x.basis * Vector3( .12, .80, .58 ), x.basis * Vector3( -1., .05, .1 ), pole, w ); rig.curl_w.r = 1.; rig.curl.r = [ .55, .6, .62, .62, .35 ]
 	if not shield_on: rig.hold( "l", x * Vector3( .128, -.085, .055 ), x.basis * Vector3( -.12, .80, .58 ), x.basis * Vector3( 1., .05, .1 ), C.basis * Vector3( .75, -.55, -.30 ), w * ( 1. - smoothstep( .34, .56, hat_u ) ) ); rig.curl_w.l = 1.; rig.curl.l = [ .55, .6, .62, .62, .35 ]
 	if hat_had != "": _reach_stowed( mode, smoothstep( 0., .10, hat_t ) * ( 1. - smoothstep( .13, .20, hat_t ) ) + smoothstep( .84, .90, hat_t ) * ( 1. - smoothstep( .93, 1., hat_t ) ) )

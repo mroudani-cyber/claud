@@ -5,7 +5,7 @@ signal never
 var g: Game; var pl: Player; var w: Wife; var H: Horde; var n: Nature; var on := false; var ch := 0; var beat := 0; var gen := 0; var L := {}; var obj := {}; var board := Board.new(); var cl := CanvasLayer.new(); var map := ColorRect.new(); var mm := ShaderMaterial.new(); var over := Overlay.new(); var bars := 0.; var bars_to := 0.; var cam_t := 0.; var shot := []; var sway := 0.; var skip := false; var voice := AudioStreamPlayer.new(); var mus := [ AudioStreamPlayer.new(), AudioStreamPlayer.new() ]; var mu := 0; var now_m := ""; var vol := [ -60., -60. ]; var duck := 0.; var things_: Array[ Node3D ] = []; var want := {}; var used_ := false; var clock := -1.; var clock_text := ""; var sub_ := []; var sub_t := 0.; var cards: Array = []; var card_t := 0.; var fight := false; var done := 0; var dof := CameraAttributesPractical.new(); var notes_ := {}; var hush := 0.; var marked := Vector3.INF; var deaths := 0; var played := 0.; var quick := false; var sky_ := []; var say_n := 0
 var chapters: Array = []  # { title, where, beats = [ { at, yaw, hour, wx, run }, ... ] }
 func start_( g_: Game ) -> void:
-	me = self; g = g_; pl = g.player; w = g.wife; H = g.horde; n = g.nature; L = JSON.parse_string( FileAccess.get_file_as_string( "res://story/lines.json" ) ); lips = JSON.parse_string( FileAccess.get_file_as_string( "res://story/lips.json" ) ); cl.layer = 6; add_child( cl ); mm.shader = load( "res://shaders/brief.gdshader" ); map.material = mm; map.set_anchors_preset( Control.PRESET_FULL_RECT ); map.mouse_filter = Control.MOUSE_FILTER_IGNORE; map.visible = false; cl.add_child( map ); over.s = self; board.s = self
+	me = self; g = g_; pl = g.player; w = g.wife; H = g.horde; n = g.nature; L = JSON.parse_string( FileAccess.get_file_as_string( "res://story/lines.json" ) ); lips = JSON.parse_string( FileAccess.get_file_as_string( "res://story/lips.json" ) ); feels = JSON.parse_string( FileAccess.get_file_as_string( "res://story/feel.json" ) ); cl.layer = 6; add_child( cl ); mm.shader = load( "res://shaders/brief.gdshader" ); map.material = mm; map.set_anchors_preset( Control.PRESET_FULL_RECT ); map.mouse_filter = Control.MOUSE_FILTER_IGNORE; map.visible = false; cl.add_child( map ); over.s = self; board.s = self
 	for c: Control in [ over, board ]: c.set_anchors_preset( Control.PRESET_FULL_RECT ); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; cl.add_child( c )
 	voice.bus = "Voice" if AudioServer.get_bus_index( "Voice" ) >= 0 else "Master"; add_child( voice ); for m: AudioStreamPlayer in mus: m.volume_db = -60.; m.bus = "Music" if AudioServer.get_bus_index( "Music" ) >= 0 else "Master"; add_child( m )
 	dof.dof_blur_amount = .055; write()
@@ -55,7 +55,7 @@ func fade( a: float, s := .8 ) -> void: var tw := create_tween(); tw.tween_prope
 func line( k: String, gap := .28 ) -> void:
 	var m := gen; var q: Array = L[ k ]; skip = false; var s := load( "res://story/vo/%s.ogg" % k ) as AudioStream; voice.stream = s; voice.play(); sub_ = [ q[ 1 ], q[ 2 ], q[ 0 ] ]; var T: float = q[ 3 ]; sub_t = T + .5; duck = T + .2; say_n += 1; if quick: T = .02; voice.stop(); sub_t = 0.
 	if q[ 0 ] == "e" and w.visible and w.speed < .4 and not w.busy() and shot.is_empty() and T > 1.6: w.act( "talk", 1., false, .3, .5 )
-	var fc: Face = w.face if q[ 0 ] == "e" else pl.k.face if q[ 0 ] == "k" else null; if fc and lips.has( k ) and not map.visible: fc.say( lips[ k ][ 1 ], lips[ k ][ 0 ] )
+	var fc: Face = w.face if q[ 0 ] == "e" else pl.k.face if q[ 0 ] == "k" else null; if fc and lips.has( k ) and not map.visible: fc.say( lips[ k ][ 1 ], lips[ k ][ 0 ], feels.get( k, "" ) )
 	var t := 0.; while t < T and not skip: await _f( m ); t += get_process_delta_time()
 	if fc: fc.hush()
 	if skip: voice.stop(); sub_t = .1; duck = 0.; skip = false
@@ -175,7 +175,7 @@ func _free( s: Array ) -> Array:  # no camera stands in a tree, a wall or behind
 		var a: Vector3 = s[ 3 ] + ( s[ 1 ] - s[ 3 ] ).rotated( Vector3.UP, q[ 1 ] ) + Vector3( 0, q[ 2 ], 0 ); var b: Vector3 = s[ 4 ] + ( s[ 2 ] - s[ 4 ] ).rotated( Vector3.UP, q[ 1 ] ) + Vector3( 0, q[ 2 ], 0 ); a.y = maxf( a.y, Land.height( a.x, a.z ) + .3 ); b.y = maxf( b.y, Land.height( b.x, b.z ) + .3 ); var c: float = bad.call( a, s[ 3 ] ) + bad.call( b, s[ 4 ] ) + q[ 0 ]
 		if c < bc: bc = c; best = s.duplicate(); best[ 1 ] = a; best[ 2 ] = b
 	return best
-var said_ := true; var snap := Callable(); var held := []; var bare := true; var lips := {}; var played_b := func() -> void: pass
+var said_ := true; var snap := Callable(); var held := []; var bare := true; var lips := {}; var feels := {}; var played_b := func() -> void: pass
 func _words( keys: Array, m: int ) -> void: said_ = false; await talk( keys, .45 ); if gen == m: said_ = true
 func _empty( on_: bool ) -> void:  # nobody talks to his wife with a sword in his hand and a steel lid on his face
 	var k := pl.k

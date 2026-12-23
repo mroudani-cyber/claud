@@ -99,6 +99,8 @@ func _idle( dt: float, k: Knight, d: float ) -> void:
 	idle_t -= dt * ( 1. if speed < .3 else .15 ); near_fire = false; for f: Dictionary in n.fires: if f.node.want > 0. and f.at.distance_to( global_position ) < 3.4: near_fire = true
 	if speed > .6: idle_t = maxf( idle_t, 3. )
 	if busy() and act_whole: idle_t = maxf( idle_t, 5. )  # a while of nothing between one thing and the next
+	if ( hush or kn.film ) and busy() and act_name in [ "gather", "plant", "dance", "warm" ]: stop_act( .4 ); act_until = now  # up from the flowers when it gets serious
+	if hush or kn.film: return  # nobody picks flowers in the middle of a talk
 	if idle_t < 0. and speed < .3 and not swimming and fear < .3 and not busy():
 		idle_t = randf_range( 7., 17. ); var o := []; if near_fire: o = [ "warm", "warm", "dance" ]
 		elif n.rain < .1 and lamp_on < .1 and Land.surface( global_position.x, global_position.z ) in [ "grass", "leaves" ]: o = [ "gather", "plant", "", "" ]
