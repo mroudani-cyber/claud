@@ -1,6 +1,6 @@
 class_name Wardrobe
 # Materials for everything a character wears or carries, and the springs that make cloth, hair and soft things move.
-const DEEP := { armour = .0030, mail = .0040, leather = .0020, leather_dark = .0020, cloth = .0022, tabard = .0020, cape = .0020, gown = .0024, hose = .0020, boots = .0030, walnut = .0016, oak = .0022, ash = .0014, shield = .0045, pitch = .003 }  # metres a surface is worked in
+const DEEP := { armour = .0030, mail = .0040, leather = .0020, leather_dark = .0020, cloth = .0022, tabard = .0020, cape = .0020, gown = .0009, hose = .0020, boots = .0030, walnut = .0016, oak = .0022, ash = .0014, shield = .0045, pitch = .003 }  # metres a surface is worked in
 static var cache := {}
 static func t( n: String ) -> Texture2D: return load( "res://chars/%s.png" % n )
 static func wear( key: String, c: String, n: String, p := {}, drape := false ) -> ShaderMaterial:

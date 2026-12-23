@@ -97,7 +97,7 @@ func weather( dt: float, rain: float, sheltered: float, wl: float, sun: float ) 
 	for i in skins: i.set_instance_shader_parameter( "soak", Vector4( soak, line, mud, soot ) )
 	var w := Vector4( Land.wind_v.x, Land.wind_v.y, Land.wind_v.length(), 0 ); var f := Vector3( w.x, 0, w.y ).rotated( Vector3.UP, -rotation.y ) * ( .035 + .02 * sin( now * 2.3 ) + .015 * sin( now * 5.1 ) ) * .55
 	if who == "wife":
-		rig.bench = move_toward( rig.bench, 1. if state == "sit" else 0., dt * 3. ); var firm := lerpf( 1.7, 7., maxf( smoothstep( .6, 3.6, speed ), rig.bench ) )  # striding legs carry the skirt with them
+		rig.bench = move_toward( rig.bench, 1. if state == "sit" else 0., dt * 3. ); var firm := lerpf( 1.7, 7., maxf( smoothstep( .6, 3.6, speed ), maxf( rig.bench, rig.fold ) ) )  # striding legs carry the skirt with them
 		if absf( firm - gown_k ) > .2:
 			gown_k = firm; for i in 8: sims[ 0 ].set_stiffness( i, firm )
 	f.x *= .3; f.z *= .25 if f.z > 0. else 1.; f = f.limit_length( .34 )  # broadside wind presses cloth on the body more than it carries it off

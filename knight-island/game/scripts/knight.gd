@@ -161,12 +161,16 @@ func _steady( C: Transform3D, dt: float ) -> void:  # while he puts one thing aw
 	var S_ := rig.g( "upperarm_r" ).origin; var el := rig.g( "lowerarm_r" ).origin - ( S_ + H.origin ) * .5; if el.length() < .03: el = Vector3( -1, -.4, -.4 )
 	rig.reach( "r", X.origin, X.basis * ( rig.hand.r as Basis ), el.normalized(), 1., 1. )
 	if in_hand != "" and arms.has( in_hand ): var N_ := rig.g( "hand_r" ); N_.basis = N_.basis.orthonormalized(); arms[ in_hand ].transform = N_ * H.affine_inverse() * ( arms[ in_hand ].transform as Transform3D ); var a_: Transform3D = arms[ in_hand ].transform; var b_ := fit( in_hand + "#", a_, ALL_ | HEAD_, Vector3.ZERO, .6, 5., .012 ); follow_hand( "r", a_, b_ ); arms[ in_hand ].transform = b_
-var cape: Cloth
+var cape: Cloth; const BELT: Array[ Vector3 ] = [ Vector3( .31, .84, -.180 ), Vector3( .25, .94, -.212 ), Vector3( .215, 1.0, -.212 ), Vector3( .165, 1.09, -.194 ), Vector3( .14, 1.15, -.183 ), Vector3( .105, 1.22, -.160 ), Vector3( .07, 1.27, -.138 ), Vector3( .03, 1.34, -.145 ), Vector3( 0, 1.40, -.148 ), Vector3( -.04, 1.46, -.145 ) ]  # his sword belt across the back
 func _drape( dt: float ) -> void:
 	if cape == null: return
+	var belt_ := [ rig.g( "pelvis" ) * rig.rest( "pelvis" ).affine_inverse(), rig.g( "spine_03" ) * rig.rest( "spine_03" ).affine_inverse() ]
 	var c := PackedFloat32Array(); var put_ := func( n: String, a: Vector3, b: Vector3, r: float, over: float ) -> void: var x: Transform3D = arms[ n ].transform; var p := x * a; var q := x * b; c.append_array( [ p.x, p.y, p.z, q.x, q.y, q.z, r, over ] )
 	put_.call( "scabbard", Vector3( 0, 0, .0 ), Vector3( 0, 0, .92 ), .050, 0. ); if in_hand != "sword": put_.call( "sword", Vector3( 0, 0, -.25 ), Vector3.ZERO, .045, 0. )
-	if in_hand != "axe": put_.call( "axe", Vector3( 0, -.34, 0 ), Vector3( 0, .38, 0 ), .042, 0. ); put_.call( "axe", Vector3( 0, .34, -.04 ), Vector3( 0, .34, .14 ), .06, 0. )
+	if in_hand != "axe": put_.call( "axe", Vector3( 0, -.34, 0 ), Vector3( 0, .38, 0 ), .042, 0. ); put_.call( "axe", Vector3( 0, .335, -.04 ), Vector3( 0, .335, .14 ), .042, 0. ); put_.call( "axe", Vector3( 0, .255, .13 ), Vector3( 0, .40, .13 ), .028, 2. )
+	if in_hand != "revolver": put_.call( "revolver", Vector3( 0, 0, 0 ), Vector3( 0, -.10, -.035 ), .038, 2. )
+	put_.call( "holster", Vector3( 0, 0, -.07 ), Vector3( 0, 0, .23 ), .050, 2. )
+	for i in BELT.size() - 1: var p: Vector3 = belt_[ 0 if BELT[ i ].y < 1.1 else 1 ] * BELT[ i ]; var q: Vector3 = belt_[ 0 if BELT[ i + 1 ].y < 1.1 else 1 ] * BELT[ i + 1 ]; c.append_array( [ p.x, p.y, p.z, q.x, q.y, q.z, .072, 2. ] )
 	if in_hand != "torch": put_.call( "torch", Vector3( 0, -.24, 0 ), Vector3( 0, .28, 0 ), .060, 0. )
 	if in_hand != "shotgun": put_.call( "shotgun", Vector3( 0, -.03, -.28 ), Vector3( 0, 0, .64 ), .055, 1. )
 	if not shield_on: put_.call( "shield", Vector3( 0, .16, 0 ), Vector3( 0, -.16, 0 ), .22, 1. )

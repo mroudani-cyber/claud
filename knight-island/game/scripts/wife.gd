@@ -5,7 +5,44 @@ signal says( t: String )
 func _init() -> void: super( "wife" )
 func _ready() -> void:
 	super(); stepped.connect( func( p: Vector3, h: float ) -> void: n.footstep( self, p, h ) ); lamp = Node3D.new(); sk.add_child( lamp ); var g := Scatter.glb( "res://models/lantern.glb" ); var m: ArrayMesh = ( g.values()[ 0 ] as ArrayMesh ).duplicate(); for s in m.get_surface_count(): m.surface_set_material( s, _pane() if ( m.surface_get_material( s ) as Material ).resource_name.ends_with( "_glass" ) else Mats.scan( ( m.surface_get_material( s ) as Material ).resource_name, Vector2( 0, 1e5 ), true ) )
-	var b := m.get_aabb(); var i := MeshInstance3D.new(); i.mesh = m; var s := .30 / b.size.y; i.scale = Vector3.ONE * s; i.position = -Vector3( b.get_center().x, b.end.y, b.get_center().z ) * s; lamp.add_child( i ); lamp_l = OmniLight3D.new(); lamp_l.light_color = Color( 1., .64, .32 ); lamp_l.omni_range = 11.; lamp_l.omni_attenuation = 1.25; lamp_l.position.y = -.17; lamp.add_child( lamp_l ); _light(); lamp.visible = false; rig.solve = _solve
+	var b := m.get_aabb(); var i := MeshInstance3D.new(); i.mesh = m; var s := .30 / b.size.y; i.scale = Vector3.ONE * s; i.position = -Vector3( b.get_center().x, b.end.y, b.get_center().z ) * s; lamp.add_child( i ); lamp_l = OmniLight3D.new(); lamp_l.light_color = Color( 1., .64, .32 ); lamp_l.omni_range = 11.; lamp_l.omni_attenuation = 1.25; lamp_l.position.y = -.17; lamp.add_child( lamp_l ); _light(); lamp.visible = false; rig.solve = _solve; rig.last = _dress
+	for i_: MeshInstance3D in model.find_children( "gown_*", "MeshInstance3D", true, false ): gown_src = i_; gown = Cloth.new( sk, i_, _sewn, .05, false, _wide, .042 ); skins.append( gown.mi )
+# ---- her skirt is cloth: it falls over thighs and knees, swings when she walks and lies on the ground when she kneels
+var kneel := 0.; var gown: Cloth; var gown_src: MeshInstance3D; var gown_near := false
+func _sewn( v: Vector3, w: Dictionary ) -> bool:  # loose from just under the waist: a thigh that lifts must not come out through a seam
+	var q := 0.
+	for b_: String in w: if b_.begins_with( "skirt" ): q += w[ b_ ]
+	if q >= .5: return false
+	for b_: String in w: if "arm" in b_ or "hand" in b_ or "clav" in b_: return true
+	return v.y > .93
+func _wide( v: Vector3 ) -> Vector3:  # cut wide toward the hem, so that a knee in front and a foot behind both have room under it
+	if absf( v.x ) > .30 or v.y > .93: return v
+	var u := smoothstep( .0, 1., ( .93 - v.y ) / .80 ); return Vector3( v.x * ( 1. + .55 * u ), v.y, .04 + ( v.z - .04 ) * ( 1. + 1.25 * u ) )
+func _dress( dt: float ) -> void:
+	if gown == null: return
+	var cam := get_viewport().get_camera_3d(); var near := cam != null and cam.global_position.distance_to( global_position ) < ( 26. if gown_near else 22. ) and is_visible_in_tree()
+	var over := gown_at.distance_to( global_position ) > 1.4; gown_at = global_position; torn_t = torn_t + dt if gown.torn > 60 else 0.
+	if near != gown_near: gown_near = near; gown.mi.visible = near; gown_src.visible = not near; sims[ 0 ].active = not near; over = true
+	if not near: return
+	var J := legs_( func( b: String ) -> Vector3: return rig.g( b ).origin ); if over or torn_t > .4: _put_on( J ); torn_t = 0.
+	gown.step( Vector3( Land.wind_v.x, 0, Land.wind_v.y ) * .35, vel, .15 if swimming else 1.1, 6. if swimming else 4.2, 0, .0, _caps( J ), .72, -9. if swimming else .012, dt, .30 * rig.bench )
+var gown_at := Vector3.INF; var torn_t := 0.
+func legs_( f: Callable ) -> PackedVector3Array:
+	var o := PackedVector3Array()
+	for b: String in [ "thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r" ]: o.append( f.call( b ) )
+	return o
+func _caps( J: PackedVector3Array ) -> PackedFloat32Array:
+	var c := PackedFloat32Array(); var put_ := func( a: Vector3, b: Vector3, r: float ) -> void: c.append_array( [ a.x, a.y, a.z, b.x, b.y, b.z, r, 3. ] )
+	put_.call( J[ 0 ], J[ 4 ], .100 )
+	for i in [ 0, 4 ]: var m := J[ i ].lerp( J[ i + 1 ], .5 ); put_.call( J[ i ], m, .094 ); put_.call( m, J[ i + 1 ], .088 ); put_.call( J[ i + 1 ], J[ i + 2 ], .070 ); put_.call( J[ i + 2 ], J[ i + 3 ], .052 )
+	return c
+func _put_on( J: PackedVector3Array ) -> void:  # after a cut or a jump: she is dressed standing, and goes over into the pose she is in before anyone looks
+	var to := gown.pose(); var R := legs_( func( b: String ) -> Vector3: return rig.rest( b ).origin )
+	for i in 22:
+		var u := smoothstep( 0., 1., i / 18. ); var at := []; var L := PackedVector3Array()
+		for x: Transform3D in to: at.append( Transform3D().interpolate_with( x, u ) )
+		for q in 8: L.append( R[ q ].lerp( J[ q ], u ) )
+		gown.step( Vector3.ZERO, Vector3.ZERO, 1., 6., 0, 0., _caps( L ), 1., .012, 1. if i == 0 else .033, 0., at, false )
 func warp( p: Vector3 ) -> void: var q := p + Vector3( 1.2, 0, -1. ); q.y = Land.height( q.x, q.z ); global_position = q; hv = Vector3.ZERO; vy = 0.
 func _solve( dt: float ) -> void:
 	if boat and boat.here( self ) and not boat.hop.has( self ): boat.legs( self, false )
@@ -13,6 +50,11 @@ func _solve( dt: float ) -> void:
 		for q: String in [ "l", "r" ]:
 			var H := rig.g( "hand_" + q ); var k_ := rig.g( "calf_" + q ).origin; var sd := 1. if q == "l" else -1.; if H.origin.distance_to( k_ ) > .42: continue
 			var to := k_ + Vector3( -sd * .015, .155, -.115 ); rig.reach( q, H.origin.lerp( to, rig.bench ), Rig.fr( Vector3( -sd * .30, -.22, 1. ).normalized(), Vector3( 0, 1., .2 ).normalized() ), Vector3( sd * .8, -.4, -.5 ), 1., rig.bench ); rig.curl_w[ q ] = .8; rig.curl[ q ] = [ .32, .38, .42, .48, .2 ]
+	var low := smoothstep( .35, .8, rig.fold ) * ( 1. - smoothstep( .3, .9, speed ) ) if rig.bench < .01 and not swimming and not busy() else 0.; kneel = move_toward( kneel, low, dt * 2.6 )
+	if kneel > .01:  # crouched and still: one hand on each thigh, near the knee
+		for q: String in [ "l", "r" ]:
+			var sd := 1. if q == "l" else -1.; var H := rig.g( "hand_" + q ); var h := rig.g( "thigh_" + q ).origin; var k_ := rig.g( "calf_" + q ).origin; var up_ := clampf( ( k_.y - h.y ) * 3. + .5, 0., 1. ); var to := h.lerp( k_, lerpf( .62, .80, up_ ) ) + Vector3( sd * .01, .115, -.05 ); var w := smoothstep( 0., 1., kneel )
+			rig.reach( q, H.origin.lerp( to, w ), Rig.fr( Vector3( -sd * .35, -.25, 1. ).normalized(), Vector3( 0, 1., .2 ).normalized() ), Vector3( sd * .8, -.3, -.6 ), 1., w ); rig.curl_w[ q ] = maxf( .8, w ); rig.curl[ q ] = [ .30, .36, .40, .46, .2 ]
 	if lamp_on < .01: return
 	var g := rig.g( "spine_03" ); var C := Transform3D( g.basis.orthonormalized() * rig.rest( "spine_03" ).basis.orthonormalized().inverse(), g.origin ); var at := C * Vector3( -.25, -.02, .27 ); rig.hold( "r", at, C.basis * Vector3( .15, .1, 1. ), Vector3( 0, 1, 0 ), Vector3( -.7, -.8, -.2 ), lamp_on, .72, .02 ); rig.curl_w.r = 1.; rig.curl.r = [ 1.1, 1.2, 1.25, 1.25, .8 ]
 	var h := rig.palm_frame( "r", .72, .02 ); var la := acc.rotated( Vector3.UP, -rotation.y ); lamp_p.step( dt, Vector3( clampf( la.z * .06, -.5, .5 ), 0, clampf( -la.x * .06, -.5, .5 ) ) + Vector3( sin( phase * TAU ) * .10, 0, cos( phase * TAU ) * .06 ) * clampf( speed / 3., 0., 1. ) ); lamp.transform = Transform3D( Basis.from_euler( lamp_p.x ), h.origin )

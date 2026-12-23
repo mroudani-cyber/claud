@@ -59,6 +59,7 @@ func _process_modification_with_delta( dt: float ) -> void:
 	if solve.is_valid(): solve.call( dt )
 	for q: String in [ "l", "r" ]: if curl_w[ q ] > .002: _curl( q )
 	if B.has( "skirt_0_4" ): _skirt()
+	if last.is_valid(): last.call( dt )
 	face_x = g( "head" )
 # ---- a foot that stands, stands: it keeps its place in the world until it lifts. Whoever turns on the spot steps round, one foot after the other
 var pace := 0.; var plant := { l = { on = false, wait = false, p = Vector3.ZERO, yaw = 0., off = Vector3.ZERO, yo = 0., st = -1., v = Vector3.ZERO, yv = 0. }, r = { on = false, wait = false, p = Vector3.ZERO, yaw = 0., off = Vector3.ZERO, yo = 0., st = -1., v = Vector3.ZERO, yv = 0. } }
@@ -104,7 +105,7 @@ func _legs( dt: float ) -> void:
 		var F: Transform3D = keep[ q ]; var lift := clampf( ( F.origin.y - rest( "foot_" + q ).origin.y ) / .16, 0., 1. ); F.origin.y += fo[ q ] - 0.; var tilt := Quaternion( Vector3.UP, ( fn[ q ] as Vector3 ).lerp( Vector3.UP, lift * .8 + ( 1. - foot_w ) * .2 ).normalized() ); F.basis = Basis( tilt ) * F.basis; F = _plant( q, F, rel[ q ], fo[ q ], dt ); if air_w > .004: F = _air( q, F, P )
 		var T := g( "thigh_" + q ); var kd := ( g( "calf_" + q ).origin - ( T.origin + F.origin ) * .5 ); var fwd: Vector3 = F.basis * ( toe[ q ] as Basis ) * Vector3( 0, 0, 1 ); var pole: Vector3 = kd.normalized() * 1.2 + fwd * .5 if kd.length() > .03 else fwd
 		_two( "thigh_" + q, "calf_" + q, "foot_" + q, F.origin, pole, knee[ q ], len_[ "k" + q ], F.basis, 1., 1., true )
-var bench := 0.  # 0 to 1: she sits, and the cloth lies on whatever she sits on
+var fold := 0.; var last: Callable; var bench := 0.  # 0 to 1: she sits, and the cloth lies on whatever she sits on
 func _skirt() -> void:  # a long skirt goes where knees and calves push it; the springs then make cloth of that
 	var M := g( "pelvis" ) * rest( "pelvis" ).affine_inverse()
 	if gown.is_empty():
@@ -112,6 +113,7 @@ func _skirt() -> void:  # a long skirt goes where knees and calves push it; the 
 			var r := PackedVector3Array(); var n := PackedInt32Array(); var b: Array[ Basis ] = []
 			for j in 5: var t := rest( "skirt_%d_%d" % [ c, j ] ); r.append( t.origin ); b.append( t.basis ); n.append( B[ "skirt_%d_%d" % [ c, j ] ] )
 			r.append( r[ 4 ] * 2. - r[ 3 ] ); gown.append( [ r, b, n ] )
+	fold = smoothstep( .30, .62, 1. - ( g( "pelvis" ).origin.y - minf( g( "foot_l" ).origin.y, g( "foot_r" ).origin.y ) ) / maxf( rest( "pelvis" ).origin.y - rest( "foot_l" ).origin.y, .1 ) ) if bench < .01 else 0.; var low_ := minf( g( "foot_l" ).origin.y, g( "foot_r" ).origin.y ) - .06
 	var P := PackedVector3Array(); var F := PackedVector3Array(); var side := PackedFloat32Array(); var ax := M.basis.x; var mid := M * Vector3( 0, .8, .0 )  # points down each leg, and how far each has left the line under its hip
 	for q: String in [ "l", "r" ]:
 		var h := g( "thigh_" + q ).origin; var k := g( "calf_" + q ).origin; var a := g( "foot_" + q ).origin; var hr := rest( "thigh_" + q ).origin; var fr_ := rest( "foot_" + q ).origin - hr
@@ -131,9 +133,10 @@ func _skirt() -> void:  # a long skirt goes where knees and calves push it; the 
 		for j in range( 4, 0, -1 ):
 			var u := D[ j + 1 ] * ( j / ( j + 1. ) * .95 ); if u.length_squared() > D[ j ].length_squared(): D[ j ] = u
 		var at := M * r[ 0 ]; var seat := g( "pelvis" ).origin.y - .10; var edge := maxf( P[ 2 ].z, P[ 8 ].z ) - .03; var laid := 0; var fz := M.basis.z; var of := o.dot( fz ); var lap := PackedVector3Array(); var run := 0.
-		if bench > .01 and of > -.25:  # in front the cloth lies along the thighs, over the knees and falls from there
+		if ( bench > .01 or fold > .01 ) and of > -.25:  # in front the cloth lies along the thighs, over the knees and falls from there
 			var s_ := clampf( sx * 1.5, -1., 1. ) * .5 + .5; var hp := g( "thigh_r" ).origin.lerp( g( "thigh_l" ).origin, s_ ); var kn := P[ 8 ].lerp( P[ 2 ], s_ ); var an := P[ 11 ].lerp( P[ 5 ], s_ ); var wide: Vector3 = M.basis.x * sx * .085; var high := lerpf( .02, .105, smoothstep( -.2, .55, of ) ); var U := Vector3.UP
-			lap = PackedVector3Array( [ hp + U * ( high + .035 ) + wide, hp.lerp( kn, .6 ) + U * ( high + .01 ) + wide, kn + U * high * .95 + wide + fz * .01, kn + fz * .085 + U * .02 + wide, kn.lerp( an, .5 ) + fz * .10 + wide * 1.2, an + fz * .10 + wide * 1.4 ] ); run = maxf( 0., ( at - lap[ 0 ] ).dot( ( lap[ 1 ] - lap[ 0 ] ).normalized() ) )
+			lap = PackedVector3Array( [ hp + U * ( high + .035 ) + wide, hp.lerp( kn, .6 ) + U * ( high + .01 ) + wide, kn + U * high * .95 + wide + fz * .01, kn + fz * .085 + U * .02 + wide, kn.lerp( an, .5 ) + fz * .10 + wide * 1.2, an + fz * .10 + wide * 1.4 ] ); if fold > .01: _lap_low( lap, kn, fz, low_ )
+			run = maxf( 0., ( at - lap[ 0 ] ).dot( ( lap[ 1 ] - lap[ 0 ] ).normalized() ) )
 		for j in 5:
 			var v := M.basis * ( r[ j + 1 ] - r[ j ] ); var w := M * r[ j + 1 ] + D[ j + 1 ] - at; w = ( w.normalized() if w.length() > .01 else v.normalized() ) * v.length()
 			if lap.size() > 0:
@@ -142,10 +145,16 @@ func _skirt() -> void:  # a long skirt goes where knees and calves push it; the 
 					var l := lap[ i ].distance_to( lap[ i + 1 ] )
 					if q <= l or i == 4: to = lap[ i ] + ( lap[ i + 1 ] - lap[ i ] ) / l * q; break
 					q -= l
-				w = w.lerp( to - at, bench )
+				w = w.lerp( to - at, maxf( bench, fold * smoothstep( -.25, .1, of ) ) )
 			elif bench > .01 and at.y + w.y < seat + .02 and at.z < edge:  # no way down through the board: it spreads in folds, and what is left of it heaps up
 				var flat: Vector3 = Vector3( o.x, 0, o.z ) * float( [ .16, .10, .05, .03, .02 ][ laid ] ) + Vector3( 0, seat + .02 + .012 * ( laid % 2 ) - at.y, 0 ); laid = mini( laid + 1, 4 ); w = w.lerp( flat, bench )
 			sk.set_bone_global_pose( G[ 2 ][ j ], Transform3D( Basis( Quaternion( v.normalized(), w.normalized() ) ) * M.basis * G[ 1 ][ j ], at ) ); at += w
+func _lap_low( lap: PackedVector3Array, kn: Vector3, fz: Vector3, low_: float ) -> void:  # crouched: over the knee it falls in front of the shin and spreads where it meets the ground
+	for i in range( 3, 6 ):
+		var q := lap[ i ]; var back := ( kn - q ).dot( fz ) + .07; if back > 0.: q += fz * back
+		if i > 3 and q.y > kn.y - .10 * ( i - 2 ): q.y = kn.y - .16 * ( i - 2 )
+		if q.y < low_ + .03: q += fz * minf( low_ + .03 - q.y, .16 ); q.y = low_ + .03 + .01 * ( i - 3 )
+		lap[ i ] = q
 var lp := Vector2.ZERO; var lv := Vector2.ZERO; var hdt := .016  # where the head points, on a spring
 func _torso() -> void:
 	var up := Vector3.UP; var br := sin( clock * ( 1.55 + effort * 2.8 ) ) * ( .006 + .016 * effort ); var share := [ .30, .34, .36 ]; var yaw := -twist + aim_yaw * aim_w
