@@ -20,8 +20,8 @@ for a in range( ND ):
 		s = nd.shift( T4, ( -math.sin( th ) * d, -math.cos( th ) * d ), order=1, mode='nearest', prefilter=False )
 		for i, l in enumerate( lev ): best[ i ] = np.maximum( best[ i ], ( s - g4 - l ) / ( d * 4. ) )
 	for i in range( 4 ): vis[ ..., i ] += 1. / ( 1. + np.maximum( best[ i ], 0 ) ** 2 ) / ND   # cos² weighted share of the slice
-vis = nd.gaussian_filter( vis, ( .6, .6, 0 ) ); Image.fromarray( ( np.clip( vis, 0, 1 ) * 255 ).astype( np.uint8 ), 'RGBA' ).save( OUT + '/town_sky.png' ); say( 'sky', vis.mean( ( 0, 1 ) ) )
-t2 = np.maximum( tall[ :H * 2, :W * 2 ].reshape( H // 2, 4, W // 2, 4 ).max( ( 1, 3 ) ), ys.reshape( H // 2, 2, W // 2, 2 ).mean( ( 1, 3 ) ) ); t16 = np.clip( ( t2 + 12. ) / 560. * 65535, 0, 65535 ).astype( np.uint16 ); Image.fromarray( np.stack( ( t16 >> 8, t16 & 255, t16 * 0 ), 2 ).astype( np.uint8 ) ).save( OUT + '/town_top.png' )
+vis = nd.gaussian_filter( vis, ( .6, .6, 0 ) ); Image.fromarray( ( np.clip( vis, 0, 1 ) * 255 ).astype( np.uint8 ), 'RGBA' ).save( OUT + '/town_sky.map', 'PNG' ); say( 'sky', vis.mean( ( 0, 1 ) ) )
+t2 = np.maximum( tall[ :H * 2, :W * 2 ].reshape( H // 2, 4, W // 2, 4 ).max( ( 1, 3 ) ), ys.reshape( H // 2, 2, W // 2, 2 ).mean( ( 1, 3 ) ) ); t16 = np.clip( ( t2 + 12. ) / 560. * 65535, 0, 65535 ).astype( np.uint16 ); Image.fromarray( np.stack( ( t16 >> 8, t16 & 255, t16 * 0 ), 2 ).astype( np.uint8 ) ).save( OUT + '/town_top.map', 'PNG' )
 # ---- which way the streets run
 L = [ r for r in json.load( open( f'{ D }/line.json' ) ) ]; seg = []
 for r in L:
@@ -42,8 +42,8 @@ soil = np.clip( soft * ss( -.1, .5, wild + .25 ) + ( road * .85 + walk * .75 ) *
 dens = np.clip( soil * 1.0 + ( road + walk ) * ( .16 + .50 * kerbside * ss( .2, .6, wild ) + .30 * ss( .42, .72, wild ) ), 0, 1 ) * ( .35 + .65 * sun ) * ( 1 - f2 ); dens *= 1 - .55 * ss( .3, .9, r2 )
 H_ = ( .16 + .50 * soil * ( .4 + .6 * sun ) * ss( .2, .9, wild ) + .12 * np.clip( a3, -1, 1 ) * soil ); dry = np.clip( .24 + .22 * a9 * .6 + .16 * road, 0, 1 ); kind = np.zeros_like( dens )
 wet = ss( -.75, -.35, y2 ) * ss( .30, .05, y2 ); reed = wet * ss( .35, .75, wild + .1 * a3 ) * ( 1 - f2 ); dens = np.where( y2 < .02, 0, dens ); dens = np.maximum( dens, reed * .9 ); H_ = np.where( reed > .1, 1.05 + .2 * a3 * .5, H_ ); kind = np.where( reed > .1, .5, 0 ); dens = np.where( ( d2 < 1 ) | ( y2 < -.8 ), 0, dens )
-Image.fromarray( ( np.clip( np.stack( ( H_ / 1.3, dens, dry, kind ), 2 ), 0, 1 ) * 255 ).astype( np.uint8 ), 'RGBA' ).save( OUT + '/town_veg.png' )
-Image.fromarray( ( np.clip( np.stack( ( nd.gaussian_filter( p2, .5 ), nd.gaussian_filter( soil, .6 ), np.cos( 2 * th ) * .5 + .5, np.sin( 2 * th ) * .5 + .5 ), 2 ), 0, 1 ) * 255 ).astype( np.uint8 ), 'RGBA' ).save( OUT + '/town_kind.png' ); say( 'growth', dens.mean(), soil.mean() )
+Image.fromarray( ( np.clip( np.stack( ( H_ / 1.3, dens, dry, kind ), 2 ), 0, 1 ) * 255 ).astype( np.uint8 ), 'RGBA' ).save( OUT + '/town_veg.map', 'PNG' )
+Image.fromarray( ( np.clip( np.stack( ( nd.gaussian_filter( p2, .5 ), nd.gaussian_filter( soil, .6 ), np.cos( 2 * th ) * .5 + .5, np.sin( 2 * th ) * .5 + .5 ), 2 ), 0, 1 ) * 255 ).astype( np.uint8 ), 'RGBA' ).save( OUT + '/town_kind.map', 'PNG' ); say( 'growth', dens.mean(), soil.mean() )
 np.savez( f'{ D }/grow.npz', dens=dens, soil=soil, soft=soft, wild=wild, sun=sun, y2=y2, k2=k2, r2=r2, f2=f2, d2=d2, th=th ); pickle.dump( seg, open( f'{ D }/seg.pkl', 'wb' ) )
 at = lambda a, x, z, s=1.: a[ np.clip( ( ( np.asarray( z ) - Z0 ) * s ).astype( int ), 0, a.shape[ 0 ] - 1 ), np.clip( ( ( np.asarray( x ) - X0 ) * s ).astype( int ), 0, a.shape[ 1 ] - 1 ) ]
 # ---- what grew: street trees from the census, twenty years older, and everything that sowed itself

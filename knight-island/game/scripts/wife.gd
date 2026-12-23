@@ -44,7 +44,7 @@ func talk() -> void:
 	say( L.pick_random(), "talk" ); idle_t = 9.
 func _aboard( dt: float ) -> void:  # in the stern, facing him
 	var up := boat.ride( self, dt ); hv = Vector3.ZERO; vel = hv; vy = 0.; swimming = false; crouching = false; moving = false; ground = true; stuck_t = 0.; line_t -= dt; if not up: yaw = boat.yaw
-	to_state( "sit" ); rig.foot_w = 0.; var night := n.skies.hour > 18.9 or n.skies.hour < 6.; lamp_on = move_toward( lamp_on, 1. if night and not up else 0., dt * 2. ); lamp.visible = lamp_on > .3; lamp_l.light_energy = lamp_on * ( 1.5 + .12 * sin( now * 13. ) )
+	to_state( "sit" ); rig.foot_w = 0.; var night := n.skies.hour > 18.4 or n.skies.hour < 6.; lamp_on = move_toward( lamp_on, 1. if night and not up else 0., dt * 2. ); lamp.visible = lamp_on > .3; lamp_l.light_energy = lamp_on * ( 1.5 + .12 * sin( now * 13. ) )
 	var lk := kn.k.global_position + Vector3( 0, 1.1, 0 ) if fmod( now, 19. ) < 8. or boat.v < .4 else boat.global_position + Vector3( sin( boat.yaw + sin( now * .13 ) * .9 ), .02, cos( boat.yaw + sin( now * .13 ) * .9 ) ) * 60.; rig.look = rig.look.lerp( to_local( lk ), 1. - exp( -1.8 * dt ) ); rig.look_w = lerpf( rig.look_w, .8, 1. - exp( -4. * dt ) ); rig.effort = lerpf( rig.effort, .05, 1. - exp( -dt ) )
 	locomotion( dt, hv, yaw ); tick( dt ); weather( dt, n.rain, 0., -999., maxf( Skies.sun_v.y, 0. ) * ( 1. - n.storm ) ); rig.curl_w.r = .8; rig.curl.r = [ .22, .28, .34, .40, .12 ]
 	if line_t < 0.: say( ( [ "Look at the size of it.", "No smoke. No bells. Nobody.", "They built so high, and nobody is home.", "Keep it quiet when we land." ] if boat.global_position.z < -700. else [ "I can see the bottom here.", "The gulls think we have fish.", "Is that really all glass?" ] ).pick_random() )
@@ -54,7 +54,7 @@ func step( dt: float ) -> void:
 		var up_ := car.ride( self, minf( dt, .05 ) ); hv = Vector3.ZERO; vel = hv; vy = 0.; ground = true; moving = false; stuck_t = 0.; to_state( "sit" ); rig.foot_w = 0.; if not up_: yaw = car.yaw
 		locomotion( dt, hv, yaw ); tick( dt ); return
 	dt = minf( dt, .05 ); var k := kn.k; var p := global_position; var kp := k.global_position; var d := Vector2( p.x - kp.x, p.z - kp.z ).length(); var wl := Land.calm( p.x, p.z ); var gy := Land.height( p.x, p.z ); var dep := maxf( wl - p.y, 0. ); fear = move_toward( fear, 0., dt * .22 ); line_t -= dt
-	var night := n.skies.hour > 18.9 or n.skies.hour < 6.; var wolf := Vector3.INF; for b in n.animals: if b.kind == "wolf" and not b.dead and b.state == "hunt" and b.global_position.distance_to( p ) < 22.: wolf = b.global_position
+	var night := n.skies.hour > 18.4 or n.skies.hour < 6.; var wolf := Vector3.INF; for b in n.animals: if b.kind == "wolf" and not b.dead and b.state == "hunt" and b.global_position.distance_to( p ) < 22.: wolf = b.global_position
 	if wolf != Vector3.INF: fear = 1.; if not said.has( "wolf" ) or n.time - said.wolf > 60.: said.wolf = n.time; say( "Wolves! Behind you!", "" )
 	# ---- where she wants to be
 	var back := Vector3( sin( kn.cy ), 0, cos( kn.cy ) ); var left := Vector3( back.z, 0, -back.x ); var goal := kp + left * 1.25 * kn.side - back * ( 1.0 if not k.aiming else 1.6 )

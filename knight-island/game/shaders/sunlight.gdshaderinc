@@ -1,11 +1,11 @@
 // The engine's own light (Burley, GGX, light through thin things) with one thing added: the sun is dimmed where a cloud stands in its way. SHEEN 0 leaves out the gloss, WRAP lets light round the edge.
 varying float skyl; varying float spec_;
 void light() {
-	float nl = dot( NORMAL, LIGHT ), l = clamp( nl, 0., 1. ), nv = max( abs( dot( NORMAL, VIEW ) ), 1e-3 ), r = ROUGHNESS, a = max( r * r, .002 ); vec3 L = LIGHT_COLOR * ATTENUATION * ( LIGHT_IS_DIRECTIONAL ? skyl : 1. );
+	float nl = dot( NORMAL, LIGHT ), l = clamp( nl, 0., 1. ), nv = clamp( abs( dot( NORMAL, VIEW ) ), 1e-3, 1. ), r = ROUGHNESS, a = max( r * r, .002 ); vec3 L = LIGHT_COLOR * ATTENUATION * ( LIGHT_IS_DIRECTIONAL ? skyl : 1. );
 #ifdef WRAP
 	float df = max( ( nl + r ) / ( ( 1. + r ) * ( 1. + r ) ), 0. ) / 3.14159;
 #else
-	vec3 H = normalize( LIGHT + VIEW ); float lh = clamp( dot( LIGHT, H ), 0., 1. ), f = 2. * lh * lh * r - .5, df = l / 3.14159 * ( 1. + f * pow( 1. - nv, 5. ) ) * ( 1. + f * pow( 1. - l, 5. ) );
+	vec3 H = normalize( LIGHT + VIEW + 1e-5 ); float lh = clamp( dot( LIGHT, H ), 0., 1. ), f = 2. * lh * lh * r - .5, df = l / 3.14159 * ( 1. + f * pow( 1. - nv, 5. ) ) * ( 1. + f * pow( 1. - l, 5. ) );
 #endif
 	DIFFUSE_LIGHT += L * ( df + ( vec3( 1. / 3.14159 ) - df ) * BACKLIGHT );
 #ifndef NO_SHEEN

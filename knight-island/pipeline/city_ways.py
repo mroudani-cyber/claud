@@ -1,7 +1,7 @@
 # city_ways.py : is there a way on foot between the places of the story, how long is it, by which corners? (houses, cars, drops and water shut)
 import sys, os, json, math, heapq, numpy as np, cv2
 G = os.path.dirname( os.path.abspath( __file__ ) ) + '/../game/city/'; X0, Z0 = -1060, -3250
-h = cv2.imread( G + 'town_h.png', -1 ); t = cv2.imread( G + 'town_top.png', -1 ); H = ( h[ ..., 2 ] * 256. + h[ ..., 1 ] ) / 65535 * 32 - 12; T = np.repeat( np.repeat( ( t[ ..., 2 ] * 256. + t[ ..., 1 ] ) / 65535 * 560 - 12, 2, 0 ), 2, 1 ); shut = cv2.dilate( ( ( T > H + 1.5 ) | ( H < -.3 ) ).astype( np.uint8 ), np.ones( ( 3, 3 ) ) ) > 0
+h = cv2.imread( G + 'town_h.map', -1 ); t = cv2.imread( G + 'town_top.map', -1 ); H = ( h[ ..., 2 ] * 256. + h[ ..., 1 ] ) / 65535 * 32 - 12; T = np.repeat( np.repeat( ( t[ ..., 2 ] * 256. + t[ ..., 1 ] ) / 65535 * 560 - 12, 2, 0 ), 2, 1 ); shut = cv2.dilate( ( ( T > H + 1.5 ) | ( H < -.3 ) ).astype( np.uint8 ), np.ones( ( 3, 3 ) ) ) > 0
 gz, gx = np.gradient( H ); shut |= np.hypot( gx, gz ) > 1.1
 j = json.load( open( G + 'things.json' ) )[ 'models' ]; r = np.fromfile( G + 'things.f32', np.float32 ).reshape( -1, 12 )
 for q in r:

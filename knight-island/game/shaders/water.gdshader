@@ -79,7 +79,7 @@ void fragment() {
 	}
 	F = clamp( F, 0., 1. );
 	// mirror: march the picture we already have; the sky fills the rest. A rough sea mirrors less at a low angle
-	float fres = ( .02 + .98 * pow( 1. - max( dot( N, V ), 0. ), 5. * exp( -2.69 * sig ) ) / ( 1. + 22.7 * pow( sig, 1.5 ) ) ) * hem, hit = 0.; vec3 seen = vec3( 0. );
+	float fres = ( .02 + .98 * pow( 1. - clamp( dot( N, V ), 0., 1. ), 5. * exp( -2.69 * sig ) ) / ( 1. + 22.7 * pow( sig, 1.5 ) ) ) * hem, hit = 0.; vec3 seen = vec3( 0. );
 	float glass = 0.; if ( ! below && mirror.y > .5 && F < .97 ) glass = smoothstep( 1.3, .5, abs( ( salt ? 0. : level ) - mirror.x ) ) * ( 1. - falls );
 	if ( glass > .001 ) {  // the mirrored island, bent by every wave, and drawn long where small waves tilt the surface towards you and away
 		vec2 vh = normalize( V.xz + 1e-5 ); float D = clamp( dist * .55, 1.2, 45. ), tot = 0., sp = min( sig * 1.5, .22 ); vec3 Nm = normalize( mix( vec3( 0., 1., 0. ), N, mix( 1., .55, smoothstep( 20., 200., dist ) ) ) );
