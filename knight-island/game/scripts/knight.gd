@@ -31,6 +31,10 @@ func _fit_pose() -> void:
 func fit( n: String, x: Transform3D, mask: int, hold_: Vector3, move := 1., turn_ := 6., off := .006, most := 1.1 ) -> Transform3D:  # starts from where it lay a moment ago, so it slides and never jumps
 	if fit_id.is_empty(): return x
 	var d: Transform3D = fit_was.get( n, Transform3D() ); d = d.interpolate_with( Transform3D(), 1. - exp( -7. * fit_dt ) ); var y: Transform3D = Land.core.gear_fit( fit_id[ n.trim_suffix( "_" ).trim_suffix( "#" ) ], x * d, mask, hold_, move, turn_, off, most ); fit_was[ n ] = x.affine_inverse() * y; return y
+func off_ground( x: Transform3D, by: Vector3, tip: Vector3, room := .025 ) -> Transform3D:  # what is long and hangs low is turned about the point it is held by until its end lies on the ground, never in it
+	var e := x * tip; if swimming or airborne or e.y > .5 or not rig.ground.is_valid(): return x
+	var o := x * by; var d := e - o; var L := d.length(); var fl: float = rig.ground.call( e )[ 0 ] + room; if e.y >= fl or L < .05: return x
+	var up := clampf( ( fl - o.y ) / L, -.98, .98 ); var f := Vector3( d.x, 0, d.z ); f = f.normalized() if f.length() > .02 else Vector3( 0, 0, 1 ); var b := Basis( Quaternion( d / L, f * sqrt( 1. - up * up ) + Vector3( 0, up, 0 ) ) ); return Transform3D( b * x.basis, o + b * ( x.origin - o ) )
 func follow_hand( q: String, a: Transform3D, b: Transform3D ) -> void:  # the thing in this hand has moved from a to b: the hand goes with it
 	var d := b * a.affine_inverse(); if d.origin.length() + ( d.basis.x - Vector3.RIGHT ).length() < .0012 and ( d.basis.y - Vector3.UP ).length() < .001: return
 	var H := rig.g( "hand_" + q ); var U := rig.g( "upperarm_" + q ).origin; var pole := rig.g( "lowerarm_" + q ).origin - ( U + H.origin ) * .5; var w := d * H.origin; var F := d.basis.orthonormalized() * H.basis.orthonormalized() * ( rig.hand[ q ] as Basis ); rig.reach( q, w, F, pole, 1., 1. )
@@ -44,6 +48,7 @@ func _ready() -> void:
 		sk.add_child( hat ); skins.append( hat )
 	for i in 4: var b := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3( .020, 1., .004 ); b.mesh = bm; b.material_override = Wardrobe.get_( "knight", "leather" ); b.visible = false; sk.add_child( b ); straps.append( b )
 	for i: MeshInstance3D in model.find_children( "cape_*", "MeshInstance3D", true, false ): cape = Cloth.new( sk, i, func( _v: Vector3, w: Dictionary ) -> bool: return w.get( "spine_03", 0. ) > .5, .30 ); skins.append( cape.mi ); cape.mi.set_instance_shader_parameter( "soak", Vector4( 0, -99, 0, 0 ) )
+	for i: MeshInstance3D in model.find_children( "skirt_*", "MeshInstance3D", true, false ): kilt = Cloth.new( sk, i, func( v: Vector3, _w: Dictionary ) -> bool: return v.y > .90, .10, false, func( v: Vector3 ) -> Vector3: var q := clampf( ( .90 - v.y ) / .31, 0., 1. ); return Vector3( v.x * ( 1. + .22 * q ), v.y - .02 * q, v.z * ( 1. + .30 * q ) ), .05 ); kilt.aside = true; skins.append( kilt.mi )
 	_fit_load(); rig.solve = _solve; set_helm( true )
 # ---- the helmet: the right hand lifts it off, the left helps if it is free, and it hangs on his belt by its strap
 const HAT_C := Vector3( 0, 1.72, .07 ); const HAT_S := 2.1; var hat: MeshInstance3D; var hair_m: Array[ MeshInstance3D ] = []; var hat_t := -1.; var hat_to := true; var hat_had := ""; var hat_u := 0.
@@ -151,7 +156,7 @@ func _solve( dt: float ) -> void:
 		if in_hand == next_mode and in_hand != "" and draw_t > .6 and in_hand in [ "sword", "axe", "torch" ]: _blade( C, 0. )
 	_steady( C, dt )
 	if boat and boat.here( self ) and not boat.hop.has( self ): boat.legs( self, true ); boat.hands( self )
-	_hung(); _drape( dt )
+	_hung(); _kilt( dt ); _drape( dt )
 var hand_at := Transform3D(); var hand_go := 0.
 func _steady( C: Transform3D, dt: float ) -> void:  # while he puts one thing away and takes another the hand travels: no arm is in two places within a blink. What it holds goes along
 	var H := rig.g( "hand_r" ); H.basis = H.basis.orthonormalized(); var to := C.affine_inverse() * H; hand_go = .35 if draw_t >= 0. or hat_t >= 0. else maxf( 0., hand_go - dt )
@@ -161,25 +166,35 @@ func _steady( C: Transform3D, dt: float ) -> void:  # while he puts one thing aw
 	var S_ := rig.g( "upperarm_r" ).origin; var el := rig.g( "lowerarm_r" ).origin - ( S_ + H.origin ) * .5; if el.length() < .03: el = Vector3( -1, -.4, -.4 )
 	rig.reach( "r", X.origin, X.basis * ( rig.hand.r as Basis ), el.normalized(), 1., 1. )
 	if in_hand != "" and arms.has( in_hand ): var N_ := rig.g( "hand_r" ); N_.basis = N_.basis.orthonormalized(); arms[ in_hand ].transform = N_ * H.affine_inverse() * ( arms[ in_hand ].transform as Transform3D ); var a_: Transform3D = arms[ in_hand ].transform; var b_ := fit( in_hand + "#", a_, ALL_ | HEAD_, Vector3.ZERO, .6, 5., .012 ); follow_hand( "r", a_, b_ ); arms[ in_hand ].transform = b_
-var cape: Cloth; const BELT: Array[ Vector3 ] = [ Vector3( .31, .84, -.180 ), Vector3( .25, .94, -.212 ), Vector3( .215, 1.0, -.212 ), Vector3( .165, 1.09, -.194 ), Vector3( .14, 1.15, -.183 ), Vector3( .105, 1.22, -.160 ), Vector3( .07, 1.27, -.138 ), Vector3( .03, 1.34, -.145 ), Vector3( 0, 1.40, -.148 ), Vector3( -.04, 1.46, -.145 ) ]  # his sword belt across the back
+var cape: Cloth; const BELT: Array[ Vector3 ] = [ Vector3( .31, .84, -.180 ), Vector3( .25, .94, -.212 ), Vector3( .215, 1.0, -.212 ), Vector3( .165, 1.09, -.194 ), Vector3( .14, 1.15, -.183 ), Vector3( .105, 1.22, -.160 ), Vector3( .07, 1.27, -.138 ), Vector3( .03, 1.34, -.145 ), Vector3( 0, 1.40, -.148 ), Vector3( -.04, 1.46, -.145 ) ]; const BELT_W: Array[ float ] = [ .06, .27, .38, .49, .60, .70, .80, .92, .97, .97 ]  # his sword belt across the back, and how much each point of it follows the chest
+var kilt: Cloth
+func _kilt( dt: float ) -> void:  # the skirt of his coat lies on the plates of his legs
+	if kilt == null: return
+	var c := PackedFloat32Array(); var put_ := func( a: Vector3, b: Vector3, r: float ) -> void: c.append_array( [ a.x, a.y, a.z, b.x, b.y, b.z, r, 3. ] )
+	var H: Array[ Vector3 ] = []
+	for q: String in [ "l", "r" ]: var h := rig.g( "thigh_" + q ).origin; var k := rig.g( "calf_" + q ).origin; var a := rig.g( "foot_" + q ).origin; var m := h.lerp( k, .5 ); H.append( h ); put_.call( h.lerp( k, .12 ), m, .150 ); put_.call( m, k, .132 ); put_.call( k, a, .118 )
+	put_.call( H[ 0 ], H[ 1 ], .135 ); kilt.step( Vector3( Land.wind_v.x, 0, Land.wind_v.y ) * .3, vel, .15 if swimming else 1.2, 6. if swimming else 4.5, 0, .0, c, .75, -9. if swimming or airborne else .012, dt )
 func _drape( dt: float ) -> void:
 	if cape == null: return
-	var belt_ := [ rig.g( "pelvis" ) * rig.rest( "pelvis" ).affine_inverse(), rig.g( "spine_03" ) * rig.rest( "spine_03" ).affine_inverse() ]
+	var bp := rig.g( "pelvis" ) * rig.rest( "pelvis" ).affine_inverse(); var bs := rig.g( "spine_03" ) * rig.rest( "spine_03" ).affine_inverse(); var belt := PackedVector3Array(); for i in BELT.size(): belt.append( ( bp * BELT[ i ] ).lerp( bs * BELT[ i ], BELT_W[ i ] ) )
 	var c := PackedFloat32Array(); var put_ := func( n: String, a: Vector3, b: Vector3, r: float, over: float ) -> void: var x: Transform3D = arms[ n ].transform; var p := x * a; var q := x * b; c.append_array( [ p.x, p.y, p.z, q.x, q.y, q.z, r, over ] )
 	put_.call( "scabbard", Vector3( 0, 0, .0 ), Vector3( 0, 0, .92 ), .050, 0. ); if in_hand != "sword": put_.call( "sword", Vector3( 0, 0, -.25 ), Vector3.ZERO, .045, 0. )
 	if in_hand != "axe": put_.call( "axe", Vector3( 0, -.34, 0 ), Vector3( 0, .38, 0 ), .042, 0. ); put_.call( "axe", Vector3( 0, .335, -.04 ), Vector3( 0, .335, .14 ), .042, 0. ); put_.call( "axe", Vector3( 0, .255, .13 ), Vector3( 0, .40, .13 ), .028, 2. )
 	if in_hand != "revolver": put_.call( "revolver", Vector3( 0, 0, 0 ), Vector3( 0, -.10, -.035 ), .038, 2. )
 	put_.call( "holster", Vector3( 0, 0, -.07 ), Vector3( 0, 0, .23 ), .050, 2. )
-	for i in BELT.size() - 1: var p: Vector3 = belt_[ 0 if BELT[ i ].y < 1.1 else 1 ] * BELT[ i ]; var q: Vector3 = belt_[ 0 if BELT[ i + 1 ].y < 1.1 else 1 ] * BELT[ i + 1 ]; c.append_array( [ p.x, p.y, p.z, q.x, q.y, q.z, .072, 2. ] )
-	if in_hand != "torch": put_.call( "torch", Vector3( 0, -.24, 0 ), Vector3( 0, .28, 0 ), .060, 0. )
+	for i in belt.size() - 1: var p := belt[ i ]; var q := belt[ i + 1 ]; c.append_array( [ p.x, p.y, p.z, q.x, q.y, q.z, .072, 2. ] )
+	if in_hand != "torch": put_.call( "torch", Vector3( 0, -.24, 0 ), Vector3( 0, .30, 0 ), .064, 2. )
 	if in_hand != "shotgun": put_.call( "shotgun", Vector3( 0, -.03, -.28 ), Vector3( 0, 0, .64 ), .055, 1. )
 	if not shield_on: put_.call( "shield", Vector3( 0, .16, 0 ), Vector3( 0, -.16, 0 ), .22, 1. )
-	cape.step( Vector3( Land.wind_v.x, 0, Land.wind_v.y ) * .55, vel, .12 if swimming else 1.15, 5. if swimming else 2.2, ALL_ | 512 | 2048, .014, c, .55, -9. if swimming or airborne else .015, dt ); _hat_ride()
+	var body_ := func( a: Vector3, b: Vector3, r: float ) -> void: c.append_array( [ a.x, a.y, a.z, b.x, b.y, b.z, r, 3. ] )  # it never comes through him, however fast he sits down or turns
+	body_.call( rig.g( "pelvis" ).origin, rig.g( "spine_03" ).origin, .12 ); for q: String in [ "l", "r" ]: var h := rig.g( "thigh_" + q ).origin; var k_ := rig.g( "calf_" + q ).origin; body_.call( h, k_, .13 ); body_.call( k_, rig.g( "foot_" + q ).origin, .10 )
+	cape.step( Vector3( Land.wind_v.x, 0, Land.wind_v.y ) * .55, vel, .12 if swimming else 1.15, 5. if swimming else 2.2, ALL_ | 512 | 2048, .014, c, .55, -9. if swimming or airborne else .015, dt, .012 if crouching else 0. ); _hat_ride()
 func _hung() -> void:  # last of all, when arms and legs are where they will be seen
 	_fit_pose()
 	for n: String in [ "sword", "shotgun", "revolver", "axe", "torch" ]:
 		if n != in_hand and n != "sword" and n != "revolver": arms[ n ].transform = fit( n + "_", stowed( n ), ALL_ | ( 5120 if n == "torch" and draw_t < 0. and hat_t < 0. else 0 ), Vector3( 0, 0, -.1 ) if n == "shotgun" else Vector3( 0, .1, 0 ), 1., 5. )
-	var ss := fit( "scabbard" if in_hand == "sword" else "sword_", stowed( "sword" ), ALL_ | 1536, Vector3( 0, 0, .06 ), .6, 8. ); arms.scabbard.transform = ss; if in_hand != "sword": arms.sword.transform = ss
+	var ss := fit( "scabbard" if in_hand == "sword" else "sword_", stowed( "sword" ), ALL_ | 1536, Vector3( 0, 0, .06 ), .6, 8. ); ss = off_ground( ss, Vector3.ZERO, Vector3( 0, 0, .94 ) ); arms.scabbard.transform = ss; if in_hand != "sword": arms.sword.transform = ss
+	if in_hand != "axe": arms.axe.transform = off_ground( arms.axe.transform, Vector3( 0, .30, 0 ), Vector3( 0, -.37, 0 ) )
 	var ho := fit( "holster", stowed( "revolver" ), ALL_ | 5120, Vector3( 0, 0, -.05 ), 1., 5. ); if in_hand != "revolver": ho = fit( "revolver_", ho, ALL_, Vector3( 0, 0, -.05 ), 1., 5. )
 	arms.holster.transform = ho * HOL; if in_hand != "revolver": arms.revolver.transform = ho
 	if not shield_on: arms.shield.transform = fit( "shield_", stowed( "shield" ), ALL_, Vector3( 0, .1, 0 ), 1., 3. )
@@ -221,7 +236,7 @@ func _blade( _C: Transform3D, dt: float ) -> void:  # held the way the clip move
 		elif in_hand == "axe": hp = Vector3( -.27, -.33, .10 ); t_ = Vector3( .05, -.12, .99 )
 		elif blocking: hp = Vector3( -.30, -.12, .10 ); t_ = Vector3( -.20, .62, .76 )
 		t_ = t_.normalized(); var n_ := Vector3( -1, 0, -.12 ); var w_ := arm_rest * ( smoothstep( .62, 1., draw_t ) if draw_t >= 0. else 1. ); rig.hold( "r", _C * ( hp + Vector3( 0, sin( phase * TAU * 2. ) * .012 * bob, 0 ) ), _C.basis * t_.cross( n_ ), _C.basis * n_, _C.basis * Vector3( -.55, -.35, -.85 ), w_, .70, .030 )
-	_grip(); var a_: Transform3D = arms[ in_hand ].transform; var b_ := fit( in_hand, a_, ALL_ | HEAD_, { sword = Vector3( 0, 0, -.08 ), axe = Vector3( 0, -.05, 0 ), torch = Vector3( 0, -.1, 0 ) }[ in_hand ], .6, 5., .012 ); follow_hand( "r", a_, b_ ); arms[ in_hand ].transform = b_
+	_grip(); var a_: Transform3D = arms[ in_hand ].transform; var b_ := fit( in_hand, a_, ALL_ | HEAD_, { sword = Vector3( 0, 0, -.08 ), axe = Vector3( 0, -.05, 0 ), torch = Vector3( 0, -.1, 0 ) }[ in_hand ], .6, 5., .012 ); b_ = off_ground( b_, Vector3( 0, 0, -.08 ), Vector3( 0, 0, .93 ) ) if in_hand == "sword" else off_ground( b_, Vector3.ZERO, Vector3( 0, .39, .10 ) if in_hand == "axe" else Vector3( 0, .30, 0 ) ); follow_hand( "r", a_, b_ ); arms[ in_hand ].transform = b_
 	if in_hand == "axe" and two > .02: rig.hold( "l", b_ * Vector3( 0, -.30, 0 ), b_.basis * Vector3( -.2, .1, 1 ), b_.basis * Vector3( .97, 0, .2 ), Vector3( .6, -.8, .2 ), two )
 func _grip() -> void:
 	var h := rig.palm_frame( "r", .70, .030 ); var f := h.basis.x; var n := h.basis.y; var t := h.basis.z

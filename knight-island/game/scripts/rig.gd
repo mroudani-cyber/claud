@@ -82,6 +82,7 @@ func _plant( q: String, F: Transform3D, rel: Transform3D, floor_: float, dt: flo
 	if L.st >= 0.: L.st += dt / .27; up = sin( clampf( L.st, 0., 1. ) * PI ) * .055; if L.st >= 1.: L.st = -1.
 	if absf( L.yo ) > .001: F = Transform3D( Basis( Vector3.UP, L.yo ), ball - Basis( Vector3.UP, L.yo ) * ball ) * F
 	F.origin += X.basis.inverse() * ( L.off as Vector3 ) + Vector3( 0, up, 0 ); var sink := floor_ + ry - ( F * rel.origin ).y; if sink > 0. and foot_w > .3: F.origin.y += sink * foot_w  # no toe goes into the ground
+	elif settle > 0. and sink > -.14: F.origin.y += ( sink + up ) * settle * foot_w  # and who squats still has both feet on it
 	return F
 # ---- off the ground: the leg he pushed with trails, the other swings up, then both reach for the floor. Landing sinks into the knees as deep as the fall was hard
 var air_w := 0.; var air_to := 0.; var rise := 0.; var lead := "l"; var dip := 0.; var dip_v := 0.
@@ -105,7 +106,7 @@ func _legs( dt: float ) -> void:
 		var F: Transform3D = keep[ q ]; var lift := clampf( ( F.origin.y - rest( "foot_" + q ).origin.y ) / .16, 0., 1. ); F.origin.y += fo[ q ] - 0.; var tilt := Quaternion( Vector3.UP, ( fn[ q ] as Vector3 ).lerp( Vector3.UP, lift * .8 + ( 1. - foot_w ) * .2 ).normalized() ); F.basis = Basis( tilt ) * F.basis; F = _plant( q, F, rel[ q ], fo[ q ], dt ); if air_w > .004: F = _air( q, F, P )
 		var T := g( "thigh_" + q ); var kd := ( g( "calf_" + q ).origin - ( T.origin + F.origin ) * .5 ); var fwd: Vector3 = F.basis * ( toe[ q ] as Basis ) * Vector3( 0, 0, 1 ); var pole: Vector3 = kd.normalized() * 1.2 + fwd * .5 if kd.length() > .03 else fwd
 		_two( "thigh_" + q, "calf_" + q, "foot_" + q, F.origin, pole, knee[ q ], len_[ "k" + q ], F.basis, 1., 1., true )
-var fold := 0.; var last: Callable; var bench := 0.  # 0 to 1: she sits, and the cloth lies on whatever she sits on
+var settle := 0.; var fold := 0.; var last: Callable; var bench := 0.  # 0 to 1: she sits, and the cloth lies on whatever she sits on
 func _skirt() -> void:  # a long skirt goes where knees and calves push it; the springs then make cloth of that
 	var M := g( "pelvis" ) * rest( "pelvis" ).affine_inverse()
 	if gown.is_empty():

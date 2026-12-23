@@ -28,8 +28,15 @@ func pose() -> Array:
 	return o
 func step( wind: Vector3, move: Vector3, weight: float, thick: float, mask: int, off: float, caps: PackedFloat32Array, carry: float, floor_: float, dt: float, hold := 0., at := [], show := true ) -> void:
 	if at.is_empty(): at = pose()
-	for i in binds.size(): skins_[ binds[ i ][ 0 ] ] = at[ i ]
-	var r: Array = Land.core.cloth_step( id, sk.global_transform, skins_, wind, move, weight, thick, mask, off, caps, carry, floor_, dt, hold ); torn = r[ 3 ]; if not show: return
+	collect(); for i in binds.size(): skins_[ binds[ i ][ 0 ] ] = at[ i ]
+	var X := sk.global_transform; if not aside or not show: _take( Land.core.cloth_step( id, X, skins_, wind, move, weight, thick, mask, off, caps, carry, floor_, dt, hold ), show ); return
+	job = WorkerThreadPool.add_task( func() -> void: got = Land.core.cloth_step( id, X, skins_, wind, move, weight, thick, mask, off, caps, carry, floor_, dt, hold ), true ); collect.call_deferred()  # on another core, while the rest of the frame goes on (his cape above all); fetched after the last bone has moved. Only for cloth that does not ask for the armour (mask 0)
+var aside := false; var job := -1; var got := []
+func collect() -> void:
+	if job < 0: return
+	WorkerThreadPool.wait_for_task_completion( job ); job = -1; _take( got, true )
+func _take( r: Array, show: bool ) -> void:
+	torn = r[ 3 ]; if not show: return
 	arr[ Mesh.ARRAY_VERTEX ] = r[ 0 ]; arr[ Mesh.ARRAY_NORMAL ] = r[ 1 ]; arr[ Mesh.ARRAY_TANGENT ] = r[ 2 ]
 	mesh.clear_surfaces(); mesh.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, arr ); mi.set_surface_override_material( 0, mat )
 

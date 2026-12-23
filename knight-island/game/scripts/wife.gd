@@ -6,7 +6,7 @@ func _init() -> void: super( "wife" )
 func _ready() -> void:
 	super(); stepped.connect( func( p: Vector3, h: float ) -> void: n.footstep( self, p, h ) ); lamp = Node3D.new(); sk.add_child( lamp ); var g := Scatter.glb( "res://models/lantern.glb" ); var m: ArrayMesh = ( g.values()[ 0 ] as ArrayMesh ).duplicate(); for s in m.get_surface_count(): m.surface_set_material( s, _pane() if ( m.surface_get_material( s ) as Material ).resource_name.ends_with( "_glass" ) else Mats.scan( ( m.surface_get_material( s ) as Material ).resource_name, Vector2( 0, 1e5 ), true ) )
 	var b := m.get_aabb(); var i := MeshInstance3D.new(); i.mesh = m; var s := .30 / b.size.y; i.scale = Vector3.ONE * s; i.position = -Vector3( b.get_center().x, b.end.y, b.get_center().z ) * s; lamp.add_child( i ); lamp_l = OmniLight3D.new(); lamp_l.light_color = Color( 1., .64, .32 ); lamp_l.omni_range = 11.; lamp_l.omni_attenuation = 1.25; lamp_l.position.y = -.17; lamp.add_child( lamp_l ); _light(); lamp.visible = false; rig.solve = _solve; rig.last = _dress
-	for i_: MeshInstance3D in model.find_children( "gown_*", "MeshInstance3D", true, false ): gown_src = i_; gown = Cloth.new( sk, i_, _sewn, .05, false, _wide, .042 ); skins.append( gown.mi )
+	for i_: MeshInstance3D in model.find_children( "gown_*", "MeshInstance3D", true, false ): gown_src = i_; gown = Cloth.new( sk, i_, _sewn, .05, false, _wide, .042 ); gown.aside = true; skins.append( gown.mi )
 # ---- her skirt is cloth: it falls over thighs and knees, swings when she walks and lies on the ground when she kneels
 var kneel := 0.; var gown: Cloth; var gown_src: MeshInstance3D; var gown_near := false
 func _sewn( v: Vector3, w: Dictionary ) -> bool:  # loose from just under the waist: a thigh that lifts must not come out through a seam
@@ -25,7 +25,7 @@ func _dress( dt: float ) -> void:
 	if near != gown_near: gown_near = near; gown.mi.visible = near; gown_src.visible = not near; sims[ 0 ].active = not near; over = true
 	if not near: return
 	var J := legs_( func( b: String ) -> Vector3: return rig.g( b ).origin ); if over or torn_t > .4: _put_on( J ); torn_t = 0.
-	gown.step( Vector3( Land.wind_v.x, 0, Land.wind_v.y ) * .35, vel, .15 if swimming else 1.1, 6. if swimming else 4.2, 0, .0, _caps( J ), .72, -9. if swimming else .012, dt, .30 * rig.bench )
+	gown.step( Vector3( Land.wind_v.x, 0, Land.wind_v.y ) * .35, vel, .15 if swimming else 1.1, 6. if swimming else 4.2, 0, .0, _caps( J ), .72, -9. if swimming else .012, dt )
 var gown_at := Vector3.INF; var torn_t := 0.
 func legs_( f: Callable ) -> PackedVector3Array:
 	var o := PackedVector3Array()
@@ -35,6 +35,7 @@ func _caps( J: PackedVector3Array ) -> PackedFloat32Array:
 	var c := PackedFloat32Array(); var put_ := func( a: Vector3, b: Vector3, r: float ) -> void: c.append_array( [ a.x, a.y, a.z, b.x, b.y, b.z, r, 3. ] )
 	put_.call( J[ 0 ], J[ 4 ], .100 )
 	for i in [ 0, 4 ]: var m := J[ i ].lerp( J[ i + 1 ], .5 ); put_.call( J[ i ], m, .094 ); put_.call( m, J[ i + 1 ], .088 ); put_.call( J[ i + 1 ], J[ i + 2 ], .070 ); put_.call( J[ i + 2 ], J[ i + 3 ], .052 )
+	if rig.bench > .3: var o := ( J[ 0 ] + J[ 4 ] ) * .5 + Vector3( 0, -.225, -.04 ); put_.call( o - Vector3( .30, 0, 0 ), o + Vector3( .30, 0, 0 ), .11 * smoothstep( .3, 1., rig.bench ) )  # what she sits on
 	return c
 func _put_on( J: PackedVector3Array ) -> void:  # after a cut or a jump: she is dressed standing, and goes over into the pose she is in before anyone looks
 	var to := gown.pose(); var R := legs_( func( b: String ) -> Vector3: return rig.rest( b ).origin )
@@ -133,7 +134,7 @@ func step( dt: float ) -> void:
 	hv = hv.lerp( Vector3( rv.x, 0, rv.z ), .3 ); vel = hv; if hv.length() > .35: yaw = lerp_angle( yaw, atan2( hv.x, hv.z ), 1. - exp( -8. * dt ) )
 	elif d < 5. and d > .4 and not busy(): var a := atan2( kp.x - p.x, kp.z - p.z ); if absf( wrapf( a - yaw, -PI, PI ) ) > 1.1: yaw = lerp_angle( yaw, a, 1. - exp( -2.6 * dt ) )
 	rotation.y = yaw; crouching = k.crouching and d < 12. and wolf == Vector3.INF and not swimming and speed < ( 2.3 if crouching else 1.7 ); to_state( "swim" if swimming else "crouch" if crouching else "air" if fell_t > .16 else "move" ); rig.foot_w = lerpf( rig.foot_w, 0. if swimming or fell_t > .1 else 1., 1. - exp( -9. * dt ) )
-	var lk := kp + Vector3( 0, 1.6, 0 ) if wolf == Vector3.INF else wolf + Vector3( 0, .6, 0 ); if speed > 1.5: lk = p + hv.normalized() * 8. + Vector3( 0, 1.4, 0 )
+	var lk: Vector3 = k.to_global( k.rig.face_x.origin + Vector3( 0, .06, 0 ) ) if wolf == Vector3.INF else wolf + Vector3( 0, .6, 0 ); if speed > 1.5: lk = p + hv.normalized() * 8. + Vector3( 0, 1.4, 0 )
 	rig.look = rig.look.lerp( to_local( lk ), 1. - exp( -4. * dt ) ); rig.look_w = lerpf( rig.look_w, 0. if swimming else .8, 1. - exp( -4. * dt ) ); rig.effort = lerpf( rig.effort, clampf( speed / 7., 0., .8 ), 1. - exp( -.6 * dt ) ); var lamp_want := night and not swimming and not ( busy() and act_name != "talk" ); lamp_on = move_toward( lamp_on, 1. if lamp_want else 0., dt * 2. ); lamp.visible = lamp_on > .3; lamp_l.light_energy = lamp_on * ( 1.5 + .12 * sin( now * 13. ) + .08 * sin( now * 29. ) ); fold = move_toward( fold, 1. if ( n.rain > .1 or n.wind > 12. ) and speed < .3 and lamp_on < .1 else 0., dt * 1.4 ); P( "stand/blend_amount", smoothstep( 0., 1., fold ) )
 	_idle( dt, k, d ); locomotion( dt, hv, yaw ); tick( dt ); stir( dt, n, wl ); weather( dt, n.rain, n.sheltered( p ), wl, maxf( Skies.sun_v.y, 0. ) * ( 1. - n.storm ) ); if lamp_on < .01: rig.curl_w.r = .8; rig.curl.r = [ .22, .28, .34, .40, .12 ]
 func did_swim() -> void: if not said.has( "swim" ): said.swim = 1; say( "It's freezing!", "" )
