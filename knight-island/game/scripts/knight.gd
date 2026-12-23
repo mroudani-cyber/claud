@@ -101,7 +101,7 @@ func handle( dt: float ) -> void:  # timers of the hands; called once per frame 
 		if hat_t >= 1.: hat_finish()
 	aim = move_toward( lerpf( aim, 1. if aiming and draw_t < 0. else 0., 1. - exp( -11. * dt ) ), 1. if aiming and draw_t < 0. else 0., dt * .4 ); block = lerpf( block, 1. if blocking else 0., 1. - exp( -16. * dt ) ); trig = maxf( 0., trig - dt * 7. ); ham = move_toward( ham, 0., dt * 5. ) if mode == "revolver" else ham; cyl = lerpf( cyl, cyl_to, 1. - exp( -22. * dt ) )
 	if draw_t >= 0.:
-		var was := draw_t; draw_t += dt / .62
+		var was := draw_t; draw_t += dt / .78
 		if was < .32 and draw_t >= .32: in_hand = ""; event.emit( "stow", Transform3D() )
 		if was < .62 and draw_t >= .62: in_hand = next_mode; mode = next_mode; shield_on = mode in [ "sword", "revolver", "torch" ]; event.emit( "draw", Transform3D() )
 		if draw_t >= 1.: draw_t = -1.
@@ -146,10 +146,20 @@ func _solve( dt: float ) -> void:
 		"sword", "axe", "torch": _blade( C, dt )
 	_hat( C )
 	if pulling:
-		var n := mode if draw_t < .47 else next_mode; var w := smoothstep( 0., .28, draw_t ) * ( 1. - smoothstep( .66, 1., draw_t ) ); _reach_stowed( n, w )
+		var n := mode if draw_t < .35 else next_mode; var w := smoothstep( 0., .28, draw_t ) * ( 1. - smoothstep( .66, 1., draw_t ) ); _reach_stowed( n, w )
 		if in_hand == next_mode and in_hand != "" and draw_t > .6 and in_hand in [ "sword", "axe", "torch" ]: _blade( C, 0. )
+	_steady( C, dt )
 	if boat and boat.here( self ) and not boat.hop.has( self ): boat.legs( self, true ); boat.hands( self )
 	_hung(); _drape( dt )
+var hand_at := Transform3D(); var hand_go := 0.
+func _steady( C: Transform3D, dt: float ) -> void:  # while he puts one thing away and takes another the hand travels: no arm is in two places within a blink. What it holds goes along
+	var H := rig.g( "hand_r" ); H.basis = H.basis.orthonormalized(); var to := C.affine_inverse() * H; hand_go = .35 if draw_t >= 0. or hat_t >= 0. else maxf( 0., hand_go - dt )
+	if hand_go <= 0.: hand_at = to; return
+	var way := to.origin - hand_at.origin; if draw_t < 0. and hat_t < 0. and way.length() < .01: hand_go = 0.; hand_at = to; return
+	var e := 1. - exp( -34. * dt ); var q0 := hand_at.basis.get_rotation_quaternion(); var q1 := to.basis.get_rotation_quaternion(); var an := q0.angle_to( q1 ); var at := Transform3D( Basis( q0.slerp( q1, minf( e, 26. * dt / maxf( an, .001 ) ) ) ), hand_at.origin + ( way * e ).limit_length( 7.5 * dt ) ); hand_at = at; var X := C * at
+	var S_ := rig.g( "upperarm_r" ).origin; var el := rig.g( "lowerarm_r" ).origin - ( S_ + H.origin ) * .5; if el.length() < .03: el = Vector3( -1, -.4, -.4 )
+	rig.reach( "r", X.origin, X.basis * ( rig.hand.r as Basis ), el.normalized(), 1., 1. )
+	if in_hand != "" and arms.has( in_hand ): var N_ := rig.g( "hand_r" ); N_.basis = N_.basis.orthonormalized(); arms[ in_hand ].transform = N_ * H.affine_inverse() * ( arms[ in_hand ].transform as Transform3D )
 var cape: Cloth
 func _drape( dt: float ) -> void:
 	if cape == null: return

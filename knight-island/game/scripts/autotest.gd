@@ -4,7 +4,7 @@ var g: Game; var p: Player; var n: Nature; var k: Knight; var bad := 0; var good
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS; p = g.player; n = g.nature; k = p.k; await wait( .2 ); g.menu( false ); g.hud.fade = 0.; if g.args.has( "touch" ): Settings.as_phone = true; g.hud.touch = true
 	if g.args.has( "hour" ): g.skies.hour = float( g.args.hour )
-	g.nature.hour_rate = 0.; n.set_weather( g.args.get( "sky", "clear" ), true ); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; var L: PackedStringArray = g.args.auto.split( "," ); if L[ 0 ] == "logic": await logic()
+	g.nature.hour_rate = 0.; n.set_weather( g.args.get( "sky", "clear" ), true ); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; var L: PackedStringArray = g.args.auto.split( "," ); if L[ 0 ] == "logic" or L[ 0 ] in PARTS: await call( L[ 0 ] )
 	elif L[ 0 ] == "boat": await boat()
 	else:
 		g.set_process( false ); g.skies.sun.shadow_enabled = false; p.cam.global_transform = Transform3D( Basis.looking_at( Vector3( .01, 1, 0 ) ), Vector3( 0, 900, 0 ) )
@@ -12,7 +12,7 @@ func _ready() -> void:
 		g.skies.sun.shadow_enabled = true; g.set_process( true )
 		get_viewport().disable_3d = true
 		for s in L: await call( "s_" + s )
-	if L[ 0 ] in [ "logic", "boat" ]: print( "RESULT good ", good, " bad ", bad )
+	if L[ 0 ] in [ "logic", "boat" ] + PARTS: print( "RESULT good ", good, " bad ", bad )
 	get_tree().quit()
 func ok( t: String, v: bool, info: Variant = "" ) -> void:
 	if v: good += 1
@@ -180,9 +180,11 @@ func s_poses() -> void:
 	for w: String in g.args.get( "arms", "shotgun+revolver" ).split( "+" ):
 		arm( w ); await wait( .5 ); p.held.aim = true; await wait( .8 ); await around( w, k, 2.1, 1.25, [ 60., 180., 300. ] ); p.held.clear(); await wait( .5 )
 # ---------------------------------------------------------------- behaviour
-func logic() -> void:
+func logic() -> void: for m: String in PARTS: await call( m )
+const PARTS := [ "t_move", "t_arms", "trees", "t_world", "t_walk" ]
+func t_move() -> void:
 	ok( "stands on the ground at home", absf( k.global_position.y - Land.height( k.global_position.x, k.global_position.z ) ) < .4, k.global_position ); await wait( .6 ); ok( "is on the floor", p.ground, p.ground )
-	at( 60, 300, 3.3 ); await wait( .4 ); var a := k.global_position; p.stick = Vector2( 0, 1 ); await wait( 2. ); var d := k.global_position.distance_to( a ); ok( "jogs about 4 m/s", d > 5.6 and d < 9., d ); p.held.sprint = true; await wait( .8 ); a = k.global_position; await wait( 1. ); d = k.global_position.distance_to( a ); ok( "sprints about 6 m/s", d > 5. and d < 7.2, d ); ok( "she keeps up", g.wife.global_position.distance_to( k.global_position ) < 7., g.wife.global_position.distance_to( k.global_position ) ); p.held.clear(); p.stick = Vector2.ZERO; await wait( .7 ); ok( "stops", p.hv.length() < .1, p.hv.length() )
+	at( 42, 428, PI * .5 ); await wait( .4 ); var a := k.global_position; p.stick = Vector2( 0, 1 ); await wait( 2. ); var d := k.global_position.distance_to( a ); ok( "jogs about 4 m/s", d > 5.6 and d < 9., d ); p.held.sprint = true; await wait( .8 ); a = k.global_position; await wait( 1. ); d = k.global_position.distance_to( a ); ok( "sprints about 6 m/s", d > 5. and d < 7.2, d ); ok( "she keeps up", g.wife.global_position.distance_to( k.global_position ) < 7., g.wife.global_position.distance_to( k.global_position ) ); p.held.clear(); p.stick = Vector2.ZERO; await wait( .7 ); ok( "stops", p.hv.length() < .1, p.hv.length() )
 	await wait( 2. ); ok( "she comes to his side", g.wife.global_position.distance_to( k.global_position ) < 2.8, g.wife.global_position.distance_to( k.global_position ) ); var y0 := k.global_position.y; p.tap( "jump" ); var top := 0.; for i in 60: await get_tree().process_frame; top = maxf( top, k.global_position.y - y0 )
 	ok( "jump height", top > .5 and top < 1.2, top ); a = k.global_position; p.tap( "roll" ); await wait( 1.2 ); ok( "roll distance", k.global_position.distance_to( a ) > 2. and k.global_position.distance_to( a ) < 6.5, k.global_position.distance_to( a ) )
 	# every weapon change
@@ -198,7 +200,8 @@ func logic() -> void:
 		g.wife.stop_act(); g.wife.act( c, 1., false, .35, .5 ); await wait( .6 ); p.stick = Vector2( 0, 1 ); p.held.sprint = true; var t_ := 0.; while t_ < 1.6: await get_tree().process_frame; t_ += get_process_delta_time(); var lq: Quaternion = g.wife.sk.get_bone_pose_rotation( g.wife.rig.B.calf_l ); glide += int( g.wife.speed > 1.2 and lq.angle_to( leg_ ) < .002 or g.wife.speed > 1.2 and g.wife.tree.get( "parameters/o0/internal_active" ) or g.wife.thaws > 0 ); leg_ = lq; hover = maxf( hover, g.wife.global_position.y - Land.height( g.wife.global_position.x, g.wife.global_position.z ) + g.wife.afloat )
 		p.held.clear(); p.stick = Vector2.ZERO; await wait( 1.4 )
 	ok( "she gets up before she runs", glide == 0, glide ); ok( "she runs on the ground", hover < .35, hover )
-	if g.args.has( "only" ): await trees(); return
+func t_arms() -> void:
+	var a: Vector3; var d: float
 	# shoot the lake
 	at( -39.5, 30, -1. ); arm( "shotgun" ); await wait( .4 ); await aim_at( Vector3( -42, 5.9, 33 ) ); var e0: float = n.core.water_energy(); p.tap( "attack" ); await wait( .25 ); ok( "shot leaves rings", n.core.water_energy() > e0 * 1.5 + .0001, [ e0, n.core.water_energy() ] ); ok( "one shell spent", k.shells == 5, k.shells ); ok( "journal noted it", g.journal.has( "shot_Water" ), g.journal.keys() ); var nb := n.bodies.size(); await wait( .6 ); ok( "a case flew out", n.bodies.size() > nb, n.bodies.size() )
 	for i in 5: p.tap( "attack" ); await wait( 1.05 )
@@ -208,7 +211,8 @@ func logic() -> void:
 	at( -46, 22, .6 ); arm( "sword" ); await wait( .3 ); p.stick = Vector2( 0, 1 ); var sw := false; var wsw := false; for i in 900: await get_tree().process_frame; sw = sw or p.swim; wsw = wsw or g.wife.swimming; if sw and wsw: break
 	ok( "swims in the lake", sw, k.global_position ); ok( "she swims too", wsw, g.wife.global_position ); var wl := Land.water_level( k.global_position.x, k.global_position.z ); await wait( 1.5 ); ok( "head above water", k.global_position.y + 1.7 > wl, k.global_position.y - wl ); p.cy += PI; var out := false; for i in 1500: await get_tree().process_frame; out = out or not p.swim; if out: break
 	await wait( 1. ); ok( "climbs out", out and k.in_hand == "sword", [ out, k.in_hand ] ); ok( "comes out wet", k.line > -50., k.line ); p.stick = Vector2.ZERO
-	await trees()
+func t_world() -> void:
+	var a: Vector3; var d: float
 	# fire
 	at( 34, 153, -2.2 ); await wait( .5 ); ok( "camp fire burns", n.fires.size() > 0 and n.fires[ 0 ].node.on > .5, n.fires.size() ); var bar: RigidBody3D; for b in n.bodies: if is_instance_valid( b ) and b.get_meta( "tag", "" ) == "crate": bar = b
 	if bar: at( bar.global_position.x + .8, bar.global_position.z + .2 ); arm( "torch" ); p.torch_lit = true; await wait( .4 ); var t0 := 0.; while t0 < 25. and n.fires.size() < 2: turn( bar.global_position ); p.held.aim = true; await wait( .5 ); t0 += .5
@@ -230,6 +234,8 @@ func logic() -> void:
 	q2 = wolf.global_position; at( q2.x + 9., q2.z, 0. ); arm( "sword" ); for i in 60: await wait( .1 ); if k.health < 70.: break
 	ok( "wolves bite at night", k.health < 100. or p.hurt > 0., [ k.health, wolf.state ] ); k.health = 100.; var h0 := wolf.hp; for i in 16: if not wolf.dead: turn( wolf.global_position ); p.stamina = 1.; k.health = 100.; p.tap( "attack" ); await wait( .4 )
 	ok( "sword hurts a wolf", wolf.hp < h0, [ h0, wolf.hp ] ); k.health = 5.; p.harm( 50., Vector3.ZERO ); await wait( 6.5 ); ok( "wakes at home after dying", not k.dead and k.health > 90. and k.global_position.distance_to( p.spawn ) < 40., [ k.health, k.global_position ] )
+func t_walk() -> void:
+	var a: Vector3; var d: float
 	# walk through the places without getting stuck
 	for s: Array in [ [ "to the cottage door", Vector3( 104, 0, -34 ), Vector3( 117, 0, -41 ), 5. ], [ "temple steps", Vector3( -58, 0, 74 ), Vector3( -74, 0, 62 ), 6. ], [ "bridge", Vector3( 57, 0, -48.8 ), Vector3( 85, 0, -28.2 ), 7. ], [ "jetty", Vector3( -128, 0, 386 ), Vector3( -136, 0, 410 ), 8. ] ]:
 		at( s[ 1 ].x, s[ 1 ].z ); await wait( .3 ); p.stick = Vector2( 0, 1 ); var best := 1e9; var ys := -1e9; var t := 0.; while t < 14.: var o := k.global_position; p.cy = atan2( s[ 2 ].x - o.x, s[ 2 ].z - o.z ); await get_tree().process_frame; t += get_process_delta_time(); best = minf( best, Vector2( s[ 2 ].x - o.x, s[ 2 ].z - o.z ).length() ); ys = maxf( ys, o.y - Land.height( o.x, o.z ) ); if best < 1.: break

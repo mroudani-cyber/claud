@@ -31,10 +31,31 @@ func rest( b: String ) -> Transform3D: return sk.get_bone_global_rest( B[ b ] )
 func g( b: String ) -> Transform3D: return sk.get_bone_global_pose( B[ b ] )
 func put( b: String, t: Transform3D ) -> void: sk.set_bone_global_pose( B[ b ], t )
 func turn( b: String, q: Basis ) -> void: var t := g( b ); t.basis = q * t.basis; put( b, t )
+# ---- one move goes over into the next from exactly where the body is: what is left of the old pose melts away over the new one. Never a jump, never an arm that turns the long way round
+var seen: Array[ Quaternion ] = []; var left_: Array[ Quaternion ] = []; var seen_p := Vector3.ZERO; var left_p := Vector3.ZERO; var melt := 1.; var melt_t := .2; var melt_go := 0; var moved: PackedInt32Array = []
+func ease_( t: float ) -> void:
+	if t <= 0.: return
+	melt_go = 2; melt_t = t  # the player of clips lets go a frame later than it is told
+func _carry( dt: float ) -> void:
+	if moved.is_empty():
+		for i in sk.get_bone_count(): var n_ := sk.get_bone_name( i ); if not ( n_.begins_with( "skirt" ) or n_.begins_with( "flap" ) or n_.begins_with( "hair" ) or n_.begins_with( "cape" ) or n_.begins_with( "jig" ) ): moved.append( i )
+		seen.resize( moved.size() ); left_.resize( moved.size() ); melt_go = 0
+	var pe: int = B.pelvis; var pp := sk.get_bone_pose_position( pe )
+	if melt_go > 0:
+		var far := ( seen_p - pp ).length() * 1.15; for i in moved.size(): left_[ i ] = ( seen[ i ] * sk.get_bone_pose_rotation( moved[ i ] ).inverse() ).normalized(); far = maxf( far, left_[ i ].get_angle() * .13 if left_[ i ].get_angle() <= PI else ( TAU - left_[ i ].get_angle() ) * .13 )
+		melt_t = clampf( far, melt_t, .42 )  # a long way takes its time
+	if melt_go > 0: left_p = seen_p - pp; melt = 0.; melt_go -= 1
+	else: melt = minf( 1., melt + dt / melt_t )
+	var w := 1. - melt * melt * ( 3. - 2. * melt )
+	for i in moved.size():
+		var q := sk.get_bone_pose_rotation( moved[ i ] ); if w > .001: q = ( Quaternion().slerp( left_[ i ], w ) * q ).normalized(); sk.set_bone_pose_rotation( moved[ i ], q )
+		seen[ i ] = q
+	if w > .001: pp += left_p * w; sk.set_bone_pose_position( pe, pp )
+	seen_p = pp
 func _process_modification_with_delta( dt: float ) -> void:
 	if sk == null: return
 	clock += dt; dt = minf( dt, .05 )
-	hdt = minf( dt, .04 ); _legs( dt ); _torso()
+	hdt = minf( dt, .04 ); _carry( dt ); _legs( dt ); _torso()
 	if solve.is_valid(): solve.call( dt )
 	for q: String in [ "l", "r" ]: if curl_w[ q ] > .002: _curl( q )
 	if B.has( "skirt_0_4" ): _skirt()

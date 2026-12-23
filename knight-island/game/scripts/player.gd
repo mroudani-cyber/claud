@@ -154,7 +154,7 @@ func jump() -> void:
 	jump_t = .09; stamina -= .07; crouch_on = false; k.rig.dip_v += 1.5; k.rig.lead = "l" if fposmod( k.phase, 1. ) < .5 else "r"; n.footstep( k, k.global_position, .55 ); Sound.play( "leap", k.global_position + Vector3.UP, -9. ); if stamina < .35: Sound.play( "effort", head(), -16. )
 func dodge() -> void:
 	if not ground or roll >= 0. or stamina < .15 or swim: return
-	var d := hv if hv.length() > .4 else Vector3( sin( k.yaw ), 0, cos( k.yaw ) ); roll_v = d.normalized() * 5.6; roll = 0.; k.hat_finish(); stamina -= .16; swinging = false; k.load_t = -1.; crouch_on = false; k.act( "roll", 1.44, false, .07, .22 ); Sound.play( "armour", head(), -3. ); Sound.play( "thump", k.global_position, -10. ); did.emit( "roll" )
+	var d := hv if hv.length() > .4 else Vector3( sin( k.yaw ), 0, cos( k.yaw ) ); roll_v = d.normalized() * 5.6; roll = 0.; k.hat_finish(); stamina -= .16; swinging = false; k.load_t = -1.; crouch_on = false; k.act( "roll", 1.44, false, .16, .22 ); Sound.play( "armour", head(), -3. ); Sound.play( "thump", k.global_position, -10. ); did.emit( "roll" )
 	get_tree().create_timer( .42 ).timeout.connect( func() -> void: if roll >= 0.: n.footstep( k, k.global_position, .9 ); n.core.ground_stamp( k.global_position.x, k.global_position.z, .45, .30, k.yaw, .3, 1., 0. ) )
 func _landed( v: float, dep: float ) -> void:
 	var h := top_y - k.global_position.y; var hard := clampf( -v / 9., .15, 1. ); n.footstep( k, k.global_position + k.global_basis.x * .14, hard ); n.footstep( k, k.global_position - k.global_basis.x * .14, hard ); n.shake = maxf( n.shake, hard * .25 ); Sound.play( "touchdown", k.global_position + Vector3.UP * .5, lerpf( -20., -5., hard ) ); k.rig.dip_v += clampf( -v * .42, .5, 4.6 ); if h > 2.6: k.act( "land", 1.7, false, .06, .35 );
@@ -180,7 +180,8 @@ func attack() -> void:
 func _swing() -> void:
 	if stamina < .06: return
 	if k.now > combo_until + .35: combo = 0
-	var L: Array = [ [ "slash_a", .92, .5 ], [ "slash_b", .95, .5 ], [ "slash_c", 1.35, 1.05 ], [ "attack", 1.25, 1.0 ] ] if k.mode == "sword" else [ [ "chop", 1.05, .95 ] ] if k.mode == "axe" else [ [ "slash_a", .8, .55 ], [ "slash_b", .8, .55 ] ]; var c: Array = L[ combo % L.size() ]; combo += 1; queued = false; swinging = true; struck.clear(); tip = []; peak = 0.; swooshed = false; combo_until = k.now + c[ 2 ]; stamina -= .05 if k.mode != "axe" else .035; k.act( c[ 0 ], c[ 1 ], hv.length() > 1.6, .08, .30 ); if randf() < .4: Sound.play( "effort", head(), -13. )
+	var L: Array = [ [ "slash_a", .92, .5 ], [ "slash_b", .95, .5 ], [ "slash_c", 1.12, 1.15 ], [ "attack", 1.0, 1.15 ] ] if k.mode == "sword" else [ [ "chop", 1.05, .95 ] ] if k.mode == "axe" else [ [ "slash_a", .8, .55 ], [ "slash_b", .8, .55 ] ]; var c: Array = L[ combo % L.size() ]; combo += 1; queued = false; swinging = true; struck.clear(); tip = []; peak = 0.; swooshed = false; combo_until = k.now + c[ 2 ]; stamina -= .05 if k.mode != "axe" else .035; var far := k.mode == "sword" and combo % 4 in [ 1, 2 ]; k.act( c[ 0 ], c[ 1 ], hv.length() > 1.6, .12, .05 if far else .30 ); if far: combo_until = k.act_end - .03  # the recovery takes over before he straightens up
+	if randf() < .4: Sound.play( "effort", head(), -13. )
 	mark_ = target( 2.7 ); if mark_ != Vector3.INF: var d := mark_ - k.global_position; d.y = 0.; var L_ := d.length(); if L_ > 1.35: hv += d.normalized() * minf( ( L_ - 1.2 ) * 3.2, 3.4 )
 	k.yaw = lerp_angle( k.yaw, swing_yaw(), .5 )
 func swing_yaw() -> float: return cy if mark_ == Vector3.INF else atan2( mark_.x - k.global_position.x, mark_.z - k.global_position.z )

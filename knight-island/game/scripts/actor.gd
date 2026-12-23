@@ -38,14 +38,13 @@ func act( n: String, rate := 1., upper := false, fin := .10, fout := .28 ) -> fl
 	if not has_clip( n ): return 0.
 	var old := slot; slot = ( slot + 1 ) % 3
 	# later layers win: fade the older ones when a lower layer starts
-	for i in 3: if i != slot and tree.get( "parameters/o%d/active" % i ): tree.set( "parameters/o%d/request" % i, AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT )
-	old = old; var o: AnimationNodeOneShot = bt.get_node( "o%d" % slot ); o.fadein_time = fin; o.fadeout_time = fout; o.filter_enabled = upper; ( bt.get_node( "a%d" % slot ) as AnimationNodeAnimation ).animation = n; tree.set( "parameters/t%d/scale" % slot, rate ); tree.set( "parameters/o%d/request" % slot, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE )
+	for i in 3: if i != slot and tree.get( "parameters/o%d/active" % i ): tree.set( "parameters/o%d/request" % i, AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT )
+	old = old; rig.ease_( maxf( fin, .10 ) ); var o: AnimationNodeOneShot = bt.get_node( "o%d" % slot ); o.fadein_time = 0.; o.fadeout_time = 0.; o.filter_enabled = upper; ( bt.get_node( "a%d" % slot ) as AnimationNodeAnimation ).animation = n; tree.set( "parameters/t%d/scale" % slot, rate ); tree.set( "parameters/o%d/request" % slot, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE )
 	# a clip that goes round has no end of its own: it is danced for a few rounds and then stopped by hand (tick)
 	var L := ap.get_animation( n ).length / rate; act_round = n in LOOPS; if act_round: L *= ceilf( ( 5.6 if n == "dance" else 2.4 ) / L )
-	act_until = now + L - fout * .5; act_name = n; act_whole = not upper; return L
+	act_until = now + L - fout * .5; act_name = n; act_whole = not upper; act_out = fout; act_end = now + L - fout if fout > 0. else INF; return L
 func stop_act( quick := 0. ) -> void:
-	for i in 3: if quick > 0.: ( bt.get_node( "o%d" % i ) as AnimationNodeOneShot ).fadeout_time = quick
-	for i in 3: tree.set( "parameters/o%d/request" % i, AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT )
+	act_end = INF; rig.ease_( quick if quick > 0. else maxf( act_out, .2 ) ); for i in 3: tree.set( "parameters/o%d/request" % i, AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT )
 func busy() -> bool: return now < act_until
 func to_state( s: String ) -> void: if s != state: state = s; tree.set( "parameters/base/transition_request", s )
 func P( k: String, v: float ) -> void: tree.set( "parameters/" + k, v )
@@ -129,7 +128,7 @@ func stir( dt: float, n: Node3D, wl: float ) -> void:
 		elif sub <= .01 and o[ 1 ] > .01 and v.y > .5: n.fx.kick_up( Vector3( q.x, wl + .05, q.z ), Vector3( v.x * .5, v.y * .5, v.z * .5 ), .25 )  # comes out dripping
 		part_[ i ] = [ q, sub, v ]
 	if deep < -.6: part_.clear()
-var act_round := false; var leg_q := Quaternion(); var stiff_t := 0.; var thaws := 0
+var act_round := false; var act_end := INF; var act_out := .2; var leg_q := Quaternion(); var stiff_t := 0.; var thaws := 0
 func _thaw( dt: float ) -> void:  # legs that stand still under a moving body: whatever holds them lets go
 	if speed < .8 or swimming or airborne or state == "sit" or ( busy() and act_whole ): stiff_t = 0.; return
 	var q := sk.get_bone_pose_rotation( rig.B.calf_l ); stiff_t = stiff_t + dt if q.angle_to( leg_q ) < .3 * dt else 0.; leg_q = q
@@ -144,4 +143,5 @@ func tick( dt: float ) -> void:
 		slip.global_position += d * Vector3( .78, .70, .78 ); var q := Basis( Vector3.UP, wrapf( rotation.y - faced, -PI, PI ) * .82 ); slip.global_transform = Transform3D( q * slip.global_basis, seen + q * ( slip.global_position - seen ) )
 	faced = rotation.y
 	if act_round and not busy(): act_round = false; stop_act()
+	if now >= act_end: stop_act( act_out )
 	tree.advance( dt ); _thaw( dt )
