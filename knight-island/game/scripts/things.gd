@@ -9,7 +9,7 @@ func build( q: Dictionary, say := Callable() ) -> void:
 	for s: String in [ "cars", "props" ]: A[ s ] = await Scans.stack( DIR + s + "/", edge( s, q.tier ), func( f: float ) -> void: if say.is_valid(): await say.call( ( f * .6 ) if s == "cars" else .6 + f * .4 ) )
 	for k in info.size():
 		var t: Dictionary = info[ k ]; var m := ShaderMaterial.new(); m.shader = load( "res://shaders/thing.gdshader" ); m.set_shader_parameter( "tc", A[ t.set ][ 0 ] ); m.set_shader_parameter( "tn", A[ t.set ][ 1 ] ); m.set_shader_parameter( "layer", float( t.layer ) ); m.set_shader_parameter( "car", 1. if t.solid == "car" or t.name == "heli" else 0. ); m.set_shader_parameter( "soft", 1. if t.mat in [ "Cloth", "Wood" ] else 0. )
-		mats.append( m ); dims.append( t.mesh[ 0 ][ 4 ][ 0 ] / 2. ); dims.append( t.mesh[ 0 ][ 4 ][ 2 ] / 2. ); m.set_shader_parameter( "tall", float( t.mesh[ 0 ][ 4 ][ 1 ] ) )
+		mats.append( m ); dims.append( t.mesh[ 0 ][ 4 ][ 0 ] / 2. ); dims.append( t.mesh[ 0 ][ 4 ][ 2 ] / 2. ); m.set_shader_parameter( "tarp", 1. if t.name == "covered" else 0. ); m.set_shader_parameter( "tall", float( t.mesh[ 0 ][ 4 ][ 1 ] ) )
 		for l in 3:
 			var w: Array = t.mesh[ l ]; var g: Array = Land.core.mesh_open( b, int( w[ 0 ] ), int( w[ 1 ] ), int( w[ 2 ] ), Vector3( w[ 3 ][ 0 ], w[ 3 ][ 1 ], w[ 3 ][ 2 ] ), Vector3( w[ 4 ][ 0 ], w[ 4 ][ 1 ], w[ 4 ][ 2 ] ) ); var S := []; S.resize( Mesh.ARRAY_MAX ); S[ Mesh.ARRAY_VERTEX ] = g[ 0 ]; S[ Mesh.ARRAY_NORMAL ] = g[ 1 ]; S[ Mesh.ARRAY_TEX_UV ] = g[ 2 ]; S[ Mesh.ARRAY_INDEX ] = g[ 3 ]
 			var a := ArrayMesh.new(); a.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, S ); a.surface_set_material( 0, m ); if l == 2: low.append( a )
