@@ -32,14 +32,14 @@ func quality( tier: int ) -> void:
 	if s != size: size = s; for v in domes: v.size = s
 	shade.size = Vector2i( shade_px, shade_px ); for m in mats: m.set_shader_parameter( "steps", [ 48, 60, 80, 110 ][ tier ] )
 	full = 2
-func now() -> void: full = 2
+func now() -> void: full = 3  # all three pictures anew: none may keep the light of another hour
 func step( dt: float, e: Vector3, wind: Vector2, storm: float, rain: float, set_: Dictionary ) -> void:
 	# weather: a fair sky holds a few heaps high up; a storm is one low dark body five times as thick
 	var jump := e.distance_to( eye ) > 350.; eye = e; look = set_; var v := wind * 1.9; if v.length() > .1: way = way.slerp( v.normalized(), 1. - exp( -dt * .05 ) ) if way.dot( v.normalized() ) > -.98 else v.normalized()
 	drift = Vector2( fposmod( drift.x + v.x * dt, TURN ), fposmod( drift.y + v.y * dt, TURN ) ); carried += v * dt; phase = fposmod( phase + dt * .00022, 1. )
 	cover = Clouds.how_much( storm ); deck = Vector4( lerpf( 1000., 520., smoothstep( .35, 1., storm ) ), lerpf( 2050., 3300., smoothstep( .1, 1., storm ) ), cover, rain )
 	if jump: full = maxi( full, 2 )
-	if full > 0: full -= 1; _begin(); _strip( 0, size.y ); _done(); _shadow(); _tell( 1. ); return
+	if full > 0: full -= 1; part = 0; _begin(); _strip( 0, size.y ); _done(); _shadow(); _tell( 1. ); return
 	if part == 0: _begin()
 	var a := part * size.y / frames; var b := ( part + 1 ) * size.y / frames; _strip( a, b - a ); part += 1; _tell( float( part ) / frames )
 	if part >= frames: part = 0; _done(); _tell( 0. )

@@ -178,7 +178,7 @@ func _landed( v: float, dep: float ) -> void:
 	if h > 4.2 and dep < .8: harm( ( h - 4.2 ) * 17., Vector3.UP )
 var since_hurt := 9.; var film := false
 func harm( a: float, from: Vector3 ) -> void:
-	if k.dead or roll > .05 and roll < .7: return
+	if k.dead or film or roll > .05 and roll < .7: return
 	if k.blocking and from.length() > .1 and from.normalized().dot( fwd() ) > .3 and k.shield_on: Sound.play( "clang", head(), 0. ); k.push_l = -1.; k.kick.v += Vector3( 0, 0, -2.6 ); fx.puff( "spark", k.global_position + Vector3( 0, 1.2, 0 ) + fwd() * .5, -fwd() ); stamina -= .12; did.emit( "block" ); return
 	if since_hurt < .30: return  # ten of them at once do not land ten blows in one moment
 	k.health -= a; hurt = 1.; if since_hurt > 1.3 or a > 20.: k.act( "hit" if randf() < .6 else "hithead", 1., true )  # nor hold him helpless

@@ -122,8 +122,15 @@ func hold( at: Vector3, r: float, secs: float, text: String, kinds: Array, most:
 		for a in mine: a.seen = 9.
 		if extra.is_valid() and not fired and t > T * .5: fired = true; extra.call()
 	clock = -1.; fight = false; obj = {}; for a in mine: if is_instance_valid( a ): a.story = false; a.state = "wander"
+func _calm() -> void:  # nobody talks with a wound in him or something at his throat: he stands, and what hunted him has lost him
+	var k := pl.k; if k.dead: k.dead = false; k.act_until = 0.; pl.dead_t = 0.; g.hud.fade = 0.
+	k.stop_act(); k.health = maxf( k.health, 60. ); pl.hurt = 0.; pl.roll = -1.; k.tumble = false; k.crouching = false
+	for a: Horde.Ashen in H.L:
+		if a.dead or a.global_position.distance_to( k.global_position ) > 40. or not a.state in [ "hunt", "scream", "reel", "search", "wander", "down", "up" ]: continue
+		a.strike = -1.; a.global_position = ring_( k.global_position, 42., 70. ); a.state = "wander"; a.t = 0.; a.to = a.global_position + ( a.global_position - k.global_position ).normalized() * 20.
 func film( shots: Array, keys: Array = [], keep := false ) -> void:  # [ seconds, from, to, look from, look to, fov, fov ]
-	var m := gen; skip_shot = false; pl.film = true; pl.frozen = true; g.hud.show = false; bars_to = 1.; g.hud.c.drop(); _empty( true ); if Settings.q.tier > 1: pl.cam.attributes = dof
+	var m := gen; skip_shot = false; if not pl.film: _calm()
+	pl.film = true; pl.frozen = true; g.hud.show = false; bars_to = 1.; g.hud.c.drop(); _empty( true ); if Settings.q.tier > 1: pl.cam.attributes = dof
 	if keys: _words( keys, m )
 	for a0: Array in shots:
 		var a := _free( a0 ); var T: float = a[ 0 ] if not quick else .02; shot = a; cam_t = 0.; skip = false
