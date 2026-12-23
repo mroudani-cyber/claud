@@ -1,6 +1,6 @@
 class_name Player extends Node3D
 # The player's side of the knight: camera, movement, weapons, and what his hands can do.
-var k: Knight; var cam := Camera3D.new(); var n: Nature; var fx: Fx; var hud: Hud; var wife: Wife; var boat: Boat
+var k: Knight; var cam := Camera3D.new(); var n: Nature; var fx: Fx; var hud: Hud; var wife: Wife; var boat: Boat; var car: Car
 var cy := 0.; var cp := -.08; var dist := 3.1; var side := 1.; var dist_now := 3.; var fov_now := 62.; var cam_at := Vector3.ZERO; var kick_p := 0.; var kick_y := 0.; var stick := Vector2.ZERO; var look := Vector2.ZERO; var held := {}; var frozen := true; var title := true
 var hv := Vector3.ZERO; var vy := 0.; var ground := true; var air := 0.; var top_y := 0.; var stamina := 1.; var swim := false; var roll := -1.; var roll_v := Vector3.ZERO; var jump_t := -1.; var wake := 0.; var crouch_on := false
 var combo := 0; var combo_until := 0.; var queued := false; var tip := []; var struck := {}; var swinging := false; var peak := 0.; var swooshed := false; var hitstop := 0.; var aim_hold := 0.; var fire_want := 0.; var cool := 0.; var pump_in := -1.; var throw_t := -1.; var daggers := 6; var flying: Array = []; var stuck: Array = []; var flame: Fx.Flame; var torch_lit := true; var torch_wet := 0.; var hint := {}; var hint_t := 0.; var breath_t := 2.; var dead_t := 0.; var spawn := Vector3( 108.5, 0, -34.5 ); var spawn_yaw := 2.4; var noise_r := 0.; var safe := Vector3.ZERO; var hurt := 0.; var bump := 0.; var bump_s := 1.; var mark_ := Vector3.INF
@@ -27,7 +27,8 @@ func _unhandled_input( e: InputEvent ) -> void:
 		if e.button_index in [ MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN ]: cycle( 1 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1 )
 	for a: String in [ "attack", "jump", "roll", "crouch", "reload", "use", "throw", "next", "side", "helm", "call", "w1", "w2", "w3", "w4", "w5" ]: if e.is_action_pressed( a ) and not e.is_echo(): tap( a )
 func tap( a: String ) -> void:
-	if frozen or k.dead or boat and boat.here( k ) and not a in [ "use", "side" ]: return
+	if car and car.on: if a == "reload" and not frozen: car.honk(); return
+	if frozen or k.dead or ( boat and boat.here( k ) or car and car.here( k ) ) and not a in [ "use", "side" ]: return
 	match a:
 		"attack": fire_want = .25; attack()
 		"jump": if not swim: jump()
@@ -73,6 +74,7 @@ func step( dt: float ) -> void:
 	else: mv = Vector2.ZERO
 	mv = mv.limit_length( 1. ); if k.dead: mv = Vector2.ZERO; _dead( dt )
 	if boat and ( boat.here( k ) or boat.hop.has( k ) ): _aboard( dt, mv ); return
+	if car and ( car.here( k ) or car.hop.has( k ) ): _driving( dt, mv ); return
 	var gun: bool = k.mode in [ "shotgun", "revolver" ]; var aimk := pressed( "aim" ) and not k.dead and not swim and roll < 0.; aim_hold = maxf( 0., aim_hold - dt ); k.aiming = gun and ( aimk or aim_hold > 0. ) and k.load_t < 0. and k.hat_t < 0.; k.blocking = k.mode in [ "sword", "torch" ] and aimk and not swinging and k.hat_t < 0.; var strafe := k.aiming or k.blocking or ( aimk and k.mode == "axe" )
 	k.two = move_toward( k.two, 1. if k.mode == "axe" and k.draw_t < 0. and ( aimk or swinging or combo_until > k.now ) else 0., dt * 5. ); var sprint := pressed( "sprint" ) and mv.y > .3 and not strafe and stamina > .02 and not crouch_on and not swinging
 	# ---- where to and how fast
@@ -136,6 +138,15 @@ func _aboard( dt: float, mv: Vector2 ) -> void:  # he sits with his back to the 
 	hint_t = .25; hint = {}; if frozen or not boat.on or up: return
 	if absf( boat.v ) < 1.6 and boat.shore() != Vector3.INF: hint = { do = "leave", text = "Step ashore" }
 	elif boat.v > .5 or boat.shore() == Vector3.INF: hint = { do = "cross", text = "Row home" if boat.far_side() or boat.global_position.z < -560. and boat.yaw < PI * .5 and boat.yaw > -PI * .5 else "Row to the City" }
+func _driving( dt: float, mv: Vector2 ) -> void:
+	car.drive( mv, pressed( "sprint" ) ); var up := car.ride( k, dt ); if car.on and not up: k.yaw = car.yaw
+	hv = Vector3.ZERO; vy = 0.; ground = true; air = 0.; top_y = k.global_position.y; swim = false; roll = -1.; aim_hold = 0.; k.vel = hv; k.crouching = false; k.swimming = false; k.aiming = false; k.blocking = false; k.to_state( "sit" if car.on else "move" ); k.rig.foot_w = 0.; k.rig.aim_w = 0.; if car.on: safe = k.global_position
+	k.locomotion( dt, hv, k.yaw ); k.handle( dt ); k.tick( dt ); _weapons( dt ); _flying( dt ); _torch( dt )
+	if moved: car.free_look = 1.4
+	car.free_look -= dt; if car.free_look < 0. and absf( car.v ) > 2.: cy = lerp_angle( cy, car.yaw + ( PI if car.v < -3. else 0. ), 1. - exp( -2.4 * dt ) ); cp = lerpf( cp, -.13, 1. - exp( -1.6 * dt ) )
+	camera( dt ); hint_t -= dt; if hint_t > 0.: return
+	hint_t = .25; hint = {}; if frozen or not car.on or up: return
+	if absf( car.v ) < 2.4 and car.shore() != Vector3.INF: hint = { do = "leave", text = "Get out" }
 var under := false; var breath := 1.; var bub := 0.
 func _dive( dt: float, mv: Vector2, r: Vector3, sp: float, wl: float, gy: float, up_: bool ) -> void:  # where he looks, he goes; half a minute of air
 	var k_ := k.global_position; var d := aim_dir() * mv.y + r * mv.x; d.y += ( 1. if up_ else 0. ) - ( .8 if held.get( "crouch", false ) or Input.is_action_pressed( "crouch" ) else 0. ); var w := d.limit_length( 1. ) * sp * .92; var v := Vector3( hv.x, vy, hv.z ).lerp( w + Vector3( 0, .10, 0 ), 1. - exp( -2.4 * dt ) ); hv = Vector3( v.x, 0, v.z ); vy = v.y
@@ -313,6 +324,7 @@ func _hints( dt: float ) -> void:
 	if wife.global_position.distance_to( p ) < 2.4 and not held.get( "aim", false ) and not swinging and hv.length() < .6 and absf( fwd().signed_angle_to( ( wife.global_position - cam.global_position ) * Vector3( 1, 0, 1 ), Vector3.UP ) ) < .22: hint = { do = "talk", text = "Talk" }; return
 	var w := Land.fresh( p.x + sin( k.yaw ) * .7, p.z + cos( k.yaw ) * .7 ); if w > p.y - .8 and k.health < 95.: hint = { do = "drink", text = "Drink" }; return
 	if boat and boat.global_position.distance_to( p ) < 4.2: hint = { do = "board", text = "Get in" }; return
+	if car: var c_ := car.near( p ); if c_: hint = { do = "car", text = "Drive", i = c_.i } if c_.alive else { do = "dead", text = "Try the engine" }; return
 	for b in n.bodies: if is_instance_valid( b ) and b.has_meta( "tag" ) and b.global_position.distance_to( p ) < 1.6 and b.mass < 40.: hint = { do = "kick", text = "Kick it", b = b }; return
 func use() -> void:
 	if hint.is_empty(): return
@@ -320,7 +332,9 @@ func use() -> void:
 		"talk": wife.talk()
 		"story": Story.me.used_ = true
 		"board": boat.board()
-		"leave": boat.leave()
+		"car": car.board( hint.i )
+		"dead": Sound.play( "starter", k.global_position, -8., .8 ); Horde.me.hear( k.global_position, 14. ); hud.toast( "Nothing", "The battery is long gone. Try another" )
+		"leave": ( car if car and car.on else boat ).leave()
 		"cross": ( Game.me as Game ).travel( hint.text != "Row home", true )
 		"torch": torch_lit = true; torch_wet = 0.; Sound.play( "ignite", head() ); k.act( "interact", 2., true )
 		"light": k.act( "gather", 1.6, false ); var f: Dictionary = hint.f; get_tree().create_timer( .8 ).timeout.connect( func() -> void: f.node.want = 1.; f.doused = 0.; Sound.play( "ignite", f.at ) ); did.emit( "campfire" )
@@ -331,8 +345,8 @@ func use() -> void:
 # ---------------------------------------------------------------- camera
 func camera( dt: float ) -> void:
 	if title or film: return
-	var S: Dictionary = Settings.opt; var a := k.aim if k.mode in [ "shotgun", "revolver" ] else k.block * .35; var rgt := Vector3( -cos( cy ), 0, sin( cy ) ); var row := boat != null and boat.on; var h := 1.30 if row else 1.52 - .42 * ( 1. if crouch_on and ground else 0. ) + ( .1 if swim else 0. ); var base := k.global_position + Vector3( 0, h, 0 ); cam_at.x = lerpf( cam_at.x, base.x, 1. - exp( -26. * dt ) ); cam_at.z = lerpf( cam_at.z, base.z, 1. - exp( -26. * dt ) ); cam_at.y = lerpf( cam_at.y, base.y, 1. - exp( -11. * dt ) ); if cam_at.distance_to( base ) > 4.: cam_at = base
-	var piv := cam_at + rgt * side * lerpf( .42, .56, a ) + Vector3( 0, .30 * a, 0 ); var d := Vector3( sin( cy + kick_y ) * cos( cp + kick_p ), sin( cp + kick_p ), cos( cy + kick_y ) * cos( cp + kick_p ) ).normalized(); var want := lerpf( dist * ( 1.5 if row else 1. ), 1.42, a ) + smoothstep( 4., 7., hv.length() ) * .45; var sp := get_world_3d().direct_space_state
+	var S: Dictionary = Settings.opt; var a := k.aim if k.mode in [ "shotgun", "revolver" ] else k.block * .35; var rgt := Vector3( -cos( cy ), 0, sin( cy ) ); var row := boat != null and boat.on; var dr := car != null and car.on; var h := 1.30 if row else 1.15 + car.bb.size.y * .35 if dr else 1.52 - .42 * ( 1. if crouch_on and ground else 0. ) + ( .1 if swim else 0. ); var base := k.global_position + Vector3( 0, h, 0 ); cam_at.x = lerpf( cam_at.x, base.x, 1. - exp( -26. * dt ) ); cam_at.z = lerpf( cam_at.z, base.z, 1. - exp( -26. * dt ) ); cam_at.y = lerpf( cam_at.y, base.y, 1. - exp( -11. * dt ) ); if cam_at.distance_to( base ) > 4.: cam_at = base
+	var piv := cam_at + rgt * side * lerpf( .42 if not dr else 0., .56, a ) + Vector3( 0, .30 * a, 0 ); var d := Vector3( sin( cy + kick_y ) * cos( cp + kick_p ), sin( cp + kick_p ), cos( cy + kick_y ) * cos( cp + kick_p ) ).normalized(); var want := lerpf( dist * ( 1.5 if row else 1. ) if not dr else car.bb.size.z * 1.12 + 1.6 + absf( car.v ) * .035, 1.42, a ) + smoothstep( 4., 7., hv.length() ) * .45; var sp := get_world_3d().direct_space_state
 	var q := PhysicsRayQueryParameters3D.create( cam_at, piv + rgt * side * .15, 1, n.scatter.trunk_rids() ); var hit := sp.intersect_ray( q ); if hit: piv = cam_at + ( hit.position - cam_at ) * .6
 	var free := want; var sh := SphereShape3D.new(); sh.radius = .17; var pq := PhysicsShapeQueryParameters3D.new(); pq.shape = sh; pq.transform = Transform3D( Basis(), piv ); pq.motion = -d * want; pq.collision_mask = 1; pq.exclude = n.scatter.trunk_rids(); var m := sp.cast_motion( pq ); if m.size() > 0: free = want * m[ 0 ]  # trunks are looked past, not bumped into
 	pq.exclude = []; pq.motion = Vector3.ZERO; for i in 6:
@@ -348,4 +362,4 @@ func camera( dt: float ) -> void:
 		var a1 := a0 + turn_ * sw; var R_ := lerpf( Vector2( back.x, back.z ).length(), 1.05, sw ); var o := e + Vector3( sin( a1 ) * R_, lerpf( back.y, .03, sw ), cos( a1 ) * R_ ); var rq := PhysicsRayQueryParameters3D.create( e, o, 1 ); var rh := sp.intersect_ray( rq ); if rh: o = e + ( rh.position - e ) * .85
 		b = b.orthonormalized().slerp( Basis.looking_at( ( e - o ).normalized(), Vector3.UP ), sw ); c = o
 	moved = false; if swim or row: var wc := Land.water_level( c.x, c.z ); if wc > -100.: c.y = maxf( c.y, wc + .24 ) if not under else minf( c.y, wc - .22 )  # never half in, half out
-	c.y = maxf( c.y, Land.height( c.x, c.z ) + .16 ); cam.global_transform = Transform3D( b, c ); fov_now = lerpf( fov_now, S.fov * lerpf( 1., .72, a ) + smoothstep( 4.8, 7., hv.length() ) * 5., 1. - exp( -8. * dt ) ); cam.fov = fov_now; var near := cam.global_position.distance_to( cam_at ) < .55; k.model.visible = not near
+	c.y = maxf( c.y, Land.height( c.x, c.z ) + .16 ); cam.global_transform = Transform3D( b, c ); fov_now = lerpf( fov_now, S.fov * lerpf( 1., .72, a ) + smoothstep( 4.8, 7., hv.length() ) * 5. + ( clampf( absf( car.v ) / 30., 0., 1. ) * 11. if dr else 0. ), 1. - exp( -8. * dt ) ); cam.fov = fov_now; var near := cam.global_position.distance_to( cam_at ) < .55; k.model.visible = not near and not ( dr and not car.hop.has( k ) )

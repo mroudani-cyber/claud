@@ -25,7 +25,7 @@ func sees_face() -> void:
 	said.face = 1; await get_tree().create_timer( 1.6 ).timeout; say( [ "There you are.", "I missed that face.", "Better. Now I can see who I'm talking to." ].pick_random(), "" )
 func startle( p: Vector3 ) -> void:
 	var d := global_position.distance_to( p ); if d < 14.: fear = maxf( fear, 1. - d / 14. ); if fear > .55 and randf() < .30 and line_t < 6.: act( "cower", .6, true, .08, .5 ); say( [ "By the saints, that's loud!", "Warn me first!", "My ears..." ].pick_random(), "" )
-var hush := false
+var hush := false; var car: Car
 func say( t: String, clip_ := "" ) -> void:
 	if not hush: says.emit( t ); face.chat = t.length() * .055
 	line_t = randf_range( 26., 55. ); if clip_ != "" and not busy(): act( clip_, 1., speed > .4, .2, .4 )
@@ -50,6 +50,9 @@ func _aboard( dt: float ) -> void:  # in the stern, facing him
 	if line_t < 0.: say( ( [ "Look at the size of it.", "No smoke. No bells. Nobody.", "They built so high, and nobody is home.", "Keep it quiet when we land." ] if boat.global_position.z < -700. else [ "I can see the bottom here.", "The gulls think we have fish.", "Is that really all glass?" ] ).pick_random() )
 func step( dt: float ) -> void:
 	if boat and ( boat.here( self ) or boat.hop.has( self ) ): _aboard( minf( dt, .05 ) ); return
+	if car and ( car.here( self ) or car.hop.has( self ) ):
+		var up_ := car.ride( self, minf( dt, .05 ) ); hv = Vector3.ZERO; vel = hv; vy = 0.; ground = true; moving = false; stuck_t = 0.; to_state( "sit" ); rig.foot_w = 0.; if not up_: yaw = car.yaw
+		locomotion( dt, hv, yaw ); tick( dt ); return
 	dt = minf( dt, .05 ); var k := kn.k; var p := global_position; var kp := k.global_position; var d := Vector2( p.x - kp.x, p.z - kp.z ).length(); var wl := Land.calm( p.x, p.z ); var gy := Land.height( p.x, p.z ); var dep := maxf( wl - p.y, 0. ); fear = move_toward( fear, 0., dt * .22 ); line_t -= dt
 	var night := n.skies.hour > 18.9 or n.skies.hour < 6.; var wolf := Vector3.INF; for b in n.animals: if b.kind == "wolf" and not b.dead and b.state == "hunt" and b.global_position.distance_to( p ) < 22.: wolf = b.global_position
 	if wolf != Vector3.INF: fear = 1.; if not said.has( "wolf" ) or n.time - said.wolf > 60.: said.wolf = n.time; say( "Wolves! Behind you!", "" )

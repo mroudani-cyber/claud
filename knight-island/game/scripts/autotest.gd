@@ -181,7 +181,7 @@ func s_poses() -> void:
 		arm( w ); await wait( .5 ); p.held.aim = true; await wait( .8 ); await around( w, k, 2.1, 1.25, [ 60., 180., 300. ] ); p.held.clear(); await wait( .5 )
 # ---------------------------------------------------------------- behaviour
 func logic() -> void: for m: String in PARTS: await call( m )
-const PARTS := [ "t_move", "t_arms", "trees", "t_world", "t_walk", "t_ashen", "t_story1", "t_story2" ]
+const PARTS := [ "t_move", "t_arms", "trees", "t_world", "t_walk", "t_ashen", "t_car", "t_story1", "t_story2" ]
 func t_move() -> void:
 	ok( "stands on the ground at home", absf( k.global_position.y - Land.height( k.global_position.x, k.global_position.z ) ) < .4, k.global_position ); await wait( .6 ); ok( "is on the floor", p.ground, p.ground )
 	at( 42, 428, PI * .5 ); await wait( .4 ); var a := k.global_position; p.stick = Vector2( 0, 1 ); await wait( 2. ); var d := k.global_position.distance_to( a ); ok( "jogs about 4 m/s", d > 5.6 and d < 9., d ); p.held.sprint = true; await wait( .8 ); a = k.global_position; await wait( 1. ); d = k.global_position.distance_to( a ); ok( "sprints about 6 m/s", d > 5. and d < 7.2, d ); ok( "she keeps up", g.wife.global_position.distance_to( k.global_position ) < 7., g.wife.global_position.distance_to( k.global_position ) ); p.held.clear(); p.stick = Vector2.ZERO; await wait( .7 ); ok( "stops", p.hv.length() < .1, p.hv.length() )
@@ -234,6 +234,23 @@ func t_world() -> void:
 	q2 = wolf.global_position; at( q2.x + 9., q2.z, 0. ); arm( "sword" ); for i in 60: await wait( .1 ); if k.health < 70.: break
 	ok( "wolves bite at night", k.health < 100. or p.hurt > 0., [ k.health, wolf.state ] ); k.health = 100.; var h0 := wolf.hp; for i in 16: if not wolf.dead: turn( wolf.global_position ); p.stamina = 1.; k.health = 100.; p.tap( "attack" ); await wait( .4 )
 	ok( "sword hurts a wolf", wolf.hp < h0, [ h0, wolf.hp ] ); k.health = 5.; p.harm( 50., Vector3.ZERO ); await wait( 6.5 ); ok( "wakes at home after dying", not k.dead and k.health > 90. and k.global_position.distance_to( p.spawn ) < 40., [ k.health, k.global_position ] )
+func t_car() -> void:  # a car out of the street: stands still, starts, pulls, steers, stops, runs somebody over, lets them out
+	var c := g.car; var H := g.horde; H.town = false; H.clear(); g.wife.stay = false; var T := g.town.things; var best := -1; var bf := 0.; var sp := g.get_world_3d().direct_space_state
+	for q: Vector3 in [ Vector3( -495, 0, -2191 ), Vector3( -38, 0, -1856 ), Vector3( 440, 0, -2304 ), Vector3( 150, 0, -2490 ), Vector3( -165, 0, -1508 ) ]:
+		at( q.x, q.z, PI ); await wait( 1.2 )
+		for i: int in Land.core.things_round( k.global_position, 60. ):
+			var nm: String = T.info[ Land.core.things_kind( i ) ].name; if not nm in [ "taxi", "cab", "pickup", "jeep", "c10", "police" ] or not Car.alive( i ): continue
+			var x: Transform3D = Land.core.things_at( i ); if x.basis.y.normalized().y < .97: continue
+			var fr := 60.; for sd: float in [ -1.1, 0., 1.1 ]: var o := x * Vector3( sd, .75, 2.9 ); var h := sp.intersect_ray( PhysicsRayQueryParameters3D.create( o, o + x.basis.z.normalized() * 60., 1 ) ); if h: fr = minf( fr, o.distance_to( h.position ) )
+			if fr > bf: bf = fr; best = i
+	ok( "a car with room before it", best >= 0 and bf > 14., bf ); if best < 0: return
+	var x: Transform3D = Land.core.things_at( best ); var e := x * Vector3( 2., 0, 0 ); at( e.x, e.z, 0. ); await wait( .8 ); ok( "he is offered the car", p.hint.get( "do", "" ) in [ "car", "dead" ], p.hint ); c.board( best ); await wait( 3.6 ); print( "  ", c.nm, " free ", bf ); ok( "in the seat, engine running", c.on and c.running and c.hop.is_empty(), [ c.on, c.running, c.hop ] )
+	var a := c.b.global_position; var up := c.b.global_basis.y.y; await wait( 2. ); ok( "stands still on its springs", c.b.global_position.distance_to( a ) < .12 and c.b.linear_velocity.length() < .12 and up > .95, [ c.b.global_position - a, c.b.linear_velocity, up, c.sag, c.touch ] ); var t := 0.; while not c.mate and t < 8.: await wait( .2 ); t += .2
+	ok( "she gets in beside him", c.mate, t ); a = c.b.global_position; var f := c.b.global_basis.z; p.stick = Vector2( 0, 1 ); t = 0.; var vm := 0.; while t < 2.6: await wait( .1 ); t += .1; vm = maxf( vm, c.v ); if ( c.b.global_position - a ).dot( f ) > bf - 9.: break
+	ok( "pulls away", vm > 5. and vm < 16., [ vm, t, c.gear, c.rpm, c.b.global_position - a ] ); p.stick = Vector2( 0, -1 ); t = 0.; while c.v > .4 and t < 5.: await wait( .05 ); t += .05
+	ok( "stops when he brakes", t < vm / 4.5 + .5, [ vm, t ] ); await wait( 2.2 ); ok( "then goes backwards", c.v < -1.2, c.v ); var y0 := c.yaw; p.stick = Vector2( 1, -1 ); await wait( 1.2 ); ok( "turns by the front wheels", absf( wrapf( c.yaw - y0, -PI, PI ) ) > .12, wrapf( c.yaw - y0, -PI, PI ) ); p.stick = Vector2.ZERO; p.held.jump = true; await wait( 2. ); p.held.jump = false; ok( "stands again, upright", absf( c.v ) < .4 and c.b.global_basis.y.y > .9, [ c.v, c.b.global_basis.y.y ] )
+	var q := c.b.global_transform * Vector3( 0, 0, c.bb.size.z * .5 + 7. ); q.y = Land.height( q.x, q.z ); var z := H.spawn( "jacket", q, 0., "sleep" ); z.story = true; p.stick = Vector2( 0, 1 ); await wait( 2.6 ); ok( "nobody stands before a car", z.dead or z.hp < 40., [ z.hp, z.global_position - c.b.global_position, c.v ] ); p.stick = Vector2( 0, 1 ); await wait( 5. ); p.stick = Vector2.ZERO; ok( "a wall is harder than a car", c.hits > 0, [ c.hits, c.life ] ); p.held.jump = true; await wait( 3. ); p.held.jump = false; k.health = 100.
+	c.leave(); await wait( 2.6 ); ok( "both get out", not c.on and not c.mate and k.model.visible and g.wife.model.visible and k.global_position.distance_to( c.b.global_position ) < 5., [ c.on, k.global_position - c.b.global_position, c.shore() ] ); a = k.global_position; at( a.x + 0., a.z, 0. ); p.place( a + Vector3( 0, 0, 120 ), 0. ); await wait( 1. ); ok( "left behind it is scenery again", c.b == null, c.id )
 func t_story1() -> void: await _story( 0, 6 )
 func t_story2() -> void: await _story( 6, 12 )
 func _story( a: int, b: int ) -> void:  # every beat from end to end, at a run: nothing may hang, throw him in the sea or leave the camera behind

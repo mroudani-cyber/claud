@@ -35,6 +35,7 @@ func _end() -> void: stop(); g.menu( true ); g.menu_.open( "credits" )
 func _stage( B: Dictionary ) -> void:  # everybody to their places while the picture is dark
 	if B.has( "hour" ): g.skies.hour = B.hour
 	n.set_weather( B.get( "wx", "cloudy" ), true ); n.hour_rate = B.get( "rate", 24. / 14400. ); if g.boat.on: g.boat.drop()
+	g.car.drop()
 	pl.place( B.at, B.get( "yaw", 0. ) ); pl.k.dead = false; pl.k.health = 100.; pl.stamina = 1.; w.warp( pl.k.global_position ); w.visible = not B.get( "alone", false ); w.stay = B.get( "alone", false ); if B.has( "elin" ): w.global_position = B.elin; w.global_position.y = Land.height( B.elin.x, B.elin.z )
 	pl.camera( 1. ); var e := pl.cam.global_position; g.town.follow( e, pl.k.global_position, g.skies.sun_now, 1. ); g.scatter.follow( pl.k.global_position, true ); g.grass.follow( pl.k.global_position ); g.reef.follow( pl.k.global_position, true ); for i in ( 3 if quick else 14 ): await get_tree().process_frame
 	create_tween().tween_property( board, "dark", 0., .1 if quick else 1.2 )
@@ -130,7 +131,7 @@ var said_ := true; var snap := Callable(); var held := []; var bare := true; var
 func _words( keys: Array, m: int ) -> void: said_ = false; await talk( keys, .45 ); if gen == m: said_ = true
 func _empty( on_: bool ) -> void:  # nobody talks to his wife with a sword in his hand and a steel lid on his face
 	var k := pl.k
-	if k.swimming or g.boat.on: return
+	if k.swimming or g.boat.on or g.car.on: return
 	if on_ and held.is_empty():
 		k.hat_finish(); held = [ k.in_hand, k.shield_on, k.helm ]; k.in_hand = ""; k.shield_on = false; k.blocking = false
 		if bare: k.set_helm( false )
