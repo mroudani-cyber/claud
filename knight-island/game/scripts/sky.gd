@@ -14,7 +14,7 @@ func quality( q: Dictionary, plus: bool ) -> void:
 	sun.shadow_enabled = q.shadow > 0; sun.directional_shadow_mode = [ 0, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS ][ q.shadow ]; sun.directional_shadow_max_distance = [ 0., 70., 130., 220. ][ q.shadow ]; sun.directional_shadow_blend_splits = q.shadow > 2
 	RenderingServer.directional_shadow_atlas_set_size( [ 1024, 2048, 4096, 8192 ][ q.shadow ], true ); RenderingServer.directional_soft_shadow_filter_set_quality( [ 0, 1, 2, 3 ][ q.shadow ] )
 	env.glow_enabled = q.bloom; env.glow_intensity = .30; env.glow_bloom = 0.; env.glow_hdr_threshold = 2.6; env.glow_hdr_scale = 1.2; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
-	env.adjustment_enabled = true; env.adjustment_contrast = 1.05; env.adjustment_saturation = 1.08
+	env.adjustment_enabled = true; env.adjustment_contrast = 1.10; env.adjustment_saturation = 1.12
 	if plus:
 		env.ssao_enabled = q.ao > 0; env.ssao_radius = 1.4; env.ssao_intensity = 2.2; env.ssil_enabled = q.ao > 1; env.ssr_enabled = q.reflect > 1; env.sdfgi_enabled = q.gi; env.sdfgi_use_occlusion = true; env.sdfgi_cascades = 4; env.sdfgi_min_cell_size = .25; env.sdfgi_energy = .9
 		env.volumetric_fog_enabled = q.volume; env.volumetric_fog_density = .0018; env.volumetric_fog_length = 90.; env.volumetric_fog_gi_inject = .4; env.volumetric_fog_anisotropy = .5; env.volumetric_fog_ambient_inject = .25
@@ -45,7 +45,7 @@ func put( dt: float, wind: float, rain: float ) -> void:
 	sm( "haze", hz ); sm( "haze_amt", lerpf( .24, .92, under ) )
 	var m := maxf( maxf( hz.x, hz.y ), maxf( hz.z, .001 ) ); env.fog_light_color = Color( hz.x / m, hz.y / m, hz.z / m ); env.fog_light_energy = m * .85; env.fog_sun_scatter = .06 * ( 1. - under ); env.fog_density = lerpf( .00017, .0011, storm * storm ) + rain * .0007 + smoothstep( 9., 5.5, hour if hour < 9. else 9. ) * .001
 	env.fog_height = lerpf( 400., 135., under ); env.fog_height_density = -.02 * under  # in low cloud the summit is gone
-	env.ambient_light_sky_contribution = 1.; env.ambient_light_energy = 1.; var eye_ := get_viewport().get_camera_3d(); used = lerpf( used, Town.open_at( eye_.global_position ) if eye_ else 1., minf( 1., dt * 1.5 ) ); env.tonemap_exposure = lerpf( 1.45, 1., used ) * lerpf( lerpf( .98, 1.18, under ), 2.6, night ) * lerpf( 1., 1.35, smoothstep( 14., 0., real ) * ( 1. - night ) )
+	env.ambient_light_sky_contribution = 1.; env.ambient_light_energy = 1.; var eye_ := get_viewport().get_camera_3d(); used = lerpf( used, Town.open_at( eye_.global_position ) if eye_ else 1., minf( 1., dt * 1.5 ) ); env.tonemap_exposure = lerpf( 2.5, 1., smoothstep( .10, 1., used ) ) * lerpf( lerpf( .98, 1.18, under ), 2.6, night ) * lerpf( 1., 1.35, smoothstep( 14., 0., real ) * ( 1. - night ) )
 	var c := get_viewport().get_camera_3d(); var e := c.global_position if c else Vector3.ZERO; if absf( hour - drawn ) > .35 or absf( storm - drawn_s ) > .2: clouds.now()
 	drawn = hour; drawn_s = storm; var w := Land.wind_v if Land.wind_v.length() > .01 else Vector2( wind, 0. ); clouds.step( dt, e, w, storm, rain, { sol = want.sol, luna = want.luna, power = P, sunv = v, beam = high * 3.3, beam_high = top * 3.3, above = up, below = ( up + high * 3.3 * maxf( v.y, 0. ) ) * Vector3( .075, .085, .065 ) * ( 1. - .85 * under ), haze = hz, murk = under } )
 	tick -= dt; if tick <= 0. or flash > 0. or absf( hour - told ) > .03: tick = .12; told = hour; push()

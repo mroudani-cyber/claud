@@ -19,7 +19,12 @@ func _init() -> void:
 		for p: Array in info.sets[ n ].parts: _part( n, ( int( p[ 0 ] ) / old + 66 ) * NC + int( p[ 0 ] ) % old + 11, int( p[ 1 ] ), int( p[ 2 ] ), int( p[ 3 ] ) )
 	if Town.on:  # what took root in the streets
 		var T: Dictionary = JSON.parse_string( FileAccess.get_file_as_string( "res://city/place/place.json" ) )
-		for n: String in T.sets: var a: PackedFloat32Array = data[ n ]; var o := a.size() / 16; a.append_array( Land.f32( "res://city/place/%s.f32" % n ) ); data[ n ] = a; for p: Array in T.sets[ n ].parts: _part( n, int( p[ 0 ] ), int( p[ 1 ] ), int( p[ 2 ] ) + o, int( p[ 3 ] ) )
+		for n: String in T.sets: var a: PackedFloat32Array = data[ n ]; var o := a.size() / 16; a.append_array( _bed( Land.f32( "res://city/place/%s.f32" % n ) ) if n == "stone" else Land.f32( "res://city/place/%s.f32" % n ) ); data[ n ] = a; for p: Array in T.sets[ n ].parts: _part( n, int( p[ 0 ] ), int( p[ 1 ] ), int( p[ 2 ] ) + o, int( p[ 3 ] ) )
+func _bed( a: PackedFloat32Array ) -> PackedFloat32Array:  # on the lip of a crater a rock lies as low as its lowest side
+	for i in a.size() / 16:
+		var o := i * 16; var x := a[ o + 3 ]; var z := a[ o + 11 ]; var r := Vector3( a[ o ], a[ o + 4 ], a[ o + 8 ] ).length() * .62; var y := a[ o + 7 ]; for q: Vector2 in [ Vector2( r, 0 ), Vector2( -r, 0 ), Vector2( 0, r ), Vector2( 0, -r ) ]: y = minf( y, Land.height( x + q.x, z + q.y ) + r * .05 )
+		a[ o + 7 ] = y
+	return a
 func _part( n: String, c: int, v: int, from: int, many: int ) -> void:
 	if not parts[ n ].has( c ): parts[ n ][ c ] = []
 	parts[ n ][ c ].append( [ v, from, many ] )

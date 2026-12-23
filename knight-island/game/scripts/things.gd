@@ -1,7 +1,7 @@
 class_name Things extends Node3D
 # Cars, checkpoints, lamps, fire escapes, rubbish: all the hard things of the city (pipeline/city_place.py). Three weights each by distance, solid round the hero, and what a man can move is a real body while he is near.
 const DIR := "res://city/"; const LOOSE_NEAR := 5.; const LOOSE_FAR := 26.; const MOST := 40
-var info: Array = []; var sets: Array = []; var reach := PackedFloat32Array(); var was := Vector3( 9e9, 0, 0 ); var mats: Array[ ShaderMaterial ] = []; var hard := {}; var bodies := {}; var shapes := {}; var low: Array = []; var tick := 0.; var ready_ := false; var walls := {}
+var info: Array = []; var sets: Array = []; var reach := PackedFloat32Array(); var was := Vector3( 9e9, 0, 0 ); var mats: Array[ ShaderMaterial ] = []; var hard := {}; var bodies := {}; var shapes := {}; var low: Array = []; var tick := 0.; var ready_ := false; var walls := {}; var cards := MultiMeshInstance3D.new(); var flat := PackedByteArray()
 static func edge( set_: String, tier: int ) -> int: return [ 512, 1024, 2048, 2048 ][ tier ] if set_ == "cars" else [ 256, 512, 1024, 1024 ][ tier ]
 func build( q: Dictionary, say := Callable() ) -> void:
 	if not FileAccess.file_exists( DIR + "things.json" ): return
@@ -14,7 +14,10 @@ func build( q: Dictionary, say := Callable() ) -> void:
 			var w: Array = t.mesh[ l ]; var g: Array = Land.core.mesh_open( b, int( w[ 0 ] ), int( w[ 1 ] ), int( w[ 2 ] ), Vector3( w[ 3 ][ 0 ], w[ 3 ][ 1 ], w[ 3 ][ 2 ] ), Vector3( w[ 4 ][ 0 ], w[ 4 ][ 1 ], w[ 4 ][ 2 ] ) ); var S := []; S.resize( Mesh.ARRAY_MAX ); S[ Mesh.ARRAY_VERTEX ] = g[ 0 ]; S[ Mesh.ARRAY_NORMAL ] = g[ 1 ]; S[ Mesh.ARRAY_TEX_UV ] = g[ 2 ]; S[ Mesh.ARRAY_INDEX ] = g[ 3 ]
 			var a := ArrayMesh.new(); a.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, S ); a.surface_set_material( 0, m ); if l == 2: low.append( a )
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = a; var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.custom_aabb = AABB( Vector3( -4000, -80, -4000 ), Vector3( 8000, 800, 8000 ) ); o.visible = false; add_child( o ); sets.append( o )
-	var rows := FileAccess.get_file_as_bytes( DIR + "things.f32" ).to_float32_array(); Land.core.things_set( rows, dims ); ready_ = true; quality( q )
+	var rows := FileAccess.get_file_as_bytes( DIR + "things.f32" ).to_float32_array(); Land.core.things_set( rows, dims ); ready_ = true
+	var quad := PlaneMesh.new(); quad.size = Vector2( 2, 2 ); var cm := ShaderMaterial.new(); cm.shader = load( "res://shaders/card.gdshader" ); cm.render_priority = -4; quad.material = cm; var mc := MultiMesh.new(); mc.transform_format = MultiMesh.TRANSFORM_3D; mc.use_custom_data = true; mc.mesh = quad; cards.multimesh = mc; cards.custom_aabb = AABB( Vector3( -4000, -80, -4000 ), Vector3( 8000, 800, 8000 ) ); cards.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child( cards )
+	for t: Dictionary in info: flat.append( 1 if t.solid in [ "car", "mesh", "box" ] and t.mesh[ 0 ][ 4 ][ 0 ] * t.mesh[ 0 ][ 4 ][ 2 ] > .5 and t.mesh[ 0 ][ 4 ][ 0 ] > .3 and ( t.solid == "car" or t.mesh[ 0 ][ 4 ][ 1 ] < 1.7 ) else 0 )
+	quality( q )
 func quality( q: Dictionary ) -> void:
 	if info.is_empty(): return
 	reach.resize( info.size() * 3 ); var f: float = [ .40, .62, 1., 1.5 ][ q.tier ]
@@ -23,7 +26,8 @@ func quality( q: Dictionary ) -> void:
 	for m in mats: m.set_shader_parameter( "full", 1. if q.tier > 0 else 0. )
 	was = Vector3( 9e9, 0, 0 )
 func show_( eye: Vector3 ) -> void:
-	was = eye; var L: Array = Land.core.things_near( eye, reach )
+	was = eye; var cd: PackedFloat32Array = Land.core.things_cards( eye, 140., flat ); cards.multimesh.instance_count = cd.size() / 16; if cd.size(): cards.multimesh.buffer = cd
+	var L: Array = Land.core.things_near( eye, reach )
 	for k in L.size(): var b: PackedFloat32Array = L[ k ]; var o: MultiMeshInstance3D = sets[ k ]; o.visible = b.size() > 0; if b.size(): o.multimesh.instance_count = b.size() / 16; o.multimesh.buffer = b
 func follow( eye: Vector3, hero: Vector3, dt: float ) -> void:
 	if not ready_: return

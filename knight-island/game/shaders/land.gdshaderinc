@@ -42,6 +42,10 @@ float sunlit( highp vec3 w ) {
 	if ( in_town( w.xz ) ) { highp vec2 e = ( w.xz + normalize( sun_dir.xz + 1e-5 ) * 3.2 - TOWN.xy ) / TOWN.zw; if ( all( greaterThan( e, vec2( 0. ) ) ) && all( lessThan( e, vec2( 1. ) ) ) ) { highp float s = textureLod( town_sun, e, 0. ).r; k *= smoothstep( s - 2., s + 2., w.y ); } }
 	return k;
 }
+global uniform highp sampler2D near_ones : filter_nearest, repeat_disable; global uniform int near_n;
+float bodies( highp vec3 w, vec3 n ) {  // feet, legs and trunks standing between this place and the sky
+	float o = 1.; for ( int i = 0; i < near_n; i++ ) { highp vec4 b = texelFetch( near_ones, ivec2( i, 0 ), 0 ); vec3 d = b.xyz - w; float l = dot( d, d ), r = b.w * b.w; if ( l > r * 60. ) continue; o *= 1. - min( max( dot( n, d ), 0. ) / sqrt( l + 1e-4 ) * r / ( l + r * .25 ), .82 ); } return o;
+}
 #define TOWN_AIR { highp vec3 ta_ = ( INV_VIEW_MATRIX * vec4( VERTEX, 1. ) ).xyz; if ( in_town( ta_.xz ) ) { float tl_ = canyon( ta_ ); EMISSION += ALBEDO * ( 1. - METALLIC ) * AO * bounce( tl_ ); AO *= mix( tl_, 1., .12 ); } }  // last line of every surface: what the houses leave of the sky
 vec4 opposite( highp vec3 w, vec3 R, int steps ) {  // follows a mirrored look over the roofs of the town: which wall does it meet? a: 1 where there is one
 	if ( ! in_town( w.xz ) || steps < 1 ) return vec4( 0. ); float t = 5., was = 0.; bool hit = false;
@@ -112,4 +116,8 @@ vec4 land_mirror( vec3 R, float rough ) {
 	float k = .86 * ( 1. - smoothstep( edge - w, edge + w, R.y ) ), day = daylight; vec3 sun = sun_color.rgb * sun_color.a * max( sun_dir.y, 0. ), amb = vec3( .30, .36, .44 ) * day;
 	vec3 g = mix( vec3( .070, .085, .030 ), vec3( .085, .066, .040 ), wood ); g = mix( g, vec3( .17, .12, .09 ), at_.g ); g = mix( g, vec3( .15, .10, .06 ), at_.a ); g = mix( g, vec3( .33, .26, .16 ), at_.b ); vec3 t = vec3( .030, .045, .018 ); vec3 c = mix( g * ( sun * ( 1. - wood * .6 ) + amb ), t * ( sun * .8 + amb ) * 1.3, smoothstep( -.10 - w, .02 + w, R.y ) );
 	return vec4( c * mix( 1.35, 2.3, texture( noise_map, R.xz * .7 + .3 ).r ), k );
+}
+vec4 street_mirror( vec4 m, highp vec3 w, vec3 R, float rough ) {  // steel between houses mirrors houses, and the sky only where there is sky
+	if ( ! in_town( w.xz ) ) return m; float tl = canyon( w ), hz = ( 1. - tl ) * .85, soft = .10 + rough * .5, wall = 1. - smoothstep( hz - soft, hz + soft, R.y ), gr = smoothstep( .02, -.20, R.y ); float a = atan( R.x, R.z ) * 2.; vec3 c = mix( vec3( .30, .26, .21 ), vec3( .17, .10, .075 ), smoothstep( .3, .7, .5 + .5 * sin( a * 1.7 + floor( w.x / 9. ) ) ) );
+	c *= mix( .45, 1., smoothstep( .15 + rough * .4, .30 + rough * .4, abs( fract( a * 3.1 ) - .5 ) * 2. ) ); vec3 li = amb_light.rgb * ( tl * .75 + .08 ) + bounce( tl ) * 1.6 + sun_color.rgb * amb_light.a * max( sun_dir.y, 0. ) * tl * tl * .25; c = mix( c * li, vec3( .085, .080, .068 ) * li * 1.25, gr ); return mix( m, vec4( c * 2.7, 1. ), wall );
 }

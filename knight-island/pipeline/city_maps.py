@@ -10,6 +10,7 @@ def say( *a ): print( f'{ time.time() - T0:5.1f}', *a, flush=True )
 X0, Z0, W, H, GZ = -1060, -2200, 2048, 2304, -1050.; M = np.load( f'{ D }/maps.npz' ); M2 = np.load( f'{ D }/maps2.npz' ); y, kerb, rubble = M2[ 'y' ], M2[ 'kerb' ], M2[ 'rubble' ]; land, tall, own, pav, dl = M[ 'land' ], M[ 'tall' ], M[ 'own' ], M[ 'pav' ], M[ 'dl' ]; n40, n9, n3 = M[ 'n40' ], M[ 'n9' ], M[ 'n3' ]
 ys = np.where( land, y, -9. ); q = nd.distance_transform_edt( ~land ); ys = np.where( land, ys, np.maximum( -9., -5. - q * .25 ) ); foot = nd.zoom( ( own >= 0 ).astype( np.uint8 ), .5, order=0 ) > 0
 # height in 16 bits, the kerb line, rubble: one picture the game reads as it is
+kerb = nd.gaussian_filter( np.clip( kerb, -4., 4. ).astype( np.float32 ), 2. )  # a kerb is a straight stone: the steps of the grid go, corners get their round
 h16 = np.clip( ( ys + 12. ) / 32. * 65535, 0, 65535 ).astype( np.uint16 ); im = np.stack( ( h16 >> 8, h16 & 255, np.clip( kerb / 8. + .5, 0, 1 ) * 255, np.clip( rubble, 0, 1 ) * 255 ), 2 ).astype( np.uint8 ); Image.fromarray( im, 'RGBA' ).save( OUT + '/town_h.png', optimize=False ); say( 'height' )
 # ---- open sky from four heights: how deep the canyon is
 T4 = tall[ :H * 2, :W * 2 ].reshape( H // 4, 8, W // 4, 8 ).max( ( 1, 3 ) ); g4 = ys.reshape( H // 4, 4, W // 4, 4 ).mean( ( 1, 3 ) ); T4 = np.maximum( T4, g4 ).astype( np.float32 ); vis = np.zeros( ( H // 4, W // 4, 4 ), np.float32 ); lev = ( 1.5, 14., 45., 120. ); ND = 16

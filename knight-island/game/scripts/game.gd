@@ -87,8 +87,20 @@ func _process( dt: float ) -> void:
 func tick( dt: float, real: float ) -> void:
 	if player.title:
 		orbit += real * .035; var a := orbit + 2.2; var c := Vector3( -30, 9, 52 ); var p := c + Vector3( cos( a ) * 74., 15. + 5. * sin( a * 1.7 ), sin( a ) * 74. ); p.y = maxf( p.y, Land.height( p.x, p.z ) + 9. ); player.cam.global_transform = Transform3D( Basis.looking_at( Vector3( -70, 13, 58 ) - p ), p ); player.cam.fov = 48.
-	if dt > 0.: boat.step( minf( dt, .05 ) ); player.step( dt ); var s := dt if player.hitstop <= 0. else dt * .2; wife.step( s ); nature.step( s ); fauna.step( s, player.cam.global_position ); horde.follow( s ); fx.step( s ); _seen( dt )
+	if dt > 0.: boat.step( minf( dt, .05 ) ); player.step( dt ); var s := dt if player.hitstop <= 0. else dt * .2; wife.step( s ); nature.step( s ); fauna.step( s, player.cam.global_position ); horde.follow( s ); _shade(); fx.step( s ); _seen( dt )
 	var e := player.cam.global_position; land.focus = player.k.global_position; land.follow( e, real, Settings.q.reach ); scatter.follow( e ); scatter.close_up( e, real ); grass.follow( e ); reef.follow( e ); skies.put( dt, nature.wind, nature.rain ); town.follow( e, player.k.global_position, skies.sun_now, real ); mirror.follow( player.cam, real ); hud.step( real ); save_t -= dt; if save_t < 0.: save_t = 30.; save_()
+var near_i := Image.create_empty( 40, 1, false, Image.FORMAT_RGBAF ); var near_t: ImageTexture
+func _shade() -> void:  # what stands on the ground keeps the sky off it
+	var c := 0; var L: Array = [ player.k.sk, wife.sk ]; var e := player.cam.global_position; var N: Array = horde.L.filter( func( a: Horde.Ashen ) -> bool: return a.global_position.distance_to( e ) < 32. ); N.sort_custom( func( a: Horde.Ashen, b: Horde.Ashen ) -> bool: return a.global_position.distance_to( e ) < b.global_position.distance_to( e ) ); for a: Horde.Ashen in N.slice( 0, 6 ): L.append( a.sk )
+	for sk: Skeleton3D in L:
+		if not sk.is_visible_in_tree(): continue
+		if not sk.has_meta( "ns" ): sk.set_meta( "ns", [ "foot_l", "foot_r", "calf_l", "calf_r", "pelvis" ].map( func( n: String ) -> int: return sk.find_bone( n ) ) )
+		var ns: Array = sk.get_meta( "ns" ); for i in 5:
+			if ns[ i ] < 0: continue
+			var p := sk.global_transform * sk.get_bone_global_pose( ns[ i ] ).origin; near_i.set_pixel( c, 0, Color( p.x, p.y, p.z, [ .19, .19, .17, .17, .44 ][ i ] ) ); c += 1
+	if near_t == null: near_t = ImageTexture.create_from_image( near_i ); RenderingServer.global_shader_parameter_set( "near_ones", near_t )
+	else: near_t.update( near_i )
+	RenderingServer.global_shader_parameter_set( "near_n", c )
 func _seen( dt: float ) -> void:
 	seen_t -= dt; if seen_t > 0. or player.title: return
 	seen_t = .7; var p := player.k.global_position; for k: String in Hud.PLACES: var v: Vector3 = Hud.PLACES[ k ] - p; v.y = 0.; if v.length() < 17.: note( k )

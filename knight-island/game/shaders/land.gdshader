@@ -94,5 +94,5 @@ void fragment() {
 	vec2 rp = vec2( 0. ); if ( pud > .01 && rain > .01 && detail > .5 && dist < 40. ) { for ( int k = 0; k < 2; k++ ) { vec2 c = p * ( 2.4 + float( k ) ) + float( k ) * 7.7, id = floor( c ), h2 = hash2( id ); float t = fract( TIME * .9 + h2.x * 7. ); vec2 d = fract( c ) - .5 - ( h2 - .5 ) * .5; float l = length( d ), wv = sin( ( l - t * .45 ) * 60. ) * exp( -abs( l - t * .45 ) * 26. ) * ( 1. - t ); rp += normalize( d + 1e-4 ) * wv * step( h2.y, .3 + rain ) * .5; } }
 	m.c = mix( m.c, m.c * .45, pud ); m.r = mix( m.r, .03, pud ); m.n = mix( m.n, rp, pud );
 	float fadeN = mix( 1., .35, smoothstep( 30., 220., dist ) ); N = normalize( big + vec3( m.n.x, 0., m.n.y ) * 1.25 * fadeN * ( 1. - pud * .8 ) );
-	ALBEDO = m.c; ROUGHNESS = clamp( m.r, .03, 1. ); SPECULAR = mix( .16, .5, w_ ); spec_ = SPECULAR; NORMAL = normalize( ( VIEW_MATRIX * vec4( N, 0. ) ).xyz ); AO = sh.b * mix( 1., smoothstep( .05, .6, m.o ), .75 ) * ( 1. - .55 * pit ); AO_LIGHT_AFFECT = .35;
+	ALBEDO = m.c; ROUGHNESS = clamp( m.r, .03, 1. ); SPECULAR = mix( .16, .5, w_ ); spec_ = SPECULAR; NORMAL = normalize( ( VIEW_MATRIX * vec4( N, 0. ) ).xyz ); AO = sh.b * mix( 1., smoothstep( .05, .6, m.o ), .75 ) * ( 1. - .55 * pit ) * bodies( ( INV_VIEW_MATRIX * vec4( VERTEX, 1. ) ).xyz, vec3( 0., 1., 0. ) ); AO_LIGHT_AFFECT = .35;
 }

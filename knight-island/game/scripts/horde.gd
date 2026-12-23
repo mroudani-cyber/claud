@@ -31,6 +31,7 @@ signal fell( who: Ashen )
 static func material( nm: String, mn: String ) -> ShaderMaterial:
 	var key := nm + mn; if mats.has( key ): return mats[ key ]
 	var m := ShaderMaterial.new(); m.shader = load( "res://shaders/ashen.gdshader" ); m.set_shader_parameter( "kind", { skin = 0, cloth = 1, shoe = 2, hair = 3 }.get( mn, 4 ) ); m.set_shader_parameter( "crack", load( "res://infected/crack.png" ) ); m.set_shader_parameter( "lift", LIFT[ nm ] if mn in [ "cloth", "shoe" ] else 9. if nm == "suit" and mn == "skin" else 1. )
+	if mn == "cloth": m.set_shader_parameter( "dye", { suit = .9, jacket = .62, shirt = .75, skirt = .7, brute = .5 }.get( nm, 0. ) )
 	var f := "res://infected/%s_%s.webp" % [ nm, mn ]; if ResourceLoader.exists( f ): m.set_shader_parameter( "tc", load( f ) )
 	f = "res://infected/%s_cloth_n.webp" % nm; if mn == "cloth" and ResourceLoader.exists( f ): m.set_shader_parameter( "tn", load( f ) ); m.set_shader_parameter( "bumped", true )
 	mats[ key ] = m; return m

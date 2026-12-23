@@ -1,4 +1,5 @@
 #!/bin/bash
+source "$(dirname "$0")/../env.sh" 2>/dev/null || true
 # Builds the physics core for every platform. Needs godot-cpp ($GODOT_CPP), scons, the Android NDK ($ANDROID_HOME) and mingw-w64.
 set -e; cd "$(dirname "$0")"; OUT=../game/native; mkdir -p $OUT; HERE=$PWD
 one() { ( cd $GODOT_CPP && scons -j${J:-4} "$@" target=template_release api_version=4.7 build_profile=$HERE/profile.json >&2 ); }
