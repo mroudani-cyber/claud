@@ -105,7 +105,7 @@ func variant( set_: String, i: int ) -> int:
 	return 0
 func mark( set_: String, i: int, slot: int, v: float ) -> void:  # 1 hidden, 2 burnt, 3 wet: remembered, and shown wherever it is drawn now
 	data[ set_ ][ i * 16 + 12 + slot ] = v; var t := xform( set_, i ).origin; var c := cell_of( t.x, t.z ); var P: Array = parts[ set_ ].get( c, [] )
-	if place_.has( set_ ): var q := i * 2; var w: int = place_[ set_ ][ q ]; if w >= 0: var o := i * 16 + 12; ( blocks[ w ][ 0 ] as MultiMeshInstance3D ).multimesh.set_instance_custom_data( place_[ set_ ][ q + 1 ], Color( data[ set_ ][ o ], data[ set_ ][ o + 1 ], data[ set_ ][ o + 2 ], data[ set_ ][ o + 3 ] ) )
+	if place_.has( set_ ): var q := i * 2; var w: int = place_[ set_ ][ q ]; if w >= 0 and w < blocks.size() and place_[ set_ ][ q + 1 ] < ( blocks[ w ][ 0 ] as MultiMeshInstance3D ).multimesh.instance_count: var o := i * 16 + 12; ( blocks[ w ][ 0 ] as MultiMeshInstance3D ).multimesh.set_instance_custom_data( place_[ set_ ][ q + 1 ], Color( data[ set_ ][ o ], data[ set_ ][ o + 1 ], data[ set_ ][ o + 2 ], data[ set_ ][ o + 3 ] ) )
 	for key: String in ( [ set_ + "0", set_ + "1" ] if TREE.has( set_ ) else [ set_, set_ + "f" ] if TWO.has( set_ ) else [ set_ ] ):
 		var L: Array = live.get( key + str( c ), [] )
 		for k in P.size(): if i >= P[ k ][ 1 ] and i < P[ k ][ 1 ] + P[ k ][ 2 ] and k < L.size():

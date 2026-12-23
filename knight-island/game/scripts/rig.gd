@@ -60,9 +60,16 @@ func _plant( q: String, F: Transform3D, rel: Transform3D, floor_: float, dt: flo
 	if absf( L.yo ) > .001: F = Transform3D( Basis( Vector3.UP, L.yo ), ball - Basis( Vector3.UP, L.yo ) * ball ) * F
 	F.origin += X.basis.inverse() * ( L.off as Vector3 ) + Vector3( 0, up, 0 ); var sink := floor_ + ry - ( F * rel.origin ).y; if sink > 0. and foot_w > .3: F.origin.y += sink * foot_w  # no toe goes into the ground
 	return F
+# ---- off the ground: the leg he pushed with trails, the other swings up, then both reach for the floor. Landing sinks into the knees as deep as the fall was hard
+var air_w := 0.; var air_to := 0.; var rise := 0.; var lead := "l"; var dip := 0.; var dip_v := 0.
+func _air( q: String, F: Transform3D, P: Transform3D ) -> Transform3D:
+	var hip := g( "thigh_" + q ).origin; var L: float = len_[ "k" + q ][ 0 ] + len_[ "k" + q ][ 1 ]; var go := clampf( pace / 4., 0., 1. ); var up := smoothstep( -1.5, 2.5, rise ); var first := q == lead; var sx := ( hip.x - P.origin.x ) * .25
+	var a := Vector3( sx, -.74, .30 ) if first else Vector3( sx, -.90, -.36 ); var b := Vector3( sx, -.93, .17 ) if first else Vector3( sx, -.88, -.13 ); var s := Vector3( sx, -.90, .05 if first else -.04 ); var to := s.lerp( b.lerp( a, up ), go ) * L; to.x = sx
+	var pitch := lerpf( .30, .55 if not first else .12, up ) ; var B_ := Basis( Vector3( 1, 0, 0 ), pitch ) * rest( "foot_" + q ).basis.orthonormalized(); return Transform3D( Basis( F.basis.get_rotation_quaternion().slerp( B_.get_rotation_quaternion(), air_w ) ), F.origin.lerp( hip + Basis( Vector3.UP, twist ) * to, air_w ) )
 func _legs( dt: float ) -> void:
+	air_w = lerpf( air_w, air_to, 1. - exp( -( 15. if air_to > air_w else 20. ) * dt ) ); var n_ := maxi( 1, ceili( dt / .008 ) ); for i in n_: dip_v += ( -dip * 190. - dip_v * 19. ) * dt / n_; dip += dip_v * dt / n_
 	var P := g( "pelvis" ); if absf( twist ) > .001: P.basis = Basis( Vector3.UP, twist ) * P.basis
-	P.basis = Basis( Vector3( 1, 0, 0 ), lean.y * .5 ) * Basis( Vector3( 0, 0, 1 ), lean.x * .5 ) * P.basis; P.origin += Vector3( 0, -drop, 0 ); var low := 0.; var A := {}
+	P.basis = Basis( Vector3( 1, 0, 0 ), lean.y * .5 ) * Basis( Vector3( 0, 0, 1 ), lean.x * .5 ) * P.basis; P.origin += Vector3( 0, -drop - clampf( dip, -.05, .34 ), 0 ); var low := 0.; var A := {}
 	var rel := {}; for q: String in [ "l", "r" ]: rel[ q ] = g( "foot_" + q ).affine_inverse() * g( "ball_" + q )
 	var keep := {}; for q: String in [ "l", "r" ]: keep[ q ] = P * ( g( "pelvis" ).affine_inverse() * g( "foot_" + q ) )
 	for q: String in [ "l", "r" ]:
@@ -71,7 +78,7 @@ func _legs( dt: float ) -> void:
 		fo[ q ] = lerpf( fo[ q ], want * foot_w, 1. - exp( -26. * dt ) ); fn[ q ] = ( fn[ q ] as Vector3 ).lerp( nn, 1. - exp( -12. * dt ) ).normalized(); low = minf( low, fo[ q ] )
 	pelvis_off = lerpf( pelvis_off, low, 1. - exp( -( 20. if low < pelvis_off else 10. ) * dt ) ); P.origin.y += pelvis_off; put( "pelvis", P )
 	for q: String in [ "l", "r" ]:
-		var F: Transform3D = keep[ q ]; var lift := clampf( ( F.origin.y - rest( "foot_" + q ).origin.y ) / .16, 0., 1. ); F.origin.y += fo[ q ] - 0.; var tilt := Quaternion( Vector3.UP, ( fn[ q ] as Vector3 ).lerp( Vector3.UP, lift * .8 + ( 1. - foot_w ) * .2 ).normalized() ); F.basis = Basis( tilt ) * F.basis; F = _plant( q, F, rel[ q ], fo[ q ], dt )
+		var F: Transform3D = keep[ q ]; var lift := clampf( ( F.origin.y - rest( "foot_" + q ).origin.y ) / .16, 0., 1. ); F.origin.y += fo[ q ] - 0.; var tilt := Quaternion( Vector3.UP, ( fn[ q ] as Vector3 ).lerp( Vector3.UP, lift * .8 + ( 1. - foot_w ) * .2 ).normalized() ); F.basis = Basis( tilt ) * F.basis; F = _plant( q, F, rel[ q ], fo[ q ], dt ); if air_w > .004: F = _air( q, F, P )
 		var T := g( "thigh_" + q ); var kd := ( g( "calf_" + q ).origin - ( T.origin + F.origin ) * .5 ); var fwd: Vector3 = F.basis * ( toe[ q ] as Basis ) * Vector3( 0, 0, 1 ); var pole: Vector3 = kd.normalized() * 1.2 + fwd * .5 if kd.length() > .03 else fwd
 		_two( "thigh_" + q, "calf_" + q, "foot_" + q, F.origin, pole, knee[ q ], len_[ "k" + q ], F.basis, 1., 1., true )
 var bench := 0.  # 0 to 1: she sits, and the cloth lies on whatever she sits on

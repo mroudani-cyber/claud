@@ -121,7 +121,7 @@ func step( dt: float ) -> void:
 	elif swinging and combo_until > k.now: fy = swing_yaw()
 	elif want.length() > .15: fy = atan2( want.x, want.z )
 	k.yaw = lerp_angle( k.yaw, fy, 1. - exp( -( 16. if strafe or swinging else 9. ) * dt ) ); k.rotation.y = k.yaw; k.vel = hv; k.crouching = crouch_on and not swim; k.swimming = swim
-	k.to_state( "swim" if swim else "air" if not ground and air > .16 else "crouch" if k.crouching else "move" ); k.rig.foot_w = lerpf( k.rig.foot_w, 0. if swim or air > .1 or roll >= 0. or k.dead else 1., 1. - exp( -10. * dt ) )
+	k.rig.air_to = 1. if not ground and not swim and air > .03 and not k.dead and roll < 0. and k.state != "air" else 0.; k.airborne = k.rig.air_to > 0.; k.rig.rise = vy; k.to_state( "swim" if swim else "air" if not ground and air > 1.25 else "crouch" if k.crouching else "move" ); k.rig.foot_w = lerpf( k.rig.foot_w, 0. if swim or air > .1 or roll >= 0. or k.dead else 1., 1. - exp( -10. * dt ) )
 	var dy := wrapf( cy - k.yaw, -PI, PI ); k.rig.pitch = lerpf( k.rig.pitch, cp + kick_p * .5 if gun or k.blocking else cp * .3, 1. - exp( -18. * dt ) ); k.rig.aim_yaw = dy; k.rig.aim_w = k.aim if gun else k.block; var tgt := cam.global_position + aim_dir() * 12.; k.rig.look = k.to_local( tgt ) if absf( dy ) < 1.7 else Vector3( 0, 1.7, 8 ); k.rig.look_w = lerpf( k.rig.look_w, 0. if roll >= 0. or k.dead or swim else .85, 1. - exp( -6. * dt ) ); k.rig.effort = lerpf( k.rig.effort, 1. - stamina, 1. - exp( -1.5 * dt ) )
 	k.locomotion( dt, hv, k.yaw ); k.handle( dt ); k.tick( dt ); k.weather( dt, n.rain, n.sheltered( p ), wl, maxf( Skies.sun_v.y, 0. ) * ( 1. - n.storm ) )
 	k.stir( dt, n, wl ); _weapons( dt ); _flying( dt ); _torch( dt ); _breath( dt ); _hints( dt ); camera( dt )
@@ -151,13 +151,14 @@ func _into_water( on: bool ) -> void:
 	else: k.in_hand = k.get_meta( "had", "sword" ); k.mode = k.in_hand; k.shield_on = k.mode in [ "sword", "revolver", "torch" ]; ground = true; fx.puff( "drops", k.global_position + Vector3.UP, Vector3.DOWN )
 func jump() -> void:
 	if not ground or roll >= 0. or jump_t >= 0. or swinging or stamina < .08: return
-	jump_t = .09; stamina -= .07; crouch_on = false; k.act( "jump", 1.6, false, .06, .3 ); n.footstep( k, k.global_position, .55 ); Sound.play( "leap", k.global_position + Vector3.UP, -9. ); if stamina < .35: Sound.play( "effort", head(), -16. )
+	jump_t = .09; stamina -= .07; crouch_on = false; k.rig.dip_v += 1.5; k.rig.lead = "l" if fposmod( k.phase, 1. ) < .5 else "r"; n.footstep( k, k.global_position, .55 ); Sound.play( "leap", k.global_position + Vector3.UP, -9. ); if stamina < .35: Sound.play( "effort", head(), -16. )
 func dodge() -> void:
 	if not ground or roll >= 0. or stamina < .15 or swim: return
 	var d := hv if hv.length() > .4 else Vector3( sin( k.yaw ), 0, cos( k.yaw ) ); roll_v = d.normalized() * 5.6; roll = 0.; k.hat_finish(); stamina -= .16; swinging = false; k.load_t = -1.; crouch_on = false; k.act( "roll", 1.44, false, .07, .22 ); Sound.play( "armour", head(), -3. ); Sound.play( "thump", k.global_position, -10. ); did.emit( "roll" )
 	get_tree().create_timer( .42 ).timeout.connect( func() -> void: if roll >= 0.: n.footstep( k, k.global_position, .9 ); n.core.ground_stamp( k.global_position.x, k.global_position.z, .45, .30, k.yaw, .3, 1., 0. ) )
 func _landed( v: float, dep: float ) -> void:
-	var h := top_y - k.global_position.y; var hard := clampf( -v / 9., .15, 1. ); n.footstep( k, k.global_position + k.global_basis.x * .14, hard ); n.footstep( k, k.global_position - k.global_basis.x * .14, hard ); n.shake = maxf( n.shake, hard * .25 ); Sound.play( "touchdown", k.global_position + Vector3.UP * .5, lerpf( -20., -5., hard ) ); k.act( "land", 1.9, false, .05, .35 ); if dep > .3: n.splash( k.global_position, 60., -v )
+	var h := top_y - k.global_position.y; var hard := clampf( -v / 9., .15, 1. ); n.footstep( k, k.global_position + k.global_basis.x * .14, hard ); n.footstep( k, k.global_position - k.global_basis.x * .14, hard ); n.shake = maxf( n.shake, hard * .25 ); Sound.play( "touchdown", k.global_position + Vector3.UP * .5, lerpf( -20., -5., hard ) ); k.rig.dip_v += clampf( -v * .42, .5, 4.6 ); if h > 2.6: k.act( "land", 1.7, false, .06, .35 );
+	if dep > .3: n.splash( k.global_position, 60., -v )
 	if h > 4.2 and dep < .8: harm( ( h - 4.2 ) * 17., Vector3.UP )
 func harm( a: float, from: Vector3 ) -> void:
 	if k.dead or roll > .05 and roll < .7: return

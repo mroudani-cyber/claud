@@ -183,12 +183,14 @@ func _trees( dt: float ) -> void:
 		if t.state == 1:
 			var a: float = S[ 1 ]; var d := Vector3( cos( S[ 2 ] ), 0, sin( S[ 2 ] ) ); t.t += dt; t.dir = d; var lift := smoothstep( 0., .6, t.t ); var ground := Land.normal( t.x.origin.x, t.x.origin.z ); var slope := asin( clampf( ground.dot( d ), -1., 1. ) ); var full := PI * .5 + slope - .02; a = minf( a, full ); var piv: Vector3 = t.x.origin + Vector3.UP * t.cy * lift * .8; ( t.node as Node3D ).global_transform = Transform3D( Basis( Vector3.UP.cross( d ).normalized(), a ) * t.x.basis, piv )
 			if S[ 0 ] >= 2 or a >= full - .001: _landed( t, S[ 4 ] )
+func _still( n: String, leaves: float ) -> ShaderMaterial:  # dead wood does not bend in the wind: stump and log are solid, only the needles still tremble
+	var m: ShaderMaterial = Mats.scan( n, Vector2( 0, 1e5 ), true ).duplicate(); m.resource_name = n; m.set_shader_parameter( "stiff", 0. if "bark" in n or "trunk" in n or leaves <= 0. else leaves ); return m
 func _fell( t: Dictionary ) -> void:
 	t.state = 1; t.t = 0.; scatter.mark( t.set, t.idx, 1, 1. ); scatter.rebuild_solids( t.set, t.idx ); solid_at = Vector3( 1e9, 0, 0 ); var n := Node3D.new(); add_child( n ); n.global_transform = t.x; t.node = n; var src: ArrayMesh = scatter.meshes[ t.set + "0" ][ t.v ]; var m: ArrayMesh = src.duplicate()
-	for s in m.get_surface_count(): m.surface_set_material( s, Mats.scan( ( src.surface_get_material( s ) as Material ).resource_name, Vector2( 0, 1e5 ), true ) )
+	for s in m.get_surface_count(): var q_ := _still( ( src.surface_get_material( s ) as Material ).resource_name, .30 ); m.surface_set_material( s, q_ )
 	var i := MeshInstance3D.new(); i.mesh = m; n.add_child( i ); t.mesh = i; var sc: float = t.x.basis.y.length(); n.add_child( _face( t.r / sc * 1.04, Vector3( 0, .01, 0 ), true ) )
 	var st := Node3D.new(); add_child( st ); st.global_position = t.x.origin; var c := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = t.r * 1.0; cm.bottom_radius = t.r * 1.25; cm.height = t.cy + .5; cm.cap_top = false; cm.cap_bottom = false; cm.radial_segments = 20; c.mesh = cm; c.position.y = ( t.cy - .5 ) * .5; var bark: ShaderMaterial = null; for s in src.get_surface_count(): var q: ShaderMaterial = src.surface_get_material( s ); if "bark" in q.resource_name or "trunk" in q.resource_name: bark = q
-	c.material_override = Mats.scan( bark.resource_name if bark else "bark_pine", Vector2( 0, 1e5 ), true ); st.add_child( c ); st.add_child( _face( t.r, Vector3( 0, t.cy, 0 ), false ) ); var sb := StaticBody3D.new(); sb.set_meta( "mat", "Wood" ); var cs := CollisionShape3D.new(); var cy := CylinderShape3D.new(); cy.radius = t.r * 1.1; cy.height = t.cy + .5; cs.shape = cy; cs.position.y = ( t.cy - .5 ) * .5; sb.add_child( cs ); st.add_child( sb )
+	c.material_override = _still( bark.resource_name if bark else "bark_pine", 0. ); ( c.material_override as ShaderMaterial ).set_shader_parameter( "has_col", 0. ); st.add_child( c ); st.add_child( _face( t.r, Vector3( 0, t.cy, 0 ), false ) ); var sb := StaticBody3D.new(); sb.set_meta( "mat", "Wood" ); var cs := CollisionShape3D.new(); var cy := CylinderShape3D.new(); cy.radius = t.r * 1.1; cy.height = t.cy + .5; cs.shape = cy; cs.position.y = ( t.cy - .5 ) * .5; sb.add_child( cs ); st.add_child( sb )
 	if t.r > .1: Sound.play( "crack", t.x.origin + Vector3.UP, 4., 1., 14. ); Sound.play( "treefall", t.x.origin + Vector3.UP * 3., 3., clampf( 1.3 - t.H * .02, .7, 1.4 ), 18. )
 	else: Sound.play( "crack", t.x.origin + Vector3.UP, -8., 1.5 )
 	core.noise( t.x.origin.x, t.x.origin.z, 96. ); shiver( t, 1.2 ); fell.emit( t.x.origin )
@@ -215,10 +217,15 @@ func _landed( t: Dictionary, E: float ) -> void:  # from here it is a loose log 
 		if wl > q.y + .05: splash( q, 120. * big, 8. )
 		else: fx.puff( "dust", q + Vector3.UP * .2, Vector3.UP, 3.2 * big )
 	fx.puff( "burst", p + d * t.H * .7 + Vector3.UP, Vector3.UP, 1.5 * big ); shake = maxf( shake, .55 * big * smoothstep( 40., 5., cam.global_position.distance_to( p + d * t.H * .5 ) ) ); core.noise( p.x, p.z, 105. )
-	var rb := RigidBody3D.new(); rb.collision_layer = 8; rb.collision_mask = 1 | 8; rb.mass = clampf( core.tree_mass( t.id ), 4., 4000. ); rb.set_meta( "mat", "Bark" ); rb.set_meta( "vol", rb.mass / 620. ); rb.set_meta( "h", t.r * 2. ); rb.set_meta( "log", t ); rb.angular_damp = 1.4; rb.linear_damp = .25; add_child( rb ); var L: float = t.H * .82; var ax := n.global_basis.y.normalized(); rb.global_transform = Transform3D( n.global_basis.orthonormalized(), p + ax * L * .5 ); n.reparent( rb, true )
+	var rb := RigidBody3D.new(); rb.collision_layer = 8; rb.collision_mask = 1 | 8; rb.mass = clampf( core.tree_mass( t.id ), 4., 4000. ); rb.set_meta( "mat", "Bark" ); rb.set_meta( "vol", rb.mass / 620. ); rb.set_meta( "h", t.r * 2. ); rb.set_meta( "log", t ); rb.angular_damp = 1.4; rb.linear_damp = .25; var sl := PhysicsMaterial.new(); sl.friction = .45; rb.physics_material_override = sl; rb.contact_monitor = true; rb.max_contacts_reported = 6; add_child( rb ); var L: float = t.H * .82; var ax := n.global_basis.y.normalized(); rb.global_transform = Transform3D( n.global_basis.orthonormalized(), p + ax * L * .5 ); n.reparent( rb, true )
 	for k in 3: var cs := CollisionShape3D.new(); var cy := CylinderShape3D.new(); cy.radius = t.r * [ 1., .78, .5 ][ k ]; cy.height = L / 3.; cs.shape = cy; cs.position = Vector3( 0, ( k - 1 ) * L / 3., 0 ); rb.add_child( cs )
 	if t.H > 3. and t.set != "broad": var cr := CollisionShape3D.new(); var sp := SphereShape3D.new(); sp.radius = clampf( t.H * .05, .2, .8 ); cr.shape = sp; cr.position = Vector3( 0, L * .30, 0 ); rb.add_child( cr )
-	bodies.append( rb )
+	bodies.append( rb ); for w in 5: get_tree().create_timer( 1.2 + w * 1.1 ).timeout.connect( _unhang.bind( rb, L ) )
+func _unhang( rb: RigidBody3D, L: float ) -> void:  # caught in a neighbour's crown: the branch that holds it gives way
+	if not is_instance_valid( rb ) or rb.linear_velocity.length() > .5: return
+	var o := rb.global_position; var hang := o.y - Land.height( o.x, o.z ); if hang < maxf( 1.2, L * .12 ): return
+	for b in rb.get_colliding_bodies(): if b != self and b.get_meta( "mat", "" ) != "" or b is RigidBody3D: rb.add_collision_exception_with( b )
+	rb.sleeping = false; rb.apply_central_impulse( Vector3( randf() - .5, -1., randf() - .5 ) * rb.mass ); Sound.play( "crack", o, -4., 1.1 )
 # ---------------------------------------------------------------- loose things
 func props() -> void:
 	for f: String in [ "cottage", "camp" ]:

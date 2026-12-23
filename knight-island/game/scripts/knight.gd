@@ -43,7 +43,7 @@ func _ready() -> void:
 		hat = MeshInstance3D.new(); hat.mesh = i.mesh; for s in i.mesh.get_surface_count(): hat.set_surface_override_material( s, i.get_active_material( s ) )
 		sk.add_child( hat ); skins.append( hat )
 	for i in 4: var b := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3( .020, 1., .004 ); b.mesh = bm; b.material_override = Wardrobe.get_( "knight", "leather" ); b.visible = false; sk.add_child( b ); straps.append( b )
-	for i: MeshInstance3D in model.find_children( "cape_*", "MeshInstance3D", true, false ): cape = Cloth.new( sk, i, func( _v: Vector3, w: Dictionary ) -> bool: return w.get( "spine_03", 0. ) > .5 ); skins.append( cape.mi ); cape.mi.set_instance_shader_parameter( "soak", Vector4( 0, -99, 0, 0 ) )
+	for i: MeshInstance3D in model.find_children( "cape_*", "MeshInstance3D", true, false ): cape = Cloth.new( sk, i, func( _v: Vector3, w: Dictionary ) -> bool: return w.get( "spine_03", 0. ) > .5, .30 ); skins.append( cape.mi ); cape.mi.set_instance_shader_parameter( "soak", Vector4( 0, -99, 0, 0 ) )
 	_fit_load(); rig.solve = _solve; set_helm( true )
 # ---- the helmet: the right hand lifts it off, the left helps if it is free, and it hangs on his belt by its strap
 const HAT_C := Vector3( 0, 1.72, .07 ); const HAT_S := 2.1; var hat: MeshInstance3D; var hair_m: MeshInstance3D; var hat_t := -1.; var hat_to := true; var hat_had := ""; var hat_u := 0.
@@ -159,7 +159,7 @@ func _drape( dt: float ) -> void:
 	if in_hand != "torch": put_.call( "torch", Vector3( 0, -.24, 0 ), Vector3( 0, .28, 0 ), .060, 0. )
 	if in_hand != "shotgun": put_.call( "shotgun", Vector3( 0, -.03, -.28 ), Vector3( 0, 0, .64 ), .055, 1. )
 	if not shield_on: put_.call( "shield", Vector3( 0, .16, 0 ), Vector3( 0, -.16, 0 ), .22, 1. )
-	cape.step( Vector3( Land.wind_v.x, 0, Land.wind_v.y ) * .55, vel, .12 if swimming else 1., 5. if swimming else 1.1, ALL_ | 512 | 2048, .014, c, .55, -9. if swimming or airborne else .015, dt ); _hat_ride()
+	cape.step( Vector3( Land.wind_v.x, 0, Land.wind_v.y ) * .55, vel, .12 if swimming else 1.15, 5. if swimming else 2.2, ALL_ | 512 | 2048, .014, c, .55, -9. if swimming or airborne else .015, dt ); _hat_ride()
 func _hung() -> void:  # last of all, when arms and legs are where they will be seen
 	_fit_pose()
 	for n: String in [ "sword", "shotgun", "revolver", "axe", "torch" ]:
