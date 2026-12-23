@@ -2,7 +2,7 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://2cllf0uqw5eg"
+uid="uid://nqqlyp4kvtg2"
 path="res://.godot/imported/growl.wav-dca2fbf328c33e3dba9cbbd0b9f35d50.sample"
 
 [deps]
@@ -18,7 +18,7 @@ force/max_rate=false
 force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
-edit/loop_mode=1
+edit/loop_mode=0
 edit/loop_begin=0
 edit/loop_end=-1
 compress/mode=2

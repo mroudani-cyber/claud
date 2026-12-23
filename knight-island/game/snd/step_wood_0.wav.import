@@ -2,7 +2,7 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://ctym1ds6achbd"
+uid="uid://bej3yot4kju01"
 path="res://.godot/imported/step_wood_0.wav-0371b93f4c7eedc03c404b9fc5e1fcd8.sample"
 
 [deps]
@@ -18,7 +18,7 @@ force/max_rate=false
 force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
-edit/loop_mode=1
+edit/loop_mode=0
 edit/loop_begin=0
 edit/loop_end=-1
 compress/mode=2

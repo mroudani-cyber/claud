@@ -37,10 +37,10 @@ func step( dt: float ) -> void:
 	fx.set_air( "rain", rain ); fx.set_air( "land", rain ); fx.set_air( "leaves", clampf( core.leaf_loss( v, .5 ) * 160. + smoothstep( 5., 17., v ) * .7, 0.02, 1. ) ); fx.set_air( "sand", smoothstep( 6.5, 15., v ) * ( 1. - wet ) ); fx.set_air( "motes", ( 1. - rain ) * ( 1. - night ) * ( 1. - storm ) ); fx.set_air( "flies", night * ( 1. - rain ) * smoothstep( 9., 4., v ) ); fx.set_air( "butterflies", ( 1. - night ) * ( 1. - rain ) * smoothstep( 8., 5., v ) ); fx.set_air( "spindrift", smoothstep( 9., 18., v ) )
 	bed_t -= dt
 	if bed_t < 0.:
-		bed_t = .1; var m := Land.masks( e.x, e.z ); var shore := smoothstep( 34., 1., e.y ) * smoothstep( 300., 430., Vector2( e.x, e.z ).length() ) + smoothstep( 9., 1., e.y ) * .25; var st := 0.; var fa := 0.
+		bed_t = .1; var m := Land.masks( e.x, e.z ); var st := 0.; var fa := 0.
 		for q: Array in Land.info.river: var dd := Vector2( q[ 0 ] - e.x, -q[ 1 ] - e.z ).length(); st = maxf( st, smoothstep( 32., 3., dd ) )
 		for q: Vector3 in falls_at: fa = maxf( fa, smoothstep( 130., 8., e.distance_to( q ) ) )
-		snd.bed( "wind", smoothstep( 1., 18., v ) * .75 + .03, .1 ); snd.bed( "leaves", smoothstep( 2., 15., v ) * ( .25 + m.r * .7 ), .1 ); snd.bed( "stream", st * .30, .1 ); snd.bed( "falls", fa * fa * .75, .1 ); snd.bed( "sea", shore * ( .35 + .05 * v ), .1 ); snd.bed( "rain", minf( rain * 1.6, .8 ) * .55 * ( 1. - .5 * sh ), .1 ); snd.bed( "downpour", smoothstep( .5, 1., rain ) * .5, .1 ); snd.bed( "crickets", night * ( 1. - rain ) * .10 * smoothstep( .8, .1, shore ), .1 )
+		snd.bed( "wind", smoothstep( 1., 18., v ) * .75 + .03, .1 ); snd.bed( "leaves", smoothstep( 2., 15., v ) * ( .25 + m.r * .7 ), .1 ); snd.bed( "stream", st * .30, .1 ); snd.bed( "falls", fa * fa * .75, .1 ); snd.bed( "rain", minf( rain * 1.6, .8 ) * .55 * ( 1. - .5 * sh ), .1 ); snd.bed( "downpour", smoothstep( .5, 1., rain ) * .5, .1 ); snd.bed( "crickets", night * ( 1. - rain ) * .10, .1 )
 	_lightning( dt ); _water( dt ); _trees( dt ); _loose( dt ); _fires( dt )
 	hot_t -= dt
 	if hot_t < 0.: hot_t = .25; _core_events( core.world_step( .25 ) )
@@ -104,7 +104,7 @@ func footstep( who: Actor, p: Vector3, hard: float ) -> void:
 			if srf == "sand" and hard > .4: fx.puff( "sand", p, Vector3( 0, 1, 0 ) - who.global_basis.z * .8, .45 * hard )
 			if srf == "soil" and hard > .7 and wet < .4: fx.puff( "dust", p, Vector3.UP, .5 )
 		Sound.play( "step_" + srf, p, -17. + hard * 10. + ( 2. if steel else -5. ), .92 if steel else 1.12, 5. )
-	if steel: Sound.play( "armour", p + Vector3.UP, -24. + hard * 11., 1., 5. )
+	if steel and hard > .75: Sound.play( "armour", p + Vector3.UP, -24. + hard * 6., 1., 5. )
 	core.noise( p.x, p.z, 48. + hard * 26. if steel else 38. + hard * 16. )
 # ---------------------------------------------------------------- a ray through the world, and what a blow does
 func ray( a: Vector3, b: Vector3, mask := 1 | 2 | 8 | 16 | 32, skip: Array = [] ) -> Dictionary:
@@ -145,10 +145,10 @@ func hit( r: Dictionary, dir: Vector3, b: Dictionary ) -> int:  # b: mat, mass, 
 			Sound.play( "dirt", p, db ); core.ground_stamp( p.x, p.z, .07 if bullet else .16, .07 if bullet else .05, atan2( dir.x, dir.z ), .9, .6, 0. ); if bullet: fx.mark( p, n, .09, hole(), Color( .10, .07, .05 ) )
 		"Stone", "Marble", "ClayTile", "Plaster", "Shell", "Bone":
 			fx.puff( "stone", p, n, 1.2 if bullet else .7, Color( .80, .78, .72 ) if m in [ "Marble", "Plaster" ] else Color( .50, .28, .18 ) if m == "ClayTile" else Color( 0, 0, 0, 0 ) ); Sound.play( "stone", p, db ); if m != "Plaster" and b.mat in [ "Steel", "Iron", "Brass" ]: fx.puff( "spark", p, n + dir.bounce( n ) ); 
-			fx.mark( p, n, .10 if bullet else .16, hole(), Color( .70, .68, .64 ) if m != "Plaster" else Color( .45, .40, .34 ) ); if bullet and absf( dir.dot( n ) ) < .45: Sound.play( "ricochet", p, -9. )
+			fx.mark( p, n, .10 if bullet else .16, hole(), Color( .70, .68, .64 ) if m != "Plaster" else Color( .45, .40, .34 ) )
 			if not bullet and m in [ "Stone", "Marble" ]: Sound.play( "clang", p, -8. )
 		"Wood", "Bark": fx.puff( "wood", p, n, 1.2 ); Sound.play( "chop", p, db ); fx.mark( p, n, .07 if bullet else .20, hole() if bullet else slit(), Color( .10, .07, .04 ) if bullet else Color( .62, .46, .27 ) )
-		"Iron", "Steel", "Brass", "Gold": fx.puff( "spark", p, n ); Sound.play( "clang", p, db ); fx.mark( p, n, .05, hole(), Color( .08, .08, .08 ) ); if bullet: Sound.play( "ricochet", p, -10. )
+		"Iron", "Steel", "Brass", "Gold": fx.puff( "spark", p, n ); Sound.play( "clang", p, db ); fx.mark( p, n, .05, hole(), Color( .08, .08, .08 ) )
 		"Glass": fx.puff( "stone", p, n, .6, Color( .8, .9, .9 ) ); Sound.play( "case", p, 0., .8 ); Sound.play( "case", p, -3., 1.2 )
 		_: fx.puff( "fur", p, n, .8, Color( .5, .45, .38 ) ); Sound.play( "thump", p, db )
 	if r.node is RigidBody3D: var rb: RigidBody3D = r.node; var J: float = b.mass * b.speed * ( 1.6 if not bullet else 1. ); rb.sleeping = false; rb.apply_impulse( dir * minf( J, rb.mass * 9. ), p - rb.global_position ); rb.set_meta( "hurt", rb.get_meta( "hurt", 0. ) + E ); if rb.has_meta( "breaks" ) and rb.get_meta( "hurt" ) > 22. * rb.mass: shatter( rb, dir )  # blows add up; staves give in the end
@@ -170,7 +170,7 @@ func tree_of( s: String, i: int ) -> Dictionary:
 func _chop( r: Dictionary, dir: Vector3, b: Dictionary, bullet: bool ) -> void:
 	var t := tree_of( r.set, r.idx ); var p: Vector3 = r.pos; var n: Vector3 = r.normal; if t.state > 0: return
 	if t.chips == 0: t.cy = clampf( p.y - t.x.origin.y, .18, 1.6 )
-	t.chips += 1; var was: float = t.cut; t.cut = core.tree_chop( t.id, MAT.find( b.mat ), b.mass * ( 1. if bullet else 28. * pow( maxf( t.r, .05 ) / .265, 1.5 ) ), b.speed, b.edge, b.sharp, atan2( dir.z, dir.x ) ); fx.puff( "wood", p, n, 1.6 if not bullet else 1.1 ); Sound.play( "chop", p, 0. if not bullet else -5., clampf( 1.25 - t.r * .7, .7, 1.4 ) ); fx.mark( p, n, clampf( t.r * 1.1, .10, .42 ) if not bullet else .06, slit() if not bullet else hole(), Color( .72, .54, .32 ) if not bullet else Color( .16, .11, .07 ), 600. ); shiver( t, .4 + b.mass * .2 )
+	t.chips += 1; var was: float = t.cut; t.cut = core.tree_chop( t.id, MAT.find( b.mat ), b.mass * ( 1. if bullet else 28. * pow( maxf( t.r, .05 ) / .265, 1.5 ) ), b.speed, b.edge, b.sharp, atan2( dir.z, dir.x ) ); fx.puff( "wood", p, n, 1.6 if not bullet else 1.1 ); Sound.play( "chop", p, 0. if not bullet else -5., clampf( 1.12 - t.r * .4, .88, 1.1 ) ); fx.mark( p, n, clampf( t.r * 1.1, .10, .42 ) if not bullet else .06, slit() if not bullet else hole(), Color( .72, .54, .32 ) if not bullet else Color( .16, .11, .07 ), 600. ); shiver( t, .4 + b.mass * .2 )
 	if loud: print( "chop ", t.set, t.idx, " id ", t.id, " state ", t.state, " cut ", t.cut, " v ", b.speed, " x ", t.x.origin, " r ", t.r )
 	if was < .55 and t.cut >= .55: Sound.play( "creak", p, 0. ); said.emit( "It leans" )
 func shiver( t: Dictionary, k: float ) -> void: if t.H > 2.: fx.puff( "burst", t.x.origin + Vector3.UP * minf( t.H * .45, 7. ), Vector3.DOWN, clampf( k, .3, 1.4 ) )
@@ -192,8 +192,8 @@ func _fell( t: Dictionary ) -> void:
 	var i := MeshInstance3D.new(); i.mesh = m; n.add_child( i ); t.mesh = i; var sc: float = t.x.basis.y.length(); n.add_child( _face( t.r / sc * 1.04, Vector3( 0, .01, 0 ), true ) )
 	var st := Node3D.new(); add_child( st ); st.global_position = t.x.origin; var c := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = t.r * 1.0; cm.bottom_radius = t.r * 1.25; cm.height = t.cy + .5; cm.cap_top = false; cm.cap_bottom = false; cm.radial_segments = 20; c.mesh = cm; c.position.y = ( t.cy - .5 ) * .5; var bark: ShaderMaterial = null; for s in src.get_surface_count(): var q: ShaderMaterial = src.surface_get_material( s ); if "bark" in q.resource_name or "trunk" in q.resource_name: bark = q
 	c.material_override = _still( bark.resource_name if bark else "bark_pine", 0. ); ( c.material_override as ShaderMaterial ).set_shader_parameter( "has_col", 0. ); st.add_child( c ); st.add_child( _face( t.r, Vector3( 0, t.cy, 0 ), false ) ); var sb := StaticBody3D.new(); sb.set_meta( "mat", "Wood" ); var cs := CollisionShape3D.new(); var cy := CylinderShape3D.new(); cy.radius = t.r * 1.1; cy.height = t.cy + .5; cs.shape = cy; cs.position.y = ( t.cy - .5 ) * .5; sb.add_child( cs ); st.add_child( sb )
-	if t.r > .1: Sound.play( "crack", t.x.origin + Vector3.UP, 4., 1., 14. ); Sound.play( "treefall", t.x.origin + Vector3.UP * 3., 3., clampf( 1.3 - t.H * .02, .7, 1.4 ), 18. )
-	else: Sound.play( "crack", t.x.origin + Vector3.UP, -8., 1.5 )
+	if t.r > .1: Sound.play( "crack", t.x.origin + Vector3.UP, 4., 1., 14. ); Sound.play( "treefall", t.x.origin + Vector3.UP * 3., 3., clampf( 1.12 - t.H * .012, .84, 1.08 ), 18. )
+	else: Sound.play( "twig", t.x.origin + Vector3.UP, -8. )
 	core.noise( t.x.origin.x, t.x.origin.z, 96. ); shiver( t, 1.2 ); fell.emit( t.x.origin )
 func _face( r: float, p: Vector3, down: bool ) -> MeshInstance3D:
 	var f := MeshInstance3D.new()
@@ -226,7 +226,7 @@ func _unhang( rb: RigidBody3D, L: float ) -> void:  # caught in a neighbour's cr
 	if not is_instance_valid( rb ) or rb.linear_velocity.length() > .5: return
 	var o := rb.global_position; var hang := o.y - Land.height( o.x, o.z ); if hang < maxf( 1.2, L * .12 ): return
 	for b in rb.get_colliding_bodies(): if b != self and b.get_meta( "mat", "" ) != "" or b is RigidBody3D: rb.add_collision_exception_with( b )
-	rb.sleeping = false; rb.apply_central_impulse( Vector3( randf() - .5, -1., randf() - .5 ) * rb.mass ); Sound.play( "crack", o, -4., 1.1 )
+	rb.sleeping = false; rb.apply_central_impulse( Vector3( randf() - .5, -1., randf() - .5 ) * rb.mass ); Sound.play( "twig", o, -4. )
 # ---------------------------------------------------------------- loose things
 func props() -> void:
 	for f: String in [ "cottage", "camp" ]:

@@ -167,13 +167,13 @@ func _into_water( on: bool ) -> void:
 	else: k.in_hand = k.get_meta( "had", "sword" ); k.mode = k.in_hand; k.shield_on = k.mode in [ "sword", "revolver", "torch" ]; ground = true; fx.puff( "drops", k.global_position + Vector3.UP, Vector3.DOWN )
 func jump() -> void:
 	if not ground or roll >= 0. or jump_t >= 0. or swinging or stamina < .08: return
-	jump_t = .09; stamina -= .07; crouch_on = false; k.rig.dip_v += 1.5; k.rig.lead = "l" if fposmod( k.phase, 1. ) < .5 else "r"; n.footstep( k, k.global_position, .55 ); Sound.play( "leap", k.global_position + Vector3.UP, -9. ); if stamina < .35: Sound.play( "effort", head(), -16. )
+	jump_t = .09; stamina -= .07; crouch_on = false; k.rig.dip_v += 1.5; k.rig.lead = "l" if fposmod( k.phase, 1. ) < .5 else "r"; n.footstep( k, k.global_position, .55 );
 func dodge() -> void:
 	if not ground or roll >= 0. or stamina < .15 or swim: return
-	var d := hv if hv.length() > .4 else Vector3( sin( k.yaw ), 0, cos( k.yaw ) ); roll_v = d.normalized() * 5.6; roll = 0.; k.hat_finish(); stamina -= .16; swinging = false; k.load_t = -1.; crouch_on = false; k.act( "roll", 1.44, false, .16, .22 ); Sound.play( "armour", head(), -3. ); Sound.play( "thump", k.global_position, -10. ); did.emit( "roll" )
+	var d := hv if hv.length() > .4 else Vector3( sin( k.yaw ), 0, cos( k.yaw ) ); roll_v = d.normalized() * 5.6; roll = 0.; k.hat_finish(); stamina -= .16; swinging = false; k.load_t = -1.; crouch_on = false; k.act( "roll", 1.44, false, .16, .22 ); Sound.play( "cloth", head(), -8. ); Sound.play( "thump", k.global_position, -12. ); did.emit( "roll" )
 	get_tree().create_timer( .42 ).timeout.connect( func() -> void: if roll >= 0.: n.footstep( k, k.global_position, .9 ); n.core.ground_stamp( k.global_position.x, k.global_position.z, .45, .30, k.yaw, .3, 1., 0. ) )
 func _landed( v: float, dep: float ) -> void:
-	var h := top_y - k.global_position.y; var hard := clampf( -v / 9., .15, 1. ); n.footstep( k, k.global_position + k.global_basis.x * .14, hard ); n.footstep( k, k.global_position - k.global_basis.x * .14, hard ); n.shake = maxf( n.shake, hard * .25 ); Sound.play( "touchdown", k.global_position + Vector3.UP * .5, lerpf( -20., -5., hard ) ); k.rig.dip_v += clampf( -v * .42, .5, 4.6 ); if h > 2.6: k.act( "land", 1.7, false, .06, .35 );
+	var h := top_y - k.global_position.y; var hard := clampf( -v / 9., .15, 1. ); n.footstep( k, k.global_position + k.global_basis.x * .14, hard ); n.footstep( k, k.global_position - k.global_basis.x * .14, hard ); n.shake = maxf( n.shake, hard * .25 ); Sound.play( "touchdown", k.global_position + Vector3.UP * .5, lerpf( -22., -8., hard ) ); k.rig.dip_v += clampf( -v * .42, .5, 4.6 ); if h > 2.6: k.act( "land", 1.7, false, .06, .35 );
 	if dep > .3: n.splash( k.global_position, 60., -v )
 	if h > 4.2 and dep < .8: harm( ( h - 4.2 ) * 17., Vector3.UP )
 var since_hurt := 9.; var film := false
@@ -200,7 +200,6 @@ func _swing() -> void:
 	if stamina < .06: return
 	if k.now > combo_until + .35: combo = 0
 	var L: Array = [ [ "slash_a", .92, .5 ], [ "slash_b", .95, .5 ], [ "slash_c", 1.12, 1.15 ], [ "attack", 1.0, 1.15 ] ] if k.mode == "sword" else [ [ "chop", 1.05, .95 ] ] if k.mode == "axe" else [ [ "slash_a", .8, .55 ], [ "slash_b", .8, .55 ] ]; var c: Array = L[ combo % L.size() ]; combo += 1; queued = false; swinging = true; struck.clear(); tip = []; peak = 0.; swooshed = false; combo_until = k.now + c[ 2 ]; stamina -= .05 if k.mode != "axe" else .035; var far := k.mode == "sword" and combo % 4 in [ 1, 2 ]; k.act( c[ 0 ], c[ 1 ], hv.length() > 1.6, .12, .05 if far else .30 ); if far: combo_until = k.act_end - .03  # the recovery takes over before he straightens up
-	if randf() < .4: Sound.play( "effort", head(), -13. )
 	mark_ = target( 2.7 ); if mark_ != Vector3.INF: var d := mark_ - k.global_position; d.y = 0.; var L_ := d.length(); if L_ > 1.35: hv += d.normalized() * minf( ( L_ - 1.2 ) * 3.2, 3.4 )
 	k.yaw = lerp_angle( k.yaw, swing_yaw(), .5 )
 func swing_yaw() -> float: return cy if mark_ == Vector3.INF else atan2( mark_.x - k.global_position.x, mark_.z - k.global_position.z )
@@ -278,9 +277,9 @@ func _event( w: String, x: Transform3D ) -> void:
 		"dump": for i in 6: _brass( CASE, X.origin + X.basis * Vector3( randf_range( -.02, .02 ), .03, 0 ), X.basis * Vector3( randf_range( -.8, .4 ), 1.1, -1.2 ) + Vector3( randf_range( -.3, .3 ), 0, randf_range( -.3, .3 ) ), .006, .032 ); 
 		"load": Sound.play( "shell_in", X.origin, -7. ); if k.mode == "revolver": Sound.play( "break", X.origin, -8., 1.2 )
 		"stow": Sound.play( "cloth", head(), -8. )
-		"grip": Sound.play( "armour", head(), -8., 1.25 )
-		"hang": Sound.play( "clang", head(), -20., .8 ); Sound.play( "armour", head(), -12. )
-		"draw": Sound.play( { sword = "clang", axe = "armour", torch = "cloth" }.get( k.mode, "draw_gun" ), head(), -13. if k.mode == "sword" else -7., 1.35 if k.mode == "sword" else 1. ); if k.mode == "torch" and torch_lit: Sound.play( "ignite", head(), -8. )
+		"grip": Sound.play( "cloth", head(), -8. )
+		"hang": Sound.play( "armour", head(), -10. )
+		"draw": Sound.play( { sword = "clang", axe = "cloth", torch = "cloth" }.get( k.mode, "draw_gun" ), head(), -13. if k.mode == "sword" else -7., 1.35 if k.mode == "sword" else 1. ); if k.mode == "torch" and torch_lit: Sound.play( "ignite", head(), -8. )
 func _brass( s: PackedScene, p: Vector3, v: Vector3, mass: float, long: float ) -> void:
 	var b := RigidBody3D.new(); b.collision_layer = 8; b.collision_mask = 1; b.mass = mass; b.continuous_cd = true; b.set_meta( "mat", "Brass" ); b.set_meta( "vol", mass / 3000. ); b.set_meta( "h", .02 ); b.set_meta( "die", n.time + 30. ); var m: Node3D = s.instantiate(); Wardrobe.dress( m, "knight" ); b.add_child( m ); var c := CollisionShape3D.new(); var y := CylinderShape3D.new(); y.radius = .0095 if long > .05 else .006; y.height = long; c.shape = y; c.rotation.x = PI * .5; b.add_child( c ); var pm := PhysicsMaterial.new(); pm.bounce = .45; pm.friction = .4; b.physics_material_override = pm
 	b.contact_monitor = true; b.max_contacts_reported = 1; b.body_entered.connect( func( _o: Node ) -> void: if b.linear_velocity.length() > .5 and n.time - float( b.get_meta( "kt", -1. ) ) > .1: b.set_meta( "kt", n.time ); Sound.play( "case", b.global_position, -16., .8 if long > .05 else 1.2, 4. ) )

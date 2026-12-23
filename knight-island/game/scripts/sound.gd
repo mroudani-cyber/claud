@@ -10,7 +10,7 @@ func _ready() -> void:
 	for i in 26: var p := AudioStreamPlayer3D.new(); p.bus = "World"; p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE; p.max_polyphony = 1; add_child( p ); pool.append( p )
 	for i in 5: var p := AudioStreamPlayer.new(); p.bus = "Ui"; add_child( p ); flat.append( p )
 	for f in DirAccess.get_files_at( "res://snd" ): var n := f.trim_suffix( ".import" ).trim_suffix( ".wav" ); var stem := n; var c := n.rfind( "_" ); if c > 0 and n.substr( c + 1 ).is_valid_int(): stem = n.left( c ); count[ stem ] = maxi( count.get( stem, 0 ), n.substr( c + 1 ).to_int() + 1 )
-	for b: String in [ "wind", "leaves", "stream", "falls", "sea", "rain", "downpour", "crickets" ]: var p := AudioStreamPlayer.new(); p.stream = get_( b + "_loop" ); p.bus = "Beds"; p.volume_db = -80.; add_child( p ); beds[ b ] = p
+	for b: String in [ "wind", "leaves", "stream", "falls", "rain", "downpour", "crickets" ]: var p := AudioStreamPlayer.new(); p.stream = get_( b + "_loop" ); p.bus = "Beds"; p.volume_db = -80.; add_child( p ); beds[ b ] = p
 func get_( n: String ) -> AudioStream:
 	if not cache.has( n ): cache[ n ] = load( "res://snd/%s.wav" % n ) if ResourceLoader.exists( "res://snd/%s.wav" % n ) else null
 	return cache[ n ]

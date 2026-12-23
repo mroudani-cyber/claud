@@ -196,7 +196,7 @@ func _beast( b: Beast, dt: float, d: float, night: bool, hero: Vector3, away: Ve
 			if burning > 0. or ( n.hero as Knight and ( n.hero as Knight ).in_hand == "torch" and dist < 7. ) or b.fear > .85 and b.hp < 45.: b.state = "flee"; b.t = 0.; b.to = p + away.normalized() * 60.; return
 			if dist > 60. or ( n.hero as Actor ).dead or Land.water_level( hero.x, hero.z ) > ground( hero ) + .9: b.state = "graze"; b.t = 0.; return
 			if b.strike_t >= 0.:
-				b.strike_t += dt; b.face( -away, dt, 7. ); if b.strike_t > .30 and b.strike_t - dt <= .30: Sound.play( "snap", p ); if dist < 1.9: n.bitten.emit( b, 9. )
+				b.strike_t += dt; b.face( -away, dt, 7. ); if b.strike_t > .30 and b.strike_t - dt <= .30: Sound.play( "growl", p, 0., 1.15 ); if dist < 1.9: n.bitten.emit( b, 9. )
 				if b.strike_t > .85: b.strike_t = -1.; b.t = 0.; b.circle = randf_range( 1.4, 3.6 )
 				seat( b, dt ); return
 			if dist > 6. or b.t < b.circle: want = 8. if dist > 7. else 2.8; dir = -away.normalized() * clampf( ( dist - 3.6 ) * .6, -1., 1. ) + side * ( 1. if dist < 9. else .15 )

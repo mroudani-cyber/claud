@@ -1,6 +1,6 @@
 KNIGHT ISLAND
 
-The island, the City, the story, the weather, the water, the infected and the sound effects were made for this game.
+The island, the City, the story, the weather, the water, and the infected were made for this game.
 
 ANIMALS
 Made from real scans and models, reduced, repainted and given new bones and movement for this game.
@@ -45,6 +45,10 @@ Used under Creative Commons Attribution 4.0 (creativecommons.org/licenses/by/4.0
 
 THE CITY'S BUILDINGS
 Heights and outlines follow public data of the City of New York (NYC Open Data). The City of this game is made up; what happens in it never happened.
+
+SOUNDS
+Cut from real recordings that their makers gave to the public domain (CC0), from freesound.org by way of the FSD50K collection (zenodo.org/records/4060432):
+16coreyn 389609. 29chaza 418274. _Stregone_ 431156. _stubb 389615, 389617. Adam_N 164483, 164595, 346692, 346694. Agonda 210585. AlanCat 389304. alyceobvious 351649. AnthonyChan0 159706. Anthousai 398734, 399011, 399326, 399327. Apheo 416893. AurelioSons 207475. bastipictures 243778. Bidone 67356. BinaryMonkFlint 251938. Bini_trns 354097, 354099, 354102, 354104. BlacklightKabuki 368805. callumgrgbrrgbrvb 431902. chrillz3r 336652. corkscr3w 183453. crazyadamos 427549. davidh4976 405754, 405755. deathnsorrow 149177. deleted_user_6479820 394877, 395264, 395265, 395266. Department64 95264. derjuli 426229. DSOADigital 362249. duesto 156904. EpicWizard 316579, 316584. epsilon24 74924. EricTuten 262603. esperri 118969. fabiopx 170015. Glitchedtones 322415. hintringer 249911. HoBoTrails 426021. IPaddeh 422854, 422856. j1987 106115. Jace 155322. JarredGibb 233093, 233103. jmpeeples 331540. JohnBuhr 326800, 326838, 326848, 326850. JohnsonBrandEditing 434024. KieranKeegan 422745, 422751, 422756, 422762. kijjaz 393573. las98 409643. ldezem 386222, 386223, 386224, 386379, 386385. lensflare8642 145209. lipalearning 427972. LittleRainySeasons 418860. lolamadeus 179339. macdaddyno1 321594. mandymatz 424031. markbolden 421791. meggiepie 389692. michorvath 427592. mickmon 176913. monte32 353799, 405112. morganpurkis 387225. Mrthenoronha 420449. nanity05 193759. nickyg11p 390833, 390849. nilbul 404829. ninebilly 173009. PauliusI 346299, 346300. PaulMorek 196718, 196720, 196721, 196723. Pól 385930, 385932. Reitanna 332668. rezidentevil 396048. RutgerMuller 104030. Ryding 110140, 110141. scorpion67890 396799. Shadowedhunter 155920. ShaneF91 386573. SoundCollectah 109359. SoundEffEcks 396429. soundman9826 410139. SoundsForHim 399626. ssierra1202 391948, 391951. swordofkings128 398032, 398038, 398039. tberger2168 405322. teadrinker 403048. toiletrolltube 174884, 174885, 174892. urupin 122618. worthahep88 319206, 319230, 319231. Yin_Yang_Jake007 406093. Yoyodaman234 253953, 348818. zaem 191872.
 
 VOICES
 Read by the official voices of Fish Audio (fish.audio), a text-to-speech service.

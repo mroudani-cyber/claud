@@ -2,7 +2,7 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://dt4agtrej1sd5"
+uid="uid://b7yr42h1id4xt"
 path="res://.godot/imported/step_leaves_2.wav-4badb23e0aa43f60cc6599bbffc7a0eb.sample"
 
 [deps]
@@ -18,7 +18,7 @@ force/max_rate=false
 force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
-edit/loop_mode=1
+edit/loop_mode=0
 edit/loop_begin=0
 edit/loop_end=-1
 compress/mode=2

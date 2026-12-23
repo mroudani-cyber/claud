@@ -2,7 +2,7 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://de3b7eutu3ynu"
+uid="uid://06emm8ybfaqu"
 path="res://.godot/imported/step_grass_0.wav-84b9caa3c9e5e3bc3071fe024bb3c740.sample"
 
 [deps]
@@ -18,7 +18,7 @@ force/max_rate=false
 force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
-edit/loop_mode=1
+edit/loop_mode=0
 edit/loop_begin=0
 edit/loop_end=-1
 compress/mode=2

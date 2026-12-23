@@ -2,7 +2,7 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://dtxq4axxiq6tl"
+uid="uid://dqtv10wp7tr2y"
 path="res://.godot/imported/step_sand_2.wav-1aa4cc9e0d0846112f46d08c5babbe1f.sample"
 
 [deps]
@@ -18,7 +18,7 @@ force/max_rate=false
 force/max_rate_hz=44100
 edit/trim=false
 edit/normalize=false
-edit/loop_mode=1
+edit/loop_mode=0
 edit/loop_begin=0
 edit/loop_end=-1
 compress/mode=2
