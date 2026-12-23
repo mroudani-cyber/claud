@@ -141,9 +141,14 @@ func _free( s: Array ) -> Array:  # no camera stands in a tree, a wall or behind
 			var x := sc.xform( st, i ); var ab: AABB = ( sc.meshes[ st + "0" ][ sc.variant( st, i ) ] as Mesh ).get_aabb(); var k := x.basis.y.length(); R.append( [ x.origin, ab.size.x * k * .42, ab.size.y * k * ( .12 if st == "fir" else .30 if st == "broad" else 0. ), ab.size.y * k ] )
 	var sp := g.get_world_3d().direct_space_state
 	var bad := func( a: Vector3, l: Vector3 ) -> float:
-		var hit := sp.intersect_ray( PhysicsRayQueryParameters3D.create( a, a + ( l - a ) * .94, 1 | 8 ) ); if hit: return 12.
+		var hit := sp.intersect_ray( PhysicsRayQueryParameters3D.create( a, a + ( l - a ) * .94, 1 | 8 ) ); if hit and ( hit.position as Vector3 ).distance_to( l ) > wide * ( .4 if wide > 12. else .12 ): return 12. + 6. * ( 1. - a.distance_to( hit.position ) / maxf( wide, .1 ) )  # a wall; the house one looks at is none
 		if wide < 30. and sp.intersect_ray( PhysicsRayQueryParameters3D.create( l, l + ( a - l ) * .98, 1 | 8 ) ): return 12.
-		var c := 0.; var A := Vector2( a.x, a.z ); var D := Vector2( l.x, l.z ) - A; var len2 := maxf( D.length_squared(), .01 )
+		var c := 0.; for q: Actor in [ pl.k, w ]:
+			var hd := q.global_position + Vector3( 0, 1.55, 0 ); if hd.distance_to( l ) < .55 or wide > 12.: continue
+			var u := clampf( ( hd - a ).dot( l - a ) / maxf( ( l - a ).length_squared(), .01 ), 0., 1. ); if hd.distance_to( a + ( l - a ) * u ) < .30 or hd.distance_to( a ) < .35: c += 5.  # nobody's head before the one who speaks
+		for sd: float in ( [ -1., 1. ] if wide > 1.5 and wide < 12. else [] ):  # nor half a wall at the edge of the picture
+			var e := l + ( l - a ).cross( Vector3.UP ).normalized() * sd * wide * .26; var h2 := sp.intersect_ray( PhysicsRayQueryParameters3D.create( a, e, 1 | 8 ) ); if h2 and a.distance_to( h2.position ) < wide * .7: c += 3.
+		var A := Vector2( a.x, a.z ); var D := Vector2( l.x, l.z ) - A; var len2 := maxf( D.length_squared(), .01 )
 		for t: Array in R:  # the line of sight against every crown: a cone over a bare trunk
 			var o: Vector3 = t[ 0 ]; var O := Vector2( o.x, o.z ); var k := clampf( ( O - A ).dot( D ) / len2, 0., .97 ); var off := O.distance_to( A + D * k ); if off > t[ 1 ] + .5: continue
 			var h: float = lerpf( a.y, l.y, k ) - o.y; if h < 0. or h > t[ 3 ]: continue
@@ -211,6 +216,7 @@ func _process( dt: float ) -> void:
 	voice.stream_paused = g.paused; if g.paused: board.queue_redraw(); return
 	played += dt; duck -= dt; sub_t -= dt; card_t -= dt; bars = move_toward( bars, bars_to, dt * 1.6 ); w.line_t = maxf( w.line_t, 20. ); sway += dt; if obj: obj.t = obj.get( "t", 0. ) + dt
 	if shot.size() > 4 and not map.visible:
+		if not g.car.on: pl.k.model.visible = true; w.model.visible = true
 		var T: float = maxf( shot[ 0 ], .01 ); var k := clampf( cam_t / T, 0., 1. ); k = lerpf( k, smoothstep( 0., 1., k ), .7 ); var a: Vector3 = ( shot[ 1 ] as Vector3 ).lerp( shot[ 2 ], k ); var l: Vector3 = ( shot[ 3 ] as Vector3 ).lerp( shot[ 4 ], k ); var gy := Land.height( a.x, a.z ) + .12; a.y = maxf( a.y, gy )
 		a += Vector3( sin( sway * .83 ) + sin( sway * 2.1 ) * .3, sin( sway * 1.07 + 2. ) + sin( sway * 1.9 ) * .3, sin( sway * .71 + 4. ) ) * .010; l += Vector3( sin( sway * .9 + 3. ), sin( sway * 1.3 ), sin( sway * .77 ) ) * .012 * a.distance_to( l ) * .2; pl.cam.global_transform = Transform3D( Basis.looking_at( l - a ), a ); pl.cam.fov = lerpf( shot[ 5 ] if shot.size() > 5 else 40., shot[ 6 ] if shot.size() > 6 else ( shot[ 5 ] if shot.size() > 5 else 40. ), k ); pl.fov_now = pl.cam.fov
 		var d := a.distance_to( l ); dof.dof_blur_far_enabled = d < 14.; dof.dof_blur_far_distance = d * 1.35 + 1.; dof.dof_blur_far_transition = d * 2. + 3.; dof.dof_blur_near_enabled = d < 14. and d > 2.4; dof.dof_blur_near_distance = d * .55; dof.dof_blur_near_transition = d * .3
