@@ -43,7 +43,8 @@ def bake( k, name, rays=128, den=50., outside=(), sky=( ( .0010, .0011, .0014 ),
 		elif m[ 'kind' ] == 'glow': a = np.tile( m[ 'alb' ], ( n, 1 ) )
 		else: a = np.asarray( m[ 'alb' ] ) * q[ 'C' ][ F ][ :, :, :3 ].mean( 1 )
 		if m[ 'metal' ]: a = a * .85
-		alb.append( np.clip( a, .01, .88 ) ); tr.append( np.full( n, rn[ q[ 'room' ] ] ) ); pas = 'pass_' in m; fl.append( np.full( n, 2 if pas else ( 5 if m.get( 'thru' ) else 0 ) ) ); trn.append( np.full( n, m.get( 'pass_', m.get( 'thru', 0 ) ) ) )
+		alb.append( np.clip( a, .01, .88 ) ); tr.append( np.full( n, rn[ q[ 'room' ] ] ) ); pas = 'pass_' in m; soft_ = q.get( 'thing' ) is not None and k.things[ q[ 'thing' ] ][ 'way' ] == 'cloth'  # a curtain moves: it must not leave its shadow on the wall
+		fl.append( np.full( n, 2 if pas or soft_ else ( 5 if m.get( 'thru' ) else 0 ) ) ); trn.append( np.full( n, .92 if soft_ else m.get( 'pass_', m.get( 'thru', 0 ) ) ) )
 		if q[ 'L' ] is None: tv.append( F + nv ); tuv.append( np.zeros( ( n, 6 ) ) ); vp.append( p if q[ 'R' ] is None else q[ 'R' ] ); vn.append( q[ 'N' ] ); vr.append( np.full( len( p ), rn[ q[ 'room' ] ] ) ); q[ 'r0' ] = nv; nv += len( p )
 		else: t = place( k.charts, s, turn, pos, q[ 'L' ] ); q[ 'lt' ] = t.astype( f4 ); tv.append( np.full( ( n, 3 ), -1 ) ); tuv.append( t[ F ].reshape( -1, 6 ) )
 	P, Nl, alb, tuv = ( np.concatenate( x ).astype( f4 ) for x in ( P, Nl, alb, tuv ) ); tv, tr, fl = ( np.concatenate( x ).astype( np.int32 ) for x in ( tv, tr, fl ) ); trn = np.concatenate( trn ).astype( f4 ); nt = len( P )

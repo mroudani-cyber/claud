@@ -54,6 +54,7 @@ def rack( k ):  # dishes drying
 	with k.at( T( .14, .115, -.06 ), R( 'z', 182 ) ): mug( k, 'c8b088' )
 def towel( k, x, y, z, w=.32, L=.62, tint='b8b4a8', stripes=True, r=.008, seed=0, off=.06, mat='linen' ):  # over a rail along x at height y
 	n, m = 34, 60; u, v = np.meshgrid( np.linspace( -w / 2, w / 2, n ), np.linspace( -L / 2, L / 2, m ) ); rg = np.random.default_rng( seed ); P = np.stack( [ u * ( 1 - .03 * np.cos( v * 9 ) ), np.full_like( u, r + .006 ) + .004 * np.sin( u * 40 + seed ), v + off ], -1 ); Q = fall( P, None, [ pcap( ( -1, 0, 0 ), ( 1, 0, 0 ), r ), pbox( ( 0, -.5, -.545 ), ( 2, 2, .5 ), .002 ) ], steps=260, bend=.10, thick=.0045, fric=.9, damp=2.5 )
+	assert np.asarray( Q ).reshape( -1, 3 )[ :, 1 ].min() > -L, 'the towel slid off its rail'
 	with k.at( T( x, y, z ) ): k.cloth( mat, Q, .003, tint )
 def radiator( k, w=1.2, h=.55, y=.14 ):  # steel panel radiator with pressed channels
 	n = int( w / .0333 ); u = np.linspace( 0, 1, n * 8 + 1 ); d = .006 * np.clip( np.sin( u * n * 2 * np.pi ) * 1.8, -1, 1 ); xs = -w / 2 + u * w

@@ -103,7 +103,7 @@ func update( dt: float ):
 	else: free_hands( dt, brth ); body.open = shield; body.write()
 	ly = ayaw; lp = apitch; reset = false
 func weapon( dt: float, E: Vector3, lv: Vector3, brth: float ):
-	var pist := gun.name == "pistol"; var hip := Vector3( -.088, -.150, .205 ) if not pist else Vector3( -.045, -.135, .43 ); var hr := Vector3( 0., 1.2, 4. ) if not pist else Vector3( 0, .8, 2. ); var ep: Vector3 = -gun.pts.eye if not pist else Vector3( 0, -.030, .43 ); var tp := hip.lerp( ep, ease_( aim ) ); var tq := hr * ( 1. - aim ); tp += Vector3( 0, .018, -.03 ) * crouch * ( 1. - aim ); tq.z += -7. * crouch * ( 1. - aim )
+	var pist := gun.name == "pistol"; var hip := Vector3( -.112, -.182, .245 ) if not pist else Vector3( -.045, -.135, .43 ); var hr := Vector3( -1.2, 2.4, 3. ) if not pist else Vector3( 0, .8, 2. ); var ep: Vector3 = -gun.pts.eye if not pist else Vector3( 0, -.030, .43 ); var tp := hip.lerp( ep, ease_( aim ) ); var tq := hr * ( 1. - aim ); tp += Vector3( 0, .018, -.03 ) * crouch * ( 1. - aim ); tq.z += -7. * crouch * ( 1. - aim )
 	if not seen: tp.y -= .13 * spr; tq.x += 22. * spr
 	tp = tp.lerp( Vector3( -.070, -.128, .285 ) if not pist else Vector3( -.09, -.165, .36 ), spr ); tq = tq.lerp( Vector3( -6, 44, 26 ) if not pist else Vector3( -34, 14, 6 ), spr ); tp = tp.lerp( Vector3( -.07, -.20, .10 ), lo ); tq = tq.lerp( Vector3( 38, 14, 6 ), lo )
 	if shield > 0.: tp = tp.lerp( Vector3( -.13, -.13, .22 ) if not pist else Vector3( -.11, -.11, .42 ), shield ); tq += Vector3( 0, 2, -6 ) * shield

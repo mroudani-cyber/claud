@@ -97,14 +97,16 @@ func build( n: String ) -> Node3D:
 		if s.lamp >= 0: lamps[ int( s.lamp ) ].skins.append( mi )
 	for i in js.lights.size():
 		var l: Dictionary = js.lights[ i ]
-		if l.kind == "key" and l.lumen > .05: var o := OmniLight3D.new(); o.position = v3( l.pos ); o.light_color = lin( v3( l.color ) ); o.light_energy = l.lumen / ( 4 * PI ) / 100. / PI * lum_( v3( l.color ) ) * lum_( v3( l.color ) / lum_( v3( l.color ) ) * WB ); o.omni_range = 11.; o.omni_attenuation = 2.; o.light_size = l.size; o.shadow_enabled = true; o.shadow_bias = .03; o.shadow_normal_bias = .6; o.light_specular = 1.; add_child( o ); if l.lamp != null: lamps[ int( l.lamp ) ].lights.append( o )
+		if l.kind == "key" and l.lumen > .05: var o := OmniLight3D.new(); o.position = v3( l.pos ); o.light_color = lin( v3( l.color ) ); o.light_energy = l.lumen / ( 4 * PI ) / 100. / PI * lum_( v3( l.color ) ) * lum_( v3( l.color ) / lum_( v3( l.color ) ) * WB ); o.omni_range = 7.; o.omni_attenuation = 2.; o.light_size = l.size; o.shadow_enabled = true; o.shadow_bias = .03; o.shadow_normal_bias = .6; o.light_specular = 1.; add_child( o ); if l.lamp != null: lamps[ int( l.lamp ) ].lights.append( o )
 		if l.kind == "area": tv( l )
+	if n == "vik1":   # the bare plate outside was only there to throw light back up; outside.gd puts real land there
+		for i in js.surf.size(): if js.surf[ i ].room == "out" and js.surf[ i ].mat == "asphalt" and skins[ i ] != null: skins[ i ].visible = false
 	print( "%s ready in %d ms" % [ n, Time.get_ticks_msec() - t ] ); return self
 func lum_( c: Vector3 ) -> float: return maxf( c.x, maxf( c.y, c.z ) )
-const WB := Vector3( .86, 1.06, 1.62 )
+const WB := Vector3( .81, 1.05, 1.82 )
 func lin( c: Vector3 ) -> Color: c = c / lum_( c ) * WB; c /= lum_( c ); return Color( c.x, c.y, c.z ).linear_to_srgb()   # the engine turns it back
 func tv( l: Dictionary ):
-	var o = ClassDB.instantiate( "AreaLight3D" ); var z := v3( l.dir ); o.transform = Transform3D( Basis( v3( l.ux ), -z.cross( v3( l.ux ) ), -z ), v3( l.pos ) ); o.set_meta( "l", l ); o.name = "tv"; o.light_color = lin( v3( l.color ) ); o.light_energy = l.lumen / 100. / ( PI * PI ) * lum_( v3( l.color ) ) * lum_( v3( l.color ) / lum_( v3( l.color ) ) * WB ); o.area_size = Vector2( l.shape[ 0 ], l.shape[ 1 ] ) * 2.; o.area_attenuation = 2.; o.area_range = 9.; o.shadow_enabled = false; add_child( o ); if l.lamp != null: lamps[ int( l.lamp ) ].lights.append( o )
+	var o = ClassDB.instantiate( "AreaLight3D" ); var z := v3( l.dir ); o.transform = Transform3D( Basis( v3( l.ux ), -z.cross( v3( l.ux ) ), -z ), v3( l.pos ) ); o.set_meta( "l", l ); o.name = "tv"; o.light_specular = 0.; o.light_color = lin( v3( l.color ) ); o.light_energy = l.lumen / 100. / ( PI * PI ) * lum_( v3( l.color ) ) * lum_( v3( l.color ) / lum_( v3( l.color ) ) * WB ); o.area_size = Vector2( l.shape[ 0 ], l.shape[ 1 ] ) * 2.; o.area_attenuation = 2.; o.area_range = 9.; o.shadow_enabled = false; add_child( o ); if l.lamp != null: lamps[ int( l.lamp ) ].lights.append( o )
 func mirrors( size := 256 ):  # what each room looks like from its middle, for reflections
 	for g in js.probes: var p := ReflectionProbe.new(); var lo := v3( g.lo ) - Vector3.ONE * .06; var hi := v3( g.hi ) + Vector3.ONE * .06; p.position = ( lo + hi ) / 2; p.size = hi - lo; p.origin_offset = Vector3( 0, -.05, 0 ); p.box_projection = true; p.interior = true; p.ambient_mode = ReflectionProbe.AMBIENT_DISABLED; p.enable_shadows = false; p.max_distance = 30; p.set_meta( "room", g.room ); caught.append( p ); p.update_mode = ReflectionProbe.UPDATE_ONCE; p.reflection_mask = 1 if g.room in [ "out", "street", "bridge" ] else 0xFFFFF; add_child( p )
 static var fuses: Image; static var fuset: ImageTexture
@@ -132,14 +134,14 @@ func level( p: Vector3 ) -> float:  # light falling in at a point, in 100 lux : 
 		var lo := v3( g.lo ) - Vector3.ONE * .1; var hi := v3( g.hi ) + Vector3.ONE * .1
 		if p.x < lo.x or p.y < lo.y or p.z < lo.z or p.x > hi.x or p.y > hi.y or p.z > hi.z: continue
 		here = g.room; var q := ( ( p - v3( g.lo ) ) / ( v3( g.hi ) - v3( g.lo ) ) ).clamp( Vector3.ZERO, Vector3.ONE ) * ( v3( g.n ) - Vector3.ONE ); var i := ( int( round( q.z ) ) * int( g.n[ 1 ] ) + int( round( q.y ) ) ) * int( g.n[ 0 ] ) + int( round( q.x ) )
-		for c in 3: var o := int( g.c[ c ][ 0 ] ) + i * 8; e += b.decode_half( o ) * .2126 + b.decode_half( o + 2 ) * .7152 + b.decode_half( o + 4 ) * .0722
+		for c in 3: var o := int( g.c[ c ][ 0 ] ) + i * 8; e += ( b.decode_half( o ) * .2126 + b.decode_half( o + 2 ) * .7152 + b.decode_half( o + 4 ) * .0722 ) * ( .45 if c == 0 else 1. )
 	e *= PI
-	for l in js.lights: if l.kind == "key" and l.room == here and l.lumen > .05: e += l.lumen / 100. / ( 4 * PI ) / maxf( .25, v3( l.pos ).distance_squared_to( p ) ) * .5
+	for l in js.lights: if l.kind == "key" and l.room == here and l.lumen > .05: e += l.lumen / 100. / ( 4 * PI ) / maxf( 1.2, v3( l.pos ).distance_squared_to( p ) ) * .5
 	return e
 func meter( c: Transform3D ) -> float:  # exposure: mean of what lies ahead; dark places stay darker than bright ones, as they do for the eye
 	var s := 0.; var w := 0.
 	for t in [ [ 0., 1. ], [ 1., 1.5 ], [ 2., 1.5 ], [ 3., 1. ] ]: var e := level( c.origin - c.basis.z * t[ 0 ] ); if e > 0.: s += log( maxf( e, 1e-4 ) ) * t[ 1 ]; w += t[ 1 ]
-	return 1.0 * pow( exp( s / maxf( w, .01 ) ) + .004, -.80 ) if w > 0. else 8.
+	return 1.25 * pow( exp( s / maxf( w, .01 ) ) + .004, -.80 ) if w > 0. else 8.
 func room_light( room := "" ) -> Dictionary:
 	if room == "" and not all.is_empty(): return all
 	var q: Dictionary = grids[ room ]; return { id = room, t = q.t, lo = q.lo, hi = q.hi, n = q.n }

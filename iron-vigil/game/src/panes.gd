@@ -85,7 +85,7 @@ func hit( i: int, at: Vector3, dir: Vector3, speed: float ):
 	q.polys = stay; q.lines = q.lines.filter( func( l ): return not all_down ) if all_down else q.lines
 	for p in fell: q.gone += area( p )
 	drop( q, fell, dl, c, speed ); if q.polys.is_empty(): q.dead = true
-	build( q ); if hear.is_valid(): hear.call( "smash" if all_down else "glass", at, 3. if all_down else -3. )
+	build( q ); if hear.is_valid(): hear.call( "pane" if all_down else "glass", at, 3. if all_down else -3. )
 func lean( a: float ) -> Vector2: return Vector2( randfn( 0., a ), randfn( 0., a ) )
 func drop( q: Dictionary, fell: Array, dl: Vector3, c: Vector2, speed: float ):
 	fell.sort_custom( func( a, b ): return area( a ) > area( b ) ); var n := 0; var G: Transform3D = q.n.global_transform

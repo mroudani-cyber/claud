@@ -13,7 +13,7 @@ def rooms( ex=True, **o ):  # o: living=dict( wall=.., wt=.. ) and so on
 	return { n: Room( n, *v, **o.get( n, {} ) ) for n, v in q.items() }
 def vik( k ):  # Mads and Julie Vik, Astrid ( 5 ) and Emil ( 8 months ). Somebody is always awake here
 	P = plan(); hs = list( P.values() ); T_ = dict( S='plaster', N='plaster', W='paper_vine', E='plaster' )
-	Q = rooms( living=dict( floor='parquet', wall=T_, wt=dict( { '*': 'b9bfae' }, W='f0ece0' ) ), bed=dict( floor='parquet', wall=dict( { '*': 'plaster' }, N='paper_stripe' ), wt=dict( { '*': 'c6bfae' }, N='ece8dc' ) ), extra=dict( floor='floorboards', wt='d9c9a0', dado=( 'plaster', 1.05, '7f9a9c', 'dcd8cc' ) ), hall=dict( floor='parquet', wt='c9c0a8' ), small=dict( floor='floorboards', wt='bdb8ac' ), bath=dict( floor='tile_check', wall='plaster', wt='d2d4cc', dado=( 'tile_white', 2.0, None ), skirt=0, cornice=False ), kitchen=dict( floor='tile_cement', wt='d4c8a6', dado=dict( N=( 'tile_metro', 1.45, None ) ) ) )
+	Q = rooms( living=dict( floor='parquet', wall=T_, wt=dict( { '*': 'b9bfae' }, W='f0ece0' ) ), bed=dict( floor='parquet', wall=dict( { '*': 'plaster' }, N='paper_stripe' ), wt=dict( { '*': 'c6bfae' }, N='ece8dc' ) ), extra=dict( floor='floorboards', wt='d8d2be', dado=( 'plaster', 1.05, '7f9a9c', 'dcd8cc' ) ), hall=dict( floor='parquet', wt='c9c0a8' ), small=dict( floor='floorboards', wt='bdb8ac' ), bath=dict( floor='tile_check', wall='plaster', wt='d2d4cc', dado=( 'tile_white', 2.0, None ), skirt=0, cornice=False ), kitchen=dict( floor='tile_cement', wt='dad6c8', dado=dict( N=( 'tile_metro', 1.45, None ) ) ) )
 	for r in Q.values(): shell( k, r, hs )
 	doors( k, hs ); r = np.random.default_rng( 8 )
 	win( k, P[ 'w1' ], 'living', cur=( '8a5a44', .42, .20 ), seed=1, swing={ 0: 62 } ); win( k, P[ 'w2' ], 'living', cur=( '8a5a44', .20, .42 ), seed=2 ); win( k, P[ 'w3' ], 'bed', cur=( '4d5b66', .55, .50 ), seed=3 ); win( k, P[ 'w4' ], 'extra', cur=( 'c79a4a', .36 ), seed=4 ); win( k, P[ 'wk' ], 'kitchen', '-', bars=( 1, 1 ), rad=False, lace=True, seed=5 ); win( k, P[ 'wb' ], 'bath', '-', bars=( 0, 1 ), rad=False ); win( k, P[ 'ws' ], 'small', '-', cur=( 'a8a496', .30 ), seed=6 )
@@ -75,6 +75,7 @@ def vik( k ):  # Mads and Julie Vik, Astrid ( 5 ) and Emil ( 8 months ). Somebod
 		with k.at( T( .06, .745, -.02 ) ): tumbler( k )
 	for x, z, a, st in ( ( 5.0, 6.62, 4, None ), ( 5.62, 6.55, -12, None ), ( 4.98, 8.42, 176, None ), ( 5.78, 8.62, 205, 'a8553a' ) ):
 		with k.at( T( x, 0, z ), R( 'y', a ) ): chair( k, 'beech', None, st )
+	with k.at( T( 6.1, 0, 8.95 ) ): ceiling_light( k, H, .15, 950, 3000, kind='baked', name='kitchen' )
 	with k.at( T( 5.35, 0, 7.55 ) ): pendant( k, H, 'dome', 1100, 2700, '2e4a48', .92, name='kitchen' )
 	with k.at( T( 4.25, 1.75, 7.55 ), R( 'y', 90 ) ): k.lathe( 'plastic', [ ( .15, 0 ), ( .152, .012 ), ( .148, .034 ), ( .140, .036 ), ( .138, .022 ) ], 48, tint='1a1a1c', ax='z' ); pic_at( k, 'clock', .276, .276, 0, 0, .021 )
 	with k.at( T( 7.55, 1.42, 8.3 ), R( 'y', -90 ) ): k.pic( 'calendar', .24, .305 ) if False else pic_at( k, 'calendar', .24, .305, 0, 0, .002 ); pic_at( k, 'kid_1', .28, .21, .42, .1, .002, R( 'z', -3 ) ); pic_at( k, 'note_3', .09, .09, .02, -.24, .002, R( 'z', 4 ) )
@@ -136,7 +137,7 @@ def vik( k ):  # Mads and Julie Vik, Astrid ( 5 ) and Emil ( 8 months ). Somebod
 	with k.at( T( 4.13, 0, 7.90 ), R( 'y', -90 ) ): washer( k )
 	with k.at( T( 3.83, .85, 7.92 ) ): packet( k, 'wash_0', .17, .24, .09 )
 	with k.at( T( 3.88, 0, 7.20 ) ): basket( k, .19, .46 ); clothes_in( k )
-	with k.at( T( 4.13, 0, 8.72 ), R( 'y', -90 ) ): rail( k, .56, 1.25 ); towel( k, .05, 1.25, .06, .40, .78, '9a5a48', seed=4 )
+	with k.at( T( 4.13, 0, 8.72 ), R( 'y', -90 ) ): rail( k, .56, 1.25 ); towel( k, .05, 1.25, .06, .40, .78, '9a5a48', seed=4, off=.03 )
 	with k.at( T( 3.28, .0, 8.75 ) ): k.box( 'carpet', ( 0, .009, 0 ), ( .72, .018, .46 ), .007, 3, 'b8b2a2', 'x', lm=True )
 	with k.at( T( 3.28, 0, 8.0 ) ): ceiling_light( k, H, .13, 700, 3000, name='bath' )
 	k.room = 'small'

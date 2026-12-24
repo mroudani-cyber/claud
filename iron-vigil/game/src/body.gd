@@ -89,4 +89,6 @@ func write():
 	fresh = true
 func shield():  # packed on the forearm .. a wall; it hangs in a bearing and rights itself
 	var A := skin( L + FOR ); var n: Vector3 = A.basis * sh.n; var u: Vector3 = A.basis * sh.up; var w := ( Vector3.UP - n * n.y ).normalized(); var an := atan2( u.cross( w ).dot( n ), u.dot( w ) ) * minf( 1., open * 2.2 ) if open > 0. else 0.; var Q := Basis( n.normalized(), an ); var c: Vector3 = A * sh.c; A = Transform3D( Q, c - Q * c ) * A; var t: float = open * ( float( sh.T ) - 1. ); var i := int( t ); var k: float = t - i; var o0: Array = sh.off[ i ]; var o1: Array = sh.off[ mini( i + 1, sh.T - 1 ) ]
+	if open < .35:   # folded it lies close along the outside of the arm, away from the eye
+		var s_ := 1. - smoothstep( 0., .35, open ); var fa := ( P[ L + HAN ] - P[ L + FOR ] ).normalized(); var ce: Vector3 = P[ L + FOR ]; var R_ := Basis( fa, sh.get( "roll", -1.9 ) * s_ ); A = Transform3D( R_, ce - R_ * ce ) * Transform3D( Basis(), -n.normalized() * .040 * s_ ) * A
 	for j in o0.size(): put( row, sh.b + j, A * Transform3D( Basis(), v( o0[ j ] ).lerp( v( o1[ j ] ), k ) ) )

@@ -100,7 +100,7 @@ func burst( q: Dictionary, at: Vector3, v: Vector3 ):
 			var G: Transform3D = b.global_transform; var w := G * m; bit( G * Transform3D( Basis(), m ), pp, nn, cc, mi.material_override, q.t.kg / n, b.linear_velocity + v * randf_range( .2, 1. ) * exp( -w.distance_to( at ) * 4. ) + ( w - b.global_position ).normalized() * randf_range( .3, 1.6 ) )
 	var kind: String = KIND.get( q.t.stuff, "tile" ); fx.puff( 1, b.global_position, Vector3.UP, .06, .4, 1.4, .3, fx.DUST.get( kind, Color.GRAY ) )
 	for i in 14: fx.chip( b.global_position, ( Vector3( randf() - .5, randf() * .8, randf() - .5 ) * 3.4 + v * .4 ), Vector3.ONE * randf_range( .001, .004 ), Color( .12, .08, .05 ) if q.t.stuff == "plant" else c0 )
-	if hear.is_valid(): hear.call( "smash" if q.t.stuff in [ "picture", "lamp", "plant" ] else "glass", b.global_position, -2. )
+	if hear.is_valid(): hear.call( { picture = "frame", lamp = "china", ceramic = "china", plant = "china" }.get( q.t.stuff, "glass" ), b.global_position, -2. )
 	if not left: b.collision_layer = 0; b.queue_free()
 	else: b.apply_central_impulse( v * q.t.kg * .3 )
 func bit( T: Transform3D, P: PackedVector3Array, N: PackedVector3Array, C: PackedColorArray, m: Material, kg: float, v: Vector3 ):

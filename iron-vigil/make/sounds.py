@@ -38,6 +38,11 @@ def seat( name, parts, peak=-3., wet=0., rm=.3 ):  # several pieces on one line:
 	y = np.zeros( int( 3 * SR ) )
 	for i, a, b, t, g, lp in parts: x = filt( src( i ), 50, lp )[ int( a * SR ):int( b * SR ) ]; q = np.nonzero( np.abs( x ) > .12 * np.abs( x ).max() )[ 0 ][ 0 ]; x = fade( x[ max( 0, q - int( .004 * SR ) ): ], .001, .03 ); x = x / np.abs( x ).max() * db( g ); s = int( t * SR ); y[ s:s + len( x ) ] += x
 	y = tail( y ); y = room( y, rm, wet ) if wet else y; print( name, save( name, fade( y ), peak ) )
+def cut_( name, L, peak=-3., hp=25, out=.8 ):  # [ source, from, to ]
+	for n, ( i, a, b ) in enumerate( L ): x = filt( src( i ), hp )[ int( a * SR ):int( b * SR ) ]; print( name, n, save( f'{ name }_{ n }', fade( x, .004, out ), peak ) )
+def extra():  # weather and things that break
+	cut_( 'thunder', [ ( 399326, 4.9, 20. ), ( 399327, 1.6, 22. ), ( 341947, 4.4, 16.5 ), ( 427551, .65, 9. ), ( 434126, 2., 12.5 ) ], -2, 22, 2.5 )
+	cut_( 'pane', [ ( 173600, 0, 2.2 ), ( 173608, 0, 2.6 ), ( 173611, 0, 3. ), ( 173559, 0, 3. ) ], -2, 80, .4 ); cut_( 'china', [ ( 430702, .22, 2. ), ( 127543, 0, .9 ), ( 389804, .22, 1. ) ], -3, 90, .2 ); cut_( 'frame', [ ( 156578, 0, 1.5 ) ], -3, 70, .2 )
 def shots():
 	ar, sc, nine, m9, gs = src( 432366 ), src( 231245 ), src( 427592 ), src( 138679 ), src( 148831 ); on = onsets( sc, .5, 4 ); print( 'scar', [ round( o / SR, 2 ) for o in on ], 'gun side', [ round( o / SR, 2 ) for o in onsets( gs, .3 ) ] )
 	pk = lambda x, a, b: int( a * SR ) + int( np.argmax( np.abs( x[ int( a * SR ):int( b * SR ) ] ) ) )
@@ -55,4 +60,5 @@ if __name__ == '__main__':
 	hits( 'armour', [ 431156 ], 5, .4, -8, 250, 5500 ); hits( 'cloth', [ 396429 ], 3, .6, -10, 120, 0, at=peaks( 396429, 3, .5 ) )
 	seat( 'magout', [ [ 399011, .235, .34, 0, -8, 0 ], [ 149177, 1.02, 1.3, .035, -3, 0 ] ], -6 ); seat( 'magin', [ [ 145209, 6.76, 7.02, 0, -4, 6000 ], [ 149177, 1.02, 1.3, .07, -6, 5000 ] ], -6 ); seat( 'seat', [ [ 149177, 1.02, 1.2, 0, -2, 3500 ], [ 431156, peaks( 431156, 1 )[ 0 ], peaks( 431156, 1 )[ 0 ] + .2, .004, -8, 3000 ] ], -4 ); seat( 'release', [ [ 145209, 7.10, 7.6, 0, 0, 0 ], [ 399011, .235, .34, .002, -10, 0 ] ], -4 ); seat( 'catch', [ [ 399011, .235, .34, 0, 0, 5000 ] ], -12 ); seat( 'dry', [ [ 399011, .235, .34, 0, 0, 0 ] ], -8 ); seat( 'draw', [ [ 145209, .3, .7, 0, 0, 0 ] ], -8 ); seat( 'magdrop', [ [ 148838, peaks( 148838, 1 )[ 0 ] + .02, peaks( 148838, 1 )[ 0 ] + .30, 0, -4, 2500 ], [ 431156, peaks( 431156, 1 )[ 0 ], peaks( 431156, 1 )[ 0 ] + .3, .0, -4, 4000 ] ], -8 )
 	for i, ( a, b ) in enumerate( ( ( 422756, 0 ), ( 431902, 1 ), ( 422756, 2 ) ) ): c, d = peaks( a, 3 )[ b ], peaks( 164472, 1 )[ 0 ]; seat( f'hit_{ i }', [ [ 164472, d, d + .10, 0, 0, 0 ], [ a, c, c + .22, .004, -5, 0 ], [ 208696, peaks( 208696, 3 )[ i ], peaks( 208696, 3 )[ i ] + .3, .05, -16, 6000 ] ], -3 )
+	extra()
 	json.dump( sorted( used ), open( O + 'from.json', 'w' ) )

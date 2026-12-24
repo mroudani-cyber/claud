@@ -41,7 +41,7 @@ func step( dt: float, air: Callable, who: Vector3, whov: Vector3, eye: Vector3 )
 				var g := .75 + .45 * sin( R[ o ].x * 5.1 + R[ o ].y * 3.3 + T * 3.7 ) * sin( R[ o ].x * 2.3 - T * 2.1 ); var rel := a * g - v[ o ]; f += rel * rel.length() * press; f -= v[ o ] * .55; f.y = 0.; v[ o ] += f * dt
 		for y in range( 1, NY ):
 			for x in NX:
-				var o := y * NX + x; var c := d[ o ] + v[ o ] * dt; var reach := y * dy * .85; if c.length() > reach: c = c.limit_length( reach ); v[ o ] *= .7
+				var o := y * NX + x; var c := d[ o ] + v[ o ] * dt; var reach: float = y * dy * ( .5 if q.kg < .13 else .26 ); if c.length() > reach: c = c.limit_length( reach ); v[ o ] *= .7
 				var into: float = c.dot( q.n ); if into < -.055: c -= q.n * ( into + .055 ); v[ o ] -= q.n * minf( 0., v[ o ].dot( q.n ) ) * 1.2   # the wall behind
 				if close and R[ o ].y > who.y - .1 and R[ o ].y < who.y + 1.9: var p := R[ o ] + c - who; p.y = 0.; var l := p.length(); if l < .33 and l > .001: c += p / l * ( .33 - l ); v[ o ] = v[ o ].lerp( whov, .3 )
 				d[ o ] = c
