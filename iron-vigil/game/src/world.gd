@@ -32,7 +32,7 @@ func wind( p: Vector3 ) -> Vector3:  # metres a second at a place: gusts through
 	var o := Vector3.ZERO; var g := .55 + .45 * sin( T * .43 ) + .35 * sin( T * 1.17 + 1.3 ) + .22 * sin( T * 2.9 + 4. ); if g < .05: g = .05
 	for q in vents: if pl.where( p ) == q.room: var r: Vector3 = p - q.p; o += Vector3( .25 * sin( T * .7 + p.x ), 0, 1. ) * 2.6 * g / ( 1. + r.length_squared() * .55 )
 	return o
-var seen := {}; var seent := 0.
+var seen := {}; var seent := 0.; var born := Engine.get_frames_drawn()
 func portals():  # what lies behind shut doors is not drawn: his room, the ones next to it, and further on only through what stands open or is of glass
 	var here: String = pl.where( me.position ); var on := {}; on[ here ] = true; var near := []
 	for q in doors.all: if q.m.room == here or q.m.get( "room2", "" ) == here: var r: String = q.m.get( "room2", "" ) if q.m.room == here else q.m.room; on[ r ] = true; near.append( r )
@@ -50,7 +50,7 @@ func portals():  # what lies behind shut doors is not drawn: his room, the ones 
 		for o in l.lights: if is_instance_valid( o ) and not ( o as Node ).is_queued_for_deletion(): o.visible = on.has( l.m.room ) and o.light_energy > .001
 func _physics_process( dt: float ):
 	seent -= dt
-	if seent <= 0. and place_ == "vik1": seent = .1; portals()
+	if seent <= 0. and place_ == "vik1" and Engine.get_frames_drawn() - born > 12 * pl.caught.size(): seent = .1; portals()  # first every room has to have its picture taken for the reflections
 	T += dt
 	if out:
 		out.step( dt )

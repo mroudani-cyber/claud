@@ -33,8 +33,9 @@ func run():
 		while shots < 9 and p.gone < .5 * p.w * p.h: shots += 1; gun( o + z * .3 + Vector3( randf_range( -.1, .1 ), randf_range( -.2, .2 ), 0 ), o + p.n.global_basis * Vector3( randf_range( -.15, .15 ), randf_range( -.25, .25 ), 0 ) ); await go( .12 ); s += " %d%%" % int( 100. * p.gone / ( p.w * p.h ) )
 		say( shots > 1 and p.gone > .5 * p.w * p.h, "pane %d %s %s: gone after each shot%s, %d pieces left" % [ i, p.mat, "in a door" if p.door else p.room, s, p.polys.size() ] )
 	var holes: int = w.fx.marks_.size(); var d: Dictionary = w.doors.all[ 0 ]; var m0 := Vector3.ZERO; gun( w.doors.mid( d ) + d.n.global_basis.z * .5 + Vector3( 0, -.75, 0 ), w.doors.mid( d ) + Vector3( 0, -.75, 0 ) ); await go( .1 ); var mk: Decal = null
-	for m in w.fx.marks_: if is_instance_valid( m ) and d.n.is_ancestor_of( m ): mk = m
-	say( mk != null, "a mark on a door belongs to the door (%d marks)" % w.fx.marks_.size() ); if mk: m0 = mk.global_position; d.shut = false; d.to = -1.; d.v = -160. if d.a > 40. else 160.; await go( .4 ); print( "   door a ", d.a, " v ", d.v, " parent is leaf ", mk.get_parent() == d.n, " ", mk.get_parent().name ); say( mk.global_position.distance_to( m0 ) > .05, "and goes with it: %.2f m" % mk.global_position.distance_to( m0 ) )
+	for m in w.fx.marks_:  # the one furthest from the hinge: near it a mark hardly moves
+		if is_instance_valid( m ) and d.n.is_ancestor_of( m ) and ( mk == null or Vector2( m.global_position.x - d.n.global_position.x, m.global_position.z - d.n.global_position.z ).length() > Vector2( mk.global_position.x - d.n.global_position.x, mk.global_position.z - d.n.global_position.z ).length() ): mk = m
+	say( mk != null, "a mark on a door belongs to the door (%d marks)" % w.fx.marks_.size() ); if mk: m0 = mk.global_position; d.shut = false; d.to = -1.; d.v = -160. if d.a > 40. else 160.; await go( .4 ); print( "   door from ", m0, " a ", d.a, " v ", d.v, " parent is leaf ", mk.get_parent() == d.n, " ", mk.get_parent().name ); say( mk.global_position.distance_to( m0 ) > .05, "and goes with it: %.2f m" % mk.global_position.distance_to( m0 ) )
 	w.me.position = Vector3( 2.2, .02, 2.0 ); await go( 2. ); var mx := []
 	for q in w.cloths.all:
 		var a := 0.

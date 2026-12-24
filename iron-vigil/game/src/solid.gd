@@ -16,11 +16,18 @@ static func build( pl: Node3D ):
 			var A: Array = mi.mesh.surface_get_arrays( 0 ); var V: PackedVector3Array = A[ Mesh.ARRAY_VERTEX ]; var F: PackedInt32Array = A[ Mesh.ARRAY_INDEX ]; var lt: Dictionary = pl.lods.get( mi, {} )
 			for e in lt: if e < .006 and lt[ e ].size() < F.size(): F = lt[ e ]
 			if pl.js.has( "things" ):   # what is loose has a body of its own
-				var cutn := []; for q in pl.js.things: if q != null: for r2 in q.parts: if int( r2[ 0 ] ) == int( mi.get_meta( "si" ) ): cutn.append( [ int( r2[ 3 ] ) * 3, int( r2[ 4 ] ) * 3 ] )
-				if not cutn.is_empty():
-					cutn.sort_custom( func( a, b ): return a[ 0 ] < b[ 0 ] ); var F2 := PackedInt32Array(); var at := 0
-					for c in cutn: F2.append_array( F.slice( at, c[ 0 ] ) ); at = c[ 0 ] + c[ 1 ]
-					F2.append_array( F.slice( at ) ); F = F2
+				var gone := PackedByteArray(); gone.resize( V.size() ); var any := false   # by corners, not by place in the list: the lighter versions list their triangles in another order
+				for q in pl.js.things:
+					if q == null: continue
+					for r2 in q.parts:
+						if int( r2[ 0 ] ) != int( mi.get_meta( "si" ) ): continue
+						any = true
+						for j in range( int( r2[ 1 ] ), int( r2[ 1 ] ) + int( r2[ 2 ] ) ): gone[ j ] = 1
+				if any:
+					var F2 := PackedInt32Array()
+					for j in range( 0, F.size(), 3 ):
+						if gone[ F[ j ] ] + gone[ F[ j + 1 ] ] + gone[ F[ j + 2 ] ] == 0: F2.append( F[ j ] ); F2.append( F[ j + 1 ] ); F2.append( F[ j + 2 ] )
+					F = F2
 				if F.is_empty(): continue
 			var P := PackedVector3Array(); P.resize( F.size() )
 			for i in F.size(): P[ i ] = V[ F[ i ] ]
