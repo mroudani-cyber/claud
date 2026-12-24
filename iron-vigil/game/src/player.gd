@@ -8,7 +8,7 @@ func setup( world: Node3D, place: Node3D, at: Vector3, yaw: float, weapons := [ 
 	pl = place; collision_layer = 4; collision_mask = 1 | 8 | 64; cap.radius = .27; cap.height = 1.80; cs.shape = cap; cs.position.y = .90; add_child( cs ); floor_snap_length = .30; floor_max_angle = deg_to_rad( 50. ); position = at; ty = yaw; ay = yaw; cy = yaw; bodyyaw = yaw; yy = at.y; set_meta( "kind", "flesh" )
 	me.setup( "vigil", world, weapons, true ); me.light( pl.room_light() ); me.ground = ground_at; me.tell = told; cam = Camera3D.new(); cam.near = .025; cam.far = 2400.; cam.keep_aspect = Camera3D.KEEP_HEIGHT; world.add_child( cam ); cam.current = true
 func ray( a: Vector3, b: Vector3, mask := 1 ) -> Dictionary: var q := PhysicsRayQueryParameters3D.create( a, b, mask, [ get_rid() ] ); return get_world_3d().direct_space_state.intersect_ray( q )
-func ground_at( p: Vector3 ) -> float: var h := ray( Vector3( p.x, position.y + .55, p.z ), Vector3( p.x, position.y - .45, p.z ) ); return h.position.y - position.y if not h.is_empty() else 0.
+func ground_at( p: Vector3 ) -> float: var h := ray( Vector3( p.x, position.y + .55, p.z ), Vector3( p.x, position.y - .45, p.z ) ); return h.position.y if not h.is_empty() else position.y
 func told( w: String, d: Dictionary ):
 	match w:
 		"foot":

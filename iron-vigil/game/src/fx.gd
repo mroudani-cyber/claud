@@ -56,7 +56,7 @@ func dt_( n: String ) -> Texture2D:
 	return decalt[ n ]
 func hole( p: Vector3, n: Vector3, kind: String, size := 1., host: Node3D = null ):  # thrown onto the true surface, so it bends with it, ends where it ends and goes where it goes
 	if not kind in KIND or ( kind == "glass" and not ( host != null and host.has_meta( "thing" ) ) ): return
-	var d: Decal; if marks_.size() >= 220: d = marks_.pop_front(); if not is_instance_valid( d ): d = null
+	var d: Decal; if marks_.size() >= 220: var old = marks_.pop_front(); if is_instance_valid( old ): d = old
 	if d == null: d = Decal.new(); d.upper_fade = .02; d.lower_fade = .02; d.normal_fade = .35; d.distance_fade_enabled = true; d.distance_fade_begin = 22.; d.distance_fade_length = 8.
 	elif d.get_parent(): d.get_parent().remove_child( d )
 	var v := randi() % 3; d.texture_albedo = dt_( "%s_%d_c" % [ kind, v ] ); d.texture_normal = dt_( "%s_%d_n" % [ kind, v ] ); d.texture_orm = dt_( "%s_%d_o" % [ kind, v ] )

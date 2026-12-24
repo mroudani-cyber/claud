@@ -21,7 +21,7 @@ func setup( env: Environment, quick := false ):
 		for p in pl.caught: if p.get_meta( "room" ) == "bridge": p.queue_free()
 		pl.caught = pl.caught.filter( func( p ): return p.get_meta( "room" ) != "bridge" )
 	sky = ShaderMaterial.new(); sky.shader = load( "res://fx/day.gdshader" ); sky.set_shader_parameter( "nz", noise() ); var s := Sky.new(); s.sky_material = sky; s.radiance_size = Sky.RADIANCE_SIZE_32; s.process_mode = Sky.PROCESS_MODE_INCREMENTAL; env.sky = s; env.background_mode = Environment.BG_SKY; env.background_energy_multiplier = 1.
-	var hz := Vector3( 1.62, 1.50, 1.30 ) * WB * .92; env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_EXPONENTIAL; env.fog_density = .0042; env.fog_light_color = Color( hz.x, hz.y, hz.z ).linear_to_srgb(); env.fog_light_energy = 1.; env.fog_sky_affect = 0.; env.fog_sun_scatter = 0.
+	var hz := Vector3( 1.62, 1.50, 1.30 ) * WB * .92; env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_DEPTH; env.fog_density = 1.; env.fog_depth_begin = 13.; env.fog_depth_end = 760.; env.fog_depth_curve = .46; env.fog_light_color = Color( hz.x, hz.y, hz.z ).linear_to_srgb(); env.fog_light_energy = 1.; env.fog_sky_affect = 0.; env.fog_sun_scatter = 0.
 	drops()
 func drops():
 	rain = MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; var q := QuadMesh.new(); q.size = Vector2( 2, 1 ); mm.mesh = q; mm.instance_count = 9000; var r := RandomNumberGenerator.new(); r.seed = 4

@@ -2,7 +2,7 @@ extends Node
 # main.gd : title, settings, pause, what is written over the picture, and the player's hands on keyboard, mouse or gamepad
 const World := preload( "res://src/world.gd" ); const Mission := preload( "res://src/mission1.gd" ); var ms: Node; const CFG := "user://settings.cfg"
 var w: Node3D; var F := {}; var ui: CanvasLayer; var hud: Control; var menu: Control; var box: VBoxContainer; var head: Label; var cover: ColorRect; var note: Label; var state := "load"; var n := 0; var ammo: Label; var hint: Label; var tell: Label; var hurt: ColorRect; var tc: Camera3D; var tt := 0.; var tellt := 0.
-var S := { full = true, vsync = true, scale = 1., aa = 2, shadow = 2, ao = true, sens = .10, fov = 58., vol = .9, invert = false, glow = true }
+var S := { full = true, vsync = true, scale = 1., aa = 2, shadow = 2, ao = true, sens = .10, fov = 58., vol = .9, invert = false, glow = true, count = false, smooth = true }
 func font( k: String ) -> Font: return F[ k ]
 func lab( s: String, k: String, z: int, c := Color( .94, .95, .94 ) ) -> Label: var l := Label.new(); l.text = s; l.add_theme_font_override( "font", font( k ) ); l.add_theme_font_size_override( "font_size", z ); l.add_theme_color_override( "font_color", c ); l.add_theme_color_override( "font_shadow_color", Color( 0, 0, 0, .55 ) ); l.add_theme_constant_override( "shadow_offset_y", 1 ); return l
 func _ready():
@@ -45,7 +45,7 @@ func pick( name_: String, key: String, vals: Array, says: Array ):
 func settings():
 	clear(); head.text = "Settings"
 	pick( "Window", "full", [ true, false ], [ "Full screen", "Windowed" ] ); pick( "Sync to screen", "vsync", [ true, false ], [ "On", "Off" ] ); pick( "Render scale", "scale", [ 1., .85, .77, .67, .5 ], [ "100 %", "85 %", "77 %", "67 %", "50 %" ] ); pick( "Edge smoothing", "aa", [ 0, 1, 2, 3 ], [ "Fast", "2x", "4x", "8x" ] ); pick( "Shadows", "shadow", [ 0, 1, 2, 3 ], [ "Low", "Medium", "High", "Ultra" ] ); pick( "Contact shading", "ao", [ true, false ], [ "On", "Off" ] )
-	pick( "Field of view", "fov", [ 50., 58., 66., 74. ], [ "80", "90", "100", "107" ] ); pick( "Mouse speed", "sens", [ .04, .06, .08, .10, .13, .17, .22 ], [ "1", "2", "3", "4", "5", "6", "7" ] ); pick( "Invert look", "invert", [ false, true ], [ "Off", "On" ] ); pick( "Volume", "vol", [ 0., .25, .5, .75, .9, 1. ], [ "Off", "25 %", "50 %", "75 %", "90 %", "100 %" ] ); row( "Back", home )
+	pick( "Field of view", "fov", [ 50., 58., 66., 74. ], [ "80", "90", "100", "107" ] ); pick( "Mouse speed", "sens", [ .04, .06, .08, .10, .13, .17, .22 ], [ "1", "2", "3", "4", "5", "6", "7" ] ); pick( "Invert look", "invert", [ false, true ], [ "Off", "On" ] ); pick( "Volume", "vol", [ 0., .25, .5, .75, .9, 1. ], [ "Off", "25 %", "50 %", "75 %", "90 %", "100 %" ] ); pick( "Keep it smooth", "smooth", [ true, false ], [ "On", "Off" ] ); pick( "Show frames per second", "count", [ false, true ], [ "Off", "On" ] ); row( "Back", home )
 func key( k: int ) -> String: return OS.get_keycode_string( DisplayServer.keyboard_get_keycode_from_physical( k ) )
 func controls():
 	clear(); head.text = "Controls"
@@ -90,6 +90,15 @@ static func goggled( r: ColorRect, m: ShaderMaterial, w_ ):
 	var z: Vector2 = r.get_viewport_rect().size; for a in [ [ "t", Time.get_ticks_msec() / 1000. ], [ "asp", z.x / z.y ], [ "slide", smoothstep( .25, .85, w_.nvs ) ], [ "on", smoothstep( .8, 1., w_.nvs ) ], [ "dark", smoothstep( 6., 60., w_.exp_ ) ] ]: m.set_shader_parameter( a[ 0 ], a[ 1 ] )
 func dn( k: int ) -> float: return 1. if Input.is_physical_key_pressed( k ) else 0.
 func ax( a: int ) -> float: var x := Input.get_joy_axis( 0, a ); return x if absf( x ) > .14 else 0.
+var ft := .016; var keepw := 0.; var less := 0.; var lesst := 0.; var fps: Label
+func watch( dt: float ):  # how long a picture takes; when the machine can not keep up, first the scope and then the fineness gives way, and comes back when there is time
+	ft = lerpf( ft, minf( dt, .2 ), .05 ); lesst += dt
+	if fps == null: fps = lab( "", "Medium", 20, Color( .8, 1., .8, .9 ) ); fps.set_anchors_and_offsets_preset( Control.PRESET_TOP_RIGHT ); fps.offset_left = -330; fps.offset_right = -40; fps.offset_top = 30; fps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; hud.add_child( fps )
+	fps.visible = S.count; if S.count: fps.text = "%d FPS   %.1f ms   %d %%" % [ roundi( 1. / ft ), ft * 1000., roundi( get_viewport().scaling_3d_scale * 100. ) ]
+	if lesst < .75: return
+	lesst = 0.; var was := less; keepw -= .75; if ft > .0195: keepw = 20.   # it waits a while before it asks for more again
+	less = 0. if not S.smooth else clampf( less + ( .15 if ft > .0195 else -.05 if ft < .0172 and keepw <= 0. else 0. ), 0., 1. ); w.me.scope.slow = clampf( less * 1.6, 0., 1. )
+	if less != was: var k: float = S.scale * lerpf( 1., .55, clampf( less * 1.4 - .4, 0., 1. ) ); var r := get_viewport(); r.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if k < .99 else Viewport.SCALING_3D_MODE_BILINEAR; r.scaling_3d_scale = k
 func _process( dt: float ):
 	if state == "load":
 		n += 1
@@ -99,7 +108,7 @@ func _process( dt: float ):
 		return
 	if state == "title": tt += dt; tc.look_at_from_position( Vector3( 1.0 + .25 * sin( tt * .11 ), 1.5 + .04 * sin( tt * .17 ), 3.9 + .15 * sin( tt * .08 ) ), Vector3( 3.6 + .5 * sin( tt * .07 ), .95, 1.4 ) ); return
 	if state != "play": return
-	var m = w.me; var held: bool = ms.dying or ms.over
+	watch( dt ); var m = w.me; var held: bool = ms.dying or ms.over
 	m.want.move = Vector2( dn( KEY_D ) - dn( KEY_A ) + ax( JOY_AXIS_LEFT_X ), dn( KEY_W ) - dn( KEY_S ) - ax( JOY_AXIS_LEFT_Y ) ); m.want.look += Vector2( -ax( JOY_AXIS_RIGHT_X ), ax( JOY_AXIS_RIGHT_Y ) ) * dt * 150.; m.want.sprint = dn( KEY_SHIFT ) > 0. or Input.is_joy_button_pressed( 0, JOY_BUTTON_LEFT_STICK ); m.want.crouch = dn( KEY_C ) + dn( KEY_CTRL ) > 0. or Input.is_joy_button_pressed( 0, JOY_BUTTON_B ); m.want.lean = dn( KEY_E ) - dn( KEY_Q ); m.want.aim = Input.is_mouse_button_pressed( MOUSE_BUTTON_RIGHT ) or ax( JOY_AXIS_TRIGGER_LEFT ) > .4; m.want.fire = Input.is_mouse_button_pressed( MOUSE_BUTTON_LEFT ) or ax( JOY_AXIS_TRIGGER_RIGHT ) > .4
 	if held: m.want.move = Vector2.ZERO; m.want.fire = false; m.want.sprint = false; m.act.clear()
 	goggled( nvr, nvm, w ); var g = m.me.gun; ammo.text = "%d / %d" % [ g.rounds, g.spare ] if g else ""; hint.text = ( m.near_.say if m.near_.get( "q", {} ).get( "lock", false ) else "%s   %s" % [ key( KEY_F ), m.near_.say ] ) if not m.near_.is_empty() else ""; hurt.color.a = clampf( 1. - m.health, 0., .6 ); tellt -= dt; tell.modulate.a = clampf( tellt, 0., 1. )

@@ -23,7 +23,7 @@ const PARTS := [
 	{ n = "lthigh", b = 10, to = 11, r = .085, l = .47, kg = 11., kind = "flesh", hurt = .26, up = 0, sw = 48., tw = 20. }, { n = "lshank", b = 11, to = 12, r = .062, l = .50, kg = 6.5, kind = "metal", hurt = .2, up = 7, hinge = 1. }, { n = "rthigh", b = 18, to = 19, r = .085, l = .47, kg = 11., kind = "flesh", hurt = .26, up = 0, sw = 48., tw = 20. }, { n = "rshank", b = 19, to = 20, r = .062, l = .50, kg = 6.5, kind = "metal", hurt = .2, up = 9, hinge = 1. } ]
 const CARRY := { 0: 0, 1: 0, 2: 1, 3: 1, 4: 1, 5: 2, 6: 1, 7: 3, 8: 4, 9: 4, 14: 1, 15: 5, 16: 6, 17: 6, 10: 7, 11: 8, 12: 8, 13: 8, 18: 9, 19: 10, 20: 10, 21: 10 }
 func ray( a: Vector3, b: Vector3, mask := 1 ) -> Dictionary: var q := PhysicsRayQueryParameters3D.create( a, b, mask, rids ); return get_world_3d().direct_space_state.intersect_ray( q )
-func ground_at( p: Vector3 ) -> float: var h := ray( Vector3( p.x, position.y + .5, p.z ), Vector3( p.x, position.y - .45, p.z ) ); return h.position.y - position.y if not h.is_empty() else 0.
+func ground_at( p: Vector3 ) -> float: var h := ray( Vector3( p.x, position.y + .5, p.z ), Vector3( p.x, position.y - .45, p.z ) ); return h.position.y if not h.is_empty() else position.y
 func eye() -> Vector3: return position + Vector3( 0, lerpf( 1.70, 1.14, crouch ), 0 )
 func heart() -> Vector3: return position + Vector3( 0, lerpf( 1.32, .85, crouch ), 0 )
 func told( n: String, d: Dictionary ):
