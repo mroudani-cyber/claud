@@ -209,6 +209,12 @@
   "depth": 2.7924843436721858e-05,
   "metal": null
  },
+ "plate": {
+  "name": "plate",
+  "m": 0.5,
+  "depth": 0.00016210357129239146,
+  "metal": null
+ },
  "ripstop": {
   "name": "ripstop",
   "m": 0.128,

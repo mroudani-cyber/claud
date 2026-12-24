@@ -4,17 +4,19 @@ const Place := preload( "res://src/place.gd" )
 static var have: Dictionary = {}
 static var hairs: Texture2D
 static var shaders: Dictionary = {}
-static func shader( kind: String, smooth_: bool, lit: bool ) -> Shader:
-	var k := kind + ( "s" if smooth_ else "" ) + ( "l" if lit else "" )
+static func shader( kind: String, smooth_: bool, lit: bool, rig := false ) -> Shader:
+	var k := kind + ( "s" if smooth_ else "" ) + ( "l" if lit else "" ) + ( "r" if rig else "" )
 	if not shaders.has( k ):
-		var s := Shader.new(); s.code = "shader_type spatial;\nrender_mode diffuse_lambert, specular_schlick_ggx, cull_disabled;\n#define FOLK\n#define KIND_%s\n%s%s#include \"res://sh/uber.gdshaderinc\"\n" % [ kind.to_upper(), "#define PV\n" if lit else "", "#define SMOOTH\n" if smooth_ else "" ]; shaders[ k ] = s
+		var s := Shader.new(); s.code = "shader_type spatial;\nrender_mode diffuse_lambert, specular_schlick_ggx, cull_disabled;\n#define FOLK\n%s#define KIND_%s\n%s%s#include \"res://sh/uber.gdshaderinc\"\n" % [ "#define RIG\n" if rig else "", kind.to_upper(), "#define PV\n" if lit else "", "#define SMOOTH\n" if smooth_ else "" ]; shaders[ k ] = s
 	return shaders[ k ]
 static func cut( b: PackedByteArray, r ) -> PackedByteArray: return b.slice( int( r[ 0 ] ), int( r[ 0 ] ) + int( r[ 1 ] ) )
 static func person( n: String ) -> Dictionary:
 	if have.has( n ): return have[ n ]
 	if Place.mats.is_empty(): Place.mats = JSON.parse_string( FileAccess.get_file_as_string( "res://mats.json" ) )
 	if hairs == null: var z := Image.create_from_data( 1024, 1024, false, Image.FORMAT_RGBA8, FileAccess.get_file_as_bytes( "res://folk/strands.bin" ) ); z.generate_mipmaps(); hairs = ImageTexture.create_from_image( z )
-	var q: Dictionary = JSON.parse_string( FileAccess.get_file_as_string( "res://folk/%s.json" % n ) ); q.f = FileAccess.open( "res://folk/%s.bin" % n, FileAccess.READ ); q.got = {}; var fc := Image.create_from_data( int( q.face.n ), int( q.face.n ), false, Image.FORMAT_RGBA8, part( q, q.face.d ) ); fc.generate_mipmaps(); q.facet = ImageTexture.create_from_image( fc ); have[ n ] = q; return q
+	var q: Dictionary = JSON.parse_string( FileAccess.get_file_as_string( "res://folk/%s.json" % n ) ); q.f = FileAccess.open( "res://folk/%s.bin" % n, FileAccess.READ ); q.got = {}
+	if not q.has( "face" ): have[ n ] = q; return q
+	var fc := Image.create_from_data( int( q.face.n ), int( q.face.n ), false, Image.FORMAT_RGBA8, part( q, q.face.d ) ); fc.generate_mipmaps(); q.facet = ImageTexture.create_from_image( fc ); have[ n ] = q; return q
 static func forget():
 	for n in have:
 		have[ n ].got = {}
@@ -24,21 +26,25 @@ static func body( n: String, clip: String, light: Dictionary = {}, away := false
 	var q := person( n ); var key := clip + str( light.get( "id", 0 ) ) + ( "far" if away else "" )
 	if q.got.has( key ): return q.got[ key ]
 	var c: Dictionary = q.clips[ clip ]
-	if not c.has( "vp" ): c.vp = ImageTexture.create_from_image( Image.create_from_data( 4096, int( c.h ), false, Image.FORMAT_RGBAH, part( q, c.p ) ) ); c.vn = ImageTexture.create_from_image( Image.create_from_data( 4096, int( c.h ), false, Image.FORMAT_RGBA8, part( q, c.n ) ) )
+	if q.has( "rig" ):
+		if not c.has( "vp" ): c.vp = ImageTexture.create_from_image( Image.create_from_data( int( c.w ), int( c.h ), false, Image.FORMAT_RGBAF, part( q, c.p ) ) ); c.vn = c.vp
+	elif not c.has( "vp" ): c.vp = ImageTexture.create_from_image( Image.create_from_data( 4096, int( c.h ), false, Image.FORMAT_RGBAH, part( q, c.p ) ) ); c.vn = ImageTexture.create_from_image( Image.create_from_data( 4096, int( c.h ), false, Image.FORMAT_RGBA8, part( q, c.n ) ) )
 	var vp: Texture2D = c.vp; var vn: Texture2D = c.vn; var me := ArrayMesh.new(); var i := 0
 	for p in ( q.far if away else q.parts ):
-		var A := []; A.resize( Mesh.ARRAY_MAX ); A[ Mesh.ARRAY_VERTEX ] = part( q, p.P ).to_vector3_array(); A[ Mesh.ARRAY_TEX_UV ] = part( q, p.U ).to_vector2_array(); A[ Mesh.ARRAY_TEX_UV2 ] = part( q, p.I ).to_vector2_array(); A[ Mesh.ARRAY_COLOR ] = part( q, p.C ).to_color_array(); A[ Mesh.ARRAY_INDEX ] = part( q, p.F ).to_int32_array(); var no := PackedVector3Array(); no.resize( int( p.n ) ); no.fill( Vector3.UP ); A[ Mesh.ARRAY_NORMAL ] = no; me.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, A ); me.surface_set_material( i, stuff( q, p, c, vp, vn, light ) ); i += 1
+		var A := []; A.resize( Mesh.ARRAY_MAX ); A[ Mesh.ARRAY_VERTEX ] = part( q, p.P ).to_vector3_array(); A[ Mesh.ARRAY_TEX_UV ] = part( q, p.U ).to_vector2_array(); A[ Mesh.ARRAY_TEX_UV2 ] = part( q, p.I ).to_vector2_array(); A[ Mesh.ARRAY_COLOR ] = part( q, p.C ).to_color_array(); A[ Mesh.ARRAY_INDEX ] = part( q, p.F ).to_int32_array(); var no := PackedVector3Array(); no.resize( int( p.n ) ); no.fill( Vector3.UP ); A[ Mesh.ARRAY_NORMAL ] = part( q, p.N ).to_vector3_array() if p.has( "N" ) else no; me.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, A ); me.surface_set_material( i, stuff( q, p, c, vp, vn, light ) ); i += 1
 	me.custom_aabb = AABB( Vector3( c.lo[ 0 ], c.lo[ 1 ], c.lo[ 2 ] ), Vector3( c.hi[ 0 ] - c.lo[ 0 ], c.hi[ 1 ] - c.lo[ 1 ], c.hi[ 2 ] - c.lo[ 2 ] ) ); q.got[ key ] = me; return me
 static func stuff( q: Dictionary, p: Dictionary, c: Dictionary, vp: Texture2D, vn: Texture2D, light: Dictionary ) -> Material:
-	var g := ShaderMaterial.new(); var lit := not light.is_empty(); var m: String = p.mat
+	var g := ShaderMaterial.new(); var lit := not light.is_empty(); var m: String = p.mat; var rig := q.has( "rig" )
 	match m:
 		"face": g.shader = shader( "face", false, lit ); g.set_shader_parameter( "ta", q.facet ); g.set_shader_parameter( "tb", Place.sheet( "leather_b" ) ); g.set_shader_parameter( "f0", .028 )
 		"hair": g.shader = shader( "hair", false, lit ); g.set_shader_parameter( "ta", hairs ); g.set_shader_parameter( "f0", .046 )
 		"eye": g.shader = shader( "eye", false, lit ); g.set_shader_parameter( "f0", .028 )
 		"skinplain": g.shader = shader( "solid", false, lit ); g.set_shader_parameter( "ta", Place.sheet( "leather_a" ) ); g.set_shader_parameter( "tb", Place.sheet( "leather_b" ) ); g.set_shader_parameter( "m", .16 ); g.set_shader_parameter( "mean", Vector3( Place.mats.leather.mean[ 0 ], Place.mats.leather.mean[ 1 ], Place.mats.leather.mean[ 2 ] ) ); g.set_shader_parameter( "rg", Vector2( .3, .36 ) ); g.set_shader_parameter( "bump", .3 ); g.set_shader_parameter( "f0", .028 )
 		"phonescreen": g.shader = shader( "glow", true, lit ); g.set_shader_parameter( "mul", Vector3( .02, .02, .02 ) ); g.set_shader_parameter( "tb", Place.sheet( "fine_b" ) ); g.set_shader_parameter( "rough", .08 )
+		"visorline": g.shader = shader( "glow", true, lit, rig ); g.set_shader_parameter( "mul", Vector3( .16, .22, .27 ) ); g.set_shader_parameter( "tb", Place.sheet( "fine_b" ) ); g.set_shader_parameter( "rough", .3 )
+		"visorglass": g.shader = shader( "solid", true, lit, rig ); g.set_shader_parameter( "tb", Place.sheet( "fine_b" ) ); g.set_shader_parameter( "rough", .06 ); g.set_shader_parameter( "mul", Vector3( .006, .007, .009 ) ); g.set_shader_parameter( "f0", .06 )
 		_:
-			var s: Dictionary = Place.mats[ m ]; var sm := s.has( "rough" ); g.shader = shader( "solid", sm, lit ); var white := m in [ "knit", "cotton", "cordura", "ripstop", "leather", "webbing", "rubber", "plastic", "metalgrey" ]
+			var s: Dictionary = Place.mats[ m ]; var sm := s.has( "rough" ); g.shader = shader( "solid", sm, lit, rig ); var white := m in [ "plate", "knit", "cotton", "cordura", "ripstop", "leather", "webbing", "rubber", "plastic", "metalgrey" ]
 			if sm: g.set_shader_parameter( "tb", Place.sheet( "fine_b" ) )
 			else: g.set_shader_parameter( "ta", Place.sheet( s.tex + "_a" ) ); g.set_shader_parameter( "tb", Place.sheet( s.tex + "_b" ) ); g.set_shader_parameter( "m", s.m )
 			if white: g.set_shader_parameter( "mean", Vector3( s.mean[ 0 ], s.mean[ 1 ], s.mean[ 2 ] ) )  # the colour is the thing's own

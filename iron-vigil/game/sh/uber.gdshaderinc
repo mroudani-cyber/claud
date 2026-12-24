@@ -36,7 +36,10 @@ varying vec3 wp;
 #ifdef FOLK
 uniform sampler2D vp : filter_nearest, repeat_disable; uniform sampler2D vn : filter_nearest, repeat_disable; uniform float frames = 1.; uniform float fps = 30.; uniform int count = 1; uniform float looped = 1.; uniform float dye = 0.; varying flat vec4 who;
 ivec2 cell( int f, int i ) { int k = f * count + i; return ivec2( k % 4096, k / 4096 ); }
-vec3 dyed( vec3 c ) { if( dye < .5 || who.z < .004 ) return c; float k = who.z * 61.7 + dye * 3.1, a = ( fract( k ) - .5 ) * 5.6 * step( .25, fract( k * 3.7 ) ), v = mix( .45, 1.7, fract( k * 7.3 ) ); float Y = dot( c, vec3( .299, .587, .114 ) ), I = dot( c, vec3( .596, -.274, -.322 ) ), Q = dot( c, vec3( .211, -.523, .312 ) ); float I2 = I * cos( a ) - Q * sin( a ), Q2 = I * sin( a ) + Q * cos( a ); return clamp( vec3( Y + .956 * I2 + .621 * Q2, Y - .272 * I2 - .647 * Q2, Y - 1.106 * I2 + 1.703 * Q2 ) * v, .004, .85 ); }
+#ifdef RIG
+mat4 bone( int b, int A, int B, float k ) { mat4 r; for( int i = 0; i < 3; i++ ) r[ i ] = mix( texelFetch( vp, ivec2( b * 3 + i, A ), 0 ), texelFetch( vp, ivec2( b * 3 + i, B ), 0 ), k ); r[ 3 ] = vec4( 0., 0., 0., 1. ); return r; }  // rows of the turn and shift, frame A towards frame B
+#endif
+vec3 dyed( vec3 c ) { if( dye < .5 || dye > 6.5 || who.z < .004 ) return c; float k = who.z * 61.7 + dye * 3.1, a = ( fract( k ) - .5 ) * 5.6 * step( .25, fract( k * 3.7 ) ), v = mix( .45, 1.7, fract( k * 7.3 ) ); float Y = dot( c, vec3( .299, .587, .114 ) ), I = dot( c, vec3( .596, -.274, -.322 ) ), Q = dot( c, vec3( .211, -.523, .312 ) ); float I2 = I * cos( a ) - Q * sin( a ), Q2 = I * sin( a ) + Q * cos( a ); return clamp( vec3( Y + .956 * I2 + .621 * Q2, Y - .272 * I2 - .647 * Q2, Y - 1.106 * I2 + 1.703 * Q2 ) * v, .004, .85 ); }
 #endif
 float geo( vec3 r, vec3 N ) { float l = length( r ); vec3 d = l > 1e-4 ? r / l : vec3( 0., 1., 0. ); float q = .5 * ( 1. + dot( d, N ) ), p = 1. + 2. * l, a = ( 1. - l ) / ( 1. + l ); return a + ( 1. - a ) * ( p + 1. ) * pow( max( q, 1e-4 ), p ); }
 vec3 lay( vec3 e, vec3 r, vec3 N, vec3 n ) { return e * clamp( geo( r, N ) / max( geo( r, n ), .06 ), 0., 4. ); }
@@ -70,7 +73,12 @@ vec3 home( vec2 q, vec2 wh, vec3 d, vec4 w ) {  // a room behind the glass: q on
 void vertex() {
 #ifdef FOLK
 	who = INSTANCE_CUSTOM; int vi = int( UV2.x + .5 ), fn = int( frames ); float f = ( now * ( who.y > 0. ? who.y : 1. ) + who.x ) * fps; f = looped > .5 ? mod( f, frames ) : clamp( f < 0. ? abs( mod( -f * .55, fps * 1.7 ) - fps * .85 ) : f, 0., frames - 1.001 ); int fA = min( int( f ), fn - 1 ), fB = looped > .5 ? ( fA + 1 ) % fn : min( fA + 1, fn - 1 ); float fa = fract( f );
+#ifdef RIG
+	ivec2 bi = ivec2( vi, int( floor( UV2.y ) ) ); float bw = fract( UV2.y ) * 1.002; mat4 X = bone( bi.x, fA, fB, fa ); if( bw > .004 ) X = X * ( 1. - bw ) + bone( bi.y, fA, fB, fa ) * bw;
+	VERTEX = ( vec4( VERTEX, 1. ) * X ).xyz; NORMAL = normalize( ( vec4( NORMAL, 0. ) * X ).xyz );
+#else
 	VERTEX = mix( texelFetch( vp, cell( fA, vi ), 0 ).xyz, texelFetch( vp, cell( fB, vi ), 0 ).xyz, fa ); NORMAL = normalize( mix( texelFetch( vn, cell( fA, vi ), 0 ).xyz, texelFetch( vn, cell( fB, vi ), 0 ).xyz, fa ) * 2. - 1. );
+#endif
 #endif
 	wp = ( MODEL_MATRIX * vec4( VERTEX, 1. ) ).xyz;
 #ifdef VL
@@ -158,8 +166,13 @@ void fragment() {
 #ifdef KIND_SCREEN
 	ALBEDO = vec3( .015 ); EMISSION = a.rgb * 2.2 * o1;
 #endif
+#ifdef FOLK
+#define LAMP 1.
+#else
+#define LAMP o1
+#endif
 #ifdef KIND_GLOW
-	float g = COLOR.a; ALBEDO = mul; EMISSION = g < .004 ? vec3( 0. ) : tint * exp2( g * 16. - 4. ) * o1;
+	float g = COLOR.a; ALBEDO = mul; EMISSION = g < .004 ? vec3( 0. ) : tint * exp2( g * 16. - 4. ) * LAMP;
 	EMISSION *= mix( .72, 1.08, ndv );
 #endif
 #ifdef KIND_LEAF
@@ -185,7 +198,7 @@ void fragment() {
 #elif defined( KIND_HAIR )
 		q = .62;
 #else
-		q = .74 + .10 * n3( wp * 6. ) + .16 * step( 1.5, dye ) * step( dye, 2.5 );
+		q = dye > 6.5 ? .30 + .07 * n3( wp * 5. ) : .74 + .10 * n3( wp * 6. ) + .16 * step( 1.5, dye ) * step( dye, 2.5 );
 #endif
 #endif
 		ALBEDO = vec3( 0. ); METALLIC = 0.; SPECULAR = 0.; ROUGHNESS = 1.; EMISSION = vec3( q * ( .82 + .18 * ndv ) ); }
