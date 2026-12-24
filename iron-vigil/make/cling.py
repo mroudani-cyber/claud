@@ -22,9 +22,9 @@ def thin( P, d, cap ):  # a few of them, evenly spread
 		if len( i ) <= cap: return P[ np.sort( i ) ]
 		d *= 1.1
 def box( P, m, h ): lo = P.min( 0 ) - m; n = np.ceil( ( P.max( 0 ) + m - lo ) / h ).astype( int ) + 1; g = np.stack( np.meshgrid( *[ np.arange( k ) for k in n ], indexing='ij' ), -1 ).reshape( -1, 3 ) * h + lo; return lo, n, g
-def shell( P, N, h=.0055, m=.026 ):  # one sheet: above it the distance counts up, below it down; beside its rim it is not there
+def shell( P, N, h=.0055, m=.026, back=.024 ):  # one sheet: above it the distance counts up, below it down; beside its rim it is not there
 	T = cKDTree( P ); e, j = T.query( P, 36, workers=4 ); r = e[ :, -1: ]; N = norm( N[ j ].mean( 1 ) ); o = P[ j ].mean( 1 ) - P; o = o - N * ( o * N ).sum( 1, keepdims=True ); edge = np.linalg.norm( o, axis=1 ) > .24 * r[ :, 0 ]   # near a rim the middle of its neighbours lies to one side
-	lo, n, g = box( P, m, h ); d, i = T.query( g, workers=4, distance_upper_bound=.05 ); far = i == len( P ); i = np.where( far, 0, i ); d = np.where( far, .08, d ); e = g - P[ i ]; s = ( e * N[ i ] ).sum( 1 ); c = np.abs( s ) / ( d + 1e-9 ); f = np.where( s > 0, d, -d ); k = np.where( edge[ i ], np.clip( ( c - .93 ) / .05, 0, 1 ), np.clip( ( c - .72 ) / .16, 0, 1 ) ) * np.clip( ( .024 - d ) / .004, 0, 1 ); k = np.where( d < .004, np.maximum( k, .9 ), k ); k = np.where( far, 0, k ); return lo, h, n, f, k * 255, 0
+	lo, n, g = box( P, m, h ); d, i = T.query( g, workers=4, distance_upper_bound=.05 ); far = i == len( P ); i = np.where( far, 0, i ); d = np.where( far, .08, d ); e = g - P[ i ]; s = ( e * N[ i ] ).sum( 1 ); c = np.abs( s ) / ( d + 1e-9 ); f = np.where( s > 0, d, -d ); k = np.where( edge[ i ], np.clip( ( c - .93 ) / .05, 0, 1 ), np.clip( ( c - .72 ) / .16, 0, 1 ) ) * np.clip( ( np.where( s > 0, .024, back ) - d ) / .004, 0, 1 ); k = np.where( d < .004, np.maximum( k, .9 ), k ); k = np.where( far, 0, k ); return lo, h, n, f, k * 255, 0
 def solid( P, c, ax, h=.0075, m=.030, sph=False ):  # full: what lies nearer the axis than the outermost point there
 	lo, n, g = box( P, m, h ); ax = norm( np.asarray( ax, float ) ); a = norm( np.cross( ax, ( .3, .1, 1. ) ) ); b = np.cross( ax, a ); d, i = cKDTree( P ).query( g, workers=4, distance_upper_bound=.08 ); d = np.minimum( d, .08 )
 	def co( X ):
@@ -67,8 +67,8 @@ def frames( X, nu ): a = norm( X[ nu[ :, 1 ] ] - X[ nu[ :, 0 ] ] ); b = X[ nu[ :
 def bind( id_, X, nu, P, u, v ):  # u: across 0..1, v: along 0..1 of every fine point
 	n, m = id_.shape; R = frames( X, nu ); a = np.clip( u, 0, 1 ) * ( m - 1 ); b = np.clip( v, 0, 1 ) * ( n - 1 ); i = np.minimum( a.astype( int ), m - 2 ); j = np.minimum( b.astype( int ), n - 2 ); a -= i; b -= j; I = np.stack( [ id_[ j, i ], id_[ j, i + 1 ], id_[ j + 1, i ], id_[ j + 1, i + 1 ] ], 1 ); W = np.stack( [ ( 1 - a ) * ( 1 - b ), a * ( 1 - b ), ( 1 - a ) * b, a * b ], 1 ); O = np.einsum( 'nkji,nkj->nki', R[ I ], P[ :, None ] - X[ I ] ); return I, W, O
 # ------------------------------------------------------------------------------------------------ the knight
-SHELL = [ 'lp0', 'lp1', 'lp2', 'lp3', 'lp4', 'lp5', 'rq0', 'rq1', 'rq2', 'rq3', 'lbes', 'rbes', 'lelb', 'relb', 'lel0', 'rel0', 'lel1', 'rel1', 'lem0', 'rem0', 'lem1', 'rem1', 'neck0', 'neck1', 'neck2', 'neck3', 'nape0', 'nape1', 'fauld0', 'fauld1', 'fauld2', 'fauld3', 'ltas', 'rtas', 'lkn0', 'rkn0', 'lknee', 'rknee' ]
-LOOSE = { 'lp0': .55, 'lp1': .3, 'lp2': .3, 'lp3': .3, 'lp4': .3, 'lp5': .3, 'rq0': .3, 'rq1': .25, 'rq2': .25, 'rq3': .25, 'lbes': .15, 'rbes': .15, 'lelb': .4, 'relb': .4, 'ltas': .7, 'rtas': .7 }
+SHELL = [ 'lp0', 'lp1', 'lp2', 'lp3', 'lp4', 'lp5', 'rq0', 'rq1', 'rq2', 'rq3', 'lbes', 'rbes', 'lelb', 'relb', 'lel0', 'rel0', 'lel1', 'rel1', 'lem0', 'rem0', 'lem1', 'rem1', 'neck0', 'neck1', 'neck2', 'neck3', 'nape0', 'nape1', 'fauld0', 'fauld1', 'fauld2', 'fauld3', 'lts0', 'lts1', 'lts2', 'lts3', 'rts0', 'rts1', 'rts2', 'rts3', 'lkn0', 'rkn0', 'lknee', 'rknee' ]
+LOOSE = { 'lp0': .55, 'lp1': .3, 'lp2': .3, 'lp3': .3, 'lp4': .3, 'lp5': .3, 'rq0': .3, 'rq1': .25, 'rq2': .25, 'rq3': .25, 'lbes': .15, 'rbes': .15, 'lelb': .4, 'relb': .4, **{ a + f'ts{ i }': .3 for a in 'lr' for i in range( 4 ) } }
 def rig( B, X, J, idx ):  # the leathers. A harness hangs together like this: the shoulder on a strap from the collar, every lame on the one above it by three leathers with some play, the last one strapped round the arm; the elbow laced to the sleeve above and below
 	at = { b: [] for b in X }; end = lambda P, d, u=0., wd=(): P[ np.argsort( -( P @ np.asarray( d, float ) ) ) ][ int( u * ( len( P ) - 1 ) ) ]
 	def rim( P, d, q ):  # places along the edge that looks towards d, at parts q of its length
@@ -80,11 +80,12 @@ def rig( B, X, J, idx ):  # the leathers. A harness hangs together like this: th
 			if i: at[ b ] += [ ( p, L[ i - 1 ], 4e-4, .016 ) for p in rim( P, -d, ( .06, .5, .94 ) ) ]
 			at[ b ] += [ ( p, idx( b ), 4e-4 if i == 0 else 8e-4, .003 ) for e in ( d, -d ) for p in rim( P, e, ( .08, .92 ) ) ]
 		b = a + 'bes'
-		if b in X: P = X[ b ]; at[ b ] += [ ( p, idx( b ), 5e-4, .004 ) for p in rim( P, np.array( ( 0, 1., 0 ) ), ( .1, .9 ) ) ] + [ ( P.mean( 0 ), idx( b ), 1e-2, .010 ) ]
+		if b in X: P = X[ b ]; at[ b ] += [ ( p, L[ 0 ], 2e-4, .003 ) for p in rim( P, np.array( ( 0, 1., 0 ) ), ( .1, .9 ) ) ] + [ ( P.mean( 0 ), idx( b ), 1e-2, .010 ) ]
 		b = a + 'elb'
 		if b in X: P = X[ b ]; d2 = norm( wr - el ); at[ b ] += [ ( p, fore, 2e-4, .006 ) for p in rim( P, d2, ( .05, .5, .95 ) ) ][ :0 ] + [ ( p, idx( b ), 4e-4, .002 ) for e in ( d2, -d2 ) for p in rim( P, e, ( .08, .92 ) ) ]
-		b = a + 'tas'
-		if b in X: P = X[ b ]; at[ b ] += [ ( p, idx( 'fauld3' ), 6e-5, .002 ) for p in rim( P, np.array( ( 0, 1., 0 ) ), ( .06, .94 ) ) ] + [ ( p, idx( a + 'thigh' ), 2e-3, .05 ) for p in rim( P, np.array( ( 0, -1., 0 ) ), ( .5, ) ) ]
+		T = [ a + f'ts{ i }' for i in range( 4 ) if a + f'ts{ i }' in X ]; up, dn = np.array( ( 0, 1., 0 ) ), np.array( ( 0, -1., 0 ) )
+		for i, b in enumerate( T ):
+			P = X[ b ]; o = 'fauld3' if i == 0 else T[ i - 1 ]; at[ b ] += [ ( p, idx( o ) if i == 0 else o, 8e-5, .002 if i == 0 else .005 ) for p in rim( P, up, ( .08, .92 ) ) ] + [ ( P[ P[ :, 1 ].argmin() ], idx( b ), 2e-2, .015 ) ]
 	for b, v in at.items(): o = B.bodies[ B.names.index( b ) ]; o[ 'at' ] = v; o[ 'grav' ] = .9
 def dressed( m, s, under, idx, nb, say=print ):  # parts of the finished suit -> Blob with every hard thing
 	B = Blob(); by = {}
@@ -99,7 +100,7 @@ def dressed( m, s, under, idx, nb, say=print ):  # parts of the finished suit ->
 	def kg( ps ): return sum( ( np.linalg.norm( np.cross( p[ 'P' ][ F[ :, 1 ] ] - p[ 'P' ][ F[ :, 0 ] ], p[ 'P' ][ F[ :, 2 ] ] - p[ 'P' ][ F[ :, 0 ] ] ), axis=1 ).sum() / 2 ) for p in ps if p.get( 'face' ) for F in [ p[ 'F' ][ ( p[ 'F' ] < p[ 'face' ] ).all( 1 ) ] ] ) * .0018 * 7850 + .05   # steel of 1.8 mm, and its leathers
 	for b in SHELL:
 		if b not in by: continue
-		P, N = shellpts( by[ b ] ); f = shell( P, N ); at = ()
+		P, N = shellpts( by[ b ] ); f = shell( P, N, m=.05, back=.048 ) if b[ 1:3 ] == 'ts' else shell( P, N ); at = ()
 		if b in LOOSE:  # leathers: at the four corners of the plate
 			c = P.mean( 0 ); e = P - c; w, V = np.linalg.eigh( e.T @ e ); q = e @ V[ :, 1: ]; ex = [ P[ np.argmax( q @ np.array( d ) ) ] for d in ( ( 1, 1 ), ( 1, -1 ), ( -1, 1 ), ( -1, -1 ) ) ]
 			if b[ 1: ] == 'tas': top = P[ :, 1 ].max(); T_ = P[ P[ :, 1 ] > top - .015 ]; ex = [ T_[ T_[ :, 0 ].argmin() ], T_[ T_[ :, 0 ].argmax() ] ] * 2
@@ -118,7 +119,7 @@ def dressed( m, s, under, idx, nb, say=print ):  # parts of the finished suit ->
 	def hang( name, bone, at, m_, grav, ax, sk=() ): X = np.concatenate( [ dense( p[ 'P' ], p[ 'F' ], p[ 'N' ], .004 )[ 0 ] for p in by[ bone ] if p[ 'name' ] not in sk ] ); c = X.mean( 0 ); B.body( name, idx( bone ), X, solid( X, c, ax, .005, .02 ), 1, m_, grav, at, cap=110 )
 	s.kg = { b: round( float( kg( by[ b ] ) ), 2 ) for b in LOOSE if b in by }; say( 'kilograms', s.kg )
 	for i in range( 4 ):
-		if f'po{ i }' in by: X = np.concatenate( [ p[ 'P' ] for p in by[ f'po{ i }' ] ] ); c = X.mean( 0 ); t = X[ X[ :, 1 ] > X[ :, 1 ].max() - .02 ]; e = norm( np.cross( ( 0, 1., 0 ), c * ( 1, 0, 1 ) ) ); q = t @ e; hang( f'po{ i }', f'po{ i }', [ ( t[ q.argmin() ], idx( 'fauld2' ), 4e-5 ), ( t[ q.argmax() ], idx( 'fauld2' ), 4e-5 ), ( X[ X[ :, 1 ].argmin() ], idx( 'fauld2' ), 6e-3 ) ], .45, 0., ( 0, 1, 0 ) )
+		if f'po{ i }' in by: X = np.concatenate( [ p[ 'P' ] for p in by[ f'po{ i }' ] ] ); c = X.mean( 0 ); t = X[ X[ :, 1 ] > X[ :, 1 ].max() - .02 ]; e = norm( np.cross( ( 0, 1., 0 ), c * ( 1, 0, 1 ) ) ); q = t @ e; hang( f'po{ i }', f'po{ i }', [ ( t[ q.argmin() ], idx( 'fauld2' ), 1e-4, .010 ), ( t[ q.argmax() ], idx( 'fauld2' ), 1e-4, .010 ), ( X[ X[ :, 1 ].argmin() ], idx( 'fauld2' ), 4e-2, .012 ) ], .62, .9, ( 0, 1, 0 ) )
 	ch = [ c for c in s.chains if c[ 'name' ] == 'bld' ][ 0 ][ 'p' ]; p0, p1 = np.array( ch[ 0 ] ), np.array( ch[ 1 ] ); d = norm( p1 - p0 ); hang( 'sword', 'bld0', [ ( p0 + d * .035, idx( 'pelvis' ), 4e-5 ), ( p0 + d * .25, idx( 'pelvis' ), 1.5e-3 ), ( p0 - d * .15, idx( 'pelvis' ), 2e-2 ) ], 1.5, 1., d )
 	rig( B, { b: shellpts( by[ b ] )[ 0 ] for b in LOOSE if b in by }, J, idx )
 	import gun; from clasp import Field
@@ -136,9 +137,14 @@ def pairs( B ):
 				if o != a + 'lower': P( l[ i ], o, .002, 1 )
 			P( a + 'elb', l[ i ], .002, 0 )
 		P( a + 'bes', 'trunk', .002 ); P( a + 'bes', a + 'upper', .002 ); P( a + 'elb', a + 'upper' ); P( a + 'elb', a + 'lower' ); P( a + 'elb', a + 'el0', .0012 ); P( a + 'elb', a + 'el1', .0012 ); P( a + 'elb', 'trunk', .003, 1 ); P( a + 'elb', 'hips', .003, 1 )
-		t = a + 'tas'; P( t, 'fauld3' ); P( t, 'fauld2' ); P( t, 'hips', .002, 1 ); P( t, a + 'leg', .003, 1 )
-		for i in range( 4 ): P( f'po{ i }', t, .001, 1 )
-		P( 'sword', t, .002, 1 ); P( 'sword', a + 'leg', .004, 1 ); P( 'sword', a + 'shin', .004, 1 ); P( 'sword', a + 'palm', .003, 1 ); P( 'sword', a + 'lower', .003, 1 )
+		T = [ a + f'ts{ i }' for i in range( 4 ) ]
+		for i, t in enumerate( T ):
+			if i < 2: P( t, 'fauld3' ); P( t, 'fauld2' )
+			P( t, 'hips', .002, 1 ); P( t, a + 'leg', .003, 1 ); P( t, a + 'knee', .003, 1 )
+			if i: P( T[ i - 1 ], t, .0012 )
+			for q in range( 4 ): P( f'po{ q }', t, .001, 3 )
+			P( 'sword', t, .002, 1 )
+		P( 'sword', a + 'leg', .004, 1 ); P( 'sword', a + 'shin', .004, 1 ); P( 'sword', a + 'palm', .003, 1 ); P( 'sword', a + 'lower', .003, 1 )
 	for i in range( 4 ): P( f'po{ i }', 'hips', .001, 1 ); P( f'po{ i }', 'trunk', .002, 1 ); P( 'sword', f'po{ i }', .003, 1 ); P( f'po{ i }', 'lleg', .002, 1 ); P( f'po{ i }', 'rleg', .002, 1 ); [ P( f'po{ i }', f'po{ j }', .001, 1 ) for j in range( i ) ]
 	P( 'sword', 'hips', .003, 1 ); P( 'sword', 'trunk', .003, 1 )
 
@@ -171,5 +177,5 @@ def cloths( m, s, B, idx ):  # -> meshes for the engine, and what the solver mov
 	Y, Nn, Ll, nus, w, pal, Pp, Ff, Uu, Cc, bi = [], 0, [], [], [], [], [], [], [], [], []; nv = 0; R_, C_n = 9, 6
 	for X, uv, tone in s.panels:
 		X, uv, tone = X[ ::2, ::2 ], uv[ ::2, ::2 ], tone[ ::2, ::2 ]; n, c = X.shape[ :2 ]; Xs = np.stack( [ gaussian_filter( X[ ..., i ], ( 1.5, 5 ), mode='nearest' ) for i in range( 3 ) ], -1 ); ri = np.linspace( 0, n - 1, R_ ).round().astype( int ); ci = np.linspace( 0, c - 1, C_n ).round().astype( int ); q = Xs[ ri ][ :, ci ].reshape( -1, 3 ); id_ = np.arange( R_ * C_n ).reshape( R_, C_n ); nu = grid_nu( id_ ); l = grid_links( id_, q, 1e-6, 5e-4, 2e-2 ); Ll += [ ( a + Nn, b + Nn, g, e ) for a, b, g, e in l ]; w_ = np.full( ( R_, C_n ), R_ * C_n * 4 / 1.3 ); w_[ 0 ] = 0; w.append( w_.ravel() ); p_ = np.zeros( ( R_, C_n ) ); p_[ 1 ] = 5e-3; pal.append( p_.ravel() ); u, v = np.meshgrid( np.linspace( 0, 1, c ), np.linspace( 0, 1, n ) ); ib, wb, ob = bind( id_, q, nu, X.reshape( -1, 3 ), u.ravel(), v.ravel() ); bi.append( ( ib + Nn, wb, ob ) ); nus.append( nu + Nn ); Y.append( q ); Nn += len( q ); Pp.append( X.reshape( -1, 3 ) ); Ff.append( gridF( n, c ) + nv ); nv += n * c; Uu.append( uv.reshape( -1, 2 ) ); Cc.append( tone.reshape( -1, 3 ) )
-	Y = np.concatenate( Y ); P, F = np.concatenate( Pp ), np.concatenate( Ff ); col = [ x for x in ( 'hips', 'lleg', 'rleg', 'lshin', 'rshin', 'lknee', 'rknee', 'sword', 'lpalm', 'rpalm', 'ltas', 'rtas' ) if x in B.names ]
+	Y = np.concatenate( Y ); P, F = np.concatenate( Pp ), np.concatenate( Ff ); col = [ x for x in ( 'hips', 'lleg', 'rleg', 'lshin', 'rshin', 'lknee', 'rknee', 'sword', 'lpalm', 'rpalm', 'lts0', 'lts1', 'lts2', 'lts3', 'rts0', 'rts1', 'rts2', 'rts3' ) if x in B.names ]
 	B.add_cloth( Y, np.concatenate( w ), np.full( len( Y ), .013 ), idx( 'pelvis' ), np.concatenate( pal ), np.concatenate( nus ), Ll, col, tuple( np.concatenate( [ b[ i ] for b in bi ] ) for i in range( 3 ) ), F, 2.2, 1 ); out.append( dict( name='coat', mat='cordura', P=P, F=F, U=np.concatenate( Uu ), C=np.concatenate( Cc ), nodes=len( Y ) ) ); return out

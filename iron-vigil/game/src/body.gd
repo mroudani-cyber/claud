@@ -33,7 +33,7 @@ func setup( n: String, parent: Node3D, first := false ):
 	rest = PackedFloat32Array( q.restflex )
 	for e in 2:
 		for k in 15: flex[ e ][ k ] = rest[ k ]
-	for x in q.extra: if bones.has( x[ 0 ] ): ex.append( [ int( bones[ x[ 0 ] ] ), v( x[ 1 ] ), q.names.find( x[ 2 ] ), q.names.find( x[ 3 ] ), float( x[ 4 ] ), x[ 5 ] == "lift", x[ 5 ] == "swing" ] )
+	for x in q.extra: if bones.has( x[ 0 ] ): ex.append( [ int( bones[ x[ 0 ] ] ), v( x[ 1 ] ), q.names.find( x[ 2 ] ), q.names.find( x[ 3 ] ), float( x[ 4 ] ), x[ 5 ] == "lift", ( x[ 5 ] as String ).begins_with( "swing" ), x[ 5 ] == "swing" ] )
 	for c in q.get( "chains", [] ):
 		var c_ := { a = q.names.find( c.a ), b = int( bones[ c.name + "0" ] ), p = PackedVector3Array(), x = PackedVector3Array(), o = PackedVector3Array(), l = PackedFloat32Array(), stiff = float( c.stiff ), drag = float( c.drag ), r = float( c.r ), cloth = ( c.name as String ).substr( 0, 2 ) in [ "sc", "ct" ] or c.name == "bld" }
 		for p in c.p: c_.p.append( v( p ) )
@@ -86,9 +86,10 @@ func write():
 			var p: Vector3 = f[ 1 ]; A = A * Transform3D( b, p - b * p ); put( row, f[ 0 ], A )
 	for x in ex:
 		var a: int = x[ 2 ]; var b: int = x[ 3 ]; var f: float = x[ 4 ]; var p: Vector3 = x[ 1 ]; var r: Basis; var c := at( a, p )
-		if x[ 5 ]: var u := ( G[ a ].transposed() * G[ b ] ).orthonormalized().get_rotation_quaternion(); var w := u.get_axis() * u.get_angle() if absf( u.w ) < .99999 else Vector3(); w = Vector3( w.x * f if w.x < 0. else w.x * .12, 0., w.z * .3 ); r = G[ a ] * ( Basis( w.normalized(), w.length() ) if w.length() > 1e-4 else Basis() )
-		elif x[ 6 ]:   # a shoulder plate goes with where the arm points, not with how it is twisted
-			var A_ := G[ a ].transposed() * G[ b ]; var d0: Vector3 = ( J[ b + 1 ] - J[ b ] ).normalized(); r = G[ a ] * part_turn( Basis( Quaternion( d0, ( A_ * d0 ).normalized() ) ), f ); c = c.lerp( at( b, p ), f )
+		if x[ 5 ]: var u := ( G[ a ].transposed() * G[ b ] ).orthonormalized().get_rotation_quaternion(); var w := u.get_axis() * u.get_angle() if absf( u.w ) < .99999 else Vector3(); r = G[ a ] * Basis( Vector3( 0, 0, 1 ), w.z * .3 ) * Basis( Vector3( .85, 0., -.527 * signf( p.x ) ).normalized(), w.x * f if w.x < 0. else w.x * .12 )
+		elif x[ 6 ]:   # a shoulder: all of it goes forward with the arm, and one strip slides over the other when the arm is lifted sideways
+			var d0: Vector3 = ( J[ b + 1 ] - J[ b ] ).normalized(); var d := G[ a ].transposed() * G[ b ] * d0; var sg := signf( d0.x ); var ab := asin( clampf( d.x * sg, -1., 1. ) ) - asin( d0.x * sg ); var sp := .74 + .22 * f if x[ 7 ] else .85
+			var pi_ := clampf( atan2( d.z, -d.y ), -.9, 1.9 ) * smoothstep( .12, .45, Vector2( d.y, d.z ).length() ); r = G[ a ] * Basis( Vector3( 1, 0, 0 ), -pi_ * sp ) * Basis( Vector3( 0, 0, 1 ), sg * ab * f ); c = c.lerp( at( b, p ), .6 )
 		else: r = G[ a ] * part_turn( G[ a ].transposed() * G[ b ], f ); c = c.lerp( at( b, p ), f )
 		put( row, x[ 0 ], Transform3D( r, c - r * p ) )
 	if not sh.is_empty(): shield()
