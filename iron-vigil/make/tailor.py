@@ -54,13 +54,13 @@ class Worn:  # a sewn garment on somebody
 		return ( x.astype( float ), v.astype( float ) ) + ( ( o, ) if out else () )
 # ---- the pieces
 def upper( m, girth=1.16, length=.74, sleeve=.645, slw=.42, cuff=.27, hem=None, off=.012, h=.014, open_=0., hood=False, collar=.0, neck=.0, sh=None, rib=0., ribc=0. ):  # jacket, coat, hoodie. open_: how much of the front is left open from below
-	k = m.S; c = Cut( h ); J = m.J; g = girth / 4; hem = g if hem is None else hem / 4; nw = ( .082 + neck ) * k; sh = ( ( .232 if m.sex == 'm' else .205 ) if sh is None else sh ) * k; sd = .048 * k; ad = .262 * k; top = J[ 'neck' ][ 1 ] + .155 * k; zc = -.014 * k; a = .175 * ( g / .29 ); b = .30 * ( g / .29 ) * .5
+	k = m.S; c = Cut( h ); J = m.J; g = girth / 4; hem = g if hem is None else hem / 4; nw = ( .078 + neck ) * k; sh = ( ( .216 if m.sex == 'm' else .192 ) if sh is None else sh ) * k; sd = .054 * k; ad = .262 * k; top = J[ 'neck' ][ 1 ] + .155 * k; zc = -.014 * k; a = .175 * ( g / .29 ); b = .30 * ( g / .29 ) * .5
 	for _ in range( 30 ): cir = np.pi / 2 * np.sqrt( ( a * a + b * b ) / 2 ); a *= g / cir; b *= g / cir
 	th = np.linspace( 0, np.pi / 2, 200 ); s = np.concatenate( [ [ 0 ], np.cumsum( np.hypot( np.diff( a * np.sin( th ) ), np.diff( b * np.cos( th ) ) ) ) ] )
 	def wrap( sg ):  # sg 1: front, -1: back. pattern x: to the wearer's left, y: down from the neck point
 		def f( P ): t = np.interp( abs( P[ :, 0 ] ), s, th ); return np.stack( [ np.sign( P[ :, 0 ] ) * a * np.sin( t ), top - P[ :, 1 ], zc + sg * ( b * np.cos( t ) + .03 ) ], 1 )
 		return f
-	arm = lambda y0: curve( [ ( sh, sd ), ( sh - .022 * k, sd + .09 * k ), ( sh - .018 * k, ad - .075 * k ), ( g - .035 * k, ad - .012 * k ), ( g, ad ) ] ); AH = arm( 0 ); na = int( round( leng( AH ) / h ) ); L = length * k; ns = int( round( ( L - ad ) / h ) ); nsh = max( 4, int( round( np.hypot( sh - nw, sd ) / h ) ) ); mir = lambda q: q[ ::-1 ] * ( -1, 1 ); fd = .088 * k; bd = .022 * k; tm = [ 'torso', 'head', 'lleg', 'rleg' ]
+	arm = lambda y0: curve( [ ( sh, sd ), ( sh - .022 * k, sd + .09 * k ), ( sh - .018 * k, ad - .075 * k ), ( g - .035 * k, ad - .012 * k ), ( g, ad ) ] ); AH = arm( 0 ); na = int( round( leng( AH ) / h ) ); L = length * k; ns = int( round( ( L - ad ) / h ) ); nsh = max( 4, int( round( np.hypot( sh - nw, sd ) / h ) ) ); mir = lambda q: q[ ::-1 ] * ( -1, 1 ); fd = .070 * k; bd = .022 * k; tm = [ 'torso', 'head', 'lleg', 'rleg' ]
 	bn = curve( [ ( -nw, 0 ), ( -nw * .55, bd * .85 ), ( 0, bd ), ( nw * .55, bd * .85 ), ( nw, 0 ) ] ); nbn = 2 * max( 4, int( round( leng( bn ) / h / 2 ) ) ); side = np.array( [ ( g, ad ), ( hem, L ) ] )
 	c.piece( 'back', [ ( 'neck', bn ), ( 'shl', np.array( [ ( nw, 0 ), ( sh, sd ) ] ) ), ( 'arl', AH ), ( 'sdl', side ), ( 'hem', np.array( [ ( hem, L ), ( -hem, L ) ] ) ), ( 'sdr', mir( side ) ), ( 'arr', mir( AH ) ), ( 'shr', np.array( [ ( -sh, sd ), ( -nw, 0 ) ] ) ) ], wrap( -1 ), tm, off, rib=( length * k - .055, 1 - rib ) if rib else None, cnt=dict( neck=nbn, shl=nsh, shr=nsh, arl=na, arr=na, sdl=ns, sdr=ns ) )
 	fn = curve( [ ( 0, fd ), ( nw * .55, fd * .82 ), ( nw * .95, fd * .40 ), ( nw, 0 ) ] ); nfn = max( 5, int( round( leng( fn ) / h ) ) ); cl = L - fd; no = int( round( cl * open_ / h ) ); nc = max( 1, int( round( cl * ( 1 - open_ ) / h ) ) ); ym = fd + cl * ( 1 - open_ ); lap = .012
@@ -114,6 +114,10 @@ def waistband( m ):  # holds the trousers up
 		for _ in range( 30 ): d = cl.sdf( P )[ :, None ]; n = norm( P * ( 1, 0, 1 ) + ( 0, 0, .01 ) ); P = P + n * ( .007 - d ) * .8
 		return v, [ 'belly' ] * len( v ), P
 	return f
+def eased( s, X, n=2, a=.45, b=-.36 ):  # takes the jitter out of a cloth and leaves its folds ( Taubin )
+	from scipy.sparse import coo_matrix, diags; e = np.concatenate( [ s.E[ s.C < .01 ], s.E[ s.C < .01 ][ :, ::-1 ] ] ); m = coo_matrix( ( np.ones( len( e ) ), ( e[ :, 0 ], e[ :, 1 ] ) ), shape=( len( s.rest ), ) * 2 ).tocsr(); m = diags( 1 / np.maximum( np.asarray( m.sum( 1 ) ).ravel(), 1 ) ) @ m; Y = X.transpose( 1, 0, 2 ).reshape( len( s.rest ), -1 )
+	for _ in range( n ): Y = Y + a * ( m @ Y - Y ); Y = Y + b * ( m @ Y - Y )
+	return Y.reshape( len( s.rest ), len( X ), 3 ).transpose( 1, 0, 2 )
 def ease_in( m, G, root, n=26 ):  # from standing with the arms out into the first frame of a movement
 	T = len( root ); I = np.eye( 3 ); g = {}; u = np.linspace( 0, 1, n + 1 )[ 1:-1 ]; u = u * u * ( 3 - 2 * u )
 	for k in m.names: q = Ro.from_matrix( G[ k ][ 0 ] ).as_rotvec(); g[ k ] = Ro.from_rotvec( u[ :, None ] * q ).as_matrix()

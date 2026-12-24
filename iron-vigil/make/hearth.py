@@ -90,7 +90,7 @@ def bake( k, name, rays=128, den=50., outside=(), sky=( ( .0010, .0011, .0014 ),
 			if not t.any(): break
 			A[ t ] = S_[ t ] / C_[ t ][ :, None ]; o = o | t
 		g[ 'data' ] = A.astype( f4 )
-	say( 'done' ); return dict( W=W, H=HH, im=im, dr=dr, sh=sh, X=X, grids=grids, rooms=rn, ok=ok )
+	say( 'done' ); return dict( skye=float( np.mean( sky[ 0 ] ) * np.pi ), W=W, H=HH, im=im, dr=dr, sh=sh, X=X, grids=grids, rooms=rn, ok=ok )
 Y_ = np.array( ( .2126, .7152, .0722 ) )
 def one_dir( X ):  # three layers -> one common direction, weighed by their brightness
 	l = np.stack( [ X[ ..., i * 3:i * 3 + 3 ] @ Y_ for i in range( 3 ) ], -1 ); d = sum( X[ ..., 9 + i * 3:12 + i * 3 ] * l[ ..., i:i + 1 ] for i in range( 3 ) ); return d / np.maximum( l.sum( -1, keepdims=True ), 1e-9 )
@@ -104,7 +104,7 @@ def write( k, B, name ):  # joins the parts by room and stuff
 		for q in qs: F.append( q[ 'F' ][ :, ::-1 ] + n ); n += len( q[ 'P' ] )
 		c = lambda key: np.concatenate( [ q[ key ] for q in qs ] ); P = c( 'P' ); N, Tn = c( 'N' ), c( 'T' )
 		if dyn >= 0: m = k.marks[ dyn ]; X = np.array( m[ 'x' ] ); Z = np.array( m[ 'z' ] ); Yv = np.cross( Z, X ) if abs( np.dot( np.cross( Z, X ), ( 0, 1, 0 ) ) ) > .5 else np.array( ( 0, 1., 0 ) ); Yv = np.array( ( 0, 1., 0 ) ); A = np.stack( [ np.cross( Yv, Z ), Yv, Z ] ); P = ( ( P - m[ 'pos' ] ) @ A.T ).astype( f4 ); N = ( N @ A.T ).astype( f4 ); Tn = np.concatenate( [ Tn[ :, :3 ] @ A.T, Tn[ :, 3: ] ], 1 ).astype( f4 )
-		u = c( 'U' ); u = u - ( 0 if MATS[ mat ][ 'kind' ] in ( 'print', 'screen' ) else np.floor( u.min( 0 ) ) ) ; d = dict( room=room, mat=mat, dyn=dyn, lamp=lp, n=int( n ), tris=int( sum( len( f ) for f in F ) ), P=put( P ), N=put( N ), T=put( Tn ), U=put( u.astype( f4 ) ), C=put( np.concatenate( [ np.sqrt( np.clip( c( 'C' )[ :, :3 ], 0, 1 ) ), np.clip( c( 'C' )[ :, 3: ], 0, 1 ) ], 1 ).astype( f4 ) ), F=put( np.concatenate( F ).astype( np.int32 ) ), lo=P.min( 0 ).tolist(), hi=P.max( 0 ).tolist() )
+		u = c( 'U' ); u = u - ( 0 if MATS[ mat ][ 'kind' ] in ( 'print', 'screen', 'pane' ) else np.floor( u.min( 0 ) ) ) ; d = dict( room=room, mat=mat, dyn=dyn, lamp=lp, n=int( n ), tris=int( sum( len( f ) for f in F ) ), P=put( P ), N=put( N ), T=put( Tn ), U=put( u.astype( f4 ) ), C=put( np.concatenate( [ np.sqrt( np.clip( c( 'C' )[ :, :3 ], 0, 1 ) ), np.clip( c( 'C' )[ :, 3: ], 0, 1 ) ], 1 ).astype( f4 ) ), F=put( np.concatenate( F ).astype( np.int32 ) ), lo=P.min( 0 ).tolist(), hi=P.max( 0 ).tolist() )
 		if lm: d[ 'L' ] = put( ( np.concatenate( [ q[ 'lt' ] for q in qs ] ) / ( B[ 'W' ], B[ 'H' ] ) ).astype( f4 ) )
 		else:
 			X = np.concatenate( [ B[ 'X' ][ q[ 'r0' ]:q[ 'r0' ] + len( q[ 'P' ] ) ] for q in qs ] ); r = one_dir( X )
@@ -113,5 +113,5 @@ def write( k, B, name ):  # joins the parts by room and stuff
 		surf.append( d )
 	A = lambda x: np.concatenate( [ x, np.ones( x.shape[ :-1 ] + ( 1, ), f4 ) ], -1 ); lmap = dict( w=B[ 'W' ], h=B[ 'H' ], c=[ put( A( np.minimum( B[ 'im' ][ ..., i * 3:i * 3 + 3 ], 6e4 ) ).astype( np.float16 ) ) for i in range( 3 ) ], d=[ put( np.clip( np.concatenate( [ B[ 'dr' ][ ..., i * 3:i * 3 + 3 ] * .5 + .5, B[ 'sh' ][ ..., None ] ], -1 ) * 255 + .5, 0, 255 ).astype( np.uint8 ) ) for i in range( 3 ) ] ); gr = []
 	for g in B[ 'grids' ]: X = g[ 'data' ]; r = one_dir( X ); gr.append( { a: g[ a ] for a in ( 'room', 'lo', 'hi', 'n' ) } | { 'c': [ put( np.concatenate( [ X[ ..., i * 3:i * 3 + 3 ], r[ ..., i:i + 1 ] ], -1 ).astype( np.float16 ) ) for i in range( 3 ) ] } )
-	js = dict( name=name, surf=surf, lm=lmap, probes=gr, lights=k.lights, marks=k.marks, col=[ dict( room=r, m=np.round( m[ :3 ].T.ravel(), 5 ).tolist(), d=np.asarray( d ).tolist(), dyn=-1 if y is None else y ) for r, m, d, y in k.col ] )
+	js = dict( name=name, skye=B.get( 'skye', .0044 ), surf=surf, lm=lmap, probes=gr, lights=k.lights, marks=k.marks, col=[ dict( room=r, m=np.round( m[ :3 ].T.ravel(), 5 ).tolist(), d=np.asarray( d ).tolist(), dyn=-1 if y is None else y ) for r, m, d, y in k.col ] )
 	open( f'{ OUT }/{ name }.bin', 'wb' ).write( b''.join( blob ) ); json.dump( js, open( f'{ OUT }/{ name }.json', 'w' ), default=float ); print( f'{ name }: { len( surf ) } surfaces, { sum( d[ "tris" ] for d in surf ) } triangles, { off / 1e6:.0f} MB' )

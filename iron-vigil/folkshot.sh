@@ -1,0 +1,3 @@
+#!/bin/bash
+# folkshot.sh <out> <w> <h> name:clip:time:x:z:yaw[:dye] ... @eye,at,fov ...
+cd "$(dirname "${BASH_SOURCE[0]}")/game" && source ../env.sh && timeout ${LIM:-110} $GD --audio-driver Dummy --path . -s src/folkshot.gd -- "$@" 2>&1 | grep -v "^$\|^Godot Engine\|^Vulkan"

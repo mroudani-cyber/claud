@@ -135,7 +135,8 @@ def earcut( q ):  # triangles of a simple outline
 			a, b, c = q[ idx[ i - 1 ] ], q[ idx[ i ] ], q[ idx[ ( i + 1 ) % len( idx ) ] ]; k = cr( a, b, c )
 			if k <= 1e-14: continue
 			o = np.array( [ q[ j ] for j in idx if j not in ( idx[ i - 1 ], idx[ i ], idx[ ( i + 1 ) % len( idx ) ] ) ] ); s1 = ( b[ 0 ] - a[ 0 ] ) * ( o[ :, 1 ] - a[ 1 ] ) - ( b[ 1 ] - a[ 1 ] ) * ( o[ :, 0 ] - a[ 0 ] ); s2 = ( c[ 0 ] - b[ 0 ] ) * ( o[ :, 1 ] - b[ 1 ] ) - ( c[ 1 ] - b[ 1 ] ) * ( o[ :, 0 ] - b[ 0 ] ); s3 = ( a[ 0 ] - c[ 0 ] ) * ( o[ :, 1 ] - c[ 1 ] ) - ( a[ 1 ] - c[ 1 ] ) * ( o[ :, 0 ] - c[ 0 ] )
-			if ( ( s1 >= -1e-12 ) & ( s2 >= -1e-12 ) & ( s3 >= -1e-12 ) ).any(): continue
+			same = np.minimum( np.minimum( abs( o - a ).max( 1 ), abs( o - b ).max( 1 ) ), abs( o - c ).max( 1 ) ) < 1e-9  # a cut to a hole passes the same place twice
+			if ( ( s1 >= -1e-12 ) & ( s2 >= -1e-12 ) & ( s3 >= -1e-12 ) & ~same ).any(): continue
 			sc = k / max( ( ( a - c ) ** 2 ).sum(), 1e-12 )
 			if sc > bs: best, bs = i, sc
 			if len( idx ) > 60 and sc > .2: break

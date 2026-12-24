@@ -1,0 +1,50 @@
+extends RefCounted
+# people as the workshop wrote them: each movement is a sheet of points, one row of points after the other
+const Place := preload( "res://src/place.gd" )
+static var have: Dictionary = {}
+static var hairs: Texture2D
+static var shaders: Dictionary = {}
+static func shader( kind: String, smooth_: bool, lit: bool ) -> Shader:
+	var k := kind + ( "s" if smooth_ else "" ) + ( "l" if lit else "" )
+	if not shaders.has( k ):
+		var s := Shader.new(); s.code = "shader_type spatial;\nrender_mode diffuse_lambert, specular_schlick_ggx, cull_disabled;\n#define FOLK\n#define KIND_%s\n%s%s#include \"res://sh/uber.gdshaderinc\"\n" % [ kind.to_upper(), "#define PV\n" if lit else "", "#define SMOOTH\n" if smooth_ else "" ]; shaders[ k ] = s
+	return shaders[ k ]
+static func cut( b: PackedByteArray, r ) -> PackedByteArray: return b.slice( int( r[ 0 ] ), int( r[ 0 ] ) + int( r[ 1 ] ) )
+static func person( n: String ) -> Dictionary:
+	if have.has( n ): return have[ n ]
+	if Place.mats.is_empty(): Place.mats = JSON.parse_string( FileAccess.get_file_as_string( "res://mats.json" ) )
+	if hairs == null: var z := Image.create_from_data( 1024, 1024, false, Image.FORMAT_RGBA8, FileAccess.get_file_as_bytes( "res://folk/strands.bin" ) ); z.generate_mipmaps(); hairs = ImageTexture.create_from_image( z )
+	var q: Dictionary = JSON.parse_string( FileAccess.get_file_as_string( "res://folk/%s.json" % n ) ); q.f = FileAccess.open( "res://folk/%s.bin" % n, FileAccess.READ ); q.got = {}; var fc := Image.create_from_data( int( q.face.n ), int( q.face.n ), false, Image.FORMAT_RGBA8, part( q, q.face.d ) ); fc.generate_mipmaps(); q.facet = ImageTexture.create_from_image( fc ); have[ n ] = q; return q
+static func part( q: Dictionary, r ) -> PackedByteArray: q.f.seek( int( r[ 0 ] ) ); return q.f.get_buffer( int( r[ 1 ] ) )
+static func body( n: String, clip: String, light: Dictionary = {} ) -> ArrayMesh:  # light: a room's lattice
+	var q := person( n ); var key := clip + str( light.get( "id", 0 ) )
+	if q.got.has( key ): return q.got[ key ]
+	var c: Dictionary = q.clips[ clip ]; var vp := ImageTexture.create_from_image( Image.create_from_data( 4096, int( c.h ), false, Image.FORMAT_RGBAH, part( q, c.p ) ) ); var vn := ImageTexture.create_from_image( Image.create_from_data( 4096, int( c.h ), false, Image.FORMAT_RGBA8, part( q, c.n ) ) ); var me := ArrayMesh.new(); var i := 0
+	for p in q.parts:
+		var A := []; A.resize( Mesh.ARRAY_MAX ); A[ Mesh.ARRAY_VERTEX ] = part( q, p.P ).to_vector3_array(); A[ Mesh.ARRAY_TEX_UV ] = part( q, p.U ).to_vector2_array(); A[ Mesh.ARRAY_TEX_UV2 ] = part( q, p.I ).to_vector2_array(); A[ Mesh.ARRAY_COLOR ] = part( q, p.C ).to_color_array(); A[ Mesh.ARRAY_INDEX ] = part( q, p.F ).to_int32_array(); var no := PackedVector3Array(); no.resize( int( p.n ) ); no.fill( Vector3.UP ); A[ Mesh.ARRAY_NORMAL ] = no; me.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, A ); me.surface_set_material( i, stuff( q, p, c, vp, vn, light ) ); i += 1
+	me.custom_aabb = AABB( Vector3( c.lo[ 0 ], c.lo[ 1 ], c.lo[ 2 ] ), Vector3( c.hi[ 0 ] - c.lo[ 0 ], c.hi[ 1 ] - c.lo[ 1 ], c.hi[ 2 ] - c.lo[ 2 ] ) ); q.got[ key ] = me; return me
+static func stuff( q: Dictionary, p: Dictionary, c: Dictionary, vp: Texture2D, vn: Texture2D, light: Dictionary ) -> Material:
+	var g := ShaderMaterial.new(); var lit := not light.is_empty(); var m: String = p.mat
+	match m:
+		"face": g.shader = shader( "face", false, lit ); g.set_shader_parameter( "ta", q.facet ); g.set_shader_parameter( "tb", Place.sheet( "leather_b" ) ); g.set_shader_parameter( "f0", .028 )
+		"hair": g.shader = shader( "hair", false, lit ); g.set_shader_parameter( "ta", hairs ); g.set_shader_parameter( "f0", .046 )
+		"eye": g.shader = shader( "eye", false, lit ); g.set_shader_parameter( "f0", .028 )
+		"skinplain": g.shader = shader( "solid", false, lit ); g.set_shader_parameter( "ta", Place.sheet( "leather_a" ) ); g.set_shader_parameter( "tb", Place.sheet( "leather_b" ) ); g.set_shader_parameter( "m", .16 ); g.set_shader_parameter( "mean", Vector3( Place.mats.leather.mean[ 0 ], Place.mats.leather.mean[ 1 ], Place.mats.leather.mean[ 2 ] ) ); g.set_shader_parameter( "rg", Vector2( .3, .36 ) ); g.set_shader_parameter( "bump", .3 ); g.set_shader_parameter( "f0", .028 )
+		"phonescreen": g.shader = shader( "glow", true, lit ); g.set_shader_parameter( "mul", Vector3( .02, .02, .02 ) ); g.set_shader_parameter( "tb", Place.sheet( "fine_b" ) ); g.set_shader_parameter( "rough", .08 )
+		_:
+			var s: Dictionary = Place.mats[ m ]; var sm := s.has( "rough" ); g.shader = shader( "solid", sm, lit ); var white := m in [ "knit", "cotton", "cordura", "ripstop", "leather", "webbing", "rubber", "plastic", "metalgrey" ]
+			if sm: g.set_shader_parameter( "tb", Place.sheet( "fine_b" ) )
+			else: g.set_shader_parameter( "ta", Place.sheet( s.tex + "_a" ) ); g.set_shader_parameter( "tb", Place.sheet( s.tex + "_b" ) ); g.set_shader_parameter( "m", s.m )
+			if white: g.set_shader_parameter( "mean", Vector3( s.mean[ 0 ], s.mean[ 1 ], s.mean[ 2 ] ) )  # the colour is the thing's own
+			if s.has( "r" ): g.set_shader_parameter( "rg", Vector2( s.r[ 0 ], s.r[ 1 ] ) )
+			for k in [ "rough", "metal", "f0", "sheen" ]:
+				if s.has( k ): g.set_shader_parameter( k, float( s[ k ] ) )
+	g.set_shader_parameter( "vp", vp ); g.set_shader_parameter( "vn", vn ); g.set_shader_parameter( "frames", float( c.T ) ); g.set_shader_parameter( "fps", float( c.fps ) ); g.set_shader_parameter( "count", int( q.count ) ); g.set_shader_parameter( "looped", 1. if c.loop else 0. ); g.set_shader_parameter( "dye", float( p.dye ) )
+	if lit:
+		for i in 3: g.set_shader_parameter( "p%d" % i, light.t[ i ] )
+		g.set_shader_parameter( "plo", light.lo ); g.set_shader_parameter( "phi", light.hi ); g.set_shader_parameter( "pn", light.n )
+	return g
+static func many( n: String, clip: String, who: Array, light: Dictionary = {} ) -> MultiMeshInstance3D:  # who: [ Transform3D, start in seconds, pace, dye ]
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = body( n, clip, light ); mm.instance_count = who.size(); var i := 0; var box := AABB()
+	for w in who: mm.set_instance_transform( i, w[ 0 ] ); mm.set_instance_custom_data( i, Color( w[ 1 ], w[ 2 ], w[ 3 ], 0. ) ); i += 1
+	var o := MultiMeshInstance3D.new(); o.multimesh = mm; return o

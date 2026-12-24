@@ -47,10 +47,22 @@
   "depth": 0.0019069663725967993,
   "metal": null
  },
+ "clinker": {
+  "name": "clinker",
+  "m": 2.4,
+  "depth": 0.011302950178564166,
+  "metal": null
+ },
  "concrete": {
   "name": "concrete",
   "m": 2.4,
   "depth": 0.004075250962632714,
+  "metal": null
+ },
+ "copper": {
+  "name": "copper",
+  "m": 2.4,
+  "depth": 0.02593238831742202,
   "metal": null
  },
  "cordura": {
@@ -149,6 +161,12 @@
   "depth": 6.842265669638448e-05,
   "metal": null
  },
+ "pantile": {
+  "name": "pantile",
+  "m": 2.46,
+  "depth": 0.06053822138905537,
+  "metal": null
+ },
  "paper_damask": {
   "name": "paper_damask",
   "m": 1.06,
@@ -219,6 +237,12 @@
   "name": "slabs",
   "m": 2.4,
   "depth": 0.011984388765413315,
+  "metal": null
+ },
+ "slate": {
+  "name": "slate",
+  "m": 2.4,
+  "depth": 0.016166990996338455,
   "metal": null
  },
  "sofa": {

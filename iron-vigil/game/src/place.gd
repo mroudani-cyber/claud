@@ -20,10 +20,12 @@ func shader( kind: String, way: String, smooth_: bool ) -> Shader:
 		s.code = "shader_type spatial;\nrender_mode %s;\n#define KIND_%s\n#define %s\n%s#include \"res://sh/uber.gdshaderinc\"\n" % [ mode, kind.to_upper(), way, "#define SMOOTH\n" if smooth_ else "" ]; shaders[ k ] = s
 	return shaders[ k ]
 func stuff( mat: String, way: String, room: String ) -> Material:
-	var key := mat + "|" + way + ( "|" + room if way == "PV" else "" )
+	var key := mat + "|" + way + ( "|" + room if way == "PV" or room == "out" else "" )
 	if cache.has( key ): return cache[ key ]
-	var q: Dictionary = mats[ mat ]; var kind: String = q.kind; var sm: bool = q.has( "rough" ) and not kind in [ "print", "screen" ]; var g := ShaderMaterial.new(); g.shader = shader( { "mirror": "solid", "window": "glass", "frost": "glass" }.get( kind, kind ), way, sm )
-	if kind in [ "print", "screen" ]: g.set_shader_parameter( "ta", sheet( "print_a" ) )
+	var q: Dictionary = mats[ mat ]; var kind: String = q.kind; var sm: bool = q.has( "rough" ) and not kind in [ "print", "screen", "pane" ]; var g := ShaderMaterial.new(); g.shader = shader( { "mirror": "solid", "window": "glass", "frost": "glass" }.get( kind, kind ), way, sm )
+	if room == "out": g.set_shader_parameter( "open", 1. ); g.set_shader_parameter( "skye", float( js.get( "skye", .0044 ) ) )
+	if kind == "pane": pass
+	elif kind in [ "print", "screen" ]: g.set_shader_parameter( "ta", sheet( "print_a" ) )
 	elif sm: g.set_shader_parameter( "tb", sheet( "fine_b" ) )
 	else: g.set_shader_parameter( "ta", sheet( q.tex + "_a" ) ); g.set_shader_parameter( "tb", sheet( q.tex + "_b" ) ); g.set_shader_parameter( "m", q.m )
 	if q.has( "mul" ): g.set_shader_parameter( "mul", v3( q.mul ) )

@@ -14,6 +14,11 @@ uniform float f0 = .04;
 uniform float sheen = 0.;
 uniform float thru = 0.;
 uniform float bump = 1.;
+global uniform float wet;     // how wet the open ground is, 0 .. 1
+global uniform float rain;    // drops falling now, 0 .. 1
+global uniform vec4 cut;      // a front of darkness: x, z of its way ; what lies behind w has no power ( y: how sharp )
+uniform float open = 0.;     // 1: under the sky
+uniform float skye = .0044;  // light the open sky gave when this was baked
 instance uniform float own = 1.;   // the room's own lamps, 0 .. 1
 #ifdef LM
 uniform sampler2DArray lc : filter_linear, repeat_disable;
@@ -25,48 +30,123 @@ varying vec4 v0; varying vec4 v1; varying vec4 v2; varying float v3;
 #ifdef PV
 uniform sampler3D p0 : filter_linear, repeat_disable; uniform sampler3D p1 : filter_linear, repeat_disable; uniform sampler3D p2 : filter_linear, repeat_disable; uniform vec3 plo; uniform vec3 phi; uniform vec3 pn;
 #endif
+global uniform float now;
 varying vec3 wp;
+#ifdef FOLK
+uniform sampler2D vp : filter_nearest, repeat_disable; uniform sampler2D vn : filter_nearest, repeat_disable; uniform float frames = 1.; uniform float fps = 30.; uniform int count = 1; uniform float looped = 1.; uniform float dye = 0.; varying flat vec4 who;
+ivec2 cell( int f, int i ) { int k = f * count + i; return ivec2( k % 4096, k / 4096 ); }
+vec3 dyed( vec3 c ) { if( dye < .5 || who.z < .004 ) return c; float k = who.z * 61.7 + dye * 3.1, a = ( fract( k ) - .5 ) * 5.6 * step( .25, fract( k * 3.7 ) ), v = mix( .45, 1.7, fract( k * 7.3 ) ); float Y = dot( c, vec3( .299, .587, .114 ) ), I = dot( c, vec3( .596, -.274, -.322 ) ), Q = dot( c, vec3( .211, -.523, .312 ) ); float I2 = I * cos( a ) - Q * sin( a ), Q2 = I * sin( a ) + Q * cos( a ); return clamp( vec3( Y + .956 * I2 + .621 * Q2, Y - .272 * I2 - .647 * Q2, Y - 1.106 * I2 + 1.703 * Q2 ) * v, .004, .85 ); }
+#endif
 float geo( vec3 r, vec3 N ) { float l = length( r ); vec3 d = l > 1e-4 ? r / l : vec3( 0., 1., 0. ); float q = .5 * ( 1. + dot( d, N ) ), p = 1. + 2. * l, a = ( 1. - l ) / ( 1. + l ); return a + ( 1. - a ) * ( p + 1. ) * pow( max( q, 1e-4 ), p ); }
 vec3 lay( vec3 e, vec3 r, vec3 N, vec3 n ) { return e * clamp( geo( r, N ) / max( geo( r, n ), .06 ), 0., 4. ); }
 float h31( vec3 p ) { p = fract( p * .1031 ); p += dot( p, p.zyx + 31.32 ); return fract( ( p.x + p.y ) * p.z ); }
 float n3( vec3 p ) { vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3. - 2. * f ); return mix( mix( mix( h31( i ), h31( i + vec3( 1, 0, 0 ) ), f.x ), mix( h31( i + vec3( 0, 1, 0 ) ), h31( i + vec3( 1, 1, 0 ) ), f.x ), f.y ), mix( mix( h31( i + vec3( 0, 0, 1 ) ), h31( i + vec3( 1, 0, 1 ) ), f.x ), mix( h31( i + vec3( 0, 1, 1 ) ), h31( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }
+vec2 drops( vec2 p ) {  // rings of rain on still water : slope
+	vec2 s = vec2( 0. ); for( int i = 0; i < 3; i++ ) { vec2 q = p * ( 3.1 + float( i ) * .9 ) + float( i ) * 7.3, c = floor( q ); float h = h31( vec3( c, float( i ) ) ), t = now * ( .9 + .5 * h ) + h * 17., k = floor( t ); vec2 o = vec2( h31( vec3( c, k + 3.1 ) ), h31( vec3( c, k + 9.7 ) ) ) * .7 + .15, d = fract( q ) - o; float r = length( d ), f = fract( t ), w = ( r - f * .42 ) * 46.; s += d / max( r, .02 ) * sin( w ) * exp( -w * w * .09 ) * ( 1. - f ) * smoothstep( .5, .32, max( abs( fract( q.x ) - .5 ), abs( fract( q.y ) - .5 ) ) ) * step( h31( vec3( c, k ) ), rain ); } return s; }
+#ifdef KIND_PANE
+float sbox( vec2 p, vec2 b ) { vec2 d = abs( p ) - b; return max( d.x, d.y ); }
+vec3 home( vec2 q, vec2 wh, vec3 d, vec4 w ) {  // a room behind the glass: q on the pane, wh its size, d the look ( z inwards ), w on, hue, seed, curtain
+	float s = w.b, s2 = fract( s * 47.3 + w.g * 13.7 ), s3 = fract( s * 91.7 + w.g * 5.3 ), rw = 3.0 + 1.6 * s2, cx = wh.x * .5 + ( s3 - .5 ) * ( rw - wh.x - .4 ), y0 = wh.y > 2.6 ? -.05 : -.78, y1 = wh.y + .28, dp = 3.6 + 1.8 * s; vec3 lo = vec3( cx - rw * .5, y0, 0. ), hi = vec3( cx + rw * .5, y1, dp ), o = vec3( q, 0. ), iv = 1. / ( abs( d ) + 1e-5 ) * sign( d + 1e-6 ), t3 = max( ( lo - o ) * iv, ( hi - o ) * iv ); float t = min( t3.x, min( t3.y, t3.z ) ); vec3 p = o + d * t, n;
+	vec3 wall = mix( mix( vec3( .60, .54, .44 ), vec3( .50, .54, .48 ), step( .4, s2 ) ), mix( vec3( .62, .60, .56 ), vec3( .46, .34, .28 ), step( .85, s3 ) ), step( .7, s2 ) ), c = wall; vec3 lamp = vec3( cx + ( s2 - .5 ) * .8, y1 - .72 - .2 * s3, dp * .52 );
+	if( t == t3.z ) {
+		n = vec3( 0., 0., -1. ); vec2 u = vec2( p.x - cx, p.y - y0 ); if( s3 > .38 ) { float x0 = ( s - .5 ) * ( rw - 1.6 ); vec2 v = u - vec2( x0, 1.0 ); if( sbox( v, vec2( .75, 1.0 ) ) < 0. ) { float ro = floor( u.y / .34 ), bx = floor( v.x / .05 + ro * 3.7 ); float h = h31( vec3( bx, ro, s * 91. ) ); c = fract( u.y / .34 ) < .08 ? vec3( .20, .12, .07 ) : ( fract( u.y / .34 ) < .55 + .35 * h ? mix( vec3( .22, .08, .06 ), mix( vec3( .10, .16, .22 ), vec3( .50, .46, .36 ), step( .6, fract( h * 7. ) ) ), step( .35, h ) ) * .9 : vec3( .05 ) ); } } else { vec2 v = u - vec2( ( s - .5 ) * 1.2, 1.55 ); float f = sbox( v, vec2( .45, .32 ) ); if( f < 0. ) c = f > -.03 ? vec3( .06, .05, .04 ) : mix( vec3( .20, .26, .28 ), vec3( .5, .36, .2 ), n3( vec3( v * 4., s * 30. ) ) ); }
+		if( sbox( u - vec2( rw * .5 - .7, 1.0 ), vec2( .42, 1.02 ) ) < 0. && s2 > .5 ) c = vec3( .56, .54, .49 ) * ( .8 + .2 * step( .06, abs( sbox( u - vec2( rw * .5 - .7, 1.0 ), vec2( .27, .8 ) ) ) ) );
+	} else if( t == t3.y ) { n = vec3( 0., d.y > 0. ? -1. : 1., 0. ); c = d.y > 0. ? vec3( .66, .65, .61 ) : vec3( .26, .16, .085 ) * ( .75 + .5 * h31( vec3( floor( p.x / .12 ), 1., s ) ) ); }
+	else n = vec3( d.x > 0. ? -1. : 1., 0., 0. );
+	if( p.y - y0 < .9 && n.y == 0. && h31( vec3( floor( p.x * 1.1 ), floor( p.z ), s ) ) > .45 ) c *= vec3( .34, .30, .28 );
+	vec3 L = lamp - p; float l2 = dot( L, L ); vec3 K = mix( vec3( 1., .62, .30 ), vec3( 1., .80, .60 ), w.g ), e = K * ( .9 * max( 0., dot( n, L ) / sqrt( l2 ) ) / ( l2 + .15 ) + .16 ) * .42; vec3 col = c * e;
+	vec3 sp = lamp - o; float b = dot( sp, d ), sr = .13 + .1 * s3; if( b > 0. && b * b - dot( sp, sp ) + sr * sr > 0. && b < t ) col = K * mix( 2.2, 1.2, s3 );
+	if( w.g > .93 ) col = c * vec3( .10, .16, .26 ) * ( .6 + .8 * n3( vec3( now * 3.1, s * 50., 0. ) ) ) / ( 1. + dot( p - vec3( cx, y0 + .8, dp - .5 ), p - vec3( cx, y0 + .8, dp - .5 ) ) * .6 );
+	vec2 z = q + d.xy / max( d.z, .05 ) * .22; float px = z.x - wh.x * ( .28 + .44 * s2 ), pl = 9.;   // what stands on the sill
+	if( s3 < .62 ) { pl = sbox( vec2( px, z.y - .09 ), vec2( .075 + .02 * z.y, .09 ) ); for( int i = 0; i < 7; i++ ) { float a = ( float( i ) - 3. ) * .34 + s; vec2 v = vec2( px, z.y - .18 ); float r = length( v ), g = abs( atan( v.x, v.y ) - a ); pl = min( pl, max( g * r - .022 * sin( 3.1 * clamp( r / ( .16 + .22 * fract( s * float( i + 3 ) * 3.3 ) ), 0., 1. ) ), r - .4 ) ); } } if( pl < 0. ) col = vec3( .012, .018, .010 ) + col * .04;
+	vec2 cu = q + d.xy / max( d.z, .05 ) * .10; float ct = w.a, fo = .72 + .28 * sin( cu.x * 58. + 3. * sin( cu.x * 11. + s * 9. ) ) , fd = .82 + .18 * sin( cu.x * 31. + s * 40. ); vec3 g = K * .10;
+	if( ct > .2 && ct < .4 ) { float e2 = min( cu.x, wh.x - cu.x ), wd = wh.x * ( .14 + .10 * s ) + .03 * sin( cu.y * 3. + s * 20. ); if( e2 < wd ) col = mix( col, mix( vec3( .55, .48, .36 ), vec3( .34, .16, .12 ), step( .55, s2 ) ) * g * fo * 1.7, .94 ); }
+	else if( ct >= .4 && ct < .6 ) col = mix( col, K * .16 * fd * ( .8 + .4 * smoothstep( 0., wh.y, cu.y ) ), .62 );
+	else if( ct >= .6 && ct < .8 ) { float yb = wh.y * ( .15 + .7 * s2 ); if( cu.y > yb ) col = K * vec3( .30, .27, .22 ) * ( .7 + .3 * exp( -length( cu - vec2( wh.x * .5, wh.y * .6 ) ) ) ) * ( cu.y < yb + .03 ? .4 : 1. ); }
+	else if( ct >= .8 ) col = mix( vec3( .5, .42, .3 ), vec3( .35, .2, .16 ), s2 ) * g * fo * ( .35 + smoothstep( .05, .0, abs( cu.x - wh.x * .5 ) ) * 1.4 );
+	return col * w.r * .42 + vec3( .0009, .0010, .0013 ) * c; }
+#endif
 void vertex() {
+#ifdef FOLK
+	who = INSTANCE_CUSTOM; int vi = int( UV2.x + .5 ), fn = int( frames ); float f = ( now * ( who.y > 0. ? who.y : 1. ) + who.x ) * fps; f = looped > .5 ? mod( f, frames ) : clamp( f, 0., frames - 1.001 ); int fA = min( int( f ), fn - 1 ), fB = looped > .5 ? ( fA + 1 ) % fn : min( fA + 1, fn - 1 ); float fa = fract( f );
+	VERTEX = mix( texelFetch( vp, cell( fA, vi ), 0 ).xyz, texelFetch( vp, cell( fB, vi ), 0 ).xyz, fa ); NORMAL = normalize( mix( texelFetch( vn, cell( fA, vi ), 0 ).xyz, texelFetch( vn, cell( fB, vi ), 0 ).xyz, fa ) * 2. - 1. );
+#endif
 	wp = ( MODEL_MATRIX * vec4( VERTEX, 1. ) ).xyz;
 #ifdef VL
 	v0 = CUSTOM0; v1 = CUSTOM1; v2 = CUSTOM2; v3 = CUSTOM3.x;
 #endif
 }
 void fragment() {
-	vec3 tint = COLOR.rgb * COLOR.rgb; vec3 n0 = normalize( NORMAL ); float sh = 1.;
+	vec3 tint = COLOR.rgb * COLOR.rgb; vec3 n0 = normalize( NORMAL ); float sh = 1.; vec3 tx = TANGENT, ty = BINORMAL;
+#ifdef FOLK
+	tint = dyed( tint ); vec3 dx = dFdx( VERTEX ), dy = dFdy( VERTEX ); vec2 ux = dFdx( UV ), uy = dFdy( UV ); vec3 t1 = dx * uy.y - dy * ux.y, b1 = dy * ux.x - dx * uy.x; float dd = sign( ux.x * uy.y - uy.x * ux.y ); t1 = t1 * dd - n0 * dot( n0, t1 * dd ); b1 = b1 * dd - n0 * dot( n0, b1 * dd ); tx = dot( t1, t1 ) > 1e-20 ? normalize( t1 ) : vec3( 1., 0., 0. ); ty = dot( b1, b1 ) > 1e-20 ? -normalize( b1 ) : cross( n0, tx );
+#endif
 	vec4 a = vec4( 1. ), b = vec4( .5, .5, .5, 1. ); vec3 alb = mul * tint; float ro = .5; vec3 nt = vec3( 0., 0., 1. );
 #if defined( KIND_PRINT ) || defined( KIND_SCREEN )
 	a = texture( ta, UV ); alb = a.rgb * mul * tint; ro = rough;
+#elif defined( KIND_FACE )
+	a = texture( ta, UV ); alb = a.rgb; ro = a.a; b = texture( tb, UV * vec2( .41, .384 ) / .022 ); nt.xy = ( b.rg * 2. - 1. ) * .22;
+#elif defined( KIND_EYE )
+	float er = length( UV ), an = atan( UV.y, UV.x ), ir = clamp( ( er - .15 ) / .31, 0., 1. ), fib = n3( vec3( cos( an ) * 9., sin( an ) * 9., er * 5. ) ) * .8 + n3( vec3( cos( an ) * 31., sin( an ) * 31., er * 3. ) ) * .7; vec3 iris = tint * ( .35 + 1.1 * fib ) * mix( 1.7, .8, ir ) + vec3( .03, .018, .008 ) * smoothstep( .5, .0, ir ); iris *= smoothstep( .47, .42, er ); vec3 wh = vec3( .52, .47, .445 ) * mix( vec3( 1. ), vec3( .95, .72, .68 ), smoothstep( .55, .98, abs( UV.x ) ) * ( .5 + .8 * n3( vec3( UV * 16., 1. ) ) ) );
+	alb = mix( iris, wh, smoothstep( .45, .485, er ) ); alb = mix( vec3( .003 ), alb, smoothstep( .145, .165, er ) ); alb *= mix( 1., .42, smoothstep( .10, .50, UV.y ) ) * mix( 1., .7, smoothstep( -.25, -.5, UV.y ) ); ro = .035;
+#elif defined( KIND_HAIR )
+	a = texture( ta, UV ); float la = a.a * ( 1. + max( 0., textureQueryLod( ta, UV ).x ) * .30 ); alb = tint * a.r * 1.7; ro = .40;
+#elif defined( KIND_PANE )
+	ro = .02;
 #elif defined( SMOOTH )
 	b = texture( tb, UV / .4 ); ro = clamp( rough + ( b.b - .5 ) * .35 * ( .25 + rough ), .015, 1. ); nt.xy = ( b.rg * 2. - 1. ) * .6;
 #else
 	a = texture( ta, UV / m ); b = texture( tb, UV / m ); alb = a.rgb / mean * mul * tint; ro = clamp( b.b * rg.x + rg.y, .02, 1. ); nt.xy = ( b.rg * 2. - 1. ) * bump;
 #endif
 	nt.z = sqrt( max( 0., 1. - dot( nt.xy, nt.xy ) ) );
-	vec3 N = normalize( TANGENT * nt.x + BINORMAL * nt.y + n0 * nt.z );
-	mat3 iv = mat3( INV_VIEW_MATRIX ); vec3 wn = iv * N, wn0 = iv * n0; vec3 e = vec3( 0. ); float o1 = own * grid;
+	vec3 N = normalize( tx * nt.x + ty * nt.y + n0 * nt.z );
+	mat3 iv = mat3( INV_VIEW_MATRIX ); vec3 wn = iv * N, wn0 = iv * n0; vec3 e = vec3( 0. ); float pw = grid * smoothstep( 0., max( cut.y, .01 ), dot( vec2( wp.x, wp.z ), cut.xz ) - cut.w ), o1 = own * pw;
 #ifdef LM
 	vec4 d1 = texture( ld, vec3( UV2, 1. ) ); sh = texture( ld, vec3( UV2, 0. ) ).a;
-	e = lay( texture( lc, vec3( UV2, 0. ) ).rgb * flash.rgb, texture( ld, vec3( UV2, 0. ) ).rgb * 2. - 1., wn, wn0 ) + lay( texture( lc, vec3( UV2, 1. ) ).rgb * o1, d1.rgb * 2. - 1., wn, wn0 ) + lay( texture( lc, vec3( UV2, 2. ) ).rgb * grid, texture( ld, vec3( UV2, 2. ) ).rgb * 2. - 1., wn, wn0 );
+	e = lay( texture( lc, vec3( UV2, 0. ) ).rgb * flash.rgb, texture( ld, vec3( UV2, 0. ) ).rgb * 2. - 1., wn, wn0 ) + lay( texture( lc, vec3( UV2, 1. ) ).rgb * o1, d1.rgb * 2. - 1., wn, wn0 ) + lay( texture( lc, vec3( UV2, 2. ) ).rgb * pw, texture( ld, vec3( UV2, 2. ) ).rgb * 2. - 1., wn, wn0 );
 #endif
 #ifdef VL
-	vec3 r = vec3( v0.a, v1.a, v2.a ); sh = v3; e = lay( v0.rgb * flash.rgb + v1.rgb * o1 + v2.rgb * grid, r, wn, wn0 );
+	vec3 r = vec3( v0.a, v1.a, v2.a ); sh = v3; e = lay( v0.rgb * flash.rgb + v1.rgb * o1 + v2.rgb * pw, r, wn, wn0 );
 #endif
 #ifdef PV
-	vec3 q = clamp( ( wp + wn0 * .07 - plo ) / ( phi - plo ), 0., 1. ) * ( pn - 1. ) / pn + .5 / pn; vec4 a0 = texture( p0, q ), a1 = texture( p1, q ), a2 = texture( p2, q ); vec3 r = vec3( a0.a, a1.a, a2.a ); e = ( a0.rgb * flash.rgb + a1.rgb * o1 + a2.rgb * grid ) * geo( r, wn );
+	vec3 q = clamp( ( wp + wn0 * .07 - plo ) / ( phi - plo ), 0., 1. ) * ( pn - 1. ) / pn + .5 / pn; vec4 a0 = texture( p0, q ), a1 = texture( p1, q ), a2 = texture( p2, q ); vec3 r = vec3( a0.a, a1.a, a2.a ); e = ( a0.rgb * flash.rgb + a1.rgb * o1 + a2.rgb * pw ) * geo( r, wn );
 #endif
 	float ndv = clamp( dot( N, VIEW ), 0., 1. );
 #ifdef KIND_SOLID
 	// dirt gathers where things meet
 	float gr = smoothstep( .52, .12, sh ) * ( .35 + .65 * n3( wp * 9. ) ) * ( 1. - metal ); alb *= mix( vec3( 1. ), vec3( .66, .60, .52 ), gr * .55 ); ro = mix( ro, min( 1., ro + .15 ), gr );
 #endif
+	float sf0 = f0;
+#if defined( KIND_SOLID ) && ( defined( LM ) || defined( VL ) )
+	if( open > .5 && wet > .001 ) {  // water darkens what soaks it up, fills the low places and lies as a mirror
+#ifdef LM
+		float se = dot( texture( lc, vec3( UV2, 0. ) ).rgb, vec3( .33 ) );
+#else
+		float se = dot( v0.rgb, vec3( .33 ) );
+#endif
+		float up = clamp( wn0.y, 0., 1. ), vis = smoothstep( .10, .42, se * 3.14159 / skye ) * wet, hi = 0.;
+#ifndef SMOOTH
+		hi = a.a;
+#endif
+		float w1 = vis * mix( .45 + .45 * smoothstep( .35, .75, n3( wp * vec3( 1.7, .35, 1.7 ) ) ), 1., up ), por = smoothstep( .25, .75, ro ) * ( 1. - metal ), big = n3( vec3( wp.xz * .23, 3. ) ) * .62 + n3( vec3( wp.xz * .81, 7. ) ) * .38, pud = smoothstep( .985, 1., wn0.y ) * smoothstep( .0, .10, big * 1.05 + ( 1. - hi ) * .30 - .74 + .20 * wet ) * vis;
+		alb *= mix( vec3( 1. ), mix( vec3( .52 ), alb * .5 + .36, .3 ), w1 * por ); ro = mix( ro, mix( .34, .14, up ) + ro * .12, w1 * .92 ); alb *= mix( 1., .62, pud ); ro = mix( ro, .025, pud ); sf0 = mix( sf0, .021, pud ); vec3 wnn = wn; vec2 dr = up > .8 && length( VERTEX ) < 34. ? drops( wp.xz ) * .16 : vec2( 0. ); wnn = normalize( mix( wnn, wn0, pud * .97 ) + vec3( dr.x, 0., dr.y ) * pud ); N = normalize( mat3( VIEW_MATRIX ) * wnn ); ndv = clamp( dot( N, VIEW ), 0., 1. );
+	}
+#endif
 	alb += sheen * ( 1. - alb ) * pow( 1. - ndv, 4. );
 	float so = clamp( pow( ndv + sh, exp2( -16. * ro - 1. ) ) - 1. + sh, 0., 1. ); so = mix( 1., so, .85 );
-	ALBEDO = alb; METALLIC = metal; ROUGHNESS = ro; SPECULAR = sqrt( f0 / .16 ) * so * mix( 1., b.a, .5 ); NORMAL = N; AO = b.a; AO_LIGHT_AFFECT = .25; IRRADIANCE = vec4( e, 1. );
+	ALBEDO = alb; METALLIC = metal; ROUGHNESS = ro; SPECULAR = sqrt( sf0 / .16 ) * so * mix( 1., b.a, .5 ); NORMAL = N; AO = b.a; AO_LIGHT_AFFECT = .25;
+#if defined( LM ) || defined( VL ) || defined( PV )
+	IRRADIANCE = vec4( e, 1. );
+#endif
+#ifdef KIND_FACE
+	SSS_STRENGTH = .30;
+#endif
+#ifdef KIND_HAIR
+	ALPHA = la; ALPHA_SCISSOR_THRESHOLD = .38; TANGENT = ty; BINORMAL = tx; ANISOTROPY = .75; BACKLIGHT = alb * .5; SPECULAR *= mix( .35, 1., COLOR.a );
+#endif
+#ifdef KIND_PANE
+	{ vec2 nn = floor( UV * .5 ), wh = nn / 20., q = ( UV - nn * 2. ) * wh; vec3 V = -VIEW; vec3 d = vec3( dot( V, tx ), dot( V, normalize( cross( n0, tx ) ) ), -dot( V, n0 ) ); float F = .04 + .96 * pow( 1. - ndv, 5. ); ALBEDO = vec3( .004 ); EMISSION = home( q, wh, normalize( d ), vec4( tint, COLOR.a ) ) * ( 1. - F ) * vec3( .86, .90, .87 ) * o1; ROUGHNESS = .018; SPECULAR = .5; NORMAL = normalize( n0 + ( tx * ( n3( vec3( wp.xy * 1.3, wp.z * 1.3 ) ) - .5 ) + ty * ( n3( vec3( wp.zy * 1.1, 9. ) ) - .5 ) ) * .012 ); }
+#endif
 #ifdef KIND_SCREEN
 	ALBEDO = vec3( .015 ); EMISSION = a.rgb * 2.2 * o1;
 #endif

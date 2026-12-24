@@ -29,3 +29,7 @@ textures/default_filters/anisotropic_filtering_level=4
 [shader_globals]
 grid={ "type": "float", "value": 1.0 }
 flash={ "type": "color", "value": Color(1, 1, 1, 1) }
+now={ "type": "float", "value": 0.0 }
+wet={ "type": "float", "value": 0.0 }
+rain={ "type": "float", "value": 0.0 }
+cut={ "type": "vec4", "value": Vector4(1, 1, 0, -100000) }
