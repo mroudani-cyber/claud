@@ -1,0 +1,117 @@
+extends Node3D
+# IRON VIGIL, the opening film. Played live by the engine: at( t ) puts the whole world where it is t seconds in, so that it can also be drawn frame by frame
+const Place := preload( "res://src/place.gd" ); const Folk := preload( "res://src/folk.gd" )
+const NAMES := [ "anna", "jonas", "mara", "kofi", "henrik", "lena", "piotr", "yuki" ]
+var pl: Node3D; var cam: Camera3D; var env: Environment; var sky: ShaderMaterial; var air: ShaderMaterial; var rain: MultiMeshInstance3D; var rainm: ShaderMaterial; var look: ShaderMaterial; var burst: DirectionalLight3D; var noise: ImageTexture3D
+var crowds := {}; var trails: Array[MeshInstance3D] = []; var shot := ""; var px := Vector2( 1920, 1080 ); var ui: Control; var labels := {}; var exp0 := 1.; var last := Transform3D(); var rng := RandomNumberGenerator.new()
+# name, from, to
+const CUTS := [ [ "phone", 0., 14. ], [ "cctv", 14., 26. ], [ "dash", 26., 36. ], [ "run", 36., 54. ], [ "thermal", 54., 68. ] ]
+func g( n: String, v ): RenderingServer.global_shader_parameter_set( n, v )
+func ss( a: float, b: float, x: float ) -> float: x = clampf( ( x - a ) / ( b - a ), 0., 1. ); return x * x * ( 3. - 2. * x )
+func wob( t: float, s: float, f := 1. ) -> float: return sin( t * 1.7 * f + s ) * .5 + sin( t * 2.9 * f + s * 2.3 ) * .3 + sin( t * 5.3 * f + s * 4.1 ) * .14 + sin( t * 9.1 * f + s * 1.7 ) * .06
+func build( w: int, h: int ):
+	px = Vector2( w, h ); pl = Place.new(); add_child( pl ); pl.build( "varen" ); pl.mirrors( 256 ); cam = Camera3D.new(); add_child( cam ); cam.near = .03; cam.far = 1200.; cam.current = true
+	var f := FileAccess.get_file_as_bytes( "res://sky/noise.bin" ); var n := 96; var im: Array[Image] = []; for z in n: im.append( Image.create_from_data( n, n, false, Image.FORMAT_RGBA8, f.slice( z * n * n * 4, ( z + 1 ) * n * n * 4 ) ) )
+	var all: Array[Image] = im.duplicate(); var m := n; var cur := im
+	while m > 1:
+		var nx: Array[Image] = []; var k := m / 2
+		for z in k: var a: Image = cur[ z * 2 ].duplicate(); a.blend_rect( cur[ z * 2 + 1 ], Rect2i( 0, 0, 0, 0 ), Vector2i.ZERO ); a.resize( k, k, Image.INTERPOLATE_BILINEAR ); nx.append( a )
+		all.append_array( nx ); cur = nx; m = k
+	noise = ImageTexture3D.new(); noise.create( Image.FORMAT_RGBA8, n, n, n, true, all )
+	env = Environment.new(); sky = ShaderMaterial.new(); sky.shader = load( "res://fx/sky.gdshader" ); sky.set_shader_parameter( "nz", noise ); var mt := ImageTexture.create_from_image( pic( "res://sky/moon.png" ) ); sky.set_shader_parameter( "moont", mt ); var s := Sky.new(); s.sky_material = sky; s.radiance_size = Sky.RADIANCE_SIZE_128; s.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+	env.background_mode = Environment.BG_SKY; env.sky = s; env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color.BLACK; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_white = 8.; env.ssao_enabled = true; env.ssao_radius = .5; env.ssao_intensity = 1.4; env.ssr_enabled = true; env.ssr_max_steps = 56; env.ssr_depth_tolerance = .4; env.glow_enabled = true; env.glow_intensity = .30; env.glow_bloom = .0; env.glow_hdr_threshold = 1.3; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	for i in 7: env.set_glow_level( i, [ .9, .8, .6, .5, .35, .25, .15 ][ i ] )
+	var we := WorldEnvironment.new(); we.environment = env; add_child( we )
+	air = ShaderMaterial.new(); air.shader = load( "res://fx/air.gdshader" ); air.set_shader_parameter( "nz", noise ); pl.air( air, [ "out", "street", "bridge" ] ); var q := MeshInstance3D.new(); var qm := QuadMesh.new(); qm.size = Vector2( 2, 2 ); q.mesh = qm; q.material_override = air; q.extra_cull_margin = 16384.; q.custom_aabb = AABB( Vector3( -1e4, -1e4, -1e4 ), Vector3( 2e4, 2e4, 2e4 ) ); q.sorting_offset = 50.; add_child( q ); air.render_priority = 100; q.name = "air"
+	rain = MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; var rq := QuadMesh.new(); rq.size = Vector2( 2, 1 ); mm.mesh = rq; mm.instance_count = 9000; rng.seed = 4
+	for i in mm.instance_count: mm.set_instance_transform( i, Transform3D() ); mm.set_instance_custom_data( i, Color( rng.randf(), rng.randf(), rng.randf(), rng.randf() ) )
+	rain.multimesh = mm; rainm = ShaderMaterial.new(); rainm.shader = load( "res://fx/rain.gdshader" ); rain.material_override = rainm; rain.custom_aabb = AABB( Vector3( -1e4, -1e4, -1e4 ), Vector3( 2e4, 2e4, 2e4 ) ); add_child( rain ); rainm.render_priority = 101
+	burst = DirectionalLight3D.new(); burst.shadow_enabled = true; burst.light_energy = 0.; burst.light_color = Color( 1., .93, .80 ); burst.directional_shadow_max_distance = 90.; burst.light_angular_distance = 1.2; burst.visible = false; burst.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; add_child( burst )
+	var cl := CanvasLayer.new(); add_child( cl ); var r := ColorRect.new(); r.set_anchors_preset( Control.PRESET_FULL_RECT ); look = ShaderMaterial.new(); look.shader = load( "res://fx/look.gdshader" ); look.set_shader_parameter( "px", px ); r.material = look; r.mouse_filter = Control.MOUSE_FILTER_IGNORE; cl.add_child( r ); ui = Control.new(); ui.set_anchors_preset( Control.PRESET_FULL_RECT ); ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; cl.add_child( ui )
+	make_people()
+func pic( p: String ) -> Image: var i := Image.load_from_file( p ); i.generate_mipmaps(); return i
+# --- people -------------------------------------------------------------------------------------------------
+func crowd( id: String, who: Array, room: String, near_to: Vector3, near_r := 9. ):  # who: { n, clip, p, yaw, v, s, pace, dye, on, off }
+	var sets := {}; var li: Dictionary = pl.room_light( room )
+	for w in who: var aw: bool = ( w.p as Vector3 ).distance_to( near_to ) > near_r and not w.get( "near", false ); var k: String = "%s|%s|%s" % [ w.n, w.clip, aw ]; if not sets.has( k ): sets[ k ] = []
+	for w in who: var aw: bool = ( w.p as Vector3 ).distance_to( near_to ) > near_r and not w.get( "near", false ); sets[ "%s|%s|%s" % [ w.n, w.clip, aw ] ].append( w )
+	var o := []
+	for k in sets:
+		var a: PackedStringArray = k.split( "|" ); var l := []
+		for w in sets[ k ]: l.append( [ Transform3D( Basis( Vector3.UP, w.yaw ), w.p ), w.s, w.pace, w.dye ] )
+		var mi := Folk.many( a[ 0 ], a[ 1 ], l, li, a[ 2 ] == "true" ); mi.custom_aabb = AABB( Vector3( -90, -2, -90 ), Vector3( 420, 8, 180 ) ); mi.visible = false; add_child( mi ); o.append( [ mi, sets[ k ] ] )
+	crowds[ id ] = o
+func move( id: String, t: float ):
+	for c in crowds[ id ]:
+		var mm: MultiMesh = c[ 0 ].multimesh; var i := 0; c[ 0 ].visible = true
+		for w in c[ 1 ]:
+			var on: float = w.get( "on", -1e9 ); var off: float = w.get( "off", 1e9 ); var u := maxf( 0., t - on ) if on > -1e8 else t; var v: float = w.v * w.pace; var yaw: float = w.yaw + ( w.turn * wob( u, w.dye * 40., .35 ) if w.has( "turn" ) else 0. ); var d := Vector3( sin( w.yaw ), 0., cos( w.yaw ) ); var p: Vector3 = w.p + d * v * u
+			if w.has( "way" ): p = w.way.call( w, u ); var p2: Vector3 = w.way.call( w, u + .1 ); if p2.distance_squared_to( p ) > 1e-6: yaw = atan2( p2.x - p.x, p2.z - p.z )
+			mm.set_instance_transform( i, Transform3D( Basis( Vector3.UP, yaw ), p ) if t >= on and t < off else Transform3D( Basis.from_scale( Vector3.ONE * .0001 ), Vector3( 0, -90, 0 ) ) ); i += 1
+func speed( n: String, c: String ) -> float: return float( Folk.person( n ).clips[ c ].v )
+func apart( p: Vector2, taken: Array, r: float ) -> bool:
+	for q in taken: if p.distance_squared_to( q ) < r * r: return false
+	return true
+const SOLID := [ Rect2( -37.5, -6.5, 7., 7. ), Rect2( -31.8, -17.8, 19.5, 2.6 ), Rect2( -28., -10.6, 14., 2.4 ), Rect2( -13.6, 5.2, 5.4, 2.6 ), Rect2( -47., 22.4, 6., 2.4 ), Rect2( -9.6, 21.4, 3.4, 2.4 ), Rect2( -6., -17.4, 4., 6.4 ) ]
+func open_( p: Vector2 ) -> bool:
+	for r in SOLID: if r.grow( .25 ).has_point( p ): return false
+	for q in [ Vector2( -12, -13 ), Vector2( -26, -13 ), Vector2( -42, -13 ), Vector2( -47, 0 ), Vector2( -44, 12 ), Vector2( -20, 22 ), Vector2( -6, 13 ), Vector2( -5, -9 ), Vector2( -8, -20 ), Vector2( -17, -20 ), Vector2( -26, -20 ), Vector2( -35, -20 ), Vector2( -44, -20 ), Vector2( -51, -13 ), Vector2( -51, 13 ), Vector2( -8, 20 ), Vector2( -17, 20 ), Vector2( -45, 20 ) ]: if p.distance_to( q ) < .8: return false
+	return true
+const EYE1 := Vector3( -21.6, 1.52, -13.2 )
+func make_people():
+	rng.seed = 21; var who := []; var taken := [ Vector2( EYE1.x, EYE1.z ) ]; var dph := {}
+	for n in NAMES: dph[ n ] = 0.
+	# the three friends in front of the phone, then everybody else who came to wait for the signature
+	for f in [ [ "lena", 1.50, -.36 ], [ "kofi", 1.86, .10 ], [ "mara", 1.45, .47 ] ]:
+		var a := deg_to_rad( 72. ) + float( f[ 2 ] ); var p := Vector3( EYE1.x + sin( a ) * f[ 1 ], 0., EYE1.z + cos( a ) * f[ 1 ] ); taken.append( Vector2( p.x, p.z ) ); who.append( { n = f[ 0 ], clip = "react", p = p, yaw = a + PI + rng.randf_range( -.12, .12 ), v = 0., s = -4.6, pace = 1., dye = 0., near = true } )
+	var tries := 0
+	while who.size() < 150 and tries < 6000:
+		tries += 1; var c := rng.randf(); var p := Vector2( rng.randf_range( -31, -10 ), rng.randf_range( -14.9, -11.0 ) ) if c < .38 else Vector2( rng.randf_range( -55, -3 ), rng.randf_range( -24, 24 ) ); if not open_( p ) or not apart( p, taken, .95 if c < .38 else 1.15 ): continue
+		if p.distance_to( Vector2( EYE1.x, EYE1.z ) ) < 3.4 and Vector2( sin( deg_to_rad( 72. ) ), cos( deg_to_rad( 72. ) ) ).dot( ( p - Vector2( EYE1.x, EYE1.z ) ).normalized() ) > .55: continue
+		taken.append( p ); who.append( { n = NAMES[ rng.randi() % 8 ], clip = "react", p = Vector3( p.x, 0., p.y ), yaw = rng.randf() * TAU, v = 0., s = -4.6 + rng.randfn( 0., .22 ), pace = rng.randf_range( .94, 1.08 ), dye = rng.randf_range( .02, 1. ) } )
+	crowd( "wait", who, "out", EYE1, 5.5 )
+	# the same people a minute later, seen from the lamp post: some run at once, some stand and look
+	var run := []; rng.seed = 5
+	for w in who:
+		var a: Dictionary = w.duplicate(); a.s = 5.0; a.pace = .8; var go := .6 + absf( rng.randfn( 0., 1. ) ) * 1.5 + ( rng.randf_range( 2., 6. ) if rng.randf() < .16 else 0. ); a.off = go; a.near = false; run.append( a )
+		var b: Dictionary = w.duplicate(); b.clip = "run" if rng.randf() < .55 else "run2"; b.on = go; b.near = false; b.v = speed( b.n, b.clip ); b.pace = rng.randf_range( .9, 1.12 ); b.s = rng.randf() * 2.; var to := Vector3( -32. + rng.randf_range( -4, 4 ), 0., 40. ) if b.p.z > -8. and b.p.x < -6. else Vector3( -70., 0., rng.randf_range( -30, -12 ) ); b.yaw = atan2( to.x - b.p.x, to.z - b.p.z ); b.turn = .18; run.append( b )
+	for i in 46: var n: String = NAMES[ rng.randi() % 8 ]; var c := "run" if rng.randf() < .5 else "run2"; run.append( { n = n, clip = c, p = Vector3( rng.randf_range( 4., 52. ), 0., rng.randf_range( -4.6, 4.6 ) ), yaw = -PI / 2 + rng.randf_range( -.10, .22 ), v = speed( n, c ), s = rng.randf() * 2., pace = rng.randf_range( .92, 1.15 ), dye = rng.randf_range( .02, 1. ), turn = .1 } )
+	crowd( "flee", run, "out", Vector3( -200, 0, 0 ), 1. )
+	# down the street, past the one who films
+	var st := []; rng.seed = 12; var lanes := [ -6.6, -5.5, -2.2, -1.1, 0., 1.1, 2.2, 5.6, 6.6 ]
+	for i in 120:
+		var n: String = NAMES[ rng.randi() % 8 ]; var c := "run" if rng.randf() < .55 else "run2"; var x := rng.randf_range( 58., 112. ); var z: float = lanes[ rng.randi() % lanes.size() ] + rng.randf_range( -.4, .4 ); var ok := true
+		for w in st: if absf( w.p.z - z ) < .55 and absf( w.p.x - x ) < 1.3: ok = false
+		if not ok: continue
+		st.append( { n = n, clip = c, p = Vector3( x, -.10 if absf( z ) < 4.6 else .02, z ), yaw = -PI / 2, v = speed( n, c ), s = rng.randf() * 2., pace = rng.randf_range( .92, 1.2 ), dye = rng.randf_range( .02, 1. ), turn = .06, near = absf( z ) < 3.4 and x < 80. and rng.randf() < .4 } )
+	crowd( "street", st, "street", Vector3( -200, 0, 0 ), 1. )
+	# over the bridge: thousands one way, forty-four the other
+	var br := []; rng.seed = 33
+	for i in 620: var n: String = NAMES[ rng.randi() % 8 ]; var c := "run" if rng.randf() < .35 else "walk"; var z := rng.randf_range( -7.2, 4.4 ); br.append( { n = n, clip = c, p = Vector3( rng.randf_range( 128., 300. ), -.05, z ), yaw = -PI / 2, v = speed( n, c ), s = rng.randf() * 2., pace = rng.randf_range( .9, 1.25 ), dye = rng.randf_range( .02, 1. ), turn = .05 } )
+	for i in 44: br.append( { n = [ "jonas", "kofi", "henrik", "piotr" ][ i % 4 ], clip = "walk", p = Vector3( 126. + ( i / 2 ) * 1.7, -.05, 5.6 + ( i % 2 ) * 1.1 ), yaw = PI / 2, v = 1.5, s = ( i % 2 ) * .5, pace = 1., dye = 0. } )
+	crowd( "bridge", br, "bridge", Vector3( -200, 0, 0 ), 1. )
+# --- time ---------------------------------------------------------------------------------------------------
+func at( T: float ):
+	var c: Array = CUTS[ -1 ]
+	for q in CUTS: if T >= q[ 1 ] and T < q[ 2 ]: c = q
+	var t: float = T - c[ 1 ]; var L: float = c[ 2 ] - c[ 1 ]
+	if shot != c[ 0 ]: shot = c[ 0 ]; for k in crowds: for x in crowds[ k ]: x[ 0 ].visible = false
+	g( "now", T ); g( "grid", 1. ); g( "cut", Vector4( 1, 1, 0, -100000 ) ); g( "therm", 0. ); g( "flash", Color( 1, 1, 1 ) ); g( "wet", 1. ); g( "rain", .7 ); burst.visible = false; rain.visible = true; air.set_shader_parameter( "front", 1000. ); air.set_shader_parameter( "mist", .0045 ); air.set_shader_parameter( "burst", Vector3.ZERO ); sky.set_shader_parameter( "sun_col", Vector3.ZERO ); sky.set_shader_parameter( "bolt", Vector4.ZERO ); look.set_shader_parameter( "frame", Vector4( 0, 0, 1, 1 ) ); look.set_shader_parameter( "white", 0. ); look.set_shader_parameter( "fade", 0. ); look.set_shader_parameter( "brk", 0. ); look.set_shader_parameter( "t", T ); look.set_shader_parameter( "turn", Vector2.ZERO ); exp0 = 1.; cam.rotation = Vector3.ZERO; env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.ssr_enabled = true; env.glow_enabled = true
+	for m in trails: m.visible = false
+	call( "s_" + shot, t, L ); rainm.set_shader_parameter( "eye", cam.position ); var lr: Dictionary = pl.grids[ "out" if cam.position.x < 0. else "street" if cam.position.x < 125. else "bridge" ]
+	for i in 3: rainm.set_shader_parameter( "p%d" % i, lr.t[ i ] )
+	rainm.set_shader_parameter( "plo", lr.lo ); rainm.set_shader_parameter( "phi", lr.hi ); rainm.set_shader_parameter( "pn", lr.n ); rainm.set_shader_parameter( "lit", 1. ); env.tonemap_exposure = pl.meter( cam.transform ) * exp0 if env.tonemap_mode == Environment.TONE_MAPPER_AGX else exp0
+func hand( p: Vector3, yaw: float, pitch: float, t: float, a: float, f := 1. ):  # a hand that holds the camera
+	cam.position = p + Vector3( wob( t, 1., f ), wob( t, 5., f ) * .8, wob( t, 9., f ) ) * .035 * a; cam.rotation = Vector3( pitch + wob( t, 13., f ) * .020 * a, yaw + wob( t, 17., f ) * .026 * a, wob( t, 23., f * .8 ) * .022 * a )
+func s_phone( t: float, _L: float ):
+	move( "wait", t ); look.set_shader_parameter( "kind", 1 ); var a := deg_to_rad( 72. ); var up := ss( 8.4, 9.3, t ); var w := ss( 10.2, 10.9, t ); hand( EYE1, a + PI + .05 * sin( t * .8 ) - w * .9, -.02 + up * .62 - w * .5, t, 1. + up * 1.4 ); cam.fov = 62.; exp0 = 1.15
+	g( "rain", .35 ); air.set_shader_parameter( "mist", .003 )
+func s_cctv( t: float, _L: float ):
+	var u := floorf( t * 12. ) / 12.; g( "now", 14. + u ); move( "flee", u ); look.set_shader_parameter( "kind", 2 ); cam.position = Vector3( -1.2, 7.4, 21.5 ); cam.look_at( Vector3( -27., 0., -3. ) ); cam.fov = 78.; exp0 = 1.5
+func s_dash( t: float, _L: float ):
+	look.set_shader_parameter( "kind", 3 ); var x := 214. - 9. * t + .35 * t * t; cam.position = Vector3( x, 1.32 + .01 * sin( t * 21. ), 1.5 ); cam.rotation = Vector3( .05, PI / 2, .002 * sin( t * 13. ) ); cam.fov = 80.; g( "cut", Vector4( 1, 14., 0, -80. + floorf( maxf( 0., t - 3. ) * 2. ) / 2. * 60. ) ); exp0 = 1.3
+func s_run( t: float, _L: float ):
+	move( "street", t ); look.set_shader_parameter( "kind", 1 ); var x := 56. - 3.9 * t; hand( Vector3( x, 1.5 + .05 * absf( sin( t * 8.6 ) ), -.6 + .3 * sin( t * .9 ) ), -PI / 2 + .18 * sin( t * 1.1 ), -.02 + .03 * sin( t * 8.6 ), t, 3.2, 1.5 ); cam.fov = 66.; var fl := t - 4.; exp0 = 1.2
+	if fl > 0.: var e := exp( -fl * .75 ) * smoothstep( 0., .06, fl ); burst.visible = true; burst.rotation = Vector3( -.16, PI / 2 + .06, 0. ); burst.light_energy = 900. * e; air.set_shader_parameter( "burst", Vector3( 1., .82, .60 ) * 26. * e ); air.set_shader_parameter( "mist", .006 ); g( "flash", Color( 1, 1, 1 ) * ( 1. + 900. * e ) ); exp0 = 1.2 / ( 1. + 60. * exp( -fl * .75 ) * ss( .15, .9, fl ) ); look.set_shader_parameter( "white", ( 1. - ss( .10, .7, fl ) ) ); air.set_shader_parameter( "front", 128. - maxf( 0., fl - 1.2 ) * 19. ); g( "grid", 1. if fmod( fl, .23 ) > .11 or fl > 1.1 else .1 ); if fl > 1.1: g( "cut", Vector4( -1, 6., 0, -118. + ( fl - 1.1 ) * 30. ) )
+func s_thermal( t: float, _L: float ):
+	move( "bridge", t ); look.set_shader_parameter( "kind", 4 ); g( "therm", 1. ); env.tonemap_mode = Environment.TONE_MAPPER_LINEAR; exp0 = 1.; rain.visible = false; air.set_shader_parameter( "mist", 0. ); env.ssr_enabled = false; env.glow_enabled = false; var a := .5 + t * .035; var c := Vector3( 176., 0., 0. ); cam.position = c + Vector3( sin( a ) * 62., 58., -cos( a ) * 62. ); cam.look_at( c + Vector3( 0, 0, 0 ) ); cam.fov = lerpf( 40., 17., ss( 5., 9., t ) )

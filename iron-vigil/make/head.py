@@ -37,6 +37,7 @@ def sculpt( S, sex='m', age=.3, fat=0., h=1.5, seed=0, open_=0., base=False ):  
 	mo = L( 291 ); up, ui, li, lo = L( 0 ), L( 13 ), L( 14 ), L( 17 ); ml = ( ui[ 1 ] + li[ 1 ] ) / 2; hu, hl = abs( up[ 1 ] - ml ), abs( lo[ 1 ] - ml ); g = open_ * 9
 	c.push( ( 0, ml + hu * .45, up[ 2 ] ), ( 9, hu * .72, 9 ), .7 ).push( ( 11, ml + hu * .42, up[ 2 ] - 3 ), ( 10, hu * .6, 9 ), .7, mir=M ).push( ( 9, ml - hl * .48, lo[ 2 ] ), ( 13, hl * .62, 9 ), 1., mir=M )
 	c.bend( ( 0, ml - .4 - g * .5, ui[ 2 ] + 6.4 ), ( mo[ 0 ] * .55, ml + .9 - g * .4, ui[ 2 ] + 4.2 ), mo + ( .6, 0, 1.4 ), .45 + g * .5, .5 + g * .42, .7, k=2.6, op=1, mir=M )
+	if open_: c.ball( ( 0, ml - g * .12, ui[ 2 ] - 13 ), ( mo[ 0 ] * .93, g * .5, 25 ), k=.6, op=1 ).ball( ( 0, ml - 2, ui[ 2 ] - 24 ), ( mo[ 0 ] * .86, 15, 19 ), k=1.5, op=1 )  # the inside of the mouth
 	c.cone( sb + ( 0, -3, 3.4 ), up + ( 0, 2, 2.4 ), 1.5, 1.9, k=3.2, op=1 ).push( ( mo[ 0 ] + 3.4, mo[ 1 ] - .5, mo[ 2 ] ), ( 5, 7, 8 ), -.4, mir=M ).push( ( 0, lo[ 1 ] - 6.5, lo[ 2 ] - 1 ), ( 17, 5, 10 ), -1.3 )
 	if age > .1: c.bend( ( al[ 0 ] + 2, al[ 1 ] + 5, al[ 2 ] ), ( al[ 0 ] + 9, al[ 1 ] - 12, al[ 2 ] + 1.5 ), L( 291, 10, -1, 2 ), .5, .7 + 1.1 * age, .5, k=7, op=1, mir=M )
 	if not f: c.ball( ( 0, -143, -39 ), ( 6.5, 9, 8 ), k=9 )

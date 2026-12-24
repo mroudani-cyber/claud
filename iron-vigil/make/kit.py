@@ -11,20 +11,39 @@ _box = {}
 def _face( seg, na, nb ):  # grid lines of one side: place of the inner corner (-1..1) and lean of the normal
 	def ln( n ): a = np.tan( np.linspace( np.pi / 4, 0, seg + 1 ) ) * ( seg > 0 ); return np.concatenate( [ np.full( seg + 1, -1. ), np.linspace( -1, 1, n + 1 )[ 1:-1 ], np.full( seg + 1, 1. ) ] ), np.concatenate( [ -a, np.zeros( n - 1 ), a[ ::-1 ] ] )
 	( ta, la ), ( tb, lb ) = ln( na ), ln( nb ); A, B = np.meshgrid( np.arange( len( ta ) ), np.arange( len( tb ) ), indexing='ij' ); q = np.arange( A.size ).reshape( A.shape ); a, b, c, d = q[ :-1, :-1 ], q[ 1:, :-1 ], q[ 1:, 1: ], q[ :-1, 1: ]; F = np.concatenate( [ np.stack( [ a, b, c ], -1 ).reshape( -1, 3 ), np.stack( [ a, c, d ], -1 ).reshape( -1, 3 ) ] ); return ta[ A ].ravel(), la[ A ].ravel(), tb[ B ].ravel(), lb[ B ].ravel(), F
+_boss = None
+def _work( i ): fn, a, o, M, room, chunk, fine, den = _boss.jobs[ i ]; k = Kit( 1000 + i ); k.M, k.room, k.chunk, k.fine, k.den = M, room, chunk, fine, den; fn( k, *a, **o ); return k.out, k.charts, k.lights, k.col, k.marks
 class Kit:
-	def __init__( s, seed=1 ): s.M = np.eye( 4 ); s.st = []; s.room = 'x'; s.out = []; s.charts = [ ]; s.r = np.random.default_rng( seed ); s.lights = []; s.col = []; s.tint = ( 1, 1, 1 ); s.den = 1.; s.marks = []; s.dyn = None; s.lampid = None
+	def __init__( s, seed=1 ): s.M = np.eye( 4 ); s.st = []; s.room = 'x'; s.out = []; s.charts = [ ]; s.r = np.random.default_rng( seed ); s.lights = []; s.col = []; s.tint = ( 1, 1, 1 ); s.den = 1.; s.marks = []; s.dyn = None; s.lampid = None; s.chunk = 0; s.fine = 0; s.jobs = []
 	def at( s, *m ):  # with k.at( T(..), R(..) ): things are placed there
 		k = s
 		class C:
 			def __enter__( c ): k.st.append( k.M ); [ setattr( k, 'M', k.M @ q ) for q in m ]; return k
 			def __exit__( c, *a ): k.M = k.st.pop()
 		return C()
+	def job( s, fn, *a, **o ): s.jobs.append( ( fn, a, o, s.M.copy(), s.room, s.chunk, s.fine, s.den ) )  # done later, by all hands: run()
+	def run( s, hands=4 ):
+		global _boss; import multiprocessing as mp; _boss = s; J, n = s.jobs, len( s.jobs )
+		with mp.get_context( 'fork' ).Pool( hands ) as p: res = p.map( _work, range( n ), chunksize=1 )
+		for out, charts, lights, col, marks in res:
+			b, m = len( s.charts ), len( s.marks ); s.charts += charts; s.lights += lights; s.col += [ ( r, M, d, None if y is None else y + m ) for r, M, d, y in col ]; s.marks += marks
+			for q in out:
+				if q[ 'L' ] is not None: q[ 'L' ][ :, 0 ] += b
+				if q[ 'dyn' ] is not None: q[ 'dyn' ] += m
+			s.out += out
+		s.jobs = []; _boss = None; return s
+	def small( s, far=1 ):  # what is made inside is only seen from near by: 1 to 28 m, 2 to 70 m
+		k = s
+		class C:
+			def __enter__( c ): c.o = k.fine; k.fine = far if not c.o else min( far, c.o ); return k
+			def __exit__( c, *a ): k.fine = c.o
+		return C()
 	def chart( s, w, h, den=1. ): s.charts.append( ( w, h, den * s.den ) ); return len( s.charts ) - 1
 	def add( s, mat, P, N, U, Tn, B, F, tint=None, edge=None, L=None, uvr=True, R=None ):  # R: where light is taken, if not at the corners themselves. Tn: way of +u, B: way of -v (both in the local frame)
 		M = s.M; A = M[ :3, :3 ]; n = len( P ); det = np.linalg.det( A ); P = P @ A.T + M[ :3, 3 ]; R = None if R is None else ( R @ A.T + M[ :3, 3 ] ).astype( f4 ); IT = np.linalg.inv( A ).T; N = norm( N @ IT.T ); Tn = norm( np.broadcast_to( Tn, ( n, 3 ) ) @ A.T ); B = np.broadcast_to( B, ( n, 3 ) ) @ A.T; w = np.where( ( np.cross( N, Tn ) * B ).sum( 1 ) < 0, -1., 1. ); F = F[ :, ::-1 ] if det < 0 else F
 		if uvr: U = U + s.r.random( 2 ) * 3
 		t = np.asarray( s.tint if tint is None else hexc( tint ) if isinstance( tint, str ) else tint, float ); C = np.ones( ( n, 4 ) ); C[ :, :3 ] = t; C[ :, 3 ] = 0 if edge is None else edge
-		s.out.append( dict( R=R, room=s.room, mat=mat, P=P.astype( f4 ), N=N.astype( f4 ), T=np.concatenate( [ Tn, w[ :, None ] ], 1 ).astype( f4 ), U=U.astype( f4 ), C=C.astype( f4 ), F=F.astype( np.int32 ), L=None if L is None else L.astype( f4 ), dyn=s.dyn, lamp=s.lampid ) )
+		s.out.append( dict( R=R, room=s.room, mat=mat, P=P.astype( f4 ), N=N.astype( f4 ), T=np.concatenate( [ Tn, w[ :, None ] ], 1 ).astype( f4 ), U=U.astype( f4 ), C=C.astype( f4 ), F=F.astype( np.int32 ), L=None if L is None else L.astype( f4 ), dyn=s.dyn, lamp=s.lampid, chunk=s.chunk, fine=s.fine ) )
 	def box( s, mat, c, d, r=.002, seg=1, tint=None, grain=None, lm=None, sub=.45, skip='', uvr=True, col=False ):  # c centre, d size; skip: sides nobody sees, e.g. '-y'
 		c, d = np.asarray( c, float ), np.asarray( d, float ); h = d / 2; r = min( r, h.min() * .98 ) * ( seg > 0 ); hi = h - r; o = np.sort( d ); lm = ( o[ 1 ] > .22 and o[ 2 ] > .3 ) if lm is None else lm; g = int( np.argmax( d ) ) if grain is None else 'xyz'.index( grain ); Ps, Ns, Us, Ts, Bs, Fs, Es, Ls, k = [], [], [], [], [], [], [], [], 0; Rs = []
 		off = s.r.random( 3 ) * 3 if uvr else np.zeros( 3 )
@@ -125,7 +144,12 @@ def cell( name, r ):  # where a print lies on the big sheet; a name ending in * 
 	if name.endswith( '*' ): q = sorted( c for c in _cells if c.startswith( name[ :-1 ] ) ); name = q[ r.integers( len( q ) ) ]
 	return _cells[ name ]
 def area( q ): x, y = q[ :, 0 ], q[ :, 1 ]; return .5 * float( ( x * np.roll( y, -1 ) - np.roll( x, -1 ) * y ).sum() )
-def earcut( q ):  # triangles of a simple outline
+_ears = {}
+def earcut( q ):  # the same outline ( a letter, a stone ) is cut only once
+	q = np.asarray( q, float ); h = np.round( ( q - q[ 0 ] ) * 1e6 ).astype( np.int64 ).tobytes(); F = _ears.get( h )
+	if F is None: F = _ears[ h ] = _earcut( q )
+	return F.copy()
+def _earcut( q ):  # triangles of a simple outline
 	n = len( q ); idx = list( range( n ) ); q = np.asarray( q, float ); F = []
 	if area( q ) < 0: idx = idx[ ::-1 ]
 	cr = lambda a, b, c: ( b[ 0 ] - a[ 0 ] ) * ( c[ 1 ] - a[ 1 ] ) - ( b[ 1 ] - a[ 1 ] ) * ( c[ 0 ] - a[ 0 ] ); g = 0

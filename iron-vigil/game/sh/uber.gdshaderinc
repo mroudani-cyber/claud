@@ -31,6 +31,7 @@ varying vec4 v0; varying vec4 v1; varying vec4 v2; varying float v3;
 uniform sampler3D p0 : filter_linear, repeat_disable; uniform sampler3D p1 : filter_linear, repeat_disable; uniform sampler3D p2 : filter_linear, repeat_disable; uniform vec3 plo; uniform vec3 phi; uniform vec3 pn;
 #endif
 global uniform float now;
+global uniform float therm;   // 1: seen by its heat
 varying vec3 wp;
 #ifdef FOLK
 uniform sampler2D vp : filter_nearest, repeat_disable; uniform sampler2D vn : filter_nearest, repeat_disable; uniform float frames = 1.; uniform float fps = 30.; uniform int count = 1; uniform float looped = 1.; uniform float dye = 0.; varying flat vec4 who;
@@ -68,7 +69,7 @@ vec3 home( vec2 q, vec2 wh, vec3 d, vec4 w ) {  // a room behind the glass: q on
 #endif
 void vertex() {
 #ifdef FOLK
-	who = INSTANCE_CUSTOM; int vi = int( UV2.x + .5 ), fn = int( frames ); float f = ( now * ( who.y > 0. ? who.y : 1. ) + who.x ) * fps; f = looped > .5 ? mod( f, frames ) : clamp( f, 0., frames - 1.001 ); int fA = min( int( f ), fn - 1 ), fB = looped > .5 ? ( fA + 1 ) % fn : min( fA + 1, fn - 1 ); float fa = fract( f );
+	who = INSTANCE_CUSTOM; int vi = int( UV2.x + .5 ), fn = int( frames ); float f = ( now * ( who.y > 0. ? who.y : 1. ) + who.x ) * fps; f = looped > .5 ? mod( f, frames ) : clamp( f < 0. ? abs( mod( -f * .55, fps * 1.7 ) - fps * .85 ) : f, 0., frames - 1.001 ); int fA = min( int( f ), fn - 1 ), fB = looped > .5 ? ( fA + 1 ) % fn : min( fA + 1, fn - 1 ); float fa = fract( f );
 	VERTEX = mix( texelFetch( vp, cell( fA, vi ), 0 ).xyz, texelFetch( vp, cell( fB, vi ), 0 ).xyz, fa ); NORMAL = normalize( mix( texelFetch( vn, cell( fA, vi ), 0 ).xyz, texelFetch( vn, cell( fB, vi ), 0 ).xyz, fa ) * 2. - 1. );
 #endif
 	wp = ( MODEL_MATRIX * vec4( VERTEX, 1. ) ).xyz;
@@ -163,4 +164,22 @@ void fragment() {
 #ifdef KIND_GLASS
 	float fr = f0 + ( 1. - f0 ) * pow( 1. - ndv, 5. ); ALPHA = clamp( fr + ( 1. - min( mul.r * tint.r, mul.g * tint.g ) ) * .8 + .03, 0., 1. ); ALBEDO = alb * .3;
 #endif
+	if( therm > .5 ) { float q = .15 + .05 * n3( wp * .7 ) + .04 * ( 1. - wn0.y );
+#if defined( LM ) || defined( VL ) || defined( PV )
+		IRRADIANCE = vec4( 0., 0., 0., 1. );
+#endif
+#if defined( KIND_PANE )
+		q = .24 + .16 * tint.r;
+#elif defined( KIND_GLOW )
+		q = COLOR.a > .01 ? .62 : .2;
+#elif defined( FOLK )
+#if defined( KIND_FACE ) || defined( KIND_EYE )
+		q = .98;
+#elif defined( KIND_HAIR )
+		q = .62;
+#else
+		q = .74 + .10 * n3( wp * 6. ) + .16 * step( 1.5, dye ) * step( dye, 2.5 );
+#endif
+#endif
+		ALBEDO = vec3( 0. ); METALLIC = 0.; SPECULAR = 0.; ROUGHNESS = 1.; EMISSION = vec3( q * ( .82 + .18 * ndv ) ); }
 }

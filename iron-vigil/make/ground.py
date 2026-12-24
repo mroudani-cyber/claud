@@ -24,14 +24,15 @@ def kerb( k, a, b, r, drop=.13 ):  # granite, stone by stone
 	a, b = np.array( a, float ), np.array( b, float ); L = np.linalg.norm( b - a ); d = ( b - a ) / L; ang = np.degrees( np.arctan2( -d[ 1 ], d[ 0 ] ) ); x = 0.; out = 1 if a[ 1 ] > 0 or ( a[ 1 ] == b[ 1 ] and a[ 1 ] > 0 ) else -1
 	while x < L - .05:
 		l = min( r.uniform( .8, 1.25 ), L - x ); l = L - x if L - x - l < .35 else l; c = a + d * ( x + l / 2 )
-		with k.at( T( c[ 0 ], -.045 + r.normal( 0, .002 ), c[ 1 ] ), R( 'y', ang + r.normal( 0, .1 ) ) ): k.box( 'granite', ( 0, -.02, .07 * out ), ( l - .007, .15, .15 ), .014, 2, r.choice( ( 'c8c4bc', 'b8b4ac', 'd0ccc4', 'aaa69e' ) ), 'x', lm=False, skip='-y' )
+		with k.at( T( c[ 0 ], -.045 + r.normal( 0, .002 ), c[ 1 ] ), R( 'y', ang + r.normal( 0, .1 ) ) ): k.box( 'granite', ( 0, -.02, .07 * out ), ( l - .007, .15, .15 ), .014, 1, r.choice( ( 'c8c4bc', 'b8b4ac', 'd0ccc4', 'aaa69e' ) ), 'x', lm=False, skip='-y' )
 		x += l
 def drain( k, x, z, y ):
 	k.box( 'iron', ( x, y - .035, z ), ( .52, .09, .34 ), 0, 0, '0a0a0a', lm=False ); [ k.box( 'iron', ( x, y + .012, z + q ), ( .50, .012, .02 ), .002, 1, '3a3734', lm=False ) for q in ( -.16, .16 ) ]; [ k.box( 'iron', ( x + q, y + .012, z ), ( .020, .014, .32 ), .002, 1, '3a3734', lm=False ) for q in np.linspace( -.24, .24, 12 ) ]
 def manhole( k, x, z, y ):
-	t = np.linspace( 0, 2 * np.pi, 9 )[ :-1 ]; k.lathe( 'iron', [ ( .36, -.02 ), ( .36, .006 ), ( .33, .006 ), ( .33, .006 ), ( .325, .000 ), ( .32, .006 ), ( .32, .006 ), ( 0, .006 ) ], 28, ( x, y, z ), '34312e' ); [ k.box( 'iron', ( x + a, y + .008, z + b ), ( .055, .008, .022 ) if ( i + j ) % 2 else ( .022, .008, .055 ), .002, 1, '3c3935', lm=False ) for i, a in enumerate( np.arange( -.26, .27, .075 ) ) for j, b in enumerate( np.arange( -.26, .27, .075 ) ) if a * a + b * b < .29 ** 2 ]
+	t = np.linspace( 0, 2 * np.pi, 9 )[ :-1 ]; k.lathe( 'iron', [ ( .36, -.02 ), ( .36, .006 ), ( .33, .006 ), ( .33, .006 ), ( .325, .000 ), ( .32, .006 ), ( .32, .006 ), ( 0, .006 ) ], 28, ( x, y, z ), '34312e' ); [ k.box( 'iron', ( x + a, y + .008, z + b ), ( .055, .008, .022 ) if ( i + j ) % 2 else ( .022, .008, .055 ), 0, 0, '3c3935', lm=False, skip='-y' ) for i, a in enumerate( np.arange( -.26, .27, .075 ) ) for j, b in enumerate( np.arange( -.26, .27, .075 ) ) if a * a + b * b < .29 ** 2 ]
+def sqh( x0, z0, x1, z1, y=0. ): return lambda x, z: y - .05 * ( .5 - .5 * np.cos( 2 * np.pi * ( x - x0 ) / ( x1 - x0 ) * 2 ) ) * ( .5 - .5 * np.cos( 2 * np.pi * ( z - z0 ) / ( z1 - z0 ) * 2 ) ) + .008 * np.sin( x * .9 + z * .4 ) * np.sin( z * .8 - x * .3 )
 def square( k, x0, z0, x1, z1, y=0., den=.7, seed=0, gap=None ):  # setts laid in fields, bands of slabs between, falling a little to its drains
-	r = np.random.default_rng( seed ); nx, nz = max( 1, int( round( ( x1 - x0 ) / 8 ) ) ), max( 1, int( round( ( z1 - z0 ) / 8 ) ) ); sx, sz = ( x1 - x0 ) / nx, ( z1 - z0 ) / nz; f = lambda x, z: y - .05 * ( .5 - .5 * np.cos( 2 * np.pi * ( x - x0 ) / ( x1 - x0 ) * 2 ) ) * ( .5 - .5 * np.cos( 2 * np.pi * ( z - z0 ) / ( z1 - z0 ) * 2 ) ) + .008 * np.sin( x * .9 + z * .4 ) * np.sin( z * .8 - x * .3 )
+	r = np.random.default_rng( seed ); nx, nz = max( 1, int( round( ( x1 - x0 ) / 8 ) ) ), max( 1, int( round( ( z1 - z0 ) / 8 ) ) ); sx, sz = ( x1 - x0 ) / nx, ( z1 - z0 ) / nz; f = sqh( x0, z0, x1, z1, y )
 	def piece( m, a, b, c, d, q=5, turn=False, tint=None ): xs, zs = np.linspace( a, b, q if b - a > 2 else 2 ), np.linspace( c, d, q if d - c > 2 else 2 ); P = np.array( [ [ ( x, f( x, z ), z ) for x in xs ] for z in zs ] ); U = np.array( [ [ ( z, x ) if turn else ( x, z ) for x in xs ] for z in zs ] ); k.grid( m, P, U, lm=True, uvr=False, den=den, tint=tint, flip=True )
 	b = .9
 	for i in range( nx ):
@@ -122,9 +123,8 @@ def shelter( k, x, z, ang=0, w=4.2 ):  # tram stop: glass, a bench, a lit board
 	with k.at( T( x, 0, z ), R( 'y', ang ) ):
 		for a in ( -w / 2, 0, w / 2 ): k.box( 'metalpaint', ( a, 1.25, -.65 ), ( .07, 2.5, .07 ), .006, 1, '2a2d30', lm=False )
 		k.box( 'metalpaint', ( 0, 2.52, -.05 ), ( w + .3, .09, 1.55 ), .012, 2, '2a2d30', lm=False ); [ quad( k, 'shop', ( a + .05, .22, -.65 ), ( a + w / 2 - .05, .22, -.65 ), ( a + w / 2 - .05, 2.3, -.65 ), ( a + .05, 2.3, -.65 ) ) for a in ( -w / 2, 0 ) ]; quad( k, 'shop', ( -w / 2, .22, -.6 ), ( -w / 2, .22, .5 ), ( -w / 2, 2.3, .5 ), ( -w / 2, 2.3, -.6 ) ); k.box( 'oak', ( -.4, .46, -.38 ), ( 2.2, .04, .36 ), .008, 2, None, 'x', lm=False ); [ k.box( 'steel', ( a, .23, -.38 ), ( .04, .44, .30 ), .004, 1, lm=False ) for a in ( -1.2, .4 ) ]
-		k.box( 'metalpaint', ( w / 2, 1.28, .05 ), ( .14, 2.05, 1.24 ), .012, 2, '2a2d30', lm=False ); x0, a, x1, b = cell( 'photo_*', k.r ); [ quad( k, 'opal', ( w / 2 + s * .073, .42, .05 - s * .54 * -1 ), ( w / 2 + s * .073, .42, .05 + s * .54 * -1 ), ( w / 2 + s * .073, 2.16, .05 + s * .54 * -1 ), ( w / 2 + s * .073, 2.16, .05 - s * .54 * -1 ), 'd8dce0' ) for s in ( -1, 1 ) ]
-		for q in k.out[ -2: ]: q[ 'C' ][ :, 3 ] = ( np.log2( 3.2 ) + 4 ) / 16
-		[ k.light( ( w / 2 + s * .12, 1.3, .05 ), 700, 5200, .3, 'baked', ( s, 0, 0 ), 88, 'out' ) for s in ( -1, 1 ) ]; k.box( 'opal', ( 0, 2.465, -.1 ), ( w * .7, .02, .10 ), 0, 0, 'e8ecf0', lm=False ); k.out[ -1 ][ 'C' ][ :, 3 ] = ( np.log2( 40. ) + 4 ) / 16; k.light( ( 0, 2.44, -.1 ), 900, 4000, .3, 'baked', ( 0, -1, 0 ), 85, 'out' )
+		k.box( 'metalpaint', ( w / 2, 1.28, .05 ), ( .14, 2.05, 1.24 ), .012, 2, '2a2d30', lm=False ); [ _in( k, T( w / 2 + s * .074, 1.29, .05 ) @ R( 'y', 90 * s ), Kit.pic, 'photo_*', 1.08, 1.74, None, 'screen' ) for s in ( -1, 1 ) ]
+		[ k.light( ( w / 2 + s * .12, 1.3, .05 ), 420, 5200, .3, 'baked', ( s, 0, 0 ), 88, 'out' ) for s in ( -1, 1 ) ]; k.box( 'opal', ( 0, 2.465, -.1 ), ( w * .7, .02, .10 ), 0, 0, 'e8ecf0', lm=False ); k.out[ -1 ][ 'C' ][ :, 3 ] = ( np.log2( 40. ) + 4 ) / 16; k.light( ( 0, 2.44, -.1 ), 900, 4000, .3, 'baked', ( 0, -1, 0 ), 85, 'out' )
 def sign( k, x, z, ang=0, kind='stop', h=2.5 ):
 	with k.at( T( x, 0, z ), R( 'y', ang ) ):
 		k.cyl( 'zinc', ( 0, h / 2, 0 ), .03, h, 'y', 10 )

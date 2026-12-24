@@ -55,26 +55,27 @@ def window_( k, x, y, w, h, who, st='T', d=.16, fr='e4e1d8', wall=( 'stucco', No
 	elif st == 'sash': T_ = ( b + e ) / 2; leaf( a, b, c, T_ + .02, 1, 1 ); leaf( a, T_ - .02, c, e, 1, 1 )
 	elif st == 'tilt': u = a + ( c - a ) * .36; bars( k, mat, fr, [ ( u - .03, b, u + .03, e ) ], z + .004, .07, r ); leaf( a, b, u - .03, e ); leaf( u + .03, b, c, e )
 	else: leaf( a, b, c, e )
-	bars( k, mat, fr, S, z - .008, .05, r )
+	with k.small( 2 ): bars( k, mat, fr, S, z - .008, .05, r )
 	for p in panes: pane( k, *p, z - .034, who, x, y, w, h )
 ARCHI = [ ( 0, 0 ), ( 0, .045 ), ( 0, .045 ), ( .030, .045 ), ( .034, .055 ), ( .075, .055 ), ( .080, .070 ), ( .080, .070 ), ( .115, .070 ), ( .115, .070 ), ( .115, 0 ) ]
-def surround( k, x, y, w, h, mat, tint, s=1. ): k.sweep( mat, [ ( a * s, b * s ) for a, b in ARCHI ], [ ( x + w, y, 0 ), ( x + w, y + h, 0 ), ( x, y + h, 0 ), ( x, y, 0 ) ], tint=tint, up=( 0, 0, 1 ) )
+def surround( k, x, y, w, h, mat, tint, s=1. ):
+	with k.small( 2 ): k.sweep( mat, [ ( a * s, b * s ) for a, b in ARCHI ], [ ( x + w, y, 0 ), ( x + w, y + h, 0 ), ( x, y + h, 0 ), ( x, y, 0 ) ], tint=tint, up=( 0, 0, 1 ) )
 HOODP = [ ( 0, 0 ), ( .05, 0 ), ( .05, 0 ), ( .055, .02 ), ( .075, .045 ), ( .12, .055 ), ( .12, .055 ), ( .12, .10 ), ( .12, .10 ), ( .135, .12 ), ( .15, .135 ), ( .15, .135 ), ( .15, .155 ), ( .15, .155 ), ( 0, .175 ) ]  # ( out, up ) of a small cornice
 def cornice( k, x0, x1, y, mat, tint, s=1., prof=HOODP, back=True ):  # runs along the front and turns back into the wall at both ends
 	p = [ ( x1, y, -.02 if back else 0 ), ( x1, y, 0 ), ( x0, y, 0 ), ( x0, y, -.02 if back else 0 ) ]; k.sweep( mat, [ ( a * s, b * s ) for a, b in prof ], [ ( x1, y, 0 ), ( x0, y, 0 ) ], tint=tint ); 
 	for x, sg in ( ( x0, -1 ), ( x1, 1 ) ): q = np.array( [ ( a * s, b * s ) for i, ( a, b ) in enumerate( prof ) if i == 0 or prof[ i - 1 ] != ( a, b ) ] ); k.poly( mat, q, ( x, y, 0 ), ( 0, 0, 1 ), ( 0, 1, 0 ), ( sg, 0, 0 ), tint )
 def console( k, x, y, mat, tint, w=.12, h=.26, d=.13 ):  # a scrolled bracket under a cornice, its top at y
 	a = np.linspace( 0, 1, 12 ); q = [ ( 0, -h ), ( 0, 0 ), ( d, 0 ) ] + [ ( d * ( 1 - t * .86 ) + .018 * np.sin( t * 2 * np.pi ), -h * t ) for t in a[ 1: ] ]
-	with k.at( T( x, y, 0 ), R( 'y', -90 ) ): k.prism( mat, np.array( q ), w, .006, 1, tint )
+	with k.at( T( x, y, 0 ), R( 'y', -90 ) ), k.small( 2 ): k.prism( mat, np.array( q ), w, .006, 1, tint )
 def pediment( k, x0, x1, y, mat, tint, kind=0, rise=.34, d=.15 ):
 	w = x1 - x0; m = ( x0 + x1 ) / 2
 	if kind == 0: q = [ ( x0, y ), ( x1, y ), ( m, y + rise ) ]; top = [ ( x1 + .02, y, 0 ), ( m, y + rise, 0 ), ( x0 - .02, y, 0 ) ]
 	else: a = np.linspace( 0, 1, 15 ); q = [ ( x1 - w * t, y + rise * .85 * np.sin( np.pi * t ) ) for t in a ][ ::1 ]; top = [ ( *p, 0 ) for p in q ]
 	k.poly( mat, q, ( 0, 0, .05 ), ( 1, 0, 0 ), ( 0, 1, 0 ), ( 0, 0, 1 ), tint ); k.sweep( mat, [ ( 0, 0 ), ( 0, d * .7 ), ( 0, d * .7 ), ( .03, d * .75 ), ( .05, d ), ( .05, d ), ( .085, d ), ( .085, d ), ( .10, 0 ) ], top, tint=tint, up=( 0, 0, 1 ) )
 def keystone( k, x, y, mat, tint, h=.34, w=.17, d=.07 ):
-	with k.at( T( x, y, 0 ) ): k.prism( mat, [ ( -w * .40, 0 ), ( w * .40, 0 ), ( w * .62, h ), ( -w * .62, h ) ], d * 2, .010, 2, tint )
+	with k.at( T( x, y, 0 ) ), k.small( 2 ): k.prism( mat, [ ( -w * .40, 0 ), ( w * .40, 0 ), ( w * .62, h ), ( -w * .62, h ) ], d * 2, .010, 2, tint )
 def dentils( k, x0, x1, y, mat, tint, w=.10, h=.13, d=.09, gap=.115 ): n = int( ( x1 - x0 - w ) / ( w + gap ) ); s = ( x1 - x0 - w ) / n; [ k.box( mat, ( x0 + w / 2 + i * s, y + h / 2, d / 2 ), ( w, h, d ), 0, 0, tint, lm=False, skip='-z' ) for i in range( n + 1 ) ]
-def quoins( k, x, y0, y1, side, mat, tint, h=.32 ): n = int( round( ( y1 - y0 ) / h ) ); hh = ( y1 - y0 ) / n; [ k.box( mat, ( x + side * ( .24 if i % 2 else .16 ) / 1, y0 + ( i + .5 ) * hh, .015 ), ( .48 if i % 2 else .32, hh - .012, .05 ), .010, 1, tint, lm=False, skip='-z' ) for i in range( n ) ]
+def quoins( k, x, y0, y1, side, mat, tint, h=.32 ): n = int( round( ( y1 - y0 ) / h ) ); hh = ( y1 - y0 ) / n; [ k.box( mat, ( x + side * ( .24 if i % 2 else .16 ) / 1, y0 + ( i + .5 ) * hh, .015 ), ( .48 if i % 2 else .32, hh - .012, .05 ), .008, 1 if i < 8 else 0, tint, lm=False, skip='-z' ) for i in range( n ) ]
 def railing( k, pts, h=1.0, mat='rail', tint=IRON, gap=.115, deco=0, y=0. ):  # iron round a balcony, pts ( x, z )
 	P = [ np.array( ( a, 0, b ), float ) for a, b in pts ]
 	for yy, t in ( ( y + h, .022 ), ( y + .09, .012 ) ): k.tube( mat, [ p + ( 0, yy, 0 ) for p in P ], t, 6, tint, 1 )
@@ -82,7 +83,7 @@ def railing( k, pts, h=1.0, mat='rail', tint=IRON, gap=.115, deco=0, y=0. ):  # 
 		l = np.linalg.norm( b - a ); n = max( 1, int( l / gap ) )
 		for i in range( n + 1 ):
 			p = a + ( b - a ) * i / n; k.cyl( mat, p + ( 0, y + h / 2 + .04, 0 ), .007 if 0 < i < n else .015, h - .08, 'y', 4 if 0 < i < n else 6, tint, .001 )
-			if deco and i < n:
+			if deco and i < n and i % 2 == 0:
 				c = a + ( b - a ) * ( i + .5 ) / n; e = ( b - a ) / l; t = np.linspace( 0, 2 * np.pi, 9 )
 				for cy, rr_ in ( ( y + h - .10, gap * .36 ), ( y + .20, gap * .36 ) ): k.tube( mat, [ c + e * ( rr_ * np.cos( q ) ) + np.array( ( 0, cy + rr_ * np.sin( q ), 0 ) ) for q in t ], .005, 3, tint, 1, False )
 def balcony( k, x0, x1, y, d=.95, deco=1, tint=IRON, slab='granite', st_=STONE ):
@@ -142,9 +143,9 @@ def goods( k, kind, w, d, y ):  # laid out behind the glass, x -w/2 .. w/2, z 0 
 	r = k.r; k.box( 'woodpaint' if kind not in ( 'bread', 'wine', 'antik' ) else 'oak', ( 0, y - .02, -d / 2 ), ( w, .04, d ), .003, 1, 'cfc8ba' if kind not in ( 'bread', 'wine', 'antik' ) else None, 'x', lm=False ); k.box( 'woodpaint', ( 0, y / 2, -.03 ), ( w, y, .04 ), 0, 0, '3a3630', lm=False )
 	if kind == 'bread':
 		for x in np.arange( -w / 2 + .3, w / 2 - .2, .46 ):
-			with k.at( T( x, y, -d * .45 ) ): basket( k, .19, .12, 'a07a48' )
+			with k.at( T( x, y, -d * .45 ) ): k.lathe( 'linen', [ ( 0, .004 ), ( .16, 0 ), ( .175, .01 ), ( .20, .115 ), ( .205, .125 ), ( .195, .125 ), ( .165, .02 ), ( 0, .015 ) ], 16, tint='a07a48' )
 			for _ in range( 5 ):
-				with k.at( T( x + r.uniform( -.09, .09 ), y + .13 + r.uniform( 0, .05 ), -d * .45 + r.uniform( -.09, .09 ) ), R( 'y', r.uniform( 0, 180 ) ), S( 1, .62, 1.7 ) ): ball( k, .055, 'bread', 'd8a870', .055 )
+				with k.at( T( x + r.uniform( -.09, .09 ), y + .10 + r.uniform( 0, .05 ), -d * .45 + r.uniform( -.09, .09 ) ), R( 'y', r.uniform( 0, 180 ) ), S( 1, .62, 1.7 ) ): k.lathe( 'bread', [ ( .055 * np.sin( a ), .055 - .055 * np.cos( a ) ) for a in np.linspace( 0, np.pi, 7 ) ], 10, tint='d8a870' )
 	elif kind == 'books':
 		for i, x in enumerate( np.arange( -w / 2 + .2, w / 2 - .15, .26 ) ):
 			with k.at( T( x, y + .0, -d * .5 + .12 * ( i % 2 ) ), R( 'x', -16 ) ): k.box( 'cardcover', ( 0, .13, 0 ), ( .165, .24, .024 ), .001, 1, r.choice( ( '7a2a24', '24405c', 'c8b080', '3c5a40', 'a8501c', '202428', 'd8d2c4' ) ), lm=False ); pic_at( k, 'photo_*', .15, .20, 0, .14, .0127 )
@@ -181,13 +182,15 @@ def plant_( k, x, y, z, r, s=1. ):
 def shop( k, x0, w, h, name, plinth=.42, door=None, style=0, depth=4.2, awn=None, on=True ):  # x0 its left edge, the hole is w x h
 	s, body, lt, font, what = SHOPS[ name ]; r = k.r; d = .22; mat = 'woodpaint' if style == 0 else 'metalpaint'; X = x0 + w; m = x0 + w / 2; door = ( r.choice( ( 0, 1, 2 ) ) if door is None else door ); dw = 1.05; fas = .52; H_ = h - fas; dx = { 0: x0 + dw / 2 + .10, 1: m, 2: X - dw / 2 - .10 }[ int( door ) ]
 	# the room
-	D = depth; wl = r.choice( ( 'd8d2c2', 'c8ccc4', 'd9c9ae', 'b8c0c0' ) ); quad( k, 'plaster', ( x0, 0, -D ), ( X, 0, -D ), ( X, h, -D ), ( x0, h, -D ), wl, True, .5 ); quad( k, 'plaster', ( x0, 0, -.1 ), ( x0, 0, -D ), ( x0, h, -D ), ( x0, h, -.1 ), wl, True, .5 ); quad( k, 'plaster', ( X, 0, -D ), ( X, 0, -.1 ), ( X, h, -.1 ), ( X, h, -D ), wl, True, .5 ); quad( k, r.choice( ( 'oak', 'terrazzo', 'tile_check' ) ), ( x0, .03, -.1 ), ( X, .03, -.1 ), ( X, .03, -D ), ( x0, .03, -D ), None, True, .5 ); quad( k, 'ceiling', ( x0, h, -D ), ( X, h, -D ), ( X, h, -.1 ), ( x0, h, -.1 ), 'dcd8d0', True, .4 )
+	D = depth; wl = r.choice( ( '8a6a4a', '4a5a50', '9a8a70', '5a5048', '7a4a3a', '98a09a' ) ); quad( k, 'plaster', ( x0, 0, -D ), ( X, 0, -D ), ( X, h, -D ), ( x0, h, -D ), wl, True, .5 ); quad( k, 'plaster', ( x0, 0, -.1 ), ( x0, 0, -D ), ( x0, h, -D ), ( x0, h, -.1 ), wl, True, .5 ); quad( k, 'plaster', ( X, 0, -D ), ( X, 0, -.1 ), ( X, h, -.1 ), ( X, h, -D ), wl, True, .5 ); quad( k, r.choice( ( 'oak', 'terrazzo', 'tile_check' ) ), ( x0, .03, -.1 ), ( X, .03, -.1 ), ( X, .03, -D ), ( x0, .03, -D ), None, True, .5 ); quad( k, 'ceiling', ( x0, h, -D ), ( X, h, -D ), ( X, h, -.1 ), ( x0, h, -.1 ), 'dcd8d0', True, .4 )
 	if on:
 		n = max( 2, int( w / 1.6 ) )
 		for i in range( n ):
-			for zz in ( -.75, -2.6 ): x = x0 + ( i + .5 ) * w / n; glow( k, 'opal', [ ( 0, -.02 ), ( .055, -.02 ), ( .06, 0 ) ], 14000 if zz > -1 else 9000, 3000, 12, ( x, h - .01, zz ) ); k.light( ( x, h - .05, zz ), 620 if zz > -1 else 520, 3000, .05, 'baked', ( 0, -1, .12 ), 74, 'out' )
-	for q in range( 3 ):  # shelves along the back
-		yy = .9 + q * .45; k.box( 'oak', ( m, yy, -D + .16 ), ( w * .8, .025, .28 ), 0, 0, None, 'x', lm=False ); n = int( w * .8 / .15 ); [ k.box( 'cardcover', ( m - w * .4 + ( i + .5 ) * w * .8 / n, yy + .11, -D + .16 ), ( .10, r.uniform( .12, .28 ), .12 ), 0, 0, r.choice( ( 'b86a3a', 'c8b88a', '4a6a6a', '8a3a2a', 'd8d2c4', '3a4a5a' ) ), lm=False, skip='-z' ) for i in range( n ) if r.random() < .82 ]
+			for zz in ( -.75, -2.6 ): x = x0 + ( i + .5 ) * w / n; glow( k, 'opal', [ ( 0, -.02 ), ( .055, -.02 ), ( .06, 0 ) ], 9000 if zz > -1 else 6000, 3000, 12, ( x, h - .01, zz ) ); k.light( ( x, h - .05, zz ), 430 if zz > -1 else 420, 3000, .05, 'baked', ( 0, -1, .12 ), 74, 'out' )
+	with k.small( 2 ):
+		for q in range( 5 ):  # shelves along the back
+			yy = .55 + q * .46; k.box( 'oak', ( m, yy, -D + .16 ), ( w * .86, .03, .30 ), 0, 0, None, 'x', lm=False ); n = int( w * .86 / .17 ); fam = [ ( 'b86a3a', 'c8b88a', '4a6a6a' ), ( '8a3a2a', 'd8d2c4', '3a4a5a' ), ( 'c8a040', '5a6a3a', 'e0dcd0' ), ( '2a3a50', 'a8a49c', 'b84a30' ) ][ int( r.integers( 4 ) ) ]; hh = r.uniform( .16, .32 ); [ k.box( 'cardcover', ( m - w * .43 + ( i + .5 ) * w * .86 / n, yy + hh * z_ / 2 + .015, -D + .17 ), ( .13, hh * z_, .16 ), 0, 0, fam[ int( r.integers( 3 ) ) ], lm=False, skip='-z' ) for i in range( n ) for z_ in [ r.uniform( .75, 1.1 ) ] if r.random() < .88 ]
+		[ k.box( 'oak', ( m + s_ * w * .43, 1.5, -D + .16 ), ( .04, 2.9, .32 ), 0, 0, None, 'y', lm=False ) for s_ in ( -1, 0, 1 ) ]
 	k.box( 'oak', ( m + ( .5 if door < 2 else -.5 ), .50, -D + 1.35 ), ( min( 2.2, w * .5 ), 1.0, .6 ), .01, 2, None, 'x', lm=False )
 	# the front: pilasters, sill, glass, door
 	z = -d; frt = body; bars( k, mat, frt, [ ( x0, 0, x0 + .10, H_ ), ( X - .10, 0, X, H_ ), ( x0, H_, X, H_ + .06 ) ], z + .12, .14, .004 ); cells_ = []; a = x0 + .10; seg = [ ( x0 + .10, dx - dw / 2 ), ( dx + dw / 2, X - .10 ) ]
@@ -196,7 +199,8 @@ def shop( k, x0, w, h, name, plinth=.42, door=None, style=0, depth=4.2, awn=None
 		quad( k, 'granite' if style else mat, ( a, 0, z + .10 ), ( b, 0, z + .10 ), ( b, plinth, z + .10 ), ( a, plinth, z + .10 ), '6a6864' if style else frt ); n = max( 1, int( round( ( b - a ) / 1.7 ) ) )
 		if not style: [ k.box( mat, ( a + ( i + .5 ) * ( b - a ) / n, plinth / 2 + .02, z + .10 ), ( ( b - a ) / n - .16, plinth - .16, .024 ), .010, 2, frt, 'x', lm=False, skip='-z' ) for i in range( n ) ]
 		k.box( mat, ( ( a + b ) / 2, plinth + .03, z + .10 ), ( b - a, .06, .18 ), .008, 2, frt, 'x', lm=False ); [ bars( k, mat, frt, [ ( a + i * ( b - a ) / n - .028, plinth + .06, a + i * ( b - a ) / n + .028, H_ ) ], z + .08, .08, .004 ) for i in range( 0, n + 1 ) ]; quad( k, 'shop', ( a, plinth + .06, z + .03 ), ( b, plinth + .06, z + .03 ), ( b, H_, z + .03 ), ( a, H_, z + .03 ) )
-		if b - a > .7: _in( k, T( ( a + b ) / 2, 0, z - .02 ), goods, what, b - a - .08, .55, plinth + .02 )
+		if b - a > .7:
+			with k.small(): _in( k, T( ( a + b ) / 2, 0, z - .02 ), goods, what, b - a - .08, .55, plinth + .02 )
 	bars( k, mat, frt, [ ( dx - dw / 2, 0, dx - dw / 2 + .06, H_ ), ( dx + dw / 2 - .06, 0, dx + dw / 2, H_ ), ( dx - dw / 2, 2.22, dx + dw / 2, 2.30 ) ], z + .10, .10, .004 ); L = dw - .13; bars( k, mat, frt, [ ( dx - L / 2, .02, dx - L / 2 + .09, 2.2 ), ( dx + L / 2 - .09, .02, dx + L / 2, 2.2 ), ( dx - L / 2 + .09, .02, dx + L / 2 - .09, .30 ), ( dx - L / 2 + .09, 2.09, dx + L / 2 - .09, 2.2 ) ], z + .05, .045, .004 ); quad( k, 'shop', ( dx - L / 2 + .09, .30, z + .03 ), ( dx + L / 2 - .09, .30, z + .03 ), ( dx + L / 2 - .09, 2.09, z + .03 ), ( dx - L / 2 + .09, 2.09, z + .03 ) ); quad( k, 'shop', ( dx - dw / 2 + .06, 2.30, z + .03 ), ( dx + dw / 2 - .06, 2.30, z + .03 ), ( dx + dw / 2 - .06, H_, z + .03 ), ( dx - dw / 2 + .06, H_, z + .03 ) ); k.tube( 'steel', [ ( dx + L / 2 - .045, .95, z + .05 ), ( dx + L / 2 - .045, .95, z + .10 ), ( dx + L / 2 - .045, 1.45, z + .10 ), ( dx + L / 2 - .045, 1.45, z + .05 ) ], .012, 8, None, 1 ); k.box( 'granite', ( dx, .04, -.04 ), ( dw + .04, .09, .36 ), .008, 1, '98948c', 'x', lm=False ); _in( k, T( dx - .22, 1.55, z + .034 ), lambda k: k.pic( 'note_0', .12, .17 ) )
 	# sign board
 	k.box( mat, ( m, H_ + fas / 2 + .02, -.02 ), ( w, fas - .06, .16 ), .008, 2, body, 'x', lm=False, skip='-z' ); cornice( k, x0, X, h - .05, mat, body, .75 ); H = min( .27, ( w - .8 ) / max( width( s, 1, font, .10 ), .1 ) ); lit = style == 1 or r.random() < .35
@@ -210,7 +214,7 @@ def awning( k, x0, x1, y, d, tint, drop=.55 ):  # cloth between a roller and a f
 def basement( k, x, w, wall ): k.box( 'granite', ( x, .30, .0 ), ( w + .16, .36, .06 ), .01, 1, '8a867e', lm=False ); quad( k, 'pane', ( x - w / 2, .18, .034 ), ( x + w / 2, .18, .034 ), ( x + w / 2, .42, .034 ), ( x - w / 2, .42, .034 ) ); k.out[ -1 ][ 'C' ][ : ] = ( .02, .5, .5, .9 ); [ k.cyl( 'rail', ( x - w / 2 + i * w / 6, .30, .045 ), .008, .24, 'y', 5, IRON ) for i in range( 7 ) ]
 # ---------------------------------------------------------------- houses
 def house( k, x0, z0, ang, w, spec ):  # spec: style floors ground colour num shops seed on
-	r = np.random.default_rng( spec.get( 'seed', 1 ) ); old = k.r; k.r = r
+	r = np.random.default_rng( spec.get( 'seed', 1 ) ); old = k.r; k.r = r; k.no = spec.get( 'no', '' )
 	with k.at( T( x0, 0, z0 ), R( 'y', ang ) ): top = STYLES[ spec[ 'style' ] ]( k, w, spec, r )
 	k.r = old; return top
 def axes( w, n, m=.0 ): return [ m + ( w - 2 * m ) * ( i + .5 ) / n for i in range( n ) ]
@@ -243,8 +247,11 @@ def ground( k, w, h, s, r, wall_, mat_top, who, plinth=( 'granite', '7c7a75', .6
 		for p in P:
 			if p[ 0 ] == 'win' and r.random() < .6: basement( _sh( k ), p[ 1 ], .8, wall_ )
 def _sh( k ): return k
-def side_walls( k, w, dp, top, mat='brick', tint='b8a898' ):  # fire walls and the back, seen from yards and from the air
-	quad( k, mat, ( 0, 0, -dp ), ( 0, 0, 0 ), ( 0, top, 0 ), ( 0, top, -dp ), tint ); quad( k, mat, ( w, 0, 0 ), ( w, 0, -dp ), ( w, top, -dp ), ( w, top, 0 ), tint ); quad( k, mat, ( w, 0, -dp ), ( 0, 0, -dp ), ( 0, top, -dp ), ( w, top, -dp ), tint )
+def side_walls( k, w, dp, top, mat='brick', tint='b8a898' ):  # fire walls and the back, seen from yards and from the air. k.no: sides that belong to the other front of a corner house
+	no = getattr( k, 'no', '' )
+	if 'l' not in no: quad( k, mat, ( 0, 0, -dp ), ( 0, 0, 0 ), ( 0, top, 0 ), ( 0, top, -dp ), tint )
+	if 'r' not in no: quad( k, mat, ( w, 0, 0 ), ( w, 0, -dp ), ( w, top, -dp ), ( w, top, 0 ), tint )
+	quad( k, mat, ( w, 0, -dp ), ( 0, 0, -dp ), ( 0, top, -dp ), ( w, top, -dp ), tint )
 def brick_house( k, w, s, r ):  # 1880s: red brick with bands of pale stone, three windows in a row, every floor a little lower
 	fl = s.get( 'floors', 4 ); n = s.get( 'n', max( 2, int( w / 2.6 ) ) ); col = s.get( 'colour', 'f0e0d8' ); st_ = s.get( 'stone', 'c2b69c' ); who = Lives( r, s.get( 'on', .55 ) ); hs = [ 4.1 ] + [ 3.55, 3.35, 3.1, 2.9, 2.8 ][ :fl - 1 ]; fr = s.get( 'fr', 'dcd8cc' ); W = ( 'brick', col ); H_ = sum( hs ); dp = 11.; g = ground( k, w, hs[ 0 ], s, r, W, None, who ); holes = next( g ); ax = axes( w, n, .25 ); y = hs[ 0 ]; ws = 1.18; wins = []
 	for i, h in enumerate( hs[ 1: ] ): wh = h - 1.22; wins += [ ( x, y + .78, ws, wh, i ) for x in ax ]; y += h
@@ -257,7 +264,9 @@ def brick_house( k, w, s, r ):  # 1880s: red brick with bands of pale stone, thr
 	for i, h in enumerate( hs ):
 		y += h
 		if i < len( hs ) - 1: cornice( k, 0, w, y - ( .20 if i else .12 ), 'granite', st_, .9 if i else 1.5 )
-	quoins( k, 0, .7, H_ - .4, 1, 'granite', st_ ); quoins( k, w, .7, H_ - .4, -1, 'granite', st_ ); dentils( k, .06, w - .06, H_ - .30, 'granite', st_ ); cornice( k, 0, w, H_ - .16, 'granite', st_, 2.3 ); gutter( k, .0, w, H_ + .27, .28, .16 if s.get( 'door', 'l' ) == 'r' else w - .16 ); side_walls( k, w, dp, H_ )
+	quoins( k, 0, .7, H_ - .4, 1, 'granite', st_ ); quoins( k, w, .7, H_ - .4, -1, 'granite', st_ )
+	with k.small( 2 ): dentils( k, .06, w - .06, H_ - .30, 'granite', st_ )
+	if 1: cornice( k, 0, w, H_ - .16, 'granite', st_, 2.3 ); gutter( k, .0, w, H_ + .27, .28, .16 if s.get( 'door', 'l' ) == 'r' else w - .16 ); side_walls( k, w, dp, H_ )
 	if s.get( 'balc' ): x = ax[ n // 2 ]; balcony( k, x - 1.15, x + 1.15, hs[ 0 ] + .72, .9 )
 	return roof( k, w, dp, H_ + .2, s.get( 'roof', 'mansard' ), s.get( 'rmat', 'slate' ), None, ax[ ::1 ] if n < 5 else ax[ ::2 ], who, fr )
 def stucco_house( k, w, s, r ):  # 1890s: grooved ground floor, hoods over the tall windows, a bay or balconies in the middle, brackets under the eaves

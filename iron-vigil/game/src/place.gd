@@ -65,6 +65,10 @@ func build( n: String ) -> Node3D:
 			for i in 3: A[ Mesh.ARRAY_CUSTOM0 + i ] = cut( s[ "c%d" % i ] ); fl |= Mesh.ARRAY_CUSTOM_RGBA_HALF << ( Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT + i * Mesh.ARRAY_FORMAT_CUSTOM_BITS )
 			A[ Mesh.ARRAY_CUSTOM3 ] = cut( s.c3 ); fl |= Mesh.ARRAY_CUSTOM_RGBA8_UNORM << ( Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT + 3 * Mesh.ARRAY_FORMAT_CUSTOM_BITS )
 		var me := ArrayMesh.new(); me.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, A, [], {}, fl ); var mi := MeshInstance3D.new(); mi.mesh = me; mi.material_override = stuff( s.mat, way, s.room ); mi.name = "%s_%s_%s" % [ s.room, s.mat, way ]; mi.set_meta( "room", s.room ); mi.set_meta( "mat", s.mat )
+		var fi := int( s.get( "fine", 0 ) )
+		if fi > 0:
+			mi.visibility_range_end = 30. if fi == 1 else 75.; mi.visibility_range_end_margin = 3.
+			if fi == 1: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if mats[ s.mat ].kind in [ "glow", "glass", "window", "frost", "lace" ] and s.mat != "shade": mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		( hold[ int( s.dyn ) ] if s.dyn >= 0 else self ).add_child( mi ); if not rooms.has( s.room ): rooms[ s.room ] = []
 		rooms[ s.room ].append( mi )
@@ -94,3 +98,15 @@ func meter( c: Transform3D ) -> float:  # exposure: mean of what lies ahead; dar
 	var s := 0.; var w := 0.
 	for t in [ [ 0., 1. ], [ 1., 1.5 ], [ 2., 1.5 ], [ 3., 1. ] ]: var e := level( c.origin - c.basis.z * t[ 0 ] ); if e > 0.: s += log( maxf( e, 1e-4 ) ) * t[ 1 ]; w += t[ 1 ]
 	return 1.0 * pow( exp( s / maxf( w, .01 ) ) + .004, -.80 ) if w > 0. else 8.
+func room_light( room: String ) -> Dictionary: var q: Dictionary = grids[ room ]; return { id = room, t = q.t, lo = q.lo, hi = q.hi, n = q.n }
+func air( m: ShaderMaterial, names: Array ):  # sky light and lamp light of up to three lattices, for the mist
+	for i in names.size():
+		var g: Dictionary = {}
+		for p in js.probes: if p.room == names[ i ]: g = p
+		var nx := int( g.n[ 0 ] ); var ny := int( g.n[ 1 ] ); var nz := int( g.n[ 2 ] ); var a := cut( g.c[ 1 ] ); var c := cut( g.c[ 2 ] ); var o := PackedByteArray(); o.resize( a.size() )
+		for k in nx * ny * nz:
+			for j in 3: o.encode_half( k * 8 + j * 2, a.decode_half( k * 8 + j * 2 ) + c.decode_half( k * 8 + j * 2 ) )
+			o.encode_half( k * 8 + 6, 1. )
+		var im: Array[Image] = []; var s := nx * ny * 8
+		for z in nz: im.append( Image.create_from_data( nx, ny, false, Image.FORMAT_RGBAH, o.slice( z * s, ( z + 1 ) * s ) ) )
+		var x := ImageTexture3D.new(); x.create( Image.FORMAT_RGBAH, nx, ny, nz, false, im ); m.set_shader_parameter( "s%d" % i, grids[ names[ i ] ].t[ 0 ] ); m.set_shader_parameter( "l%d" % i, x ); m.set_shader_parameter( "lo%d" % i, v3( g.lo ) ); m.set_shader_parameter( "hi%d" % i, v3( g.hi ) ); m.set_shader_parameter( "n%d" % i, v3( g.n ) )

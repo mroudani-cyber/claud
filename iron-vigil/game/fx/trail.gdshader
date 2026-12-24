@@ -1,0 +1,8 @@
+shader_type spatial;
+render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+// a missile's way: white-hot at the head, smoke behind that catches the fire. A strip along a curve a -> b -> c
+uniform vec3 a; uniform vec3 b; uniform vec3 c; uniform float head = 0.; uniform float width = 6.; uniform float hot = 40.; uniform vec3 fire = vec3( 1., .62, .30 ); uniform sampler3D nz : filter_linear_mipmap, repeat_enable; global uniform float now; uniform float age = 1.; uniform float tail = .55;
+varying float s; varying float v; varying vec3 wp;
+vec3 at( float t ) { float i = 1. - t; return a * i * i + b * 2. * i * t + c * t * t; }
+void vertex() { s = UV.x; v = UV.y * 2. - 1.; float t = max( 0., head - s * tail ); vec3 p = at( t ), d = normalize( at( t + .002 ) - at( t - .002 ) ), e = normalize( CAMERA_POSITION_WORLD - p ), n = normalize( cross( d, e ) ); float w = width * ( .10 + 1.6 * pow( s, .55 ) ) * smoothstep( 0., .004, s + .002 ); wp = p + n * v * w; POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4( wp, 1. ); }
+void fragment() { float n = texture( nz, wp / ( width * 9. ) + vec3( 0., now * .02, 0. ) ).r * .6 + texture( nz, wp / ( width * 2.6 ) ).g * .5; float m = clamp( 1. - abs( v ) * ( 1.15 + .5 * n ), 0., 1. ), den = smoothstep( 0., .55, m * ( .5 + n ) ) * ( 1. - smoothstep( .55, 1., s ) ) * .75 * step( .0005, head - s * tail ); float core = exp( -s * 900. ) * smoothstep( .9, 0., abs( v ) ); float glow = exp( -s * 26. ); vec3 col = vec3( .012, .011, .012 ) * den + fire * den * glow * hot * .05; ALBEDO = col + fire * hot * core + vec3( 1., .9, .75 ) * hot * 2. * core * core; ALPHA = den * .9; }

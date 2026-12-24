@@ -33,7 +33,7 @@ def spread( A, ok, n=6 ):  # fills the empty texels from their neighbours
 		for c in range( 0, A.shape[ 2 ], 4 ): q = A[ ..., c:c + 4 ]; s = cv2.filter2D( np.where( ok[ ..., None ], q, 0 ).astype( f4 ), -1, k, borderType=cv2.BORDER_CONSTANT ); s = s.reshape( q.shape ); q[ new ] = s[ new ] / w[ new ][ :, None ]
 		ok |= new
 	return A, ok
-def bake( k, name, rays=128, den=50., outside=(), sky=( ( .0010, .0011, .0014 ), ( .0030, .0027, .0024 ) ), bounces=4, gap=.125, probes=(), spl=24, log=print, extra=None ):
+def bake( k, name, rays=128, den=50., outside=(), sky=( ( .0010, .0011, .0014 ), ( .0030, .0027, .0024 ) ), bounces=4, gap=.125, probes=(), spl=24, log=print, extra=None, weld=0, dim=2e-4 ):
 	t0 = time.time(); say = lambda *a: log( f'{ time.time() - t0:6.1f} s ', *a ); rn = { r: i for i, r in enumerate( sorted( { q[ 'room' ] for q in k.out } | { l[ 'room' ] for l in k.lights } ) ) }; den_ = json.load( open( HERE + '/prints.json' ) ); pr = lin( cv2.resize( cv2.imread( HERE + '/../game/tex/print_a.png' ), ( 1024, 1024 ), interpolation=cv2.INTER_AREA )[ ..., 2::-1 ] / 255. )
 	s, turn, pos, W, HH = pack( k.charts, den ); say( f'light map { W } x { HH }, { ( s[ :, 0 ] * s[ :, 1 ] ).sum() / ( W * HH ):.0%} used' )
 	P, F_, alb, tv, tuv, tr, fl, trn, Nl = [], [], [], [], [], [], [], [], []; vp, vn, vr = [], [], []; nv = 0
@@ -52,7 +52,7 @@ def bake( k, name, rays=128, den=50., outside=(), sky=( ( .0010, .0011, .0014 ),
 	rp = np.concatenate( vp + [ tp[ ok ] ] ).astype( f4 ); rnn = np.concatenate( vn + [ tn[ ok ] ] ).astype( f4 ); rroom = np.concatenate( vr + [ tr[ big ][ tri[ ok ] ] ] ).astype( np.int32 ); kind = np.concatenate( [ np.ones( nv ), np.zeros( nx ) ] ).astype( np.int32 )
 	# probes: a lattice in every room, for whatever moves
 	grids = []
-	for r, lo, hi in probes: lo, hi = np.array( lo, float ), np.array( hi, float ); n = np.maximum( 2, np.round( ( hi - lo ) / gap ).astype( int ) + 1 ); ax = [ np.linspace( lo[ i ] + .03, hi[ i ] - .03, n[ i ] ) for i in range( 3 ) ]; g = np.stack( np.meshgrid( ax[ 2 ], ax[ 1 ], ax[ 0 ], indexing='ij' ), -1 )[ ..., ::-1 ]; grids.append( dict( room=r, lo=( lo + .03 ).tolist(), hi=( hi - .03 ).tolist(), n=n.tolist(), at=len( rp ) ) ); m = n.prod(); rp = np.concatenate( [ rp, g.reshape( -1, 3 ).astype( f4 ) ] ); rnn = np.concatenate( [ rnn, np.tile( np.array( ( 0, 1, 0 ), f4 ), ( m, 1 ) ) ] ); rroom = np.concatenate( [ rroom, np.full( m, rn[ r ], np.int32 ) ] ); kind = np.concatenate( [ kind, np.full( m, 2, np.int32 ) ] )
+	for r, lo, hi in probes: lo, hi = np.array( lo, float ), np.array( hi, float ); n = np.maximum( 2, np.round( ( hi - lo ) / gap ).astype( int ) + 1 ); ax = [ np.linspace( lo[ i ] + .03, hi[ i ] - .03, n[ i ] ) for i in range( 3 ) ]; g = np.stack( np.meshgrid( ax[ 2 ], ax[ 1 ], ax[ 0 ], indexing='ij' ), -1 )[ ..., ::-1 ]; grids.append( dict( room=r, lo=( lo + .03 ).tolist(), hi=( hi - .03 ).tolist(), n=n.tolist(), at=len( rp ) ) ); m = n.prod(); rp = np.concatenate( [ rp, g.reshape( -1, 3 ).astype( f4 ) ] ); rnn = np.concatenate( [ rnn, np.tile( np.array( ( 0, 1, 0 ), f4 ), ( m, 1 ) ) ] ); rroom = np.concatenate( [ rroom, np.full( m, rn.get( r, rn.get( 'out', 0 ) ), np.int32 ) ] ); kind = np.concatenate( [ kind, np.full( m, 2, np.int32 ) ] )
 	nr = len( rp ); Li, Lf = [], []
 	for l in k.lights + list( outside ):
 		out = l.get( 'out', False )
@@ -62,7 +62,12 @@ def bake( k, name, rays=128, den=50., outside=(), sky=( ( .0010, .0011, .0014 ),
 	Lf = np.array( Lf, f4 ).reshape( -1, 20 ); Li = np.array( Li, np.int32 ).reshape( -1, 3 ); sk = np.array( sky, f4 ).ravel(); E, Rr, ao, shut = np.zeros( ( nr, 9 ), f4 ), np.zeros( ( nr, 9 ), f4 ), np.zeros( nr, f4 ), np.zeros( nr, f4 ); tv = np.ascontiguousarray( tv ); say( f'{ nt } triangles, { nv } corners, { nx } texels, { nr - nv - nx } probes, { len( Lf ) } lights' )
 	raw = os.environ[ 'W' ] + f'/{ name }_raw.npz'
 	if '--again' in sys.argv and os.path.exists( raw ): z = np.load( raw ); E, Rr, ao, shut = z[ 'E' ], z[ 'R' ], z[ 'ao' ], z[ 'D' ]; assert len( E ) == nr, 'the place has changed: trace again'
-	else: L_.bake( I64( nt ), P_( P ), P_( alb ), P_( tv ), P_( tuv ), P_( tr ), P_( fl ), P_( trn ), I( W ), I( HH ), P_( atlas ), I64( nr ), P_( rp ), P_( rnn ), P_( rroom ), P_( kind ), I( len( Lf ) ), P_( Lf ), P_( Li ), P_( sk ), I( spl ), I( max( 16, rays // 4 ) ), I( rays ), I( bounces ), P_( E ), P_( Rr ), P_( ao ), P_( shut ) ); np.savez( raw, E=E, R=Rr, ao=ao, D=shut )
+	else:
+		u = np.arange( nv ); keep = u
+		if weld: _, keep, u = np.unique( np.concatenate( [ np.round( rp[ :nv ] / weld ), np.round( rnn[ :nv ] * 5 ) + 900 ], 1 ).astype( np.int64 ) @ np.array( [ 1, 1000003, 1000006000009, 7919, 104729 * 7, 15485863 ] ), return_index=True, return_inverse=True ); u = u.ravel(); say( f'{ len( keep ) } of { nv } corners differ' )
+		cu = nv - len( keep ); pick = lambda a: np.ascontiguousarray( np.concatenate( [ a[ :nv ][ keep ], a[ nv: ] ] ) ); rp_, rnn_, rroom_, kind_ = pick( rp ), pick( rnn ), pick( rroom ), pick( kind ); tv_ = np.ascontiguousarray( np.where( tv >= 0, u[ np.maximum( tv, 0 ) ], -1 ).astype( np.int32 ) ); atlas_ = np.ascontiguousarray( np.where( atlas >= 0, atlas - cu, -1 ).astype( np.int32 ) ); m = nr - cu; E_, R__, ao_, sh_ = np.zeros( ( m, 9 ), f4 ), np.zeros( ( m, 9 ), f4 ), np.zeros( m, f4 ), np.zeros( m, f4 )
+		L_.dim( ctypes.c_float( dim ) ); L_.bake( I64( nt ), P_( P ), P_( alb ), P_( tv_ ), P_( tuv ), P_( tr ), P_( fl ), P_( trn ), I( W ), I( HH ), P_( atlas_ ), I64( m ), P_( rp_ ), P_( rnn_ ), P_( rroom_ ), P_( kind_ ), I( len( Lf ) ), P_( Lf ), P_( Li ), P_( sk ), I( spl ), I( max( min( 16, rays ), rays // 4 ) ), I( rays ), I( bounces ), P_( E_ ), P_( R__ ), P_( ao_ ), P_( sh_ ) )
+		back = lambda a: np.concatenate( [ a[ :len( keep ) ][ u ], a[ len( keep ): ] ] ); E, Rr, ao, shut = back( E_ ), back( R__ ), back( ao_ ), back( sh_ ); np.savez( raw, E=E, R=Rr, ao=ao, D=shut )
 	say( 'light traced' ); assert np.isfinite( E ).all() and np.isfinite( Rr ).all()
 	# clean the map
 	im = np.zeros( ( HH, W, 9 ), f4 ); dr = np.zeros( ( HH, W, 9 ), f4 ); q = slice( nv, nv + nx ); good = ok.copy(); good[ ok ] = ao[ q ] >= 0; im[ ok ] = E[ q ]; dr[ ok ] = Rr[ q ]; im, g2 = spread( im, good, 8 ); dr, _ = spread( dr, good, 8 ); od = Oidn(); ga = np.full( ( HH, W, 3 ), .5, f4 )
@@ -96,15 +101,15 @@ def one_dir( X ):  # three layers -> one common direction, weighed by their brig
 	l = np.stack( [ X[ ..., i * 3:i * 3 + 3 ] @ Y_ for i in range( 3 ) ], -1 ); d = sum( X[ ..., 9 + i * 3:12 + i * 3 ] * l[ ..., i:i + 1 ] for i in range( 3 ) ); return d / np.maximum( l.sum( -1, keepdims=True ), 1e-9 )
 def write( k, B, name ):  # joins the parts by room and stuff
 	groups = {}
-	for q in k.out: groups.setdefault( ( q[ 'room' ], q[ 'mat' ], q[ 'L' ] is not None, -1 if q[ 'dyn' ] is None else q[ 'dyn' ], -1 if q[ 'lamp' ] is None else q[ 'lamp' ] ), [] ).append( q )
+	for q in k.out: groups.setdefault( ( q[ 'room' ], q[ 'mat' ], q[ 'L' ] is not None, -1 if q[ 'dyn' ] is None else q[ 'dyn' ], -1 if q[ 'lamp' ] is None else q[ 'lamp' ], q.get( 'chunk', 0 ), q.get( 'fine', 0 ) ), [] ).append( q )
 	blob, off, surf = [], 0, []
 	def put( a ): nonlocal off; a = np.ascontiguousarray( a ); blob.append( a.tobytes() ); o = off; off += a.nbytes; pad = -off % 16; blob.append( b'\0' * pad ); off += pad; return [ o, a.nbytes ]
-	for ( room, mat, lm, dyn, lp ), qs in groups.items():
+	for ( room, mat, lm, dyn, lp, ch, fi ), qs in groups.items():
 		n = 0; F = []
 		for q in qs: F.append( q[ 'F' ][ :, ::-1 ] + n ); n += len( q[ 'P' ] )
 		c = lambda key: np.concatenate( [ q[ key ] for q in qs ] ); P = c( 'P' ); N, Tn = c( 'N' ), c( 'T' )
 		if dyn >= 0: m = k.marks[ dyn ]; X = np.array( m[ 'x' ] ); Z = np.array( m[ 'z' ] ); Yv = np.cross( Z, X ) if abs( np.dot( np.cross( Z, X ), ( 0, 1, 0 ) ) ) > .5 else np.array( ( 0, 1., 0 ) ); Yv = np.array( ( 0, 1., 0 ) ); A = np.stack( [ np.cross( Yv, Z ), Yv, Z ] ); P = ( ( P - m[ 'pos' ] ) @ A.T ).astype( f4 ); N = ( N @ A.T ).astype( f4 ); Tn = np.concatenate( [ Tn[ :, :3 ] @ A.T, Tn[ :, 3: ] ], 1 ).astype( f4 )
-		u = c( 'U' ); u = u - ( 0 if MATS[ mat ][ 'kind' ] in ( 'print', 'screen', 'pane' ) else np.floor( u.min( 0 ) ) ) ; d = dict( room=room, mat=mat, dyn=dyn, lamp=lp, n=int( n ), tris=int( sum( len( f ) for f in F ) ), P=put( P ), N=put( N ), T=put( Tn ), U=put( u.astype( f4 ) ), C=put( np.concatenate( [ np.sqrt( np.clip( c( 'C' )[ :, :3 ], 0, 1 ) ), np.clip( c( 'C' )[ :, 3: ], 0, 1 ) ], 1 ).astype( f4 ) ), F=put( np.concatenate( F ).astype( np.int32 ) ), lo=P.min( 0 ).tolist(), hi=P.max( 0 ).tolist() )
+		u = c( 'U' ); u = u - ( 0 if MATS[ mat ][ 'kind' ] in ( 'print', 'screen', 'pane' ) else np.floor( u.min( 0 ) ) ) ; d = dict( room=room, mat=mat, dyn=dyn, lamp=lp, fine=fi, n=int( n ), tris=int( sum( len( f ) for f in F ) ), P=put( P ), N=put( N ), T=put( Tn ), U=put( u.astype( f4 ) ), C=put( np.concatenate( [ np.sqrt( np.clip( c( 'C' )[ :, :3 ], 0, 1 ) ), np.clip( c( 'C' )[ :, 3: ], 0, 1 ) ], 1 ).astype( f4 ) ), F=put( np.concatenate( F ).astype( np.int32 ) ), lo=P.min( 0 ).tolist(), hi=P.max( 0 ).tolist() )
 		if lm: d[ 'L' ] = put( ( np.concatenate( [ q[ 'lt' ] for q in qs ] ) / ( B[ 'W' ], B[ 'H' ] ) ).astype( f4 ) )
 		else:
 			X = np.concatenate( [ B[ 'X' ][ q[ 'r0' ]:q[ 'r0' ] + len( q[ 'P' ] ) ] for q in qs ] ); r = one_dir( X )

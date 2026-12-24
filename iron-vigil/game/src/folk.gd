@@ -16,11 +16,13 @@ static func person( n: String ) -> Dictionary:
 	if hairs == null: var z := Image.create_from_data( 1024, 1024, false, Image.FORMAT_RGBA8, FileAccess.get_file_as_bytes( "res://folk/strands.bin" ) ); z.generate_mipmaps(); hairs = ImageTexture.create_from_image( z )
 	var q: Dictionary = JSON.parse_string( FileAccess.get_file_as_string( "res://folk/%s.json" % n ) ); q.f = FileAccess.open( "res://folk/%s.bin" % n, FileAccess.READ ); q.got = {}; var fc := Image.create_from_data( int( q.face.n ), int( q.face.n ), false, Image.FORMAT_RGBA8, part( q, q.face.d ) ); fc.generate_mipmaps(); q.facet = ImageTexture.create_from_image( fc ); have[ n ] = q; return q
 static func part( q: Dictionary, r ) -> PackedByteArray: q.f.seek( int( r[ 0 ] ) ); return q.f.get_buffer( int( r[ 1 ] ) )
-static func body( n: String, clip: String, light: Dictionary = {} ) -> ArrayMesh:  # light: a room's lattice
-	var q := person( n ); var key := clip + str( light.get( "id", 0 ) )
+static func body( n: String, clip: String, light: Dictionary = {}, away := false ) -> ArrayMesh:  # light: a room's lattice
+	var q := person( n ); var key := clip + str( light.get( "id", 0 ) ) + ( "far" if away else "" )
 	if q.got.has( key ): return q.got[ key ]
-	var c: Dictionary = q.clips[ clip ]; var vp := ImageTexture.create_from_image( Image.create_from_data( 4096, int( c.h ), false, Image.FORMAT_RGBAH, part( q, c.p ) ) ); var vn := ImageTexture.create_from_image( Image.create_from_data( 4096, int( c.h ), false, Image.FORMAT_RGBA8, part( q, c.n ) ) ); var me := ArrayMesh.new(); var i := 0
-	for p in q.parts:
+	var c: Dictionary = q.clips[ clip ]
+	if not c.has( "vp" ): c.vp = ImageTexture.create_from_image( Image.create_from_data( 4096, int( c.h ), false, Image.FORMAT_RGBAH, part( q, c.p ) ) ); c.vn = ImageTexture.create_from_image( Image.create_from_data( 4096, int( c.h ), false, Image.FORMAT_RGBA8, part( q, c.n ) ) )
+	var vp: Texture2D = c.vp; var vn: Texture2D = c.vn; var me := ArrayMesh.new(); var i := 0
+	for p in ( q.far if away else q.parts ):
 		var A := []; A.resize( Mesh.ARRAY_MAX ); A[ Mesh.ARRAY_VERTEX ] = part( q, p.P ).to_vector3_array(); A[ Mesh.ARRAY_TEX_UV ] = part( q, p.U ).to_vector2_array(); A[ Mesh.ARRAY_TEX_UV2 ] = part( q, p.I ).to_vector2_array(); A[ Mesh.ARRAY_COLOR ] = part( q, p.C ).to_color_array(); A[ Mesh.ARRAY_INDEX ] = part( q, p.F ).to_int32_array(); var no := PackedVector3Array(); no.resize( int( p.n ) ); no.fill( Vector3.UP ); A[ Mesh.ARRAY_NORMAL ] = no; me.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, A ); me.surface_set_material( i, stuff( q, p, c, vp, vn, light ) ); i += 1
 	me.custom_aabb = AABB( Vector3( c.lo[ 0 ], c.lo[ 1 ], c.lo[ 2 ] ), Vector3( c.hi[ 0 ] - c.lo[ 0 ], c.hi[ 1 ] - c.lo[ 1 ], c.hi[ 2 ] - c.lo[ 2 ] ) ); q.got[ key ] = me; return me
 static func stuff( q: Dictionary, p: Dictionary, c: Dictionary, vp: Texture2D, vn: Texture2D, light: Dictionary ) -> Material:
@@ -44,7 +46,7 @@ static func stuff( q: Dictionary, p: Dictionary, c: Dictionary, vp: Texture2D, v
 		for i in 3: g.set_shader_parameter( "p%d" % i, light.t[ i ] )
 		g.set_shader_parameter( "plo", light.lo ); g.set_shader_parameter( "phi", light.hi ); g.set_shader_parameter( "pn", light.n )
 	return g
-static func many( n: String, clip: String, who: Array, light: Dictionary = {} ) -> MultiMeshInstance3D:  # who: [ Transform3D, start in seconds, pace, dye ]
-	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = body( n, clip, light ); mm.instance_count = who.size(); var i := 0; var box := AABB()
+static func many( n: String, clip: String, who: Array, light: Dictionary = {}, away := false ) -> MultiMeshInstance3D:  # who: [ Transform3D, start in seconds, pace, dye ]
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = body( n, clip, light, away ); mm.instance_count = who.size(); var i := 0; var box := AABB()
 	for w in who: mm.set_instance_transform( i, w[ 0 ] ); mm.set_instance_custom_data( i, Color( w[ 1 ], w[ 2 ], w[ 3 ], 0. ) ); i += 1
 	var o := MultiMeshInstance3D.new(); o.multimesh = mm; return o

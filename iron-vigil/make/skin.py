@@ -1,7 +1,7 @@
 # skin.py : colour of a face, eyes, hair. Painted by place on the head, not from pictures
 from limbs import *
 BROW = ( ( 336, 296, 334, 293, 300 ), ( 285, 295, 282, 283, 276 ) ); LIPS = ( 0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17 )
-TONES = dict( fair=( .62, .43, .345 ), light=( .54, .345, .26 ), olive=( .44, .275, .185 ), brown=( .27, .150, .092 ), dark=( .125, .068, .045 ) )
+TONES = dict( fair=( .51, .335, .262 ), light=( .44, .272, .200 ), olive=( .36, .220, .148 ), brown=( .27, .150, .092 ), dark=( .125, .068, .045 ) )
 YT, YB = 122., -262.
 def uv_of( P ): return np.stack( [ np.arctan2( P[ :, 0 ], P[ :, 2 ] - ZC ) / 2 / np.pi + .5, ( YT - P[ :, 1 ] ) / ( YT - YB ) ], 1 )
 def steps( p, n=30 ): p = np.asarray( p, float ); k = np.linspace( 0, 1, len( p ) ); from scipy.interpolate import CubicSpline; return CubicSpline( k, p )( np.linspace( 0, 1, n ) )

@@ -2,6 +2,7 @@
 import sys, time
 from hearth import *
 from ground import *
+from varen import varen
 def lampst( x, y, z, lm=5200, K=3300, d=( 0, -1, .25 ), cone=78, size=.09 ): return dict( pos=[ x, y, z ], lumen=lm, color=black( K ).tolist(), size=size, kind='baked', dir=norm( np.array( d, float ) ).tolist(), cone=cone, room='out', shape='ball', out=True )
 def vik1( rays, den ):
 	from homes import vik; k = Kit( 3 ); t = time.time(); Q, P = vik( k ); print( f'built in { time.time() - t:.1f} s' ); y = 3.1  # second floor: street lamps stand lower and further out
@@ -15,5 +16,12 @@ def row( rays, den ):  # a stretch of street to look at
 	for w, s in [ ( 12., dict( style='stucco', floors=5, num=11, shops=[ 'pub' ], seed=21, colour='c9c2ac', balc=1 ) ), ( 9., dict( style='brick', floors=5, num=13, shops=[ 'flowers' ], seed=22, colour='d8b8a8' ) ), ( 11., dict( style='plain', floors=4, num=15, shops=[ 'grocer' ], seed=23, colour='b8a890' ) ), ( 9.6, dict( style='brick', floors=4, num=17, shops=[ 'wine' ], seed=24, balc=1 ) ), ( 12., dict( style='stucco', floors=4, num=19, shops=[ 'optic', 'toys' ], seed=25, colour='8a9a90' ) ) ]: house( k, x, 7.7, 180, w, s ); x -= w
 	road( k, 0, L, seed=3 ); [ hung_lamp( k, q, 0, span=( -7.7, 7.7 ) ) for q in np.arange( 8, L, 19. ) ]; [ wire( k, ( 0, 5.6, z ), ( L, 5.6, z ), .1, .006, 24 ) for z in ( -1.45, 1.45 ) ]; [ tree( k, q, 5.5, 8.5, int( q ) ) for q in ( 16., 27., 38. ) ]; bike_rack( k, 20.5, -5.6, 5, 0, 3 ); bench( k, 31.5, 5.2, 180 ); bin_( k, 33.1, 5.2 ); [ bollard( k, q, -4.95 ) for q in ( 2., 4.2, 6.4 ) ]; cabinet( k, 44., -7.2, 0 ); [ cafe_table( k, 17.6 + i * 1.5, -6.7, r ) for i in range( 3 ) ]; litter( k, [ ( q, 4.4 ) for q in np.arange( 12, 44, 2. ) ] + [ ( q, -4.4 ) for q in np.arange( 8, 44, 6. ) ], r, 260, -.10 )
 	return k, dict( probes=[ ( 'out', ( 0, -.1, -7.7 ), ( L, 5.4, 7.7 ) ) ], gap=.8, sky=( ( .010, .011, .014 ), ( .024, .020, .016 ) ) )
+def lot( rays, den ):  # cars to look at
+	from wheels import car, tram; k = Kit( 5 ); k.room = 'out'
+	for i, ( n, c, x, z, a ) in enumerate( ( ( 'hatch', '7a1410', -4.5, 2., 160 ), ( 'sedan', '20282e', .5, 2.4, 172 ), ( 'suv', 'a8acac', 5.6, 2., 20 ), ( 'van', 'd8d8d4', 11., 1.4, 168 ) ) ):
+		with k.at( T( x, 0, z ), R( 'y', a ) ): car( k, n, c, i + 3, 3 )
+	with k.at( T( 3, 0, -4 ) ): tram( k )
+	square( k, -16, -12, 24, 12 ); [ post_lamp( k, x, z, 5000, arms=2 ) for x, z in ( ( -7., -.5 ), ( 3., 5.5 ), ( 14., -.5 ) ) ]
+	return k, dict( probes=[ ( 'out', ( -16, -.1, -12 ), ( 24, 5.4, 12 ) ) ], gap=.8, sky=( ( .010, .011, .014 ), ( .024, .020, .016 ) ) )
 if __name__ == '__main__':
 	av = [ a for a in sys.argv[ 1: ] if a[ 0 ] != '-' ]; n = av[ 0 ]; rays = int( av[ 1 ] ) if len( av ) > 1 else 64; den = float( av[ 2 ] ) if len( av ) > 2 else 40.; k, o = globals()[ n ]( rays, den ); B = bake( k, n, rays, den, **o ); write( k, B, n ); np.savez( os.environ[ 'W' ] + f'/{ n }_lm.npz', im=B[ 'im' ], dr=B[ 'dr' ], ok=B[ 'ok' ] )
