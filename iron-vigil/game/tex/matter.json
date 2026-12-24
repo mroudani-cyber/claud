@@ -1,0 +1,284 @@
+{
+ "asphalt": {
+  "name": "asphalt",
+  "m": 2.4,
+  "depth": 0.007613309497828603,
+  "metal": null
+ },
+ "beech": {
+  "name": "beech",
+  "m": 1.2,
+  "depth": 3.387951285140006e-05,
+  "metal": null
+ },
+ "bitumen": {
+  "name": "bitumen",
+  "m": 2.0,
+  "depth": 0.012310998953413236,
+  "metal": null
+ },
+ "brick": {
+  "name": "brick",
+  "m": 2.64,
+  "depth": 0.012573237190954389,
+  "metal": null
+ },
+ "brushed": {
+  "name": "brushed",
+  "m": 0.5,
+  "depth": 1.96033135198377e-05,
+  "metal": null
+ },
+ "cardboard": {
+  "name": "cardboard",
+  "m": 0.5,
+  "depth": 0.0012797326584404807,
+  "metal": null
+ },
+ "carpet": {
+  "name": "carpet",
+  "m": 0.5,
+  "depth": 0.005826395045733097,
+  "metal": null
+ },
+ "ceiling": {
+  "name": "ceiling",
+  "m": 2.4,
+  "depth": 0.0019069663725967993,
+  "metal": null
+ },
+ "concrete": {
+  "name": "concrete",
+  "m": 2.4,
+  "depth": 0.004075250962632714,
+  "metal": null
+ },
+ "cordura": {
+  "name": "cordura",
+  "m": 0.16,
+  "depth": 0.0004906884204774551,
+  "metal": null
+ },
+ "cotton": {
+  "name": "cotton",
+  "m": 0.16,
+  "depth": 0.00015301819949991137,
+  "metal": null
+ },
+ "curtain": {
+  "name": "curtain",
+  "m": 0.24,
+  "depth": 0.0002092607362938001,
+  "metal": null
+ },
+ "darkwood": {
+  "name": "darkwood",
+  "m": 1.2,
+  "depth": 5.761661103406384e-05,
+  "metal": null
+ },
+ "denim": {
+  "name": "denim",
+  "m": 0.16,
+  "depth": 0.00041343452957562685,
+  "metal": null
+ },
+ "floorboards": {
+  "name": "floorboards",
+  "m": 2.8,
+  "depth": 0.0028061398187128367,
+  "metal": null
+ },
+ "granite": {
+  "name": "granite",
+  "m": 1.2,
+  "depth": 0.003857972275814994,
+  "metal": null
+ },
+ "knit": {
+  "name": "knit",
+  "m": 0.16,
+  "depth": 0.0018429312412627055,
+  "metal": null
+ },
+ "leaflitter": {
+  "name": "leaflitter",
+  "m": 1.2,
+  "depth": 0.010469508445588938,
+  "metal": null
+ },
+ "leather": {
+  "name": "leather",
+  "m": 0.32,
+  "depth": 0.0012220759635383734,
+  "metal": null
+ },
+ "linen": {
+  "name": "linen",
+  "m": 0.2,
+  "depth": 0.0003195391741237474,
+  "metal": null
+ },
+ "linoleum": {
+  "name": "linoleum",
+  "m": 1.6,
+  "depth": 0.0006531478484685096,
+  "metal": null
+ },
+ "marble": {
+  "name": "marble",
+  "m": 1.6,
+  "depth": 0.00020620029731799412,
+  "metal": null
+ },
+ "metal": {
+  "name": "metal",
+  "m": 0.6,
+  "depth": 0.00020178873599434495,
+  "metal": null
+ },
+ "metalpaint": {
+  "name": "metalpaint",
+  "m": 1.0,
+  "depth": 0.00031843332716380507,
+  "metal": null
+ },
+ "oak": {
+  "name": "oak",
+  "m": 1.2,
+  "depth": 6.842265669638448e-05,
+  "metal": null
+ },
+ "paper_damask": {
+  "name": "paper_damask",
+  "m": 1.06,
+  "depth": 0.0008290152923291316,
+  "metal": null
+ },
+ "paper_stripe": {
+  "name": "paper_stripe",
+  "m": 1.06,
+  "depth": 0.0007778640734177394,
+  "metal": null
+ },
+ "paper_vine": {
+  "name": "paper_vine",
+  "m": 1.06,
+  "depth": 0.0007083062198507846,
+  "metal": null
+ },
+ "paperplain": {
+  "name": "paperplain",
+  "m": 0.3,
+  "depth": 0.0008321726385474916,
+  "metal": null
+ },
+ "parquet": {
+  "name": "parquet",
+  "m": 2.5919999999999996,
+  "depth": 0.0016739495961519426,
+  "metal": null
+ },
+ "plaster": {
+  "name": "plaster",
+  "m": 2.0,
+  "depth": 0.0014837517296255162,
+  "metal": null
+ },
+ "plastic": {
+  "name": "plastic",
+  "m": 0.1,
+  "depth": 2.7924843436721858e-05,
+  "metal": null
+ },
+ "ripstop": {
+  "name": "ripstop",
+  "m": 0.128,
+  "depth": 0.00020219975438840306,
+  "metal": null
+ },
+ "rubber": {
+  "name": "rubber",
+  "m": 0.2,
+  "depth": 0.00013173883235140243,
+  "metal": null
+ },
+ "rust": {
+  "name": "rust",
+  "m": 1.0,
+  "depth": 0.0020448264245933627,
+  "metal": null
+ },
+ "setts": {
+  "name": "setts",
+  "m": 2.4,
+  "depth": 0.015689849974587562,
+  "metal": null
+ },
+ "slabs": {
+  "name": "slabs",
+  "m": 2.4,
+  "depth": 0.011984388765413315,
+  "metal": null
+ },
+ "sofa": {
+  "name": "sofa",
+  "m": 0.32,
+  "depth": 0.0011382814138560337,
+  "metal": null
+ },
+ "stucco": {
+  "name": "stucco",
+  "m": 2.4,
+  "depth": 0.00570417418982842,
+  "metal": null
+ },
+ "terrazzo": {
+  "name": "terrazzo",
+  "m": 1.2,
+  "depth": 0.0003690096158243289,
+  "metal": null
+ },
+ "tile_cement": {
+  "name": "tile_cement",
+  "m": 1.6,
+  "depth": 0.0027107771058217656,
+  "metal": null
+ },
+ "tile_check": {
+  "name": "tile_check",
+  "m": 1.6,
+  "depth": 0.002482036200439327,
+  "metal": null
+ },
+ "tile_metro": {
+  "name": "tile_metro",
+  "m": 1.2,
+  "depth": 0.006402248270460405,
+  "metal": null
+ },
+ "tile_white": {
+  "name": "tile_white",
+  "m": 1.2,
+  "depth": 0.0026327557827753485,
+  "metal": null
+ },
+ "walnut": {
+  "name": "walnut",
+  "m": 1.2,
+  "depth": 5.3915867893010797e-05,
+  "metal": null
+ },
+ "webbing": {
+  "name": "webbing",
+  "m": 0.05,
+  "depth": 0.0006277213190287513,
+  "metal": null
+ },
+ "woodpaint": {
+  "name": "woodpaint",
+  "m": 1.2,
+  "depth": 0.0003413391314243238,
+  "metal": null
+ }
+}

@@ -1,0 +1,6 @@
+game/tex/*.png
+game/tex/*.lock
+game/.godot/
+game/world/
+__pycache__/
+*.o
