@@ -4,9 +4,9 @@ const World := preload( "res://src/world.gd" )
 var w: Node3D; var out := ""; var shots := []; var i := 0; var orders := []; var wait := -1; var T := 0.; var cams := {}; var side: Camera3D
 func _initialize():
 	var a := OS.get_cmdline_user_args(); out = a[ 0 ]; get_root().size = Vector2i( int( a[ 1 ] ), int( a[ 2 ] ) ); for k in range( 3, a.size() ): shots.append( float( a[ k ] ) )
-	seed( 7 ); w = World.new(); get_root().add_child( w ); var p := ( OS.get_environment( "AT" ) if OS.get_environment( "AT" ) != "" else "3.4,3.6,205" ).split_floats( "," ); w.setup( OS.get_environment( "PLACE" ) if OS.get_environment( "PLACE" ) != "" else "vik1", Vector3( p[ 0 ], .02, p[ 1 ] ), p[ 2 ] ); w.still()
+	seed( 7 ); w = World.new(); get_root().add_child( w ); var p := ( OS.get_environment( "AT" ) if OS.get_environment( "AT" ) != "" else "3.4,3.6,205" ).split_floats( "," ); w.setup( OS.get_environment( "PLACE" ) if OS.get_environment( "PLACE" ) != "" else "vik1", Vector3( p[ 0 ], p[ 3 ] if p.size() > 3 else .02, p[ 1 ] ), p[ 2 ] ); w.still()
 	for o in OS.get_environment( "DO" ).split( ",", false ): var q := o.split( ":" ); orders.append( [ float( q[ 0 ] ), q[ 1 ], float( q[ 2 ] ) if q.size() > 2 else 1. ] )
-	var here: String = w.pl.where( Vector3( p[ 0 ], 1., p[ 1 ] ) ); for q in w.pl.caught: if q.get_meta( "room" ) != here: q.queue_free()
+	var here: String = w.pl.where( Vector3( p[ 0 ], 1. + ( p[ 3 ] if p.size() > 3 else 0. ), p[ 1 ] ) ); for q in w.pl.caught: if q.get_meta( "room" ) != here: q.queue_free()
 	w.pl.caught = w.pl.caught.filter( func( q ): return q.get_meta( "room" ) == here ); w.seent = 1e9   # only the mirror of the room he stands in
 	print( "ready at %.1f s" % ( Time.get_ticks_msec() / 1000. ) )
 func order( n: String, x: float ):

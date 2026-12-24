@@ -1,10 +1,11 @@
 extends Node3D
 # world.gd : a place and everything alive in it, one clock for all: 120 steps a second
-const Place := preload( "res://src/place.gd" ); const Solid := preload( "res://src/solid.gd" ); const Doors := preload( "res://src/doors.gd" ); const Fx := preload( "res://src/fx.gd" ); const Shots := preload( "res://src/shots.gd" ); const Ears := preload( "res://src/ears.gd" ); const Player := preload( "res://src/player.gd" ); const Body := preload( "res://src/body.gd" ); const Panes := preload( "res://src/panes.gd" ); const Loose := preload( "res://src/loose.gd" ); const Cloths := preload( "res://src/cloths.gd" ); const Outside := preload( "res://src/outside.gd" ); var out: Node3D; var late := []; var place_ := ""; var hard_ := .085
+const Place := preload( "res://src/place.gd" ); const Solid := preload( "res://src/solid.gd" ); const Doors := preload( "res://src/doors.gd" ); const Fx := preload( "res://src/fx.gd" ); const Shots := preload( "res://src/shots.gd" ); const Ears := preload( "res://src/ears.gd" ); const Player := preload( "res://src/player.gd" ); const Body := preload( "res://src/body.gd" ); const Panes := preload( "res://src/panes.gd" ); const Loose := preload( "res://src/loose.gd" ); const Cloths := preload( "res://src/cloths.gd" ); const Outside := preload( "res://src/outside.gd" ); const City := preload( "res://src/city.gd" ); var city: Node3D; var out: Node3D; var late := []; var place_ := ""; var hard_ := .085
 var pl: Node3D; var fx: Node3D; var shots: Node3D; var ears: Node3D; var doors: Node3D; var me: CharacterBody3D; var env: Environment; var exp_ := -1.; var T := 0.; var glass := {}; var loose: Node3D; var panes: Node3D; var cloths: Node3D; var vents := []; var odd := false
 const HOUSE := [ "vik1", "salt14" ]
 func setup( place: String, at: Vector3, yaw: float ):
-	place_ = place; pl = Place.new(); add_child( pl ); pl.build( place ); Solid.build( pl ); pl.mirrors(); doors = Doors.new(); add_child( doors ); doors.setup( pl ); ears = Ears.new(); add_child( ears ); ears.setup(); fx = Fx.new(); add_child( fx ); fx.setup( pl ); fx.lit( pl.room_light() ); fx.hear = func( n, p, db ): ears.at( n, p, db )
+	place_ = place; if place == "salt14": City.light()
+	pl = Place.new(); add_child( pl ); pl.build( place ); Solid.build( pl ); pl.mirrors(); doors = Doors.new(); add_child( doors ); doors.setup( pl ); ears = Ears.new(); add_child( ears ); ears.setup(); fx = Fx.new(); add_child( fx ); fx.setup( pl ); fx.lit( pl.room_light() ); fx.hear = func( n, p, db ): ears.at( n, p, db )
 	loose = Loose.new(); add_child( loose ); loose.fx = fx
 	loose.hear = func( n, p, db ): ears.at( n, p, db )
 	loose.setup( pl ); panes = Panes.new(); add_child( panes ); panes.fx = fx; panes.loose = loose; panes.hear = loose.hear; panes.setup( pl ); cloths = Cloths.new(); add_child( cloths ); cloths.setup( pl ); doors.panes = panes; find_vents()
@@ -12,7 +13,8 @@ func setup( place: String, at: Vector3, yaw: float ):
 	me = Player.new(); me.fx = fx; me.shots = shots; me.ears = ears; me.doors = doors; me.loose = loose; add_child( me ); me.setup( self, pl, at, yaw ); ears.wall = func( a, b ): return pl.where( a ) != pl.where( b ) and not me.ray( a, b, 1 ).is_empty()
 	env = Environment.new(); env.background_mode = Environment.BG_COLOR; env.background_color = Color( .004, .005, .007 ); env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color.BLACK; env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED; env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_white = 8.; env.ssao_enabled = true; env.ssao_radius = .35; env.ssao_intensity = 1.6; env.ssao_light_affect = .15; env.ssao_ao_channel_affect = 0.; env.glow_enabled = true; env.glow_intensity = .16; env.glow_hdr_threshold = 1.2; var w := WorldEnvironment.new(); w.environment = env; add_child( w )
 	me.scope.setup( self, me.cam, env )
-	if place in HOUSE:
+	if place == "salt14": city = City.new(); add_child( city ); city.setup( env, OS.has_environment( "QUICK" ) )
+	elif place in HOUSE:
 		out = Outside.new(); add_child( out ); out.setup( env, Vector2( 0., 11. ), Vector2( 0., 10.4 ) ); out.thunder = func( at_, wait, dist ): late.append( [ T + wait, at_, dist ] )
 # ---- the others
 const Foe := preload( "res://src/foe.gd" ); const Nav := preload( "res://src/nav.gd" ); var nav: Node3D; var foes := []; var guns_ := []; var told_ := {}; var step_t := 0.; var on_bark: Callable; var on_fall: Callable; var on_down: Callable; var aimers := []
@@ -81,7 +83,7 @@ func portals():  # what lies behind shut doors is not drawn: his room, the ones 
 func _physics_process( dt: float ):
 	seent -= dt
 	if seent <= 0. and place_ in HOUSE and Engine.get_frames_drawn() - born > 12 * pl.caught.size(): seent = .1; portals()  # first every room has to have its picture taken for the reflections
-	T += dt
+	T += dt; if city: city.step( dt, me.cam.global_position )
 	if out:
 		out.step( dt )
 		for q in late: if T >= q[ 0 ]: ears.at( "thunder", me.position + ( q[ 1 ] as Vector3 ).normalized() * 6., clampf( 6. - 12. * log( q[ 2 ] / 900. ), -16., 5. ), clampf( 1.12 - q[ 2 ] / 9000., .7, 1.1 ), 12. ); q[ 0 ] = 1e12

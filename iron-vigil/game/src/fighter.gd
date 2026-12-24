@@ -103,7 +103,7 @@ func update( dt: float ):
 	var cam := Basis.from_euler( Vector3( deg_to_rad( pitch + cr.x * .5 + hurt * 2. ), deg_to_rad( cr.y * .35 ), deg_to_rad( lean * 5. + cr.z * .35 + tn.z * .16 * mv ) ), EULER_ORDER_YXZ ); eye = N * Transform3D( cam, E )
 	# legs
 	for e in 2: var f: Dictionary = gait.foot[ e ]; var fb: Basis = f.t.basis; var pole := fb.x.cross( Vector3.UP ).normalized() + Vector3( .22 if e == 0 else -.22, .15, 0 ) * lerpf( 1., .3, mv ); body.leg( e, f.t.origin, fb, pole, f.toe )
-	if gun != null: weapon( dt, E, lv, brth ); body.write(); gun.write()
+	if gun != null: weapon( dt, E, lv, brth ); body.props = { gun.name: tg } if gun.node.visible else {}; body.write(); gun.write()
 	else: free_hands( dt, brth ); body.write()
 	ly = ayaw; lp = apitch; reset = false
 func weapon( dt: float, E: Vector3, lv: Vector3, brth: float ):

@@ -1,0 +1,6 @@
+[configuration]
+entry_symbol = "cling_entry"
+compatibility_minimum = "4.4"
+[libraries]
+linux.x86_64 = "res://bin/libcling.linux.so"
+windows.x86_64 = "res://bin/cling.windows.dll"

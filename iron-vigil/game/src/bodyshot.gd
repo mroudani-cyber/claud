@@ -64,5 +64,6 @@ func _process( _d ):
 		"hr": var q := N_() * Vector3( 0, -.07, -.02 ); cam.look_at_from_position( q + B * Vector3( -.42, .10, .12 ), q ); cam.fov = 38.
 		"hl": var q := N_() * Vector3( 0, -.03, .24 ); cam.look_at_from_position( q + B * Vector3( .46, .10, .05 ), q ); cam.fov = 42.
 		"hu": var q := N_() * Vector3( 0, -.03, .12 ); cam.look_at_from_position( q + B * Vector3( .12, .62, -.25 ), q ); cam.fov = 46.
+		"nape": cam.look_at_from_position( c + B * Vector3( -.45, .85, -.75 ), c + B * Vector3( -.10, .40, -.05 ) ); cam.fov = 40.
 		"nearl": cam.look_at_from_position( c + B * Vector3( .85, .62, .85 ), c + B * Vector3( -.02, .42, .3 ) )
 	env.tonemap_exposure = 1. if stage else pl.meter( cam.global_transform ) * 1.1; wait = ( 3 if stage else 10 ) if i == 0 else ( 1 if stage else 3 ); print( "at %.1f s" % ( Time.get_ticks_msec() / 1000. ) ); return false

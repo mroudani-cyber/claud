@@ -103,7 +103,7 @@ func build( n: String ) -> Node3D:
 		for i in js.surf.size(): if js.surf[ i ].room == "out" and js.surf[ i ].mat == "asphalt" and skins[ i ] != null: skins[ i ].visible = false
 	print( "%s ready in %d ms" % [ n, Time.get_ticks_msec() - t ] ); return self
 func lum_( c: Vector3 ) -> float: return maxf( c.x, maxf( c.y, c.z ) )
-const WB := Vector3( .81, 1.05, 1.82 )
+static var WB := Vector3( .81, 1.05, 1.82 )   # what the eye takes for white; by day something else ( city.gd )
 func lin( c: Vector3 ) -> Color: c = c / lum_( c ) * WB; c /= lum_( c ); return Color( c.x, c.y, c.z ).linear_to_srgb()   # the engine turns it back
 func tv( l: Dictionary ):
 	var o = ClassDB.instantiate( "AreaLight3D" ); var z := v3( l.dir ); o.transform = Transform3D( Basis( v3( l.ux ), -z.cross( v3( l.ux ) ), -z ), v3( l.pos ) ); o.set_meta( "l", l ); o.name = "tv"; o.light_specular = 0.; o.light_color = lin( v3( l.color ) ); o.light_energy = l.lumen / 100. / ( PI * PI ) * lum_( v3( l.color ) ) * lum_( v3( l.color ) / lum_( v3( l.color ) ) * WB ); o.area_size = Vector2( l.shape[ 0 ], l.shape[ 1 ] ) * 2.; o.area_attenuation = 2.; o.area_range = 9.; o.shadow_enabled = false; add_child( o ); if l.lamp != null: lamps[ int( l.lamp ) ].lights.append( o )

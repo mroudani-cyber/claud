@@ -33,14 +33,15 @@ func setup( n: String, parent: Node3D, first := false ):
 	rest = PackedFloat32Array( q.restflex )
 	for e in 2:
 		for k in 15: flex[ e ][ k ] = rest[ k ]
-	for x in q.extra: if bones.has( x[ 0 ] ): ex.append( [ int( bones[ x[ 0 ] ] ), v( x[ 1 ] ), q.names.find( x[ 2 ] ), q.names.find( x[ 3 ] ), float( x[ 4 ] ), x[ 5 ] == "lift" ] )
+	for x in q.extra: if bones.has( x[ 0 ] ): ex.append( [ int( bones[ x[ 0 ] ] ), v( x[ 1 ] ), q.names.find( x[ 2 ] ), q.names.find( x[ 3 ] ), float( x[ 4 ] ), x[ 5 ] == "lift", x[ 5 ] == "swing" ] )
 	for c in q.get( "chains", [] ):
-		var c_ := { a = q.names.find( c.a ), b = int( bones[ c.name + "0" ] ), p = PackedVector3Array(), x = PackedVector3Array(), o = PackedVector3Array(), l = PackedFloat32Array(), stiff = float( c.stiff ), drag = float( c.drag ), r = float( c.r ) }
+		var c_ := { a = q.names.find( c.a ), b = int( bones[ c.name + "0" ] ), p = PackedVector3Array(), x = PackedVector3Array(), o = PackedVector3Array(), l = PackedFloat32Array(), stiff = float( c.stiff ), drag = float( c.drag ), r = float( c.r ), cloth = ( c.name as String ).substr( 0, 2 ) in [ "sc", "ct" ] or c.name == "bld" }
 		for p in c.p: c_.p.append( v( p ) )
 		for k in c_.p.size() - 1: c_.l.append( c_.p[ k ].distance_to( c_.p[ k + 1 ] ) )
 		chains.append( c_ )
 	if q.has( "shield" ): sh = { c = v( q.shield.c ), n = v( q.shield.n ), up = v( q.shield.up ), T = int( q.shield.T ), off = q.shield.off, b = int( bones[ "sw0" ] ) }
-	node = Node3D.new(); parent.add_child( node ); mi = MeshInstance3D.new(); mi.mesh = Folk.live_mesh( n, sheet ); mi.set_instance_shader_parameter( "row", row ); node.add_child( mi )
+	seen_ = first; node = Node3D.new(); parent.add_child( node ); mi = MeshInstance3D.new(); mi.mesh = Folk.live_mesh( n, sheet ); mi.set_instance_shader_parameter( "row", row ); node.add_child( mi )
+	wear()
 	if first:  # he does not see his own head, but it throws its shadow
 		row2 = line(); shade = MeshInstance3D.new(); shade.mesh = Folk.live_mesh( n, sheet, 1 ); shade.set_instance_shader_parameter( "row", row2 ); shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; node.add_child( shade ); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for b in q.bones:
@@ -48,10 +49,14 @@ func setup( n: String, parent: Node3D, first := false ):
 func light( l: Dictionary ):
 	if room == l: return
 	room = l; Folk.dress( mi, name, l, away )
+	for i in cm.size(): Folk.dress( cm[ i ], name, l, 3 + i )
 func far( on: bool ):
 	var a := 1 if on else 0
-	if a != away: away = a; mi.mesh = Folk.live_mesh( name, sheet, a ); Folk.dress( mi, name, room, a )
-func gone(): node.queue_free(); idle.append( row ); if row2 >= 0: idle.append( row2 )
+	if a != away:
+		away = a; mi.mesh = Folk.live_mesh( name, sheet, a ); Folk.dress( mi, name, room, a )
+		if on: undress()
+		else: wear()
+func gone(): undress(); node.queue_free(); idle.append( row ); if row2 >= 0: idle.append( row2 )
 func fk():
 	P[ 0 ] = root
 	for i in range( 1, 22 ): var p := par[ i ]; P[ i ] = P[ p ] + G[ p ] * ( J[ i ] - J[ p ] )
@@ -82,9 +87,12 @@ func write():
 	for x in ex:
 		var a: int = x[ 2 ]; var b: int = x[ 3 ]; var f: float = x[ 4 ]; var p: Vector3 = x[ 1 ]; var r: Basis; var c := at( a, p )
 		if x[ 5 ]: var u := ( G[ a ].transposed() * G[ b ] ).orthonormalized().get_rotation_quaternion(); var w := u.get_axis() * u.get_angle() if absf( u.w ) < .99999 else Vector3(); w = Vector3( w.x * f if w.x < 0. else w.x * .12, 0., w.z * .3 ); r = G[ a ] * ( Basis( w.normalized(), w.length() ) if w.length() > 1e-4 else Basis() )
+		elif x[ 6 ]:   # a shoulder plate goes with where the arm points, not with how it is twisted
+			var A_ := G[ a ].transposed() * G[ b ]; var d0: Vector3 = ( J[ b + 1 ] - J[ b ] ).normalized(); r = G[ a ] * part_turn( Basis( Quaternion( d0, ( A_ * d0 ).normalized() ) ), f ); c = c.lerp( at( b, p ), f )
 		else: r = G[ a ] * part_turn( G[ a ].transposed() * G[ b ], f ); c = c.lerp( at( b, p ), f )
 		put( row, x[ 0 ], Transform3D( r, c - r * p ) )
 	if not sh.is_empty(): shield()
+	if cl_: cling()
 	hang()
 	if row2 >= 0:
 		var o := row * W * 4; var n := int( bones.size() ) * 12
@@ -93,6 +101,39 @@ func write():
 			for i in 12: data[ o + b * 12 + i ] = 0.
 			data[ o + b * 12 + 3 ] = root.x; data[ o + b * 12 + 7 ] = root.y; data[ o + b * 12 + 11 ] = root.z
 	fresh = true
+# ---- what he wears touches ( native/cling.c ): plates push each other aside, cloth lies on what is beneath it, the sword hangs on its slings
+static var solver: Object; static var first_ := {}; var cl_ := 0; var cm: Array[MeshInstance3D] = []; var props := {}; var boxes := PackedFloat32Array(); var boxt := 0; var last2 := -1.; var spent := 0; var deep := false; var seen_ := false; static var keep := false; static var fed := []
+func wear():
+	if cl_ or not q.has( "cling" ) or not ClassDB.class_exists( "Cling" ): return
+	if solver == null: solver = ClassDB.instantiate( "Cling" )
+	if not first_.has( name ): first_[ name ] = solver.make( FileAccess.get_file_as_bytes( "res://folk/%s.cling" % name ) )
+	cl_ = int( solver.run( 1, first_[ name ], PackedFloat32Array(), PackedFloat32Array() )[ 0 ] ); put( row, bones[ "loose" ], Transform3D() )
+	for i in q.cloths.size():
+		var m: ArrayMesh = Folk.live_mesh( name, sheet, 3 + i ).duplicate(); m.custom_aabb = AABB( Vector3( -1.6, -1.2, -1.6 ), Vector3( 3.2, 3.8, 3.2 ) ); var x := MeshInstance3D.new(); x.mesh = m; x.set_instance_shader_parameter( "row", row ); node.add_child( x ); cm.append( x ); if not room.is_empty(): Folk.dress( x, name, room, 3 + i )
+		if seen_ and q.cloths[ i ] == "scarf": x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+func undress():
+	if cl_: solver.run( 2, cl_, PackedFloat32Array(), PackedFloat32Array() ); cl_ = 0
+	for x in cm: x.queue_free()
+	cm.clear()
+func around_( T: Transform3D ):  # the hard things of the world near him, as boxes
+	boxes.clear(); if not node.is_inside_tree(): return
+	var s := PhysicsShapeQueryParameters3D.new(); var b := SphereShape3D.new(); b.radius = 1.35; s.shape = b; s.transform = Transform3D( Basis(), T.origin + Vector3( 0, .75, 0 ) ); s.collision_mask = 1 | 8; var ss := node.get_world_3d().direct_space_state; if ss == null: return
+	for h in ss.intersect_shape( s, 24 ):
+		var o: CollisionObject3D = h.collider; if o is CharacterBody3D: continue
+		var own := o.shape_find_owner( h.shape ); var sp := o.shape_owner_get_shape( own, 0 ); if sp is not BoxShape3D: continue
+		var x: Transform3D = o.global_transform * o.shape_owner_get_transform( own ); var z: Vector3 = sp.size * .5; for i in 3: boxes.append_array( [ x.basis.x[ i ], x.basis.y[ i ], x.basis.z[ i ], x.origin[ i ] ] )
+		boxes.append_array( [ z.x, z.y, z.z ] )
+func cling():
+	var now := clock if by_hand else Time.get_ticks_usec() / 1e6; var dt := clampf( now - last2, 0., .05 ) if last2 >= 0. else 0.; last2 = now; var T := node.global_transform; var n := int( q.cling.bones ); var o := row * W * 4; var A := data.slice( o, o + n * 12 )
+	for g in q.cling.guns: var x: Transform3D = props.get( g, Transform3D( Basis(), Vector3( 0, -40, 0 ) ) ); for i in 3: A.append_array( [ x.basis.x[ i ], x.basis.y[ i ], x.basis.z[ i ], x.origin[ i ] ] )
+	boxt -= 1; if boxt <= 0: boxt = 6; around_( T )
+	var B := PackedFloat32Array(); for i in 3: B.append_array( [ T.basis.x[ i ], T.basis.y[ i ], T.basis.z[ i ], T.origin[ i ] ] )
+	B.append_array( [ dt, clampi( ceili( dt / .0032 ), 1, 8 ), wind.x, wind.y, wind.z, 0. ] ); B.append_array( boxes ); var t0 := Time.get_ticks_usec(); var R: PackedFloat32Array = solver.run( 0, cl_, A, B )
+	if keep: fed.append( [ A, B.slice( 0, 18 ) ] )
+	for i in n * 12: data[ o + i ] = R[ i ]
+	for i in cm.size():
+		var V_: PackedByteArray = solver.buf( cl_, i ); if not V_.is_empty(): RenderingServer.mesh_surface_update_vertex_region( cm[ i ].mesh.get_rid(), 0, 0, V_ )
+	spent = Time.get_ticks_usec() - t0
 # ---- what hangs from him: scarf, plume, belt end, coat tails, cables. Chains of points with weight; they lag, swing, lie against the body, feel the wind
 var chains := []; var last_ := -1.; static var wind := Vector3( .5, 0., .3 ); static var clock := 0.; static var by_hand := false
 func hang():
@@ -101,6 +142,7 @@ func hang():
 	# what they may not go into: trunk, thighs, head - as round bars in the world
 	var bars := [ [ T * at( PEL, J[ PEL ] + Vector3( 0, -.05, 0 ) ), T * at( CHE, J[ CHE ] + Vector3( 0, .16, 0 ) ), .165 ], [ T * at( L + THI, J[ L + THI ] ), T * at( L + THI, J[ L + SHA ] ), .105 ], [ T * at( R + THI, J[ R + THI ] ), T * at( R + THI, J[ R + SHA ] ), .105 ], [ T * at( HEA, J[ HEA ] + Vector3( 0, .06, -.01 ) ), T * at( HEA, J[ HEA ] + Vector3( 0, .10, .02 ) ), .135 ] ]
 	for c in chains:
+		if cl_ and c.cloth: continue
 		var A := T.basis * G[ c.a ]; var np: int = c.p.size(); var p0: Vector3 = T * at( c.a, c.p[ 0 ] ); var x: PackedVector3Array = c.x; var o: PackedVector3Array = c.o
 		if x.size() != np or x[ 0 ].distance_to( p0 ) > 1.5:
 			x.resize( np ); o.resize( np )

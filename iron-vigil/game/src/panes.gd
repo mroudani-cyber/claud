@@ -19,6 +19,10 @@ static func area( p: PackedVector2Array ) -> float:
 static func mid( p: PackedVector2Array ) -> Vector2:
 	var c := Vector2.ZERO; for v in p: c += v
 	return c / p.size()
+static func close_( p: PackedVector2Array, c: Vector2 ) -> float:
+	var d := 1e9
+	for v in p: d = minf( d, v.distance_to( c ) )
+	return d
 static func side( p: PackedVector2Array, a: Vector2, d: Vector2, sg: float ) -> PackedVector2Array:  # what lies on one side of a line
 	var o := PackedVector2Array(); var n := p.size()
 	for i in n:
@@ -58,7 +62,7 @@ func hit( i: int, at: Vector3, dir: Vector3, speed: float ):
 		for r in rings:   # cut across from ray to ray
 			if r > minf( far_[ k ], far_[ k2 ] ) * .92: continue
 			var u: Vector2 = c + d1 * float( r ); var v: Vector2 = c + d2 * float( r ) * randf_range( .9, 1.1 ); var e := ( v - u ).normalized(); var inn := side( w, u, e, 1. ); var out := side( w, u, e, -1. )
-			if not Geometry2D.is_point_in_polygon( c + ( d1 + d2 ).normalized() * r * .3, inn ): var x := inn; inn = out; out = x
+			if close_( inn, c ) > close_( out, c ) + 1e-6: var x := inn; inn = out; out = x   # the inner piece is the one at the hole
 			if r == hole: fell.append( inn )
 			else:
 				if r == rings[ 1 ] or randf() < .4: q.lines.append( [ u, v, randf_range( .0005, .0010 ) ] )

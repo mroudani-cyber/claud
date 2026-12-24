@@ -33,9 +33,9 @@ static func body( n: String, clip: String, light: Dictionary = {}, away := 0 ) -
 		if not c.has( "vp" ): c.vp = ImageTexture.create_from_image( Image.create_from_data( int( c.w ), int( c.h ), false, Image.FORMAT_RGBAF, part( q, c.p ) ) ); c.vn = c.vp
 	elif not c.has( "vp" ): c.vp = ImageTexture.create_from_image( Image.create_from_data( 4096, int( c.h ), false, Image.FORMAT_RGBAH, part( q, c.p ) ) ); c.vn = ImageTexture.create_from_image( Image.create_from_data( 4096, int( c.h ), false, Image.FORMAT_RGBA8, part( q, c.n ) ) )
 	var vp: Texture2D = c.vp; var vn: Texture2D = c.vn; var me := ArrayMesh.new(); var i := 0
-	for p in [ q.parts, q.get( "far", [] ), q.get( "tiny", [] ) ][ away ]:
+	for p in [ q.parts, q.get( "far", [] ), q.get( "tiny", [] ) ][ away ] if away < 3 else q[ "cloth_" + q.cloths[ away - 3 ] ]:
 		if int( p.n ) == 0: continue
-		var A := []; A.resize( Mesh.ARRAY_MAX ); A[ Mesh.ARRAY_VERTEX ] = part( q, p.P ).to_vector3_array(); A[ Mesh.ARRAY_TEX_UV ] = part( q, p.U ).to_vector2_array(); A[ Mesh.ARRAY_TEX_UV2 ] = part( q, p.I ).to_vector2_array(); A[ Mesh.ARRAY_COLOR ] = part( q, p.C ).to_color_array(); A[ Mesh.ARRAY_INDEX ] = part( q, p.F ).to_int32_array(); var no := PackedVector3Array(); no.resize( int( p.n ) ); no.fill( Vector3.UP ); A[ Mesh.ARRAY_NORMAL ] = part( q, p.N ).to_vector3_array() if p.has( "N" ) else no; me.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, A ); me.surface_set_material( i, stuff( q, p, c, vp, vn, light ) ); i += 1
+		var A := []; A.resize( Mesh.ARRAY_MAX ); A[ Mesh.ARRAY_VERTEX ] = part( q, p.P ).to_vector3_array(); A[ Mesh.ARRAY_TEX_UV ] = part( q, p.U ).to_vector2_array(); A[ Mesh.ARRAY_TEX_UV2 ] = part( q, p.I ).to_vector2_array(); A[ Mesh.ARRAY_COLOR ] = part( q, p.C ).to_color_array(); A[ Mesh.ARRAY_INDEX ] = part( q, p.F ).to_int32_array(); var no := PackedVector3Array(); no.resize( int( p.n ) ); no.fill( Vector3.UP ); A[ Mesh.ARRAY_NORMAL ] = part( q, p.N ).to_vector3_array() if p.has( "N" ) else no; me.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, A, [], {}, 0 if away < 3 else Mesh.ARRAY_FLAG_USE_DYNAMIC_UPDATE ); me.surface_set_material( i, stuff( q, p, c, vp, vn, light ) ); i += 1
 	me.custom_aabb = AABB( Vector3( c.lo[ 0 ], c.lo[ 1 ], c.lo[ 2 ] ), Vector3( c.hi[ 0 ] - c.lo[ 0 ], c.hi[ 1 ] - c.lo[ 1 ], c.hi[ 2 ] - c.lo[ 2 ] ) ); q.got[ key ] = me; return me
 static func stuff( q: Dictionary, p: Dictionary, c: Dictionary, vp: Texture2D, vn: Texture2D, light: Dictionary ) -> Material:
 	var g := ShaderMaterial.new(); var lit := not light.is_empty(); var m: String = p.mat; var rig := q.has( "rig" ); var live := 0 if not q.has( "live" ) else 2 if q.has( "gun" ) else 1
@@ -81,7 +81,7 @@ static func dress( mi: MeshInstance3D, n: String, light: Dictionary, away := 0 )
 	var q := person( n ); var key := "dress%s|%d" % [ light.get( "id", 0 ), away ]
 	if not q.got.has( key ):
 		var l := []; var c: Dictionary = q.clips.live
-		for p in [ q.parts, q.get( "far", q.parts ) ][ away ]:
+		for p in [ q.parts, q.get( "far", q.parts ) ][ away ] if away < 3 else q[ "cloth_" + q.cloths[ away - 3 ] ]:
 			if int( p.n ) > 0: l.append( stuff( q, p, c, c.vp, c.vn, light ) )
 		q.got[ key ] = l
 	var a: Array = q.got[ key ]
