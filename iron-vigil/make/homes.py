@@ -32,16 +32,16 @@ def vik( k ):  # Mads and Julie Vik, Astrid ( 5 ) and Emil ( 8 months ). Somebod
 		with k.at( T( 0, .55, .20 ) ): tv( k, 1.12 )
 		with k.at( T( -.72, .55, .18 ) ): plant( k, 'arch', .30, 4, .075, pt='d4cfc2' )
 		with k.at( T( .74, .55, .22 ) ): photo( k, 'photo_0', .18, .13, 'oak' )
-		k.box( 'plastic', ( .60, .565, .30 ), ( .20, .030, .14 ), .006, 2, '141416' ); [ k.cyl( 'bulb', ( .53 + i * .018, .565, .371 ), .0022, .002, 'z', 8, '40c060' ) for i in range( 3 ) ]
+		k.box( 'plastic', ( .60, .565, .30 ), ( .20, .030, .14 ), .006, 2, '141416' ); [ glow( k, 'bulb', [ ( .0022, 0 ), ( 0, .001 ) ], 600, 3000, 8, ( .53 + i * .018, .565, .3702 ), 'z', '30c050' ) for i in range( 3 ) ]
 	with k.at( T( 1.55, 0, 4.78 ), R( 'y', 180 ) ): bookshelf( k, 1.0, 2.1, .28, 6, 'oak', seed=4 )
 	with k.at( T( 2.62, 0, 4.78 ), R( 'y', 180 ) ): bookshelf( k, 1.0, 2.1, .28, 6, 'oak', seed=9 )
-	with k.at( T( .74, 0, 4.36 ) ): floor_lamp( k, 1000 )
+	with k.at( T( .74, 0, 4.36 ) ): floor_lamp( k, 800, kind='key' )
 	with k.at( T( 4.22, 0, .82 ) ): plant( k, 'rubber', 1.15, 3, .16, pt='3c4a4a' )
 	with k.at( T( .40, 1.62, 2.62 ), R( 'y', 90 ) ): frame( k, 'paint_sea', .82, .62, 'oak', .03 )
 	with k.at( T( .40, 1.70, 1.72 ), R( 'y', 90 ) ): frame( k, 'paint_cut', .36, .50, 'darkwood', .016 )
 	with k.at( T( .40, 1.70, 3.52 ), R( 'y', 90 ) ): frame( k, 'paint_plate', .36, .50, 'darkwood', .016 )
 	with k.at( T( 4.60, 1.66, 3.0 ), R( 'y', -90 ) ): frame( k, 'paint_birch', .40, .54, 'oak', .02 )
-	with k.at( T( 2.45, 0, 2.55 ) ): pendant( k, H, 'drum', 1300, 2700, drop=.42, name='living' )
+	with k.at( T( 2.45, 0, 2.55 ) ): pendant( k, H, 'drum', .001, 2700, drop=.42, kind='baked', name='living' )
 	with k.at( T( 2.95, .010, 2.2 ) ): blocks( k, 3, 20 )
 	with k.at( T( 2.72, .012, 3.05 ), R( 'y', -30 ), R( 'x', -12 ) ): bear( k )
 	with k.at( T( 3.15, 0, 1.35 ), R( 'y', 40 ) ): paper( k, name='kid_1', w=.297, h=.21, seed=2 )
@@ -91,10 +91,10 @@ def vik( k ):  # Mads and Julie Vik, Astrid ( 5 ) and Emil ( 8 months ). Somebod
 		for x, y, l, t, s, m, a in ( ( -.38, .231, .29, '2e2218', 1, 'leather', 0 ), ( -.27, .231, .29, '2e2218', -1, 'leather', 3 ), ( -.02, .231, .25, 'b8b2a6', 1, 'linen', -2 ), ( .08, .231, .25, 'b8b2a6', -1, 'linen', 2 ), ( .32, .231, .17, 'a83a34', 1, 'plastic', 5 ), ( .40, .231, .17, 'a83a34', -1, 'plastic', -4 ), ( -.30, 0, .30, '4a4238', 1, 'leather', 8 ), ( -.17, 0, .30, '4a4238', -1, 'leather', -3 ), ( .20, 0, .24, '26303a', 1, 'cordura', 12 ), ( .38, 0, .24, '26303a', -1, 'cordura', -25 ) ):
 			with k.at( T( x, y, .02 ), R( 'y', a ) ): shoe( k, l, t, 'e2ded4' if m in ( 'linen', 'cordura' ) else '1a1816', m, side=s )
 	with k.at( T( .40, 0, 5.60 ), R( 'y', 90 ) ): chest( k, .80, .80, .34, 3, 'oak' ); pic = None
-	with k.at( T( .56, .818, 5.42 ) ): table_lamp( k, 300, 2500, '8a4a34', h=.40 )
+	with k.at( T( .56, .818, 5.42 ) ): table_lamp( k, 420, 2500, '8a4a34', h=.40, kind='key' )
 	with k.at( T( .56, .818, 5.80 ) ): bowl( k, .07, .04, '3c5450' ); k.tube( 'brass', [ ( .02, .02, 0 ), ( .0, .03, .02 ), ( -.02, .022, 0 ), ( 0, .02, -.02 ), ( .02, .02, 0 ) ], .0012, 6, None, 5 )
 	with k.at( T( .40, 1.55, 5.60 ), R( 'y', 90 ) ): k.lathe( 'mirror', [ ( 0, .012 ), ( .27, .012 ) ][ ::-1 ], 64, ax='z' ); k.lathe( 'brass', [ ( .285, 0 ), ( .285, .016 ), ( .280, .020 ), ( .272, .020 ), ( .270, .012 ) ], 64, ax='z' )
-	with k.at( T( 3.7, 0, 5.60 ) ): ceiling_light( k, H, name='hall' )
+	with k.at( T( 3.7, 0, 5.60 ) ): ceiling_light( k, H, lm=.001, kind='baked', name='hall' )
 	with k.at( T( 5.0, 0, 5.62 ) ): k.box( 'carpet', ( 0, .004, 0 ), ( 2.6, .008, .72 ), .003, 2, '4d5a58', 'x', lm=True )
 	with k.at( T( 7.55, 1.42, 4.99 ), R( 'y', -90 ) ): k.box( 'plastic', ( .02, 0, .018 ), ( .085, .22, .036 ), .008, 3, 'dedad0' ); k.tube( 'plastic', [ ( -.0, -.10, .03 ), ( -.02, -.18, .04 ), ( .02, -.26, .03 ), ( .04, -.12, .03 ) ], .003, 6, 'dedad0', 8 )
 	for x, z, a in ( ( 4.40, 4.90, 0 ), ( 7.32, 6.30, 180 ), ( 2.86, 6.30, 180 ) ):
@@ -109,7 +109,7 @@ def vik( k ):  # Mads and Julie Vik, Astrid ( 5 ) and Emil ( 8 months ). Somebod
 	for z, on in ( ( 1.02, True ), ( 3.34, False ) ):
 		with k.at( T( 4.72, 0, z ), R( 'y', 90 ) ):
 			chest( k, .44, .46, .36, 2, 'oak' )
-			with k.at( T( 0, .478, .17 ) ): table_lamp( k, 260 if on else 0.001, 2400, 'c8bca4', h=.36 ) if on else ( mug( k, '6a7a8a' ) )
+			with k.at( T( 0, .478, .17 ) ): table_lamp( k, 260 if on else 0.001, 2400, 'c8bca4', h=.36, kind='key' if on else 'baked' ) if on else ( mug( k, '6a7a8a' ) )
 	with k.at( T( 7.55, 0, 1.62 ), R( 'y', -90 ) ): wardrobe( k, 1.55, 2.12, .58, W_, 'bfbaa9', 3 )
 	with k.at( T( 6.60, 0, 4.12 ) ): clothes( k, 3, '44566a' )
 	with k.at( T( 6.05, 0, 3.55 ), R( 'y', 40 ) ): clothes( k, 5, 'b0a48c', w=.4, h=.55 )
@@ -120,7 +120,7 @@ def vik( k ):  # Mads and Julie Vik, Astrid ( 5 ) and Emil ( 8 months ). Somebod
 	with k.at( T( 9.05, .02, 3.0 ) ): blocks( k, 9, 12 )
 	with k.at( T( 9.2, 0, 2.7 ) ): rug( k, 1.5, 1.2, '3f6a72' )
 	with k.at( T( 10.32, 0, 2.92 ), R( 'y', -90 ) ): chest( k, .5, .5, .38, 2, W_, 'd8d2c0' )
-	with k.at( T( 10.36, .518, 2.92 ) ): table_lamp( k, 120, 2200, 'c8a24a', h=.32 )
+	with k.at( T( 10.36, .518, 2.92 ) ): table_lamp( k, 90, 2200, 'c8a24a', h=.32, kind='key' )
 	with k.at( T( 7.80, 1.5, 2.1 ), R( 'y', 90 ) ): [ pic_at( k, n, .28, .21, x, y, .002, R( 'z', a ) ) for n, x, y, a in ( ( 'kid_0', -.35, .08, 2 ), ( 'kid_1', 0, .02, -3 ), ( 'kid_2', .34, .10, 1 ), ( 'kid_3', .05, .32, 4 ) ) ]
 	with k.at( T( 9.2, 0, 2.4 ) ): pendant( k, H, 'drum', .001, 2700, drop=.45, kind='baked', name='extra' )
 	k.room = 'bath'

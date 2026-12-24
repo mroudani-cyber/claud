@@ -43,7 +43,7 @@ def shell( k, r, holes ):  # floor, ceiling, walls, skirting, cornice
 				e = b + .095
 			for a, w, y, e in hs:
 				if y > .1: k.solid( ( a + w / 2, y + e / 2, -.12 ), ( w, e, .02 ) )
-	if r.cornice: y = r.h; k.sweep( 'plaster', COVE, [ ( r.x0, y, r.z0 ), ( r.x0, y, r.z1 ), ( r.x1, y, r.z1 ), ( r.x1, y, r.z0 ) ], closed=True, tint=r.ct )
+	if r.cornice: y = r.h; k.sweep( 'plaster', COVE[ ::-1 ], [ ( r.x0, y, r.z0 ), ( r.x0, y, r.z1 ), ( r.x1, y, r.z1 ), ( r.x1, y, r.z0 ) ], closed=True, tint=r.ct )
 def edge( k, dd, L, hs ):
 	xs = sorted( ( a, a + w ) for a, w, y, e in hs if y < dd[ 1 ] < y + e ); e = 0.
 	for a, b in xs + [ ( L, L ) ]:

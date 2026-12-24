@@ -5,3 +5,4 @@ game/world/
 __pycache__/
 *.o
 make/*.so
+game/tex/c/

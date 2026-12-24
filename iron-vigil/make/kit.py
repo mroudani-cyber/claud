@@ -12,7 +12,7 @@ def _face( seg, na, nb ):  # grid lines of one side: place of the inner corner (
 	def ln( n ): a = np.tan( np.linspace( np.pi / 4, 0, seg + 1 ) ) * ( seg > 0 ); return np.concatenate( [ np.full( seg + 1, -1. ), np.linspace( -1, 1, n + 1 )[ 1:-1 ], np.full( seg + 1, 1. ) ] ), np.concatenate( [ -a, np.zeros( n - 1 ), a[ ::-1 ] ] )
 	( ta, la ), ( tb, lb ) = ln( na ), ln( nb ); A, B = np.meshgrid( np.arange( len( ta ) ), np.arange( len( tb ) ), indexing='ij' ); q = np.arange( A.size ).reshape( A.shape ); a, b, c, d = q[ :-1, :-1 ], q[ 1:, :-1 ], q[ 1:, 1: ], q[ :-1, 1: ]; F = np.concatenate( [ np.stack( [ a, b, c ], -1 ).reshape( -1, 3 ), np.stack( [ a, c, d ], -1 ).reshape( -1, 3 ) ] ); return ta[ A ].ravel(), la[ A ].ravel(), tb[ B ].ravel(), lb[ B ].ravel(), F
 class Kit:
-	def __init__( s, seed=1 ): s.M = np.eye( 4 ); s.st = []; s.room = 'x'; s.out = []; s.charts = [ ]; s.r = np.random.default_rng( seed ); s.lights = []; s.col = []; s.tint = ( 1, 1, 1 ); s.den = 1.; s.marks = []; s.dyn = None
+	def __init__( s, seed=1 ): s.M = np.eye( 4 ); s.st = []; s.room = 'x'; s.out = []; s.charts = [ ]; s.r = np.random.default_rng( seed ); s.lights = []; s.col = []; s.tint = ( 1, 1, 1 ); s.den = 1.; s.marks = []; s.dyn = None; s.lampid = None
 	def at( s, *m ):  # with k.at( T(..), R(..) ): things are placed there
 		k = s
 		class C:
@@ -20,13 +20,13 @@ class Kit:
 			def __exit__( c, *a ): k.M = k.st.pop()
 		return C()
 	def chart( s, w, h, den=1. ): s.charts.append( ( w, h, den * s.den ) ); return len( s.charts ) - 1
-	def add( s, mat, P, N, U, Tn, B, F, tint=None, edge=None, L=None, uvr=True, lit='v' ):  # Tn: way of +u, B: way of -v (both in the local frame)
-		M = s.M; A = M[ :3, :3 ]; n = len( P ); det = np.linalg.det( A ); P = P @ A.T + M[ :3, 3 ]; IT = np.linalg.inv( A ).T; N = norm( N @ IT.T ); Tn = norm( np.broadcast_to( Tn, ( n, 3 ) ) @ A.T ); B = np.broadcast_to( B, ( n, 3 ) ) @ A.T; w = np.where( ( np.cross( N, Tn ) * B ).sum( 1 ) < 0, -1., 1. ); F = F[ :, ::-1 ] if det < 0 else F
+	def add( s, mat, P, N, U, Tn, B, F, tint=None, edge=None, L=None, uvr=True, R=None ):  # R: where light is taken, if not at the corners themselves. Tn: way of +u, B: way of -v (both in the local frame)
+		M = s.M; A = M[ :3, :3 ]; n = len( P ); det = np.linalg.det( A ); P = P @ A.T + M[ :3, 3 ]; R = None if R is None else ( R @ A.T + M[ :3, 3 ] ).astype( f4 ); IT = np.linalg.inv( A ).T; N = norm( N @ IT.T ); Tn = norm( np.broadcast_to( Tn, ( n, 3 ) ) @ A.T ); B = np.broadcast_to( B, ( n, 3 ) ) @ A.T; w = np.where( ( np.cross( N, Tn ) * B ).sum( 1 ) < 0, -1., 1. ); F = F[ :, ::-1 ] if det < 0 else F
 		if uvr: U = U + s.r.random( 2 ) * 3
 		t = np.asarray( s.tint if tint is None else hexc( tint ) if isinstance( tint, str ) else tint, float ); C = np.ones( ( n, 4 ) ); C[ :, :3 ] = t; C[ :, 3 ] = 0 if edge is None else edge
-		s.out.append( dict( room=s.room, mat=mat, P=P.astype( f4 ), N=N.astype( f4 ), T=np.concatenate( [ Tn, w[ :, None ] ], 1 ).astype( f4 ), U=U.astype( f4 ), C=C.astype( f4 ), F=F.astype( np.int32 ), L=None if L is None else L.astype( f4 ), dyn=s.dyn ) )
+		s.out.append( dict( R=R, room=s.room, mat=mat, P=P.astype( f4 ), N=N.astype( f4 ), T=np.concatenate( [ Tn, w[ :, None ] ], 1 ).astype( f4 ), U=U.astype( f4 ), C=C.astype( f4 ), F=F.astype( np.int32 ), L=None if L is None else L.astype( f4 ), dyn=s.dyn, lamp=s.lampid ) )
 	def box( s, mat, c, d, r=.002, seg=1, tint=None, grain=None, lm=None, sub=.45, skip='', uvr=True, col=False ):  # c centre, d size; skip: sides nobody sees, e.g. '-y'
-		c, d = np.asarray( c, float ), np.asarray( d, float ); h = d / 2; r = min( r, h.min() * .98 ) * ( seg > 0 ); hi = h - r; o = np.sort( d ); lm = ( o[ 1 ] > .22 and o[ 2 ] > .3 ) if lm is None else lm; g = int( np.argmax( d ) ) if grain is None else 'xyz'.index( grain ); Ps, Ns, Us, Ts, Bs, Fs, Es, Ls, k = [], [], [], [], [], [], [], [], 0
+		c, d = np.asarray( c, float ), np.asarray( d, float ); h = d / 2; r = min( r, h.min() * .98 ) * ( seg > 0 ); hi = h - r; o = np.sort( d ); lm = ( o[ 1 ] > .22 and o[ 2 ] > .3 ) if lm is None else lm; g = int( np.argmax( d ) ) if grain is None else 'xyz'.index( grain ); Ps, Ns, Us, Ts, Bs, Fs, Es, Ls, k = [], [], [], [], [], [], [], [], 0; Rs = []
 		off = s.r.random( 3 ) * 3 if uvr else np.zeros( 3 )
 		for ax in range( 3 ):
 			for sg in ( 1, -1 ):
@@ -35,12 +35,12 @@ class Kit:
 				if sg < 0: a, b = b, a
 				na, nb = ( 1, 1 ) if lm else ( min( 24, max( 1, int( np.ceil( d[ a ] / sub ) ) ) ), min( 24, max( 1, int( np.ceil( d[ b ] / sub ) ) ) ) ); key = ( seg, na, nb )
 				if key not in _box: _box[ key ] = _face( seg, na, nb )
-				ta, la, tb, lb, F = _box[ key ]; n = len( ta ); N = np.zeros( ( n, 3 ) ); N[ :, ax ] = sg; N[ :, a ] = la; N[ :, b ] = lb; N = norm( N ); P = np.zeros( ( n, 3 ) ); P[ :, ax ] = sg * hi[ ax ]; P[ :, a ] = ta * hi[ a ]; P[ :, b ] = tb * hi[ b ]; P = P + N * r; q = np.stack( [ ta * hi[ a ] + la * r, tb * hi[ b ] + lb * r ], 1 )
+				ta, la, tb, lb, F = _box[ key ]; n = len( ta ); N = np.zeros( ( n, 3 ) ); N[ :, ax ] = sg; N[ :, a ] = la; N[ :, b ] = lb; N = norm( N ); P = np.zeros( ( n, 3 ) ); P[ :, ax ] = sg * hi[ ax ]; P[ :, a ] = ta * hi[ a ]; P[ :, b ] = tb * hi[ b ]; P = P + N * r; q = np.stack( [ ta * hi[ a ] + la * r, tb * hi[ b ] + lb * r ], 1 ); rp = P.copy(); rp[ :, a ] = np.clip( P[ :, a ], -h[ a ] + min( .012, h[ a ] * .4 ), h[ a ] - min( .012, h[ a ] * .4 ) ); rp[ :, b ] = np.clip( P[ :, b ], -h[ b ] + min( .012, h[ b ] * .4 ), h[ b ] - min( .012, h[ b ] * .4 ) ); rp[ :, ax ] = sg * h[ ax ]; Rs.append( rp + c )
 				u, v = ( b, a ) if ( b == g or ( ax == g and d[ b ] > d[ a ] ) ) else ( a, b )
 				if ax != 1 and g != 1 and u == 1: u, v = v, u
 				U = np.stack( [ P[ :, u ] + off[ u ], -P[ :, v ] + off[ v ] + ax * .37 ], 1 ); e = np.zeros( 3 ); e[ u ] = 1; f = np.zeros( 3 ); f[ v ] = 1; Ps.append( P + c ); Ns.append( N ); Us.append( U ); Ts.append( np.tile( e, ( n, 1 ) ) ); Bs.append( np.tile( f, ( n, 1 ) ) ); Fs.append( F + k ); Es.append( np.clip( abs( la ) + abs( lb ), 0, 1 ) ); k += n
 				if lm: ch = s.chart( d[ a ], d[ b ] ); Ls.append( np.column_stack( [ np.full( n, ch ), q[ :, 0 ] + h[ a ], q[ :, 1 ] + h[ b ] ] ) )
-		s.add( mat, np.concatenate( Ps ), np.concatenate( Ns ), np.concatenate( Us ), np.concatenate( Ts ), np.concatenate( Bs ), np.concatenate( Fs ), tint, np.concatenate( Es ), np.concatenate( Ls ) if lm else None, uvr=False )
+		s.add( mat, np.concatenate( Ps ), np.concatenate( Ns ), np.concatenate( Us ), np.concatenate( Ts ), np.concatenate( Bs ), np.concatenate( Fs ), tint, np.concatenate( Es ), np.concatenate( Ls ) if lm else None, uvr=False, R=None if lm else np.concatenate( Rs ) )
 		if col: s.solid( c, d )
 	def solid( s, c, d ): s.col.append( ( s.room, ( s.M @ T( *c ) ).copy(), np.asarray( d, float ), s.dyn ) )
 	def grid( s, mat, P, U=None, tint=None, lm=False, close=False, flip=False, edge=None, uvr=True, crease=None, den=1. ):  # P: a x b x 3 points of a skin; u runs along b
@@ -91,7 +91,7 @@ class Kit:
 		if np.cross( x, y ) @ nrm < 0: F = F[ :, ::-1 ]
 		P = np.asarray( o, float ) + q[ :, :1 ] * x + q[ :, 1: ] * y; L = None
 		if lm: lo = q.min( 0 ); w, h = q.max( 0 ) - lo; ch = s.chart( w, h, den ); L = np.column_stack( [ np.full( len( q ), ch ), q - lo ] )
-		s.add( mat, P, np.tile( nrm, ( len( q ), 1 ) ), np.stack( [ q[ :, 0 ], -q[ :, 1 ] ], 1 ) if U is None else U, x, y, F, tint, None, L, uvr=uvr )
+		s.add( mat, P, np.tile( nrm, ( len( q ), 1 ) ), np.stack( [ q[ :, 0 ], -q[ :, 1 ] ], 1 ) if U is None else U, x, y, F, tint, None, L, uvr=uvr, R=None if lm else P + ( P.mean( 0 ) - P ) * np.minimum( .3, .012 / np.maximum( np.linalg.norm( P - P.mean( 0 ), axis=1, keepdims=True ), 1e-6 ) ) )
 	def prism( s, mat, q, d, r=.003, seg=2, tint=None, lm=False, grain=None ):  # outline q in x,y pushed to a thickness d along z (middle at 0), edges rounded
 		q = np.asarray( q, float ); q = q if area( q ) > 0 else q[ ::-1 ]; e = norm( np.roll( q, -1, 0 ) - q ); nn = np.stack( [ e[ :, 1 ], -e[ :, 0 ] ], 1 ); a = np.roll( nn, 1, 0 ); m = norm( a + nn ); k = 1 / np.maximum( ( m * nn ).sum( 1, keepdims=True ), .5 ); A = np.linspace( 0, np.pi / 2, seg + 1 ); inn = lambda t: q - m * k * r * ( 1 - np.cos( t ) ); hard = ( a * nn ).sum( 1 ) < .8; n = len( q ); rows = [ ( inn( t ), sg * ( d / 2 - r + r * np.sin( t ) ), np.sin( t ) * sg, np.cos( t ) ) for sg, ts in ( ( -1, A[ ::-1 ] ), ( 1, A ) ) for t in ts ]
 		Ps, Ns, Us, Es, Fs, c = [], [], [], [], [], 0; ln = np.concatenate( [ [ 0 ], np.cumsum( np.linalg.norm( np.roll( q, -1, 0 ) - q, axis=1 ) ) ] )
@@ -109,10 +109,10 @@ class Kit:
 		A = norm( A - N * ( A * N ).sum( 1, keepdims=True ) ); s.add( mat, P, N, U, A, -B, F, tint, edge, uvr=uvr )
 	def cloth( s, mat, P, th=.004, tint=None, U=None ):  # two skins and a hem
 		a, b = P.shape[ :2 ]; du, dv = np.gradient( P, axis=1 ), np.gradient( P, axis=0 ); N = norm( np.cross( du, dv ) ); th = np.broadcast_to( np.asarray( th, float ), ( a, b, 1 ) ); s.grid( mat, P + N * th / 2, U, tint=tint ); s.grid( mat, P - N * th / 2, U, tint=tint, flip=True )
-		rim = np.concatenate( [ P[ 0, : ], P[ 1:, -1 ], P[ -1, -2::-1 ], P[ -2:0:-1, 0 ] ] ); rn = np.concatenate( [ N[ 0, : ], N[ 1:, -1 ], N[ -1, -2::-1 ], N[ -2:0:-1, 0 ] ] ); t = np.concatenate( [ th[ 0, : ], th[ 1:, -1 ], th[ -1, -2::-1 ], th[ -2:0:-1, 0 ] ] ); s.grid( mat, np.stack( [ rim + rn * t / 2, rim - rn * t / 2 ] ), tint=tint, close=True )
+		rim = np.concatenate( [ P[ 0, : ], P[ 1:, -1 ], P[ -1, -2::-1 ], P[ -2:0:-1, 0 ] ] ); rn = np.concatenate( [ N[ 0, : ], N[ 1:, -1 ], N[ -1, -2::-1 ], N[ -2:0:-1, 0 ] ] ); t = np.concatenate( [ th[ 0, : ], th[ 1:, -1 ], th[ -1, -2::-1 ], th[ -2:0:-1, 0 ] ] ); s.grid( mat, np.stack( [ rim + rn * t / 2, rim - rn * t / 2 ] ), tint=tint, close=True, flip=True )
 	def pic( s, name, w, h, tint=None, mat='print', at=None ):  # a printed thing, seen from +z
 		x0, y0, x1, y1 = cell( name, s.r ) if at is None else at; m = np.linalg.det( s.M[ :3, :3 ] ) < 0; x0, x1 = ( x1, x0 ) if m else ( x0, x1 ); q = np.array( [ ( -w / 2, -h / 2 ), ( w / 2, -h / 2 ), ( w / 2, h / 2 ), ( -w / 2, h / 2 ) ] ); s.poly( mat, q, ( 0, 0, 0 ), ( 1, 0, 0 ), ( 0, 1, 0 ), ( 0, 0, 1 ), tint, U=np.array( [ ( x0, y1 ), ( x1, y1 ), ( x1, y0 ), ( x0, y0 ) ] ), uvr=False )
-	def light( s, pos, lumen, kelvin=2700, size=.05, kind='baked', dirv=None, cone=180, room=None, shape='ball', name='' ): p = ( s.M @ np.array( ( *pos, 1. ) ) )[ :3 ]; d = None if dirv is None else ( s.M[ :3, :3 ] @ np.asarray( dirv, float ) ).tolist(); s.lights.append( dict( pos=p.tolist(), lumen=float( lumen ), color=black( kelvin ).tolist() if np.isscalar( kelvin ) else list( kelvin ), size=size, kind=kind, dir=d, cone=cone, room=s.room if room is None else room, shape=shape, name=name ) )
+	def light( s, pos, lumen, kelvin=2700, size=.05, kind='baked', dirv=None, cone=180, room=None, shape='ball', name='' ): p = ( s.M @ np.array( ( *pos, 1. ) ) )[ :3 ]; d = None if dirv is None else norm( s.M[ :3, :3 ] @ np.asarray( dirv, float ) ).tolist(); ux = norm( s.M[ :3, 0 ] ); uy = norm( np.cross( d, ux ) ) if d is not None else s.M[ :3, 1 ]; s.lights.append( dict( ux=ux.tolist(), uy=np.asarray( uy ).tolist(),  pos=p.tolist(), lumen=float( lumen ), color=black( kelvin ).tolist() if np.isscalar( kelvin ) else list( kelvin ), size=size, kind=kind, dir=d, cone=cone, room=s.room if room is None else room, shape=shape, name=name, lamp=s.lampid ) )
 	def mark( s, kind, pos=( 0, 0, 0 ), **k ): m = s.M @ T( *pos ); s.marks.append( dict( kind=kind, room=s.room, pos=m[ :3, 3 ].round( 4 ).tolist(), x=m[ :3, 0 ].round( 4 ).tolist(), z=m[ :3, 2 ].round( 4 ).tolist(), **k ) )
 def smooth( P, F ):  # normals of a skin, joined where points meet
 	n = np.cross( P[ F[ :, 1 ] ] - P[ F[ :, 0 ] ], P[ F[ :, 2 ] ] - P[ F[ :, 0 ] ] ); _, i = np.unique( np.round( P * 2e4 ).astype( np.int64 ), axis=0, return_inverse=True ); i = i.ravel(); N = np.zeros( ( i.max() + 1, 3 ) )
@@ -147,7 +147,9 @@ def spline( p, k ):  # smooth line through the points
 	n = len( p ); q = np.concatenate( [ [ 2 * p[ 0 ] - p[ 1 ] ], p, [ 2 * p[ -1 ] - p[ -2 ] ] ] ); o = []; t = np.linspace( 0, 1, k, endpoint=False )[ :, None ]
 	for i in range( n - 1 ): a, b, c, d = q[ i:i + 4 ]; o.append( .5 * ( 2 * b + ( c - a ) * t + ( 2 * a - 5 * b + 4 * c - d ) * t * t + ( 3 * b - a - 3 * c + d ) * t ** 3 ) )
 	return np.concatenate( o + [ p[ -1: ] ] )
-def black( K ):  # colour of a glowing body (Tanner Helland's fit, then linear, brightness 1)
-	t = K / 100; r = 255 if t <= 66 else 329.7 * ( t - 60 ) ** -.1332; g = 99.47 * np.log( t ) - 161.12 if t <= 66 else 288.12 * ( t - 60 ) ** -.0755; b = 255 if t >= 66 else 0 if t <= 19 else 138.52 * np.log( t - 10 ) - 305.04; c = lin( np.clip( ( r, g, b ), 0, 255 ) / 255 ); return c / ( c @ ( .2126, .7152, .0722 ) )
+def _black( K ):  # colour of a glowing body (Tanner Helland's fit, then linear, brightness 1)
+	t = K / 100; r = 255 if t <= 66 else 329.7 * ( t - 60 ) ** -.1332; g = 99.47 * np.log( t ) - 161.12 if t <= 66 else 288.12 * ( t - 60 ) ** -.0755; b = 255 if t >= 66 else 0 if t <= 19 else 138.52 * np.log( t - 10 ) - 305.04; c = np.maximum( lin( np.clip( ( r, g, b ), 0, 255 ) / 255 ), .004 ); return c / ( c @ ( .2126, .7152, .0722 ) )
+WHITE = 3700  # kelvin the camera calls white in this place
+def black( K ): c = _black( K ) / _black( WHITE ); return c / ( c @ ( .2126, .7152, .0722 ) )
 def arc( cx, cy, r, a0, a1, n ): t = np.radians( np.linspace( a0, a1, n ) ); return [ ( cx + r * np.cos( q ), cy + r * np.sin( q ) ) for q in t ]
 def roundrect( w, h, r, n=4 ): a, b = w / 2 - r, h / 2 - r; return arc( a, b, r, 0, 90, n ) + arc( -a, b, r, 90, 180, n ) + arc( -a, -b, r, 180, 270, n ) + arc( a, -b, r, 270, 360, n )

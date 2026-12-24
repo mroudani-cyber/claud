@@ -1,0 +1,94 @@
+extends Node3D
+# a place as the workshop wrote it: skins, light, lamps, doors, solid shapes
+static var mats: Dictionary = {}
+static var shaders: Dictionary = {}
+static var tex: Dictionary = {}
+var js: Dictionary; var b: PackedByteArray; var lc: Texture2DArray; var ld: Texture2DArray; var grids := {}; var rooms := {}; var doors: Array[Node3D] = []; var lamps: Array = []; var cache := {}; var own := {}
+static func sheet( n: String ) -> Texture2D:
+	if not tex.has( n ):
+		var f := "res://tex/c/%s.res" % n; tex[ n ] = ImageTexture.create_from_image( load( f ) ) if ResourceLoader.exists( f ) else null
+		if tex[ n ] == null: push_error( "no sheet " + n )
+	return tex[ n ]
+func v3( a ) -> Vector3: return Vector3( a[ 0 ], a[ 1 ], a[ 2 ] )
+func cut( r ) -> PackedByteArray: return b.slice( int( r[ 0 ] ), int( r[ 0 ] ) + int( r[ 1 ] ) )
+func shader( kind: String, way: String, smooth_: bool ) -> Shader:
+	var k := kind + way + ( "s" if smooth_ else "" )
+	if not shaders.has( k ):
+		var s := Shader.new(); var mode := "diffuse_lambert, specular_schlick_ggx"
+		if kind in [ "leaf", "lace" ]: mode += ", cull_disabled"
+		if kind in [ "glass", "lace" ]: mode += ", blend_mix, depth_draw_opaque"
+		s.code = "shader_type spatial;\nrender_mode %s;\n#define KIND_%s\n#define %s\n%s#include \"res://sh/uber.gdshaderinc\"\n" % [ mode, kind.to_upper(), way, "#define SMOOTH\n" if smooth_ else "" ]; shaders[ k ] = s
+	return shaders[ k ]
+func stuff( mat: String, way: String, room: String ) -> Material:
+	var key := mat + "|" + way + ( "|" + room if way == "PV" else "" )
+	if cache.has( key ): return cache[ key ]
+	var q: Dictionary = mats[ mat ]; var kind: String = q.kind; var sm: bool = q.has( "rough" ) and not kind in [ "print", "screen" ]; var g := ShaderMaterial.new(); g.shader = shader( { "mirror": "solid", "window": "glass", "frost": "glass" }.get( kind, kind ), way, sm )
+	if kind in [ "print", "screen" ]: g.set_shader_parameter( "ta", sheet( "print_a" ) )
+	elif sm: g.set_shader_parameter( "tb", sheet( "fine_b" ) )
+	else: g.set_shader_parameter( "ta", sheet( q.tex + "_a" ) ); g.set_shader_parameter( "tb", sheet( q.tex + "_b" ) ); g.set_shader_parameter( "m", q.m )
+	if q.has( "mul" ): g.set_shader_parameter( "mul", v3( q.mul ) )
+	if q.has( "mean" ) and q.has( "mul" ): g.set_shader_parameter( "mean", v3( q.mean ) )
+	if q.has( "r" ): g.set_shader_parameter( "rg", Vector2( q.r[ 0 ], q.r[ 1 ] ) )
+	for p in [ "rough", "metal", "f0", "sheen", "thru", "bump" ]:
+		if q.has( p ): g.set_shader_parameter( p, float( q[ p ] ) )
+	if way == "LM": g.set_shader_parameter( "lc", lc ); g.set_shader_parameter( "ld", ld )
+	if way == "PV": feel( g, room )
+	cache[ key ] = g; return g
+func feel( g: ShaderMaterial, room: String ):  # light for moving things from a room's lattice
+	if not grids.has( room ): return
+	var q: Dictionary = grids[ room ]; for i in 3: g.set_shader_parameter( "p%d" % i, q.t[ i ] )
+	g.set_shader_parameter( "plo", q.lo ); g.set_shader_parameter( "phi", q.hi ); g.set_shader_parameter( "pn", q.n )
+func build( n: String ) -> Node3D:
+	var t := Time.get_ticks_msec()
+	if mats.is_empty(): mats = JSON.parse_string( FileAccess.get_file_as_string( "res://mats.json" ) )
+	js = JSON.parse_string( FileAccess.get_file_as_string( "res://world/%s.json" % n ) ); b = FileAccess.get_file_as_bytes( "res://world/%s.bin" % n ); var w := int( js.lm.w ); var h := int( js.lm.h ); var ic: Array[Image] = []; var id: Array[Image] = []
+	for i in 3: ic.append( Image.create_from_data( w, h, false, Image.FORMAT_RGBAH, cut( js.lm.c[ i ] ) ) ); id.append( Image.create_from_data( w, h, false, Image.FORMAT_RGBA8, cut( js.lm.d[ i ] ) ) )
+	lc = Texture2DArray.new(); lc.create_from_images( ic ); ld = Texture2DArray.new(); ld.create_from_images( id )
+	for g in js.probes:
+		var q := { lo = v3( g.lo ), hi = v3( g.hi ), n = v3( g.n ), t = [] }
+		for i in 3:
+			var d := cut( g.c[ i ] ); var im: Array[Image] = []; var s := int( g.n[ 0 ] ) * int( g.n[ 1 ] ) * 8
+			for z in int( g.n[ 2 ] ): im.append( Image.create_from_data( int( g.n[ 0 ] ), int( g.n[ 1 ] ), false, Image.FORMAT_RGBAH, d.slice( z * s, ( z + 1 ) * s ) ) )
+			var x := ImageTexture3D.new(); x.create( Image.FORMAT_RGBAH, int( g.n[ 0 ] ), int( g.n[ 1 ] ), int( g.n[ 2 ] ), false, im ); q.t.append( x )
+		grids[ g.room ] = q
+	for i in js.marks.size(): lamps.append( { m = js.marks[ i ], skins = [], lights = [] } )
+	var hold := {}
+	for i in js.marks.size():
+		var m: Dictionary = js.marks[ i ]
+		if m.kind == "door": var d := Node3D.new(); var z := v3( m.z ).normalized(); d.transform = Transform3D( Basis( Vector3.UP.cross( z ), Vector3.UP, z ), v3( m.pos ) ); add_child( d ); d.set_meta( "m", m ); doors.append( d ); hold[ i ] = d
+	for s in js.surf:
+		var A := []; A.resize( Mesh.ARRAY_MAX ); A[ Mesh.ARRAY_VERTEX ] = cut( s.P ).to_vector3_array(); A[ Mesh.ARRAY_NORMAL ] = cut( s.N ).to_vector3_array(); A[ Mesh.ARRAY_TANGENT ] = cut( s.T ).to_float32_array(); A[ Mesh.ARRAY_TEX_UV ] = cut( s.U ).to_vector2_array(); A[ Mesh.ARRAY_COLOR ] = cut( s.C ).to_color_array(); A[ Mesh.ARRAY_INDEX ] = cut( s.F ).to_int32_array(); var fl := 0; var way := "PV" if s.dyn >= 0 else "LM" if s.has( "L" ) else "VL"
+		if way == "LM": A[ Mesh.ARRAY_TEX_UV2 ] = cut( s.L ).to_vector2_array()
+		if way == "VL":
+			for i in 3: A[ Mesh.ARRAY_CUSTOM0 + i ] = cut( s[ "c%d" % i ] ); fl |= Mesh.ARRAY_CUSTOM_RGBA_HALF << ( Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT + i * Mesh.ARRAY_FORMAT_CUSTOM_BITS )
+			A[ Mesh.ARRAY_CUSTOM3 ] = cut( s.c3 ); fl |= Mesh.ARRAY_CUSTOM_RGBA8_UNORM << ( Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT + 3 * Mesh.ARRAY_FORMAT_CUSTOM_BITS )
+		var me := ArrayMesh.new(); me.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, A, [], {}, fl ); var mi := MeshInstance3D.new(); mi.mesh = me; mi.material_override = stuff( s.mat, way, s.room ); mi.name = "%s_%s_%s" % [ s.room, s.mat, way ]; mi.set_meta( "room", s.room ); mi.set_meta( "mat", s.mat )
+		if mats[ s.mat ].kind in [ "glow", "glass", "window", "frost", "lace" ] and s.mat != "shade": mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		( hold[ int( s.dyn ) ] if s.dyn >= 0 else self ).add_child( mi ); if not rooms.has( s.room ): rooms[ s.room ] = []
+		rooms[ s.room ].append( mi )
+		if s.lamp >= 0: lamps[ int( s.lamp ) ].skins.append( mi )
+	for i in js.lights.size():
+		var l: Dictionary = js.lights[ i ]
+		if l.kind == "key" and l.lumen > .05: var o := OmniLight3D.new(); o.position = v3( l.pos ); o.light_color = lin( v3( l.color ) ); o.light_energy = l.lumen / ( 4 * PI ) / 100. / PI * lum_( v3( l.color ) ); o.omni_range = 11.; o.omni_attenuation = 2.; o.light_size = l.size; o.shadow_enabled = true; o.shadow_bias = .03; o.shadow_normal_bias = .6; o.light_specular = 1.; add_child( o ); if l.lamp != null: lamps[ int( l.lamp ) ].lights.append( o )
+		if l.kind == "area": tv( l )
+	print( "%s ready in %d ms" % [ n, Time.get_ticks_msec() - t ] ); return self
+func lum_( c: Vector3 ) -> float: return maxf( c.x, maxf( c.y, c.z ) )
+func lin( c: Vector3 ) -> Color: c /= lum_( c ); return Color( c.x, c.y, c.z ).linear_to_srgb()   # the engine turns it back
+func tv( l: Dictionary ):
+	var o = ClassDB.instantiate( "AreaLight3D" ); var z := v3( l.dir ); o.transform = Transform3D( Basis( v3( l.ux ), -z.cross( v3( l.ux ) ), -z ), v3( l.pos ) ); o.set_meta( "l", l ); o.name = "tv"; o.light_color = lin( v3( l.color ) ); o.light_energy = l.lumen / 100. / ( PI * PI ) * lum_( v3( l.color ) ); o.area_size = Vector2( l.shape[ 0 ], l.shape[ 1 ] ) * 2.; o.area_attenuation = 2.; o.area_range = 9.; o.shadow_enabled = false; add_child( o ); if l.lamp != null: lamps[ int( l.lamp ) ].lights.append( o )
+func mirrors( size := 256 ):  # what each room looks like from its middle, for reflections
+	for g in js.probes: var p := ReflectionProbe.new(); var lo := v3( g.lo ) - Vector3.ONE * .06; var hi := v3( g.hi ) + Vector3.ONE * .06; p.position = ( lo + hi ) / 2; p.size = hi - lo; p.origin_offset = Vector3( 0, -.05, 0 ); p.box_projection = true; p.interior = true; p.ambient_mode = ReflectionProbe.AMBIENT_DISABLED; p.enable_shadows = false; p.max_distance = 30; p.update_mode = ReflectionProbe.UPDATE_ONCE; add_child( p )
+func level( p: Vector3 ) -> float:  # light falling in at a point, in 100 lux : what a light meter would say
+	var e := 0.; var here := ""
+	for g in js.probes:
+		var lo := v3( g.lo ) - Vector3.ONE * .1; var hi := v3( g.hi ) + Vector3.ONE * .1
+		if p.x < lo.x or p.y < lo.y or p.z < lo.z or p.x > hi.x or p.y > hi.y or p.z > hi.z: continue
+		here = g.room; var q := ( ( p - v3( g.lo ) ) / ( v3( g.hi ) - v3( g.lo ) ) ).clamp( Vector3.ZERO, Vector3.ONE ) * ( v3( g.n ) - Vector3.ONE ); var i := ( int( round( q.z ) ) * int( g.n[ 1 ] ) + int( round( q.y ) ) ) * int( g.n[ 0 ] ) + int( round( q.x ) )
+		for c in 3: var o := int( g.c[ c ][ 0 ] ) + i * 8; e += b.decode_half( o ) * .2126 + b.decode_half( o + 2 ) * .7152 + b.decode_half( o + 4 ) * .0722
+	e *= PI
+	for l in js.lights: if l.kind == "key" and l.room == here and l.lumen > .05: e += l.lumen / 100. / ( 4 * PI ) / maxf( .25, v3( l.pos ).distance_squared_to( p ) ) * .5
+	return e
+func meter( c: Transform3D ) -> float:  # exposure: mean of what lies ahead; dark places stay darker than bright ones, as they do for the eye
+	var s := 0.; var w := 0.
+	for t in [ [ 0., 1. ], [ 1., 1.5 ], [ 2., 1.5 ], [ 3., 1. ] ]: var e := level( c.origin - c.basis.z * t[ 0 ] ); if e > 0.: s += log( maxf( e, 1e-4 ) ) * t[ 1 ]; w += t[ 1 ]
+	return 1.0 * pow( exp( s / maxf( w, .01 ) ) + .004, -.80 ) if w > 0. else 8.

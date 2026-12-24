@@ -1,0 +1,3 @@
+#!/bin/bash
+# shot.sh <place> <out> <w> <h> <scale> pose...
+cd "$(dirname "${BASH_SOURCE[0]}")/game" && source ../env.sh && timeout ${LIM:-110} $GD --audio-driver Dummy --path . --resolution $3x$4 -s src/shot.gd -- "$@" 2>&1 | grep -v "^$\|^Godot Engine\|^Vulkan"
