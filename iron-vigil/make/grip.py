@@ -107,6 +107,6 @@ def show( name, g, grips, views, out, sets ):
 if __name__ == '__main__':
 	import gun
 	for n in [ x for x in sys.argv[ 1: ] if x != 'look' ]:
-		g = getattr( gun, n )(); tr = np.concatenate( [ q[ 'P' ][ q[ 'F' ] ] for q in g.k.out if q[ 'dyn' ] not in ( 'shell', 'round', 'lens' ) and q[ 'mat' ] not in ( 'lens', 'scope' ) ] ).astype( float ); sk = Skin( tr ); o = dict( rifle=rifle_grips, pistol=pistol_grips )[ n ]( sk, tr ); J = f'{ G_ }/{ n }.json'; js = json.load( open( J ) ); js[ 'grips' ] = o; json.dump( js, open( J, 'w' ) )
+		g = getattr( gun, n )(); tr = np.concatenate( [ q[ 'P' ][ q[ 'F' ] ] for q in g.k.out if q[ 'dyn' ] not in ( 'shell', 'round', 'lens' ) and q[ 'mat' ] not in ( 'lens', 'scope' ) ] ).astype( float ); sk = Skin( tr ); o = dict( rifle=rifle_grips, pistol=pistol_grips )[ n ]( sk, tr ); J = f'{ G_ }/{ n }.json'; js = json.load( open( J ) ); o.update( json.load( open( 'holds.json' ) ).get( n, {} ) ); js[ 'grips' ] = o; json.dump( js, open( J, 'w' ) )
 		for k, v in o.items(): print( n, k, [ round( x ) for x in v[ 'flex' ] ] )
 		if 'look' in sys.argv: V = [ ( ( -.45, .10, -.20 ), ( 0, -.05, .06 ), 34 ), ( ( .45, .10, -.05 ), ( 0, -.05, .08 ), 38 ), ( ( .05, .16, -.45 ), ( 0, -.05, .06 ), 34 ) ]; show( n, g, o, V, os.environ[ 'W' ] + f'/pic/grip_{ n }.png', [ ( 'fire', 'fore' ), ( 'hold', 'mag' ) ] )
