@@ -9,6 +9,9 @@ def vik1( rays, den ):
 	out = [ lampst( x, 5.4 - y, -7.6, 5200, 3300, ( 0, -1, .35 ), 84 ) for x in ( -4.5, 9.0, 22.5 ) ] + [ lampst( 3.0, 1.2, 24., 2500, 4000, ( 0, -.5, -1 ), 85 ) ]
 	k.out.append( dict( R=None, room='out', mat='asphalt', P=np.array( [ ( -40, -y, -30 ), ( 60, -y, -30 ), ( 60, -y, 0 ), ( -40, -y, 0 ), ( -40, -y, 10.4 ), ( 60, -y, 10.4 ), ( 60, -y, 40 ), ( -40, -y, 40 ) ], f4 ), N=np.tile( np.array( ( 0, 1, 0 ), f4 ), ( 8, 1 ) ), T=np.tile( np.array( ( 1, 0, 0, 1 ), f4 ), ( 8, 1 ) ), U=np.zeros( ( 8, 2 ), f4 ), C=np.ones( ( 8, 4 ), f4 ), F=np.array( [ ( 0, 2, 1 ), ( 0, 3, 2 ), ( 4, 6, 5 ), ( 4, 7, 6 ) ], np.int32 ), L=None, dyn=None, lamp=None ) )
 	pr = [ ( r.name, ( r.x0, 0, r.z0 ), ( r.x1, r.h, r.z1 ) ) for r in Q.values() ]; return k, dict( outside=out, probes=pr )
+def salt14( rays, den ):  # Mission 1: the whole house
+	from house import salt; k = Kit( 3 ); t = time.time(); pr = salt( k ); print( f'built in { time.time() - t:.1f} s' ); y = 3.1
+	out = [ lampst( x, 3.45, -7.7, 5200, 3000, ( 0, -1, .25 ), 84 ) for x in ( -23.4, -3.9, 15.6, 35.1 ) ] + [ lampst( 3.0, .9, 26., 1600, 3300, ( 0, -.4, -1 ), 85 ) ]; return k, dict( outside=out, probes=pr, sky=( ( .0035, .0030, .0026 ), ( .0100, .0082, .0060 ) ) )
 def row( rays, den ):  # a stretch of street to look at
 	k = Kit( 5 ); k.room = 'out'; x = 0.; r = np.random.default_rng( 4 )
 	A = [ ( 9.4, dict( style='brick', floors=4, n=3, num=12, shops=[ 'bakery' ], seed=3, ped=1 ) ), ( 12.6, dict( style='stucco', floors=5, num=14, shops=[ 'books', 'cafe' ], seed=5, bay=3 ) ), ( 8.2, dict( style='modern', floors=5, num=16, shops=[ 'phones' ], seed=7 ) ), ( 11.4, dict( style='stucco', floors=5, num=18, colour='b9785a', shops=[], seed=9, balc=1, ped=0, roof='gable' ) ), ( 12.0, dict( style='plain', floors=5, num=20, shops=[ 'pharmacy', 'barber' ], seed=11 ) ) ]; L = sum( w for w, _ in A )

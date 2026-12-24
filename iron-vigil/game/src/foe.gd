@@ -76,7 +76,9 @@ func walk( dt: float ) -> Vector3:
 		var m: Vector3 = w.doors.mid( q ) - position; m.y = 0.; var k: Vector3 = w.pl.v3( q.m.pos ) if q.has( "never" ) else q.n.global_position; if absf( k.y - position.y ) > 1.2: continue
 		if m.length() < 1.05 and m.normalized().dot( d ) > .5 and ( q.shut or q.a < 40. ) and doorw <= 0.:
 			doorw = .9
-			if q.lock and not q.broken: q.wear = q.get( "wear", 0 ) + 1; w.doors.rattle( q, d, 1. ); w.ears.at( "bump", w.doors.mid( q ), 2. ); if q.wear >= 3: q.lock = false; q.broken = true; w.doors.kick( q, d )
+			if q.lock and not q.broken:
+				q.wear = q.get( "wear", 0 ) + 1; w.doors.rattle( q, d, 1. ); w.ears.at( "bump", w.doors.mid( q ), 2. )
+				if q.wear >= 3: q.lock = false; q.broken = true; w.doors.kick( q, d )
 			elif state == "fight" or fast: w.doors.kick( q, d ); say( "breach", 9. )
 			else: me.reach_for( w.doors.handle( q, w.doors.side( q, eye() ) ).origin, d, Vector3( 0, -1, 0 ), Fighter.PINCH, .3 ); w.doors.use( q, true ); w.ears.at( "handle", w.doors.mid( q ), -8. )
 	if doorw > .35: return d * .25
@@ -111,7 +113,9 @@ func fight( dt: float ):
 		plant = 0.; var mine: bool = w.token( self )
 		if plan == "cover" and not sees and lastt < 6. and not me.busy(): out_again(); plan = "push"; duck = false   # out again
 		elif fear > .7 or life < .4 and randf() < .6: cover( true )
-		elif sees and mine: plan = "stand"; duck = randf() < .4 and can_see( position + Vector3( 0, 1.1, 0 ), p.cam.global_position ); if fired > 6 and randf() < .3 and w.T - seent > 5.: seent = w.T; cover( false )
+		elif sees and mine:
+			plan = "stand"; duck = randf() < .4 and can_see( position + Vector3( 0, 1.1, 0 ), p.cam.global_position )
+			if fired > 6 and randf() < .3 and w.T - seent > 5.: seent = w.T; cover( false )
 		elif sees: cover( false )
 		elif lastt > 2.2 and mine: plan = "push"; duck = false; goto( last, lastt > 4., true ); say( "push", 8. )
 		elif lastt > 1.6: flank()
@@ -153,7 +157,7 @@ func _physics_process( dt: float ):
 	var at := look; if at == Vector3.INF or ( state == "guard" or state == "hunt" and not sees ) and not there(): var f := v if v.length() > .4 else Basis( Vector3.UP, deg_to_rad( yaw ) ) * Vector3( 0, 0, 1 ); at = eye() + f.normalized() * 4. + Vector3( 0, -.25, 0 )
 	if state == "fight" and sees: at = w.me.position + Vector3( 0, lerpf( 1.33, .85, w.me.crouch ), 0 ) + w.me.v * position.distance_to( w.me.position ) / 800.
 	var d := at - eye(); var wy := rad_to_deg( atan2( d.x, d.z ) ); var wp := -rad_to_deg( atan2( d.y, Vector2( d.x, d.z ).length() ) )
-	if state == "fight": err = err.lerp( errt, 1. - exp( -dt * ( 2.6 if sees else .5 ) ) ); if randf() < dt * 3.5: errt = Vector2( randfn( 0., 1. ), randfn( 0., .8 ) ) * ( .55 + v.length() * .5 + fear * 1.6 + w.me.v.length() * .14 + stagger * 6. ); wy += err.x; wp += err.y
+	if state == "fight": err = err.lerp( errt, 1. - exp( -dt * ( 2.6 if sees else .5 ) ) ); if randf() < dt * 3.5: errt = Vector2( randfn( 0., 1. ), randfn( 0., .8 ) ) * ( .85 + v.length() * .5 + fear * 1.6 + w.me.v.length() * .14 + stagger * 6. ); wy += err.x; wp += err.y
 	var turn := wrapf( wy - ay, -180., 180. ); var most := ( 420. if state == "fight" else 170. ) * dt; ay += clampf( turn * ( 1. - exp( -dt * 11. ) ), -most, most ); ap = clampf( lerpf( ap, wp, 1. - exp( -dt * 10. ) ), -60., 60. ); yaw = ay
 	react -= dt; if not sees: react = maxf( react, .16 )
 	var arms: bool = state == "fight" and stagger <= 0.; me.aiming = arms and not fast and ( sees or lastt < 3. ); me.sprint = v.length() > 3.2; me.low = 0. if state != "guard" else .75; me.pos = Vector3( position.x, yy, position.z ); me.yaw = yaw; me.pitch = ap; me.ayaw = ay; me.apitch = ap; me.vel = Vector3( v.x, 0, v.z ); me.crouch = crouch

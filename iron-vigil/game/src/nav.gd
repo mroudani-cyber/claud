@@ -7,6 +7,8 @@ func free_( p: Vector3, mask: int ) -> bool:
 	var s := PhysicsShapeQueryParameters3D.new(); s.shape = shape; s.transform = Transform3D( Basis(), p + Vector3( 0, .92, 0 ) ); s.collision_mask = mask
 	for h in space().intersect_shape( s, 6 ): if not h.collider.has_meta( "door" ): return false
 	return true
+func empty_( p: Vector3 ) -> bool:  # leaves of doors count here, as they stand now
+	var s := PhysicsShapeQueryParameters3D.new(); s.shape = shape; s.transform = Transform3D( Basis(), p + Vector3( 0, .92, 0 ) ); s.collision_mask = 1 | 8; return space().intersect_shape( s, 1 ).is_empty()
 func build( place: Node3D ):
 	pl = place; shape.radius = .25; shape.height = 1.2; star.clear(); at_.clear(); pts.clear()
 	for g in pl.js.probes:
@@ -31,10 +33,11 @@ func build( place: Node3D ):
 				if not at_.has( o ): continue
 				var b: int = at_[ o ]
 				if absf( pts[ a ].y - pts[ b ].y ) < .34: star.connect_points( a, b )
+	step( pts.size() )
 func step( n := 40 ):  # a few points a moment: what stands about now
 	for i in n:
 		if pts.is_empty(): return
-		turn = ( turn + 1 ) % pts.size(); star.set_point_weight_scale( turn, 1. if free_( pts[ turn ] + Vector3( 0, .05, 0 ), 8 ) else 7. )
+		turn = ( turn + 1 ) % pts.size(); star.set_point_weight_scale( turn, 1. if empty_( pts[ turn ] + Vector3( 0, .05, 0 ) ) else 7. )
 func near( p: Vector3 ) -> int: return star.get_closest_point( p )
 func way( a: Vector3, b: Vector3 ) -> PackedVector3Array:
 	if pts.is_empty(): return PackedVector3Array()

@@ -1,0 +1,327 @@
+{
+"q01": {
+"who": "QUEEN",
+"say": "Knight, this is Queen. I have you at the door. Time is oh two forty.",
+"t": 5.68
+},
+"k01": {
+"who": "REHN",
+"say": "I'm in.",
+"t": 0.48
+},
+"q02": {
+"who": "QUEEN",
+"say": "Eight homes, Tomas. Most of them are awake, and pretending not to be. One of them is Brandt.",
+"t": 7.29
+},
+"k02": {
+"who": "REHN",
+"say": "Which one?",
+"t": 0.62
+},
+"q03": {
+"who": "QUEEN",
+"say": "The bell that says temporary. Second floor, on the left. And you are not the first. Halberd went in four minutes ago.",
+"t": 9.76
+},
+"k03": {
+"who": "REHN",
+"say": "Then I'm late.",
+"t": 0.83
+},
+"h01": {
+"who": "HALBERD",
+"say": "Check the family. Maybe he paid them.",
+"t": 2.65
+},
+"h02": {
+"who": "HALBERD",
+"say": "It's locked.",
+"t": 0.68
+},
+"h03": {
+"who": "HALBERD",
+"say": "Then knock with your foot.",
+"t": 1.29
+},
+"w01": {
+"who": "WOMAN",
+"say": "Please. Please, there's a child in here. We don't know him. We don't know anybody.",
+"t": 4.4
+},
+"k04": {
+"who": "REHN",
+"say": "Is anyone hurt?",
+"t": 0.94
+},
+"w02": {
+"who": "WOMAN",
+"say": "No. No... Who are you?",
+"t": 2.24
+},
+"k05": {
+"who": "REHN",
+"say": "Get into the bathtub, all of you. Stay below the rim until it is quiet.",
+"t": 5.4
+},
+"w03": {
+"who": "WOMAN",
+"say": "The man upstairs. He doesn't sleep. He walks. All night, he just walks.",
+"t": 5.23
+},
+"q04": {
+"who": "QUEEN",
+"say": "That was loud. Police are eleven minutes out, and they won't know whose side you are on.",
+"t": 6.06
+},
+"k06": {
+"who": "REHN",
+"say": "Eleven is enough.",
+"t": 1.1
+},
+"h04": {
+"who": "HALBERD",
+"say": "He's not here. The bed is still warm.",
+"t": 2.43
+},
+"h05": {
+"who": "HALBERD",
+"say": "Find the drives. Then find him.",
+"t": 2.47
+},
+"q05": {
+"who": "QUEEN",
+"say": "Look around you. What was he working on?",
+"t": 2.8
+},
+"k07": {
+"who": "REHN",
+"say": "The Moon.",
+"t": 0.65
+},
+"q06": {
+"who": "QUEEN",
+"say": "Say again?",
+"t": 0.75
+},
+"k08": {
+"who": "REHN",
+"say": "Thirty-one flights. Vale told the world... twelve.",
+"t": 3.8
+},
+"b01": {
+"who": "BRANDT",
+"say": "If you're going to do it... do it through the door.",
+"t": 2.57
+},
+"k09": {
+"who": "REHN",
+"say": "Ilya Brandt. My name is Rehn.",
+"t": 2.44
+},
+"b02": {
+"who": "BRANDT",
+"say": "Rehn? Like... Elin Rehn?",
+"t": 3.11
+},
+"k10": {
+"who": "REHN",
+"say": "My wife.",
+"t": 0.69
+},
+"b03": {
+"who": "BRANDT",
+"say": "Then she doesn't know. Oh God. She doesn't know what she built.",
+"t": 3.76
+},
+"b04": {
+"who": "BRANDT",
+"say": "They got me on the stairs. It's all right. It stopped hurting.",
+"t": 3.46
+},
+"k11": {
+"who": "REHN",
+"say": "Don't talk.",
+"t": 0.85
+},
+"b05": {
+"who": "BRANDT",
+"say": "It's the only thing I have left to do.",
+"t": 1.91
+},
+"b06": {
+"who": "BRANDT",
+"say": "The mirrors. They're not for power. It's a lens. He calls it Lantern. It doesn't launch. It doesn't fly. You only see it... when it's already there.",
+"t": 10.28
+},
+"k12": {
+"who": "REHN",
+"say": "What's the target?",
+"t": 0.78
+},
+"b07": {
+"who": "BRANDT",
+"say": "What do you do... when two hundred people in one room are about to make peace?",
+"t": 4.38
+},
+"b08": {
+"who": "BRANDT",
+"say": "What time is it?",
+"t": 0.83
+},
+"k13": {
+"who": "REHN",
+"say": "Two fifty-eight.",
+"t": 0.89
+},
+"b09": {
+"who": "BRANDT",
+"say": "Go up. Go up... and look.",
+"t": 2.33
+},
+"k14": {
+"who": "REHN",
+"say": "Queen. The summit hall. Get them out. Get them out now!",
+"t": 5.01
+},
+"q07": {
+"who": "QUEEN",
+"say": "Tomas, there are two hundred people in there, I can't just...",
+"t": 3.8
+},
+"k15": {
+"who": "REHN",
+"say": "Hanna! Now!",
+"t": 1.95
+},
+"q08": {
+"who": "QUEEN",
+"say": "Knight... I lost the hall. I lost everything. Tell me what you see.",
+"t": 5.59
+},
+"k16": {
+"who": "REHN",
+"say": "Nothing. There's nothing there.",
+"t": 2.46
+},
+"contact_0": {
+"who": "",
+"say": "Contact! Contact front!",
+"t": 1.76
+},
+"contact_1": {
+"who": "",
+"say": "There! He's right there!",
+"t": 1.74
+},
+"contact_2": {
+"who": "",
+"say": "It's him! It's the Knight!",
+"t": 1.39
+},
+"noise_0": {
+"who": "",
+"say": "Did you hear that?",
+"t": 0.73
+},
+"noise_1": {
+"who": "",
+"say": "Movement. Over there.",
+"t": 1.89
+},
+"noise_2": {
+"who": "",
+"say": "Quiet. Listen.",
+"t": 1.32
+},
+"reload_0": {
+"who": "",
+"say": "Reloading!",
+"t": 0.64
+},
+"reload_1": {
+"who": "",
+"say": "Changing magazine!",
+"t": 1.16
+},
+"lost_0": {
+"who": "",
+"say": "I lost him!",
+"t": 0.63
+},
+"lost_1": {
+"who": "",
+"say": "Where is he? Where is he?",
+"t": 1.78
+},
+"push_0": {
+"who": "",
+"say": "Moving up!",
+"t": 0.61
+},
+"push_1": {
+"who": "",
+"say": "On him! Go, go!",
+"t": 1.98
+},
+"flank_0": {
+"who": "",
+"say": "Going around!",
+"t": 0.83
+},
+"flank_1": {
+"who": "",
+"say": "Other side! Take the other side!",
+"t": 2.27
+},
+"search_0": {
+"who": "",
+"say": "Check the corners. He's still in here.",
+"t": 2.11
+},
+"search_1": {
+"who": "",
+"say": "Room by room. Slowly.",
+"t": 1.89
+},
+"breach_0": {
+"who": "",
+"say": "Door! Go!",
+"t": 1.31
+},
+"breach_1": {
+"who": "",
+"say": "Breaching!",
+"t": 0.66
+},
+"hurt_0": {
+"who": "",
+"say": "Ah! I'm hit!",
+"t": 1.09
+},
+"hurt_1": {
+"who": "",
+"say": "Argh! My leg!",
+"t": 1.43
+},
+"hurt_2": {
+"who": "",
+"say": "Agh!",
+"t": 0.5
+},
+"down_0": {
+"who": "",
+"say": "Man down! Man down!",
+"t": 1.94
+},
+"down_1": {
+"who": "",
+"say": "He got Reiss!",
+"t": 0.82
+},
+"down_2": {
+"who": "",
+"say": "He's down! Watch it!",
+"t": 1.68
+}
+}
