@@ -207,7 +207,7 @@ func s_phone( t: float, _L: float ):
 func rise( i: int, u: float, a: Vector3, b: Vector3, c: Vector3, w := 4.5 ):  # one that is sent up to meet what comes down
 	var m: ShaderMaterial = trails[ i ].material_override; trails[ i ].visible = u > 0.; m.set_shader_parameter( "a", a ); m.set_shader_parameter( "b", b ); m.set_shader_parameter( "c", c ); m.set_shader_parameter( "head", pow( clampf( u, 0., 1.4 ), 1.35 ) ); m.set_shader_parameter( "width", w ); m.set_shader_parameter( "hot", 30. ); m.set_shader_parameter( "nz", air.get_shader_parameter( "nz" ) )
 func s_cctv( t: float, _L: float ):
-	var u := floorf( t * 12. ) / 12.; g( "now", 49. + u ); move( "flee", u ); look.set_shader_parameter( "kind", 2 ); cam.position = Vector3( -1.2, 7.4, 21.5 ); aim( Vector3( -27., 0., -3. ) ); cam.fov = 78.; exp0 = 1.5
+	var u := floorf( t * 12. ) / 12.; g( "now", 49. + u ); move( "flee", u ); look.set_shader_parameter( "kind", 2 ); cam.position = Vector3( -1.2, 6.6, 19.5 ); aim( Vector3( -24., 0., -2. ) ); cam.fov = 58.; exp0 = 1.5; env.glow_intensity = gl0 * .6
 func s_dash( t: float, _L: float ):
 	for i in 3: rise( i, ( t - .8 - 1.1 * i ) / 5.5, Vector3( -240 - 40 * i, 4, -170 + 130 * i ), Vector3( -220 - 30 * i, 300, -160 + 120 * i ), Vector3( 40, 620, -60 + 60 * i ), 5. )
 	look.set_shader_parameter( "kind", 3 ); var x := 214. - 9. * t + .35 * t * t; cam.position = Vector3( x, 1.32 + .01 * sin( t * 21. ), 1.5 ); cam.rotation = Vector3( .05, PI / 2, .002 * sin( t * 13. ) ); cam.fov = 80.; g( "cut", Vector4( 1, 14., 0, -80. + floorf( maxf( 0., t - 3. ) * 2. ) / 2. * 60. ) ); exp0 = 1.3
