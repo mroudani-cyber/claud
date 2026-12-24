@@ -163,17 +163,12 @@ def goods( k, kind, w, d, y ):  # laid out behind the glass, x -w/2 .. w/2, z 0 
 	elif kind == 'plants': [ plant_( k, x, y, -d * r.uniform( .3, .7 ), r ) for x in np.arange( -w / 2 + .2, w / 2 - .1, .36 ) ]
 	elif kind == 'screens':
 		for x in np.arange( -w / 2 + .4, w / 2 - .3, .8 ): k.box( 'plastic', ( x, y + .32, -d * .5 ), ( .66, .40, .02 ), .004, 1, '101012', lm=False ); pic_at( k, 'tv_news' if r.random() < .6 else 'photo_*', .64, .37, x, y + .32, -d * .5 + .0105, mat='screen' if 0 else 'screen' )
-	elif kind == 'toys': [ ( k.box( 'gloss', ( x, y + s / 2, -d * .5 ), ( s, s, s ), .006, 2, r.choice( ( 'c83a28', '2a5ab0', 'e0b020', '3a9048' ) ), lm=False ) if i % 2 else ball( _at( k, x, y, -d * .4 ), .08, 'gloss', r.choice( ( 'c83a28', '2a5ab0', 'e0b020' ) ) ) ) for i, x in enumerate( np.arange( -w / 2 + .2, w / 2 - .1, .27 ) ) for s in ( r.uniform( .08, .2 ), ) ]
+	elif kind == 'toys': [ ( k.box( 'gloss', ( x, y + s / 2, -d * .5 ), ( s, s, s ), .006, 2, r.choice( ( 'c83a28', '2a5ab0', 'e0b020', '3a9048' ) ), lm=False ) if i % 2 else _in( k, T( x, y, -d * .4 ), ball, .08, 'gloss', r.choice( ( 'c83a28', '2a5ab0', 'e0b020' ) ) ) ) for i, x in enumerate( np.arange( -w / 2 + .2, w / 2 - .1, .27 ) ) for s in ( r.uniform( .08, .2 ), ) ]
 	elif kind in ( 'cafe', 'lobby' ):
 		for x in np.arange( -w / 2 + .55, w / 2 - .3, 1.15 ):
 			with k.at( T( x, 0, -1.0 ) ): k.cyl( 'oak', ( 0, .735, 0 ), .32, .03, 'y', 24 ); k.cyl( 'iron', ( 0, .37, 0 ), .022, .72, 'y', 8, IRON ); k.cyl( 'iron', ( 0, .012, 0 ), .20, .02, 'y', 18, IRON ); [ _in( k, T( s * .12, .75, .05 ), mug ) for s in ( -1, 1 ) ]
 			for s in ( -1, 1 ):
 				with k.at( T( x + s * .02, 0, -1.0 + s * .62 ), R( 'y', 0 if s < 0 else 180 ) ): chair( k )
-def _at( k, x, y, z ):  # moves the hand for one thing only ( used inside lists )
-	k.M = k.M @ T( x, y, z ); k._back = ( x, y, z ); return _Once( k, ( x, y, z ) )
-class _Once:
-	def __init__( s, k, p ): s.k, s.p = k, p
-	def lathe( s, *a, **o ): s.k.lathe( *a, **o ); s.k.M = s.k.M @ T( *[ -v for v in s.p ] )
 def _in( k, m, f, *a, **o ):
 	with k.at( m ): f( k, *a, **o )
 def plant_( k, x, y, z, r, s=1. ):

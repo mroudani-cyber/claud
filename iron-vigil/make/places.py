@@ -3,6 +3,7 @@ import sys, time
 from hearth import *
 from ground import *
 from varen import varen
+DAWN = ( ( 1.90, 1.82, 1.66 ), ( 1.62, 1.50, 1.30 ) )   # a wet overcast morning in November at 58 degrees north, twenty minutes to eight: about 550 lux on the street; the lamps still burn
 def lampst( x, y, z, lm=5200, K=3300, d=( 0, -1, .25 ), cone=78, size=.09 ): return dict( pos=[ x, y, z ], lumen=lm, color=black( K ).tolist(), size=size, kind='baked', dir=norm( np.array( d, float ) ).tolist(), cone=cone, room='out', shape='ball', out=True )
 def vik1( rays, den ):
 	from homes import vik; k = Kit( 3 ); t = time.time(); Q, P = vik( k ); print( f'built in { time.time() - t:.1f} s' ); y = 3.1  # second floor: street lamps stand lower and further out
@@ -11,7 +12,7 @@ def vik1( rays, den ):
 	pr = [ ( r.name, ( r.x0, 0, r.z0 ), ( r.x1, r.h, r.z1 ) ) for r in Q.values() ]; return k, dict( outside=out, probes=pr )
 def salt14( rays, den ):  # Mission 1: the whole house
 	from house import salt; k = Kit( 3 ); t = time.time(); pr = salt( k ); print( f'built in { time.time() - t:.1f} s' ); y = 3.1
-	out = [ lampst( x, 3.45, -7.7, 5200, 3000, ( 0, -1, .25 ), 84 ) for x in ( -23.4, -3.9, 15.6, 35.1 ) ] + [ lampst( 3.0, .9, 26., 1600, 3300, ( 0, -.4, -1 ), 85 ) ]; return k, dict( outside=out, probes=pr, sky=( ( .0035, .0030, .0026 ), ( .0100, .0082, .0060 ) ) )
+	out = [ lampst( x, 3.45, -7.7, 5200, 3000, ( 0, -1, .25 ), 84 ) for x in ( -23.4, -3.9, 15.6, 35.1 ) ] + [ lampst( 3.0, .9, 26., 1600, 3300, ( 0, -.4, -1 ), 85 ) ]; return k, dict( outside=out, probes=pr, sky=DAWN )
 def row( rays, den ):  # a stretch of street to look at
 	k = Kit( 5 ); k.room = 'out'; x = 0.; r = np.random.default_rng( 4 )
 	A = [ ( 9.4, dict( style='brick', floors=4, n=3, num=12, shops=[ 'bakery' ], seed=3, ped=1 ) ), ( 12.6, dict( style='stucco', floors=5, num=14, shops=[ 'books', 'cafe' ], seed=5, bay=3 ) ), ( 8.2, dict( style='modern', floors=5, num=16, shops=[ 'phones' ], seed=7 ) ), ( 11.4, dict( style='stucco', floors=5, num=18, colour='b9785a', shops=[], seed=9, balc=1, ped=0, roof='gable' ) ), ( 12.0, dict( style='plain', floors=5, num=20, shops=[ 'pharmacy', 'barber' ], seed=11 ) ) ]; L = sum( w for w, _ in A )
