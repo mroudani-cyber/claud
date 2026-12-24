@@ -1,0 +1,13 @@
+# every shape: do its faces look the way its normals do, and does it look outward?
+from kit import *
+def rep( nm, f, conv=True ):
+	k = Kit(); k.M = R( 'y', 30 ) @ T( 1, 2, 3 ); f( k ); C0 = np.concatenate( [ q[ 'P' ] for q in k.out ] ).mean( 0 )
+	for q in k.out:
+		P, F = q[ 'P' ].astype( float ), q[ 'F' ]; g = np.cross( P[ F[ :, 1 ] ] - P[ F[ :, 0 ] ], P[ F[ :, 2 ] ] - P[ F[ :, 0 ] ] ); a = np.linalg.norm( g, axis=1 ); ok = a > 1e-10; n = q[ 'N' ][ F ].mean( 1 ); d = ( g * n ).sum( 1 )[ ok ] / a[ ok ]; o = ( ( P[ F ].mean( 1 ) - C0 ) * g ).sum( 1 )[ ok ]
+		B = np.cross( q[ 'N' ], q[ 'T' ][ :, :3 ] ) * q[ 'T' ][ :, 3: ]; U = q[ 'U' ].astype( float ); e1, e2 = P[ F[ :, 1 ] ] - P[ F[ :, 0 ] ], P[ F[ :, 2 ] ] - P[ F[ :, 0 ] ]; u1, u2 = U[ F[ :, 1 ] ] - U[ F[ :, 0 ] ], U[ F[ :, 2 ] ] - U[ F[ :, 0 ] ]; det = u1[ :, 0 ] * u2[ :, 1 ] - u2[ :, 0 ] * u1[ :, 1 ]; g2 = abs( det ) > 1e-12; dv = ( e2 * u1[ :, :1 ] - e1 * u2[ :, :1 ] ) / np.where( g2, det, 1 )[ :, None ]; du = ( e1 * u2[ :, 1: ] - e2 * u1[ :, 1: ] ) / np.where( g2, det, 1 )[ :, None ]; tb = ( norm( -dv ) * B[ F[ :, 0 ] ] ).sum( 1 )[ g2 & ok ]; tt = ( norm( du ) * q[ 'T' ][ F[ :, 0 ], :3 ] ).sum( 1 )[ g2 & ok ]
+		print( f'{ nm:10s} faces { len( F ):5d}  with normal { ( d > 0 ).mean() * 100:5.1f} %  outward { ( o > 0 ).mean() * 100:5.1f} %  u { ( tt > .3 ).mean() * 100:5.1f} %  v { ( tb > .3 ).mean() * 100:5.1f} %', '' if ( d > 0 ).mean() > .99 and ( not conv or ( o > 0 ).mean() > .99 ) and ( tt > .3 ).mean() > .97 and ( tb > .3 ).mean() > .97 else '   <-- WRONG' )
+rep( 'box', lambda k: k.box( 'a', ( 0, 0, 0 ), ( 1, .5, .3 ), .02, 2 ) ); rep( 'box thin', lambda k: k.box( 'a', ( 0, 0, 0 ), ( .04, .9, .03 ), .004, 1, sub=.2 ) )
+rep( 'lathe', lambda k: k.lathe( 'a', [ ( 0, 0 ), ( .1, 0 ), ( .1, 0 ), ( .1, .3 ), ( .1, .3 ), ( 0, .3 ) ] ) ); rep( 'cyl x', lambda k: k.cyl( 'a', ( 0, 0, 0 ), .05, .4, 'x' ) ); rep( 'cyl z', lambda k: k.cyl( 'a', ( 0, 0, 0 ), .05, .4, 'z' ) )
+rep( 'tube', lambda k: k.tube( 'a', [ ( 0, 0, 0 ), ( 0, .3, 0 ), ( 0, .6, 0 ) ], .02 ) ); rep( 'prism', lambda k: k.prism( 'a', [ ( 0, 0 ), ( .3, 0 ), ( .3, .2 ), ( 0, .2 ) ], .05 ) ); rep( 'prism cw', lambda k: k.prism( 'a', roundrect( .3, .2, .05 )[ ::-1 ], .05 ) )
+rep( 'sweep', lambda k: k.sweep( 'a', [ ( 0, 0 ), ( .02, 0 ), ( .02, 0 ), ( .02, .1 ), ( .02, .1 ), ( 0, .1 ) ], [ ( 0, 0, 0 ), ( 1, 0, 0 ) ] ) ); rep( 'frame', lambda k: k.sweep( 'a', [ ( 0, 0 ), ( .03, 0 ), ( .03, 0 ), ( .03, .02 ), ( .03, .02 ), ( 0, .02 ), ( 0, .02 ), ( 0, 0 ) ], [ ( 0, 0, 0 ), ( 1, 0, 0 ), ( 1, 0, 1 ), ( 0, 0, 1 ) ], closed=True ), False )
+rep( 'mirror', lambda k: ( setattr( k, 'M', S( -1, 1, 1 ) ), k.box( 'a', ( 0, 0, 0 ), ( 1, .5, .3 ), .02, 2 ), k.cyl( 'a', ( 0, 0, 0 ), .05, .4 ) ) )
