@@ -1,5 +1,6 @@
 # live.py : bodies and weapons the engine moves itself, joint by joint ( no recorded movement ) -> game/folk/<name>.json .bin     python3 live.py vigil|rifle|pistol|trooper
 from knight import *
+from limbs import POSE
 G_ = os.path.join( os.path.dirname( os.path.abspath( __file__ ) ), '..', 'game', 'folk' )
 fl = lambda x: np.asarray( x, float ).round( 6 ).tolist()
 def joints( m, c ):  # the fifteen finger joints of the left hand: where they turn, round what, and the way each bone runs at rest. x of the hand's measure looks out of the palm
@@ -51,13 +52,21 @@ def vigil():
 		for p in al: p[ 7 ] = 1. if p[ 8 ] else np.clip( opened( tr, p[ 0 ], p[ 1 ], 96, .22 ) * 1.06, 0, 1 )
 		gs[ key ] = gr
 		if not low: S, M0 = s, m
-	body_of( M0, S, idx, js ); js[ 'fingers' ] = jo; js[ 'bones' ] = list( bones ); q = S.sh; T = 41; op = np.linspace( 0, 1, T ); E = { b: np.tile( np.eye( 4 ), ( T, 1, 1 ) ) for b in M0.names }; E = shield_bones( S, E, op ); js[ 'shield' ] = dict( { a: fl( q[ a ] ) for a in ( 'c', 'd', 'n', 'up' ) }, T=T, row=float( ROW ), off=[ [ fl( ( np.linalg.inv( upright( q, op[ t ] ) ) @ E[ f'sw{ i }' ][ t ] )[ :3, 3 ] ) for i in range( SWN ) ] for t in range( T ) ] ); write( 'vigil', gs, js )
+	body_of( M0, S, idx, js ); js[ 'fingers' ] = jo; js[ 'restflex' ] = np.array( POSE[ 'half' ], float )[ :, :3 ].ravel().tolist(); js[ 'bones' ] = list( bones ); q = S.sh; T = 41; op = np.linspace( 0, 1, T ); E = { b: np.tile( np.eye( 4 ), ( T, 1, 1 ) ) for b in M0.names }; E = shield_bones( S, E, op ); js[ 'shield' ] = dict( { a: fl( q[ a ] ) for a in ( 'c', 'd', 'n', 'up' ) }, T=T, row=float( ROW ), off=[ [ fl( ( np.linalg.inv( upright( q, op[ t ] ) ) @ E[ f'sw{ i }' ][ t ] )[ :3, 3 ] ) for i in range( SWN ) ] for t in range( T ) ] ); write( 'vigil', gs, js )
 def upright( q, o ): nn, u0 = q[ 'n' ], q[ 'up' ]; v = np.array( ( 0, 1., 0 ) ) - nn * nn[ 1 ]; v = norm( v ); an = np.arctan2( np.cross( u0, v ) @ nn, u0 @ v ) * min( 1, o * 2.2 ) * ( o > 0 ); Q = np.eye( 4 ); Q[ :3, :3 ] = Ro.from_rotvec( nn * an ).as_matrix(); Q[ :3, 3 ] = q[ 'c' ] - Q[ :3, :3 ] @ q[ 'c' ]; return Q
 def weapon( name ):
 	import gun; from folk import opened; from mats import M as MM; g = getattr( gun, name )(); bones = { 'gun': 0 }; idx = lambda n: bones.setdefault( n, len( bones ) ); gr = {}; js = {}; tr = np.concatenate( [ q[ 'P' ][ q[ 'F' ] ] for q in g.k.out if q[ 'dyn' ] not in ( 'shell', 'round', 'lens' ) ] )
 	for q in g.k.out:
-		F = q[ 'F' ]; P, N = q[ 'P' ].astype( float ), q[ 'N' ].astype( float ); mat = q[ 'mat' ]; e = np.clip( q[ 'C' ][ :, 3 ], 0, 1 ); o = 1. if q[ 'dyn' ] in ( 'shell', 'round', 'lens' ) else np.clip( opened( tr, P, N, 64, .05 ) * 1.05, 0, 1 ); al = np.array( MM[ mat ].get( 'mul', ( 1, 1, 1 ) ) ) if mat != 'lens' else 1.
+		F = q[ 'F' ]; P, N = q[ 'P' ].astype( float ), q[ 'N' ].astype( float ); mat = q[ 'mat' ]; e = np.clip( q[ 'C' ][ :, 3 ], 0, 1 ); o = 1. if q[ 'dyn' ] in ( 'shell', 'round', 'lens' ) else np.clip( opened( tr, P, N, 64, .05 ) * 1.05, 0, 1 )
 		gr.setdefault( ( mat, 7 ), [] ).append( [ P, N, q[ 'U' ], q[ 'C' ][ :, :3 ], F, idx( q[ 'dyn' ] ) + e * .45, np.zeros( len( P ) ), o ] )
 	js[ 'bones' ] = list( bones ); js[ 'at' ] = { a: fl( b ) for a, b in g.at.items() }; js[ 'pts' ] = { a: fl( b ) for a, b in g.pts.items() }; js[ 'gun' ] = True; write( name, dict( parts=gr ), js )
+def gaits():  # five measured ways of going, slow walk to sprint: pelvis, where each ankle is under its hip ( in leg lengths ), how the foot lies, when it is down -> game/folk/gait.json
+	o = []
+	for who in ( 'w21_04', 'w21_06', '004_35', '004_45' ):
+		g = { k: GAIT[ who + '/' + k ].astype( float ) for k in ( 'pel', 'pos', 'rth', 'rsh', 'rft', 'lth', 'lsh', 'lft', 'T', 'leg', 'v' ) }; m = Man( 1.78 ); leg = m.th + m.sh; yaw0 = np.degrees( g[ 'pel' ][ :, 1 ].mean() ); fx = rv( 0, -yaw0 ); rot = lambda k: fx @ Ro.from_rotvec( g[ k ] ).as_matrix(); q = dict( who=who, stride=float( g[ 'v' ] * g[ 'T' ] / g[ 'leg' ] ), v=float( g[ 'v' ] ), pel=fl( np.degrees( Ro.from_matrix( rot( 'pel' ) ).as_euler( 'YXZ' ) )[ :, [ 1, 0, 2 ] ] ), pos=fl( ( g[ 'pos' ] - g[ 'pos' ].mean( 0 ) ) @ fx.T ) )
+		for a in 'lr':
+			th, sh, ft = rot( a + 'th' ), rot( a + 'sh' ), rot( a + 'ft' ); hp = np.einsum( 'tij,j->ti', rot( 'pel' ), m.J[ a + 'thigh' ] - m.J[ 'pelvis' ] ) + g[ 'pos' ] @ fx.T * leg; an = hp + np.einsum( 'tij,j->ti', th, m.J[ a + 'shank' ] - m.J[ a + 'thigh' ] ) + np.einsum( 'tij,j->ti', sh, m.J[ a + 'foot' ] - m.J[ a + 'shank' ] ); w = np.stack( [ an + np.einsum( 'tij,j->ti', ft, np.array( p ) - m.J[ a + 'foot' ] ) for p in ( ( m.J[ a + 'toe' ][ 0 ], 0, m.J[ a + 'toe' ][ 2 ] ), ( m.J[ a + 'foot' ][ 0 ], 0, m.J[ a + 'foot' ][ 2 ] - .05 ) ) ], 1 ); low = w[ :, :, 1 ].min( 1 ); fl0 = np.percentile( low, 6 ); ball = w[ :, 0, 2 ]; vz = ( np.roll( ball, -1 ) - np.roll( ball, 1 ) ) / 2 * 64 / ( q[ 'stride' ] * leg ); down = ( ( low < fl0 + ( .035 if q[ 'v' ] > 2.2 else .052 ) ) & ( vz < ( -.55 if q[ 'v' ] > 2.2 else -.40 ) ) ).astype( float ); an[ :, 1 ] -= an[ down > .5, 1 ].min() if down.any() else an[ :, 1 ].min(); an[ :, 1 ] = np.maximum( an[ :, 1 ], 0 ); e = Ro.from_matrix( ft ).as_euler( 'YXZ', degrees=True ); q[ a ] = dict( an=fl( ( an - [ an[ :, 0 ].mean(), 0, an[ :, 2 ].mean() * 0 ] ) / leg ), ft=fl( e[ :, [ 1, 0, 2 ] ] ), down=fl( down ) )
+		print( who, 'stride', round( q[ 'stride' ], 2 ), 'legs; down', [ round( float( np.mean( q[ a ][ 'down' ] ) ), 2 ) for a in 'lr' ], 'ankle height', round( float( np.min( np.array( q[ 'l' ][ 'an' ] )[ :, 1 ] ) ), 3 ), 'reach', np.ptp( np.array( q[ 'l' ][ 'an' ] ), 0 ).round( 2 ) ); o.append( q )
+	json.dump( o, open( f'{ G_ }/gait.json', 'w' ) )
 if __name__ == '__main__':
-	for n in sys.argv[ 1: ]: { 'vigil': vigil }.get( n, lambda: weapon( n ) )()
+	for n in sys.argv[ 1: ]: { 'vigil': vigil, 'gaits': gaits }.get( n, lambda: weapon( n ) )()

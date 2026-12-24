@@ -1,0 +1,92 @@
+extends RefCounted
+# body.gd : a body the engine moves joint by joint. Turns are whole-body turns against the standing pose, as in the workshop ( man.py ).
+# Space: feet at zero, y up, +z ahead, +x the body's left. Every body is one line in one sheet of numbers which the shader reads.
+const Folk := preload( "res://src/folk.gd" )
+const PEL := 0; const BEL := 1; const WAI := 2; const CHE := 3; const NEC := 4; const HEA := 5; const L := 6; const R := 14; const CLA := 0; const ARM := 1; const FOR := 2; const HAN := 3; const THI := 4; const SHA := 5; const FOO := 6; const TOE := 7
+const W := 512; const H := 96
+static var data: PackedFloat32Array; static var sheet: ImageTexture; static var img: Image; static var used := 0; static var fresh := false; static var idle: Array[int] = []
+static func line() -> int:
+	if sheet == null: data.resize( W * H * 4 ); img = Image.create_empty( W, H, false, Image.FORMAT_RGBAF ); sheet = ImageTexture.create_from_image( img )
+	if not idle.is_empty(): return idle.pop_back()
+	used += 1; if used > H: push_error( "too many bodies" )
+	return min( used - 1, H - 1 )
+static func flush():  # once a frame, after everybody has moved
+	if fresh: fresh = false; img.set_data( W, H, false, Image.FORMAT_RGBAF, data.to_byte_array() ); sheet.update( img )
+static func put( row: int, b: int, m: Transform3D ):
+	var o := ( row * W + b * 3 ) * 4; var x := m.basis.x; var y := m.basis.y; var z := m.basis.z; var t := m.origin; data[ o ] = x.x; data[ o + 1 ] = y.x; data[ o + 2 ] = z.x; data[ o + 3 ] = t.x; data[ o + 4 ] = x.y; data[ o + 5 ] = y.y; data[ o + 6 ] = z.y; data[ o + 7 ] = t.y; data[ o + 8 ] = x.z; data[ o + 9 ] = y.z; data[ o + 10 ] = z.z; data[ o + 11 ] = t.z; fresh = true
+static func frame( d: Vector3, p: Vector3 ) -> Basis: d = d.normalized(); var x := d.cross( p ).normalized(); return Basis( x, d, x.cross( d ) )
+static func rv( x: float, y := 0., z := 0. ) -> Basis: return Basis.from_euler( Vector3( deg_to_rad( x ), deg_to_rad( y ), deg_to_rad( z ) ), EULER_ORDER_YXZ )
+static func part_turn( b: Basis, f: float ) -> Basis: return Basis( Quaternion.IDENTITY.slerp( b.orthonormalized().get_rotation_quaternion(), f ) )
+
+var name: String; var q: Dictionary; var J := PackedVector3Array(); var par := PackedInt32Array(); var G: Array[Basis] = []; var P := PackedVector3Array(); var root := Vector3.ZERO; var open := 0.; var S := 1.
+var flex := [ PackedFloat32Array(), PackedFloat32Array() ]; var rest: PackedFloat32Array; var fj := [ [], [] ]; var ex := []; var node: Node3D; var mi: MeshInstance3D; var shade: MeshInstance3D; var row := 0; var row2 := -1; var bones := {}; var s0 := [ Vector3(), Vector3() ]; var F0 := [ Basis(), Basis() ]; var pa := [ Vector3(), Vector3() ]; var rh := [ Basis(), Basis() ]; var hidden := PackedInt32Array(); var len_ := {}; var plates := []; var sh: Dictionary; var away := 0; var room := {}
+static func v( a ) -> Vector3: return Vector3( a[ 0 ], a[ 1 ], a[ 2 ] )
+func setup( n: String, parent: Node3D, first := false ):
+	name = n; q = Folk.person( n ); S = q.S; row = line(); var i := 0
+	for b in q.bones: bones[ b ] = i; i += 1
+	for b in q.names: J.append( v( q.J[ b ] ) ); par.append( -1 if q.par[ b ] == null else q.names.find( q.par[ b ] ) ); G.append( Basis() ); P.append( v( q.J[ b ] ) )
+	for e in 2:
+		var o := L if e == 0 else R; var x := 1. if e == 0 else -1.; s0[ e ] = ( J[ o + HAN ] - J[ o + FOR ] ).normalized(); F0[ e ] = frame( s0[ e ], Vector3( 0, 0, 1 ) ); pa[ e ] = Vector3( -x * cos( deg_to_rad( 42. ) ), -sin( deg_to_rad( 42. ) ), 0. ); rh[ e ] = Basis( pa[ e ], s0[ e ], Vector3( 0, 0, 1 ) ).transposed()   # rows: palm, fingers, thumb at rest
+		flex[ e ].resize( 20 ); var fi := int( bones[ "lf00" if e == 0 else "rf00" ] )
+		for k in 5:
+			for j in 3: var f: Dictionary = q.fingers[ k ][ j ]; var ax := v( f.ax ); fj[ e ].append( [ fi + k * 3 + j, v( f.p ) * Vector3( x, 1, 1 ), ( ax if e == 0 else Vector3( ax.x, -ax.y, -ax.z ) ).normalized() ] )
+	rest = PackedFloat32Array( q.restflex )
+	for e in 2:
+		for k in 15: flex[ e ][ k ] = rest[ k ]
+	for x in q.extra: ex.append( [ int( bones[ x[ 0 ] ] ), v( x[ 1 ] ), q.names.find( x[ 2 ] ), q.names.find( x[ 3 ] ), float( x[ 4 ] ), x[ 5 ] == "lift" ] )
+	if q.has( "shield" ): sh = { c = v( q.shield.c ), n = v( q.shield.n ), up = v( q.shield.up ), T = int( q.shield.T ), off = q.shield.off, b = int( bones[ "sw0" ] ) }
+	node = Node3D.new(); parent.add_child( node ); mi = MeshInstance3D.new(); mi.mesh = Folk.live_mesh( n, sheet ); mi.set_instance_shader_parameter( "row", row ); node.add_child( mi )
+	if first:  # he does not see his own head, but it throws its shadow
+		row2 = line(); shade = MeshInstance3D.new(); shade.mesh = Folk.live_mesh( n, sheet, 1 ); shade.set_instance_shader_parameter( "row", row2 ); shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; node.add_child( shade ); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for b in q.bones:
+			if b in [ "head", "neck" ] or b.begins_with( "nape" ) or b.begins_with( "neck" ): hidden.append( int( bones[ b ] ) )
+func light( l: Dictionary ):
+	if room == l: return
+	room = l; Folk.dress( mi, name, l, away )
+func far( on: bool ):
+	var a := 1 if on else 0
+	if a != away: away = a; mi.mesh = Folk.live_mesh( name, sheet, a ); Folk.dress( mi, name, room, a )
+func gone(): node.queue_free(); idle.append( row ); if row2 >= 0: idle.append( row2 )
+func fk():
+	P[ 0 ] = root
+	for i in range( 1, 22 ): var p := par[ i ]; P[ i ] = P[ p ] + G[ p ] * ( J[ i ] - J[ p ] )
+func fk_arm( e: int ):
+	var o := L if e == 0 else R
+	for i in range( o, o + 4 ): var p := par[ i ]; P[ i ] = P[ p ] + G[ p ] * ( J[ i ] - J[ p ] )
+func at( b: int, p: Vector3 ) -> Vector3: return P[ b ] + G[ b ] * ( p - J[ b ] )
+func limb( a: Vector3, b: Vector3, l0: float, l1: float, pole: Vector3 ) -> Array:  # middle and end of two bones towards b, bent to the pole
+	var d := b - a; var l := clampf( d.length(), .05, ( l0 + l1 ) * .9992 ); d = d.normalized(); var ca := clampf( ( l0 * l0 + l * l - l1 * l1 ) / ( 2. * l0 * l ), -1., 1. ); var pp := ( pole - d * pole.dot( d ) ).normalized(); return [ a + d * l0 * ca + pp * l0 * sqrt( 1. - ca * ca ), a + d * l ]
+func arm( e: int, w: Vector3, hand: Basis, pole: Vector3 ):  # wrist to w, the hand turned so; the shoulder goes along
+	var o := L if e == 0 else R; var x := 1. if e == 0 else -1.; var C := G[ CHE ]; var s := P[ CHE ] + C * ( J[ o + ARM ] - J[ CHE ] ); var l0 := J[ o + FOR ].distance_to( J[ o + ARM ] ); var l1 := J[ o + HAN ].distance_to( J[ o + FOR ] ); var t := C.transposed() * ( w - s ); var far_ := t.length() / ( l0 + l1 )
+	var pro := clampf( ( far_ - .62 ) * 52., 0., 20. ) * clampf( t.z * 3., -.6, 1. ) + clampf( -t.x * x * 30., 0., 12. ); var ele := clampf( ( t.y + .12 ) * 55., -3., 26. ); G[ o ] = C * rv( 0., -x * pro, x * ele ); P[ o ] = P[ CHE ] + C * ( J[ o ] - J[ CHE ] ); s = P[ o ] + G[ o ] * ( J[ o + ARM ] - J[ o ] )
+	var m := limb( s, w, l0, l1, pole ); var d: Vector3 = ( m[ 0 ] - s ).normalized(); var f: Vector3 = ( m[ 1 ] - m[ 0 ] ).normalized(); var F: Basis = F0[ e ].transposed(); var bd := f - d * f.dot( d ); if bd.length() < .02: bd = pole
+	G[ o + ARM ] = frame( d, bd ) * F; var A := frame( f, -d + f * f.dot( d ) ) * F; var r := ( A.transposed() * hand ).orthonormalized().get_rotation_quaternion(); var ax := Vector3( r.x, r.y, r.z ); var an := 2. * atan2( ax.dot( s0[ e ] ), r.w ); an = wrapf( an, -PI, PI ); G[ o + FOR ] = A * Basis( s0[ e ], an * .55 ); G[ o + HAN ] = hand; fk_arm( e )
+func hand_basis( e: int, f: Vector3, p: Vector3 ) -> Basis: f = f.normalized(); p = ( p - f * p.dot( f ) ).normalized(); var t := p.cross( f ) * ( 1. if e == 0 else -1. ); return ( Basis( p, f, t ) * rh[ e ] ).orthonormalized()
+func leg( e: int, ankle: Vector3, foot: Basis, pole: Vector3, toe := 0. ):
+	var o := L if e == 0 else R; var h := P[ PEL ] + G[ PEL ] * ( J[ o + THI ] - J[ PEL ] ); var m := limb( h, ankle, J[ o + SHA ].distance_to( J[ o + THI ] ), J[ o + FOO ].distance_to( J[ o + SHA ] ), pole ); var z := Vector3( 0, 0, 1 )
+	G[ o + THI ] = frame( m[ 0 ] - h, pole ) * frame( J[ o + SHA ] - J[ o + THI ], z ).transposed(); G[ o + SHA ] = frame( m[ 1 ] - m[ 0 ], pole ) * frame( J[ o + FOO ] - J[ o + SHA ], z ).transposed(); G[ o + FOO ] = foot; G[ o + TOE ] = foot * rv( -toe )
+	for i in range( o + THI, o + 8 ): var p := par[ i ]; P[ i ] = P[ p ] + G[ p ] * ( J[ i ] - J[ p ] )
+func skin( i: int ) -> Transform3D: return Transform3D( G[ i ], P[ i ] - G[ i ] * J[ i ] )
+func write():
+	for i in 22: put( row, i, skin( i ) )
+	for e in 2:
+		var M := skin( ( L if e == 0 else R ) + HAN ); var A := M; var fl: PackedFloat32Array = flex[ e ]
+		for k in 15:
+			var f: Array = fj[ e ][ k ]; var b := Basis( f[ 2 ], deg_to_rad( fl[ k ] - rest[ k ] ) ); if k % 3 == 0: A = M; b = Basis( pa[ e ] if e == 0 else -pa[ e ], deg_to_rad( fl[ 15 + k / 3 ] ) ) * b
+			var p: Vector3 = f[ 1 ]; A = A * Transform3D( b, p - b * p ); put( row, f[ 0 ], A )
+	for x in ex:
+		var a: int = x[ 2 ]; var b: int = x[ 3 ]; var f: float = x[ 4 ]; var p: Vector3 = x[ 1 ]; var r: Basis; var c := at( a, p )
+		if x[ 5 ]: var u := ( G[ a ].transposed() * G[ b ] ).orthonormalized().get_rotation_quaternion(); var w := u.get_axis() * u.get_angle() if absf( u.w ) < .99999 else Vector3(); w = Vector3( w.x * f if w.x < 0. else w.x * .12, 0., w.z * .3 ); r = G[ a ] * ( Basis( w.normalized(), w.length() ) if w.length() > 1e-4 else Basis() )
+		else: r = G[ a ] * part_turn( G[ a ].transposed() * G[ b ], f ); c = c.lerp( at( b, p ), f )
+		put( row, x[ 0 ], Transform3D( r, c - r * p ) )
+	if not sh.is_empty(): shield()
+	if row2 >= 0:
+		var o := row * W * 4; var n := int( bones.size() ) * 12
+		for i in n: data[ row2 * W * 4 + i ] = data[ o + i ]
+		for b in hidden:
+			for i in 12: data[ o + b * 12 + i ] = 0.
+			data[ o + b * 12 + 3 ] = root.x; data[ o + b * 12 + 7 ] = root.y; data[ o + b * 12 + 11 ] = root.z
+	fresh = true
+func shield():  # packed on the forearm .. a wall; it hangs in a bearing and rights itself
+	var A := skin( L + FOR ); var n: Vector3 = A.basis * sh.n; var u: Vector3 = A.basis * sh.up; var w := ( Vector3.UP - n * n.y ).normalized(); var an := atan2( u.cross( w ).dot( n ), u.dot( w ) ) * minf( 1., open * 2.2 ) if open > 0. else 0.; var Q := Basis( n.normalized(), an ); var c: Vector3 = A * sh.c; A = Transform3D( Q, c - Q * c ) * A; var t: float = open * ( float( sh.T ) - 1. ); var i := int( t ); var k: float = t - i; var o0: Array = sh.off[ i ]; var o1: Array = sh.off[ mini( i + 1, sh.T - 1 ) ]
+	for j in o0.size(): put( row, sh.b + j, A * Transform3D( Basis(), v( o0[ j ] ).lerp( v( o1[ j ] ), k ) ) )

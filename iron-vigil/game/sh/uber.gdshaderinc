@@ -15,12 +15,14 @@ uniform float f0 = .04;
 uniform float sheen = 0.;
 uniform float thru = 0.;
 uniform float bump = 1.;
+uniform float worn = 1.;
+uniform float skin_ = 0.;
 global uniform float wet;     // how wet the open ground is, 0 .. 1
 global uniform float rain;    // drops falling now, 0 .. 1
 global uniform vec4 cut;      // a front of darkness: x, z of its way ; what lies behind w has no power ( y: how sharp )
 uniform float open = 0.;     // 1: under the sky
 uniform float skye = .0044;  // light the open sky gave when this was baked
-instance uniform float own = 1.;   // the room's own lamps, 0 .. 1
+instance uniform float own : instance_index( 0 ) = 1.;   // the room's own lamps, 0 .. 1
 #ifdef LM
 uniform sampler2DArray lc : filter_linear, repeat_disable;
 uniform sampler2DArray ld : filter_linear, repeat_disable;
@@ -39,6 +41,10 @@ uniform sampler2D vp : filter_nearest, repeat_disable; uniform sampler2D vn : fi
 uniform vec3 org = vec3( 0. ); uniform int anchor = 0; uniform vec3 rest0; uniform vec3 rest1; uniform vec3 rest2;
 ivec2 cell( int f, int i ) { int k = f * count + i; return ivec2( k % 4096, k / 4096 ); }
 #ifdef RIG
+#ifdef LIVE
+instance uniform int row : instance_index( 1 ) = 0;   // whose joints: one line of the sheet `vp` for every body, written anew each frame
+varying float edge; varying flat vec3 gx; varying flat vec3 gy; varying flat vec3 gz; varying flat vec3 g0;
+#endif
 mat4 bone( int b, int A, int B, float k ) { mat4 r; for( int i = 0; i < 3; i++ ) r[ i ] = mix( texelFetch( vp, ivec2( b * 3 + i, A ), 0 ), texelFetch( vp, ivec2( b * 3 + i, B ), 0 ), k ); r[ 3 ] = vec4( 0., 0., 0., 1. ); return r; }  // rows of the turn and shift, frame A towards frame B
 #endif
 vec3 dyed( vec3 c ) { if( dye < .5 || dye > 6.5 || who.z < .004 ) return c; float k = who.z * 61.7 + dye * 3.1, a = ( fract( k ) - .5 ) * 5.6 * step( .25, fract( k * 3.7 ) ), v = mix( .45, 1.7, fract( k * 7.3 ) ); float Y = dot( c, vec3( .299, .587, .114 ) ), I = dot( c, vec3( .596, -.274, -.322 ) ), Q = dot( c, vec3( .211, -.523, .312 ) ); float I2 = I * cos( a ) - Q * sin( a ), Q2 = I * sin( a ) + Q * cos( a ); return clamp( vec3( Y + .956 * I2 + .621 * Q2, Y - .272 * I2 - .647 * Q2, Y - 1.106 * I2 + 1.703 * Q2 ) * v, .004, .85 ); }
@@ -88,6 +94,10 @@ void vertex() {
 #ifdef FOLK
 	who = INSTANCE_CUSTOM; int vi = int( UV2.x + .5 ), fn = int( frames ); float f = ( now * ( who.y > 0. ? who.y : 1. ) + who.x ) * fps; f = looped > .5 ? mod( f, frames ) : clamp( f < 0. ? abs( mod( -f * .55, fps * 1.7 ) - fps * .85 ) : f, 0., frames - 1.001 ); int fA = min( int( f ), fn - 1 ), fB = looped > .5 ? ( fA + 1 ) % fn : min( fA + 1, fn - 1 ); float fa = fract( f );
 #ifdef RIG
+	
+#ifdef LIVE
+	fA = row; fB = row; fa = 0.; edge = clamp( fract( UV2.x + .0001 ) / .45, 0., 1. ); { mat4 G_ = bone( 0, row, row, 0. ); gx = vec3( G_[ 0 ].x, G_[ 1 ].x, G_[ 2 ].x ); gy = vec3( G_[ 0 ].y, G_[ 1 ].y, G_[ 2 ].y ); gz = vec3( G_[ 0 ].z, G_[ 1 ].z, G_[ 2 ].z ); g0 = vec3( G_[ 0 ].w, G_[ 1 ].w, G_[ 2 ].w ); }
+#endif
 	ivec2 bi = ivec2( vi, int( floor( UV2.y ) ) ); float bw = fract( UV2.y ) * 1.002; mat4 X = bone( bi.x, fA, fB, fa ); if( bw > .004 ) X = X * ( 1. - bw ) + bone( bi.y, fA, fB, fa ) * bw;
 	VERTEX = ( vec4( VERTEX, 1. ) * X ).xyz; NORMAL = normalize( ( vec4( NORMAL, 0. ) * X ).xyz );
 #elif defined( HRIG )
@@ -134,6 +144,11 @@ void fragment() {
 #else
 	a = texture( ta, UV / m ); b = texture( tb, UV / m ); alb = a.rgb / mean * mul * tint; ro = clamp( b.b * rg.x + rg.y, .02, 1. ); nt.xy = ( b.rg * 2. - 1. ) * bump;
 #endif
+#if defined( LIVE ) && defined( GUN )
+	float wr_ = smoothstep( .55, .95, edge + ( n3( vec3( UV * 210., 1. ) ) - .5 ) * .75 + ( n3( vec3( UV * 33., 5. ) ) - .5 ) * .9 ) * worn; float mt_ = metal;
+	if( skin_ > .5 ) { mt_ = wr_ * .9; alb = mix( vec3( .050, .052, .056 ) * ( .45 + .55 * clamp( tint / .0115, 0., 3.4 ) ), vec3( .50, .50, .51 ), wr_ ); ro = mix( .30 + ro * .30, .30, wr_ ); }
+	else if( metal > .5 ) { alb = mix( alb, vec3( .52, .52, .53 ), wr_ * .8 ); ro = mix( ro, .28, wr_ ); } else if( rough < 0. ) alb = mix( alb, alb * 1.9 + .012, wr_ * .5 );
+#endif
 	nt.z = sqrt( max( 0., 1. - dot( nt.xy, nt.xy ) ) );
 	vec3 N = normalize( tx * nt.x + ty * nt.y + n0 * nt.z );
 	mat3 iv = mat3( INV_VIEW_MATRIX ); vec3 wn = iv * N, wn0 = iv * n0; vec3 e = vec3( 0. ); float pw = grid * smoothstep( 0., max( cut.y, .01 ), dot( vec2( wp.x, wp.z ), cut.xz ) - cut.w ), o1 = own * pw;
@@ -178,7 +193,11 @@ void fragment() {
 #endif
 	alb += sheen * ( 1. - alb ) * pow( 1. - ndv, 4. );
 	float so = clamp( pow( ndv + sh, exp2( -16. * ro - 1. ) ) - 1. + sh, 0., 1. ); so = mix( 1., so, .85 );
-	ALBEDO = alb; METALLIC = metal; ROUGHNESS = ro; SPECULAR = sqrt( sf0 / .16 ) * so * mix( 1., b.a, .5 ); NORMAL = N; AO = b.a; AO_LIGHT_AFFECT = .25;
+	ALBEDO = alb; METALLIC = metal;
+#if defined( LIVE ) && defined( GUN )
+	METALLIC = mt_; if( skin_ > .5 ) sf0 = .05;
+#endif
+	 ROUGHNESS = ro; SPECULAR = sqrt( sf0 / .16 ) * so * mix( 1., b.a, .5 ); NORMAL = N; AO = b.a; AO_LIGHT_AFFECT = .25;
 #if defined( LM ) || defined( VL ) || defined( PV )
 	IRRADIANCE = vec4( e, 1. );
 #endif

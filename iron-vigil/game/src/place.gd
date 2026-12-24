@@ -3,7 +3,7 @@ extends Node3D
 static var mats: Dictionary = {}
 static var shaders: Dictionary = {}
 static var tex: Dictionary = {}
-var js: Dictionary; var b: PackedByteArray; var lc: Texture2DArray; var ld: Texture2DArray; var grids := {}; var rooms := {}; var doors: Array[Node3D] = []; var lamps: Array = []; var cache := {}; var own := {}; var caught: Array[ReflectionProbe] = []
+var js: Dictionary; var b: PackedByteArray; var lc: Texture2DArray; var ld: Texture2DArray; var grids := {}; var rooms := {}; var doors: Array[Node3D] = []; var lamps: Array = []; var cache := {}; var own := {}; var caught: Array[ReflectionProbe] = []; var lods := {}
 static func sheet( n: String ) -> Texture2D:
 	if not tex.has( n ):
 		var f := "res://tex/c/%s.res" % n; tex[ n ] = ImageTexture.create_from_image( load( f ) ) if ResourceLoader.exists( f ) else null
@@ -58,17 +58,17 @@ func build( n: String ) -> Node3D:
 	for i in js.marks.size():
 		var m: Dictionary = js.marks[ i ]
 		if m.kind == "door": var d := Node3D.new(); var z := v3( m.z ).normalized(); d.transform = Transform3D( Basis( Vector3.UP.cross( z ), Vector3.UP, z ), v3( m.pos ) ); add_child( d ); d.set_meta( "m", m ); doors.append( d ); hold[ i ] = d
-	var lods = JSON.parse_string( FileAccess.get_file_as_string( "res://world/%s.lod.json" % n ) ) if FileAccess.file_exists( "res://world/%s.lod.json" % n ) else []; var lf := FileAccess.open( "res://world/%s.lod" % n, FileAccess.READ ) if lods.size() == js.surf.size() else null; var si := -1
+	var lj = JSON.parse_string( FileAccess.get_file_as_string( "res://world/%s.lod.json" % n ) ) if FileAccess.file_exists( "res://world/%s.lod.json" % n ) else []; var lf := FileAccess.open( "res://world/%s.lod" % n, FileAccess.READ ) if lj.size() == js.surf.size() else null; var si := -1
 	for s in js.surf:
 		si += 1; var far_ := {}
 		if lf:
-			for q in lods[ si ]: lf.seek( int( q[ 1 ] ) ); far_[ float( q[ 0 ] ) ] = lf.get_buffer( int( q[ 2 ] ) ).to_int32_array()
+			for q in lj[ si ]: lf.seek( int( q[ 1 ] ) ); far_[ float( q[ 0 ] ) ] = lf.get_buffer( int( q[ 2 ] ) ).to_int32_array()
 		var A := []; A.resize( Mesh.ARRAY_MAX ); A[ Mesh.ARRAY_VERTEX ] = cut( s.P ).to_vector3_array(); A[ Mesh.ARRAY_NORMAL ] = cut( s.N ).to_vector3_array(); A[ Mesh.ARRAY_TANGENT ] = cut( s.T ).to_float32_array(); A[ Mesh.ARRAY_TEX_UV ] = cut( s.U ).to_vector2_array(); A[ Mesh.ARRAY_COLOR ] = cut( s.C ).to_color_array(); A[ Mesh.ARRAY_INDEX ] = cut( s.F ).to_int32_array(); var fl := 0; var way := "PV" if s.dyn >= 0 else "LM" if s.has( "L" ) else "VL"
 		if way == "LM": A[ Mesh.ARRAY_TEX_UV2 ] = cut( s.L ).to_vector2_array()
 		if way == "VL":
 			for i in 3: A[ Mesh.ARRAY_CUSTOM0 + i ] = cut( s[ "c%d" % i ] ); fl |= Mesh.ARRAY_CUSTOM_RGBA_HALF << ( Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT + i * Mesh.ARRAY_FORMAT_CUSTOM_BITS )
 			A[ Mesh.ARRAY_CUSTOM3 ] = cut( s.c3 ); fl |= Mesh.ARRAY_CUSTOM_RGBA8_UNORM << ( Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT + 3 * Mesh.ARRAY_FORMAT_CUSTOM_BITS )
-		var me := ArrayMesh.new(); me.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, A, [], far_, fl ); var mi := MeshInstance3D.new(); mi.mesh = me; mi.material_override = stuff( s.mat, way, s.room ); mi.name = "%s_%s_%s" % [ s.room, s.mat, way ]; mi.set_meta( "room", s.room ); mi.set_meta( "mat", s.mat )
+		var me := ArrayMesh.new(); me.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, A, [], far_, fl ); var mi := MeshInstance3D.new(); mi.mesh = me; mi.material_override = stuff( s.mat, way, s.room ); mi.name = "%s_%s_%s" % [ s.room, s.mat, way ]; mi.set_meta( "room", s.room ); mi.set_meta( "mat", s.mat ); if not far_.is_empty(): lods[ mi ] = far_
 		var fi := int( s.get( "fine", 0 ) )
 		if fi > 0:
 			mi.visibility_range_end = 30. if fi == 1 else 75.; mi.visibility_range_end_margin = 3.
