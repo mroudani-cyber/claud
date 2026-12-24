@@ -1,8 +1,8 @@
 {
 "q01": {
 "who": "QUEEN",
-"say": "Knight, this is Queen. I have you at the door. Time is oh two forty.",
-"t": 5.68
+"say": "Knight, this is Queen. I have you at the door. Time is oh seven forty.",
+"t": 5.46
 },
 "k01": {
 "who": "REHN",
@@ -171,8 +171,8 @@
 },
 "k13": {
 "who": "REHN",
-"say": "Two fifty-eight.",
-"t": 0.89
+"say": "Seven fifty-eight.",
+"t": 1.15
 },
 "b09": {
 "who": "BRANDT",

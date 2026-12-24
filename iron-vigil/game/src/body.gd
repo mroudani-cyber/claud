@@ -96,8 +96,8 @@ func write():
 		else: r = G[ a ] * part_turn( G[ a ].transposed() * G[ b ], f ); c = c.lerp( at( b, p ), f )
 		put( row, x[ 0 ], Transform3D( r, c - r * p ) )
 	if not sh.is_empty(): shield()
-	if bones.has( "nvg" ): var np := nvp(); var hb := skin( HEA ); var nb := Basis( Vector3( 1, 0, 0 ), deg_to_rad( lerpf( -112., 0., nv ) ) ); put( row, bones.nvg, hb * Transform3D( nb, np - nb * np ) )
-	if cl_: cling()
+	if bones.has( "nvg" ): var np := nvp(); var hb := skin( HEA ); var nb := Basis( Vector3( 1, 0, 0 ), deg_to_rad( lerpf( -136., 0., nv ) ) ); put( row, bones.nvg, hb * Transform3D( nb, np - nb * np ) )
+	if cl_: put( row, bones.bld0, skin( PEL ) ); cling()
 	hang()
 	if row2 >= 0:
 		var o := row * W * 4; var n := int( bones.size() ) * 12
@@ -112,11 +112,13 @@ func wear():
 	if cl_ or not q.has( "cling" ) or not ClassDB.class_exists( "Cling" ): return
 	if solver == null: solver = ClassDB.instantiate( "Cling" )
 	if not first_.has( name ): first_[ name ] = solver.make( FileAccess.get_file_as_bytes( "res://folk/%s.cling" % name ) )
-	cl_ = int( solver.run( 1, first_[ name ], PackedFloat32Array(), PackedFloat32Array() )[ 0 ] ); put( row, bones[ "loose" ], Transform3D() )
+	cl_ = int( solver.run( 1, first_[ name ], PackedFloat32Array(), PackedFloat32Array() )[ 0 ] ); put( row, bones[ "loose" ], Transform3D() ); for b in q.cling.loose: loose_.append( int( bones[ b ] ) )
 	for i in q.cloths.size():
 		var m: ArrayMesh = Folk.live_mesh( name, sheet, 3 + i ).duplicate(); m.custom_aabb = AABB( Vector3( -1.6, -1.2, -1.6 ), Vector3( 3.2, 3.8, 3.2 ) ); var x := MeshInstance3D.new(); x.mesh = m; x.set_instance_shader_parameter( "row", row ); node.add_child( x ); cm.append( x ); if not room.is_empty(): Folk.dress( x, name, room, 3 + i )
 		if seen_ and q.cloths[ i ] == "scarf": x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 func undress():
+	if task >= 0: WorkerThreadPool.wait_for_task_completion( task ); task = -1
+	fix.clear(); job = {}
 	if cl_: solver.run( 2, cl_, PackedFloat32Array(), PackedFloat32Array() ); cl_ = 0
 	for x in cm: x.queue_free()
 	cm.clear()
@@ -128,16 +130,29 @@ func around_( T: Transform3D ):  # the hard things of the world near him, as box
 		var own := o.shape_find_owner( h.shape ); var sp := o.shape_owner_get_shape( own, 0 ); if sp is not BoxShape3D: continue
 		var x: Transform3D = o.global_transform * o.shape_owner_get_transform( own ); var z: Vector3 = sp.size * .5; for i in 3: boxes.append_array( [ x.basis.x[ i ], x.basis.y[ i ], x.basis.z[ i ], x.origin[ i ] ] )
 		boxes.append_array( [ z.x, z.y, z.z ] )
+var task := -1; var job := {}; var fix := {}; var loose_ := PackedInt32Array(); var dist_ := 0.   # the contacts are worked out beside the game, on the other cores: what comes back is how each piece lies against where it would hang, and that is laid on wherever he is by then
+static func tf( A: PackedFloat32Array, o: int ) -> Transform3D: return Transform3D( Basis( Vector3( A[ o ], A[ o + 4 ], A[ o + 8 ] ), Vector3( A[ o + 1 ], A[ o + 5 ], A[ o + 9 ] ), Vector3( A[ o + 2 ], A[ o + 6 ], A[ o + 10 ] ) ), Vector3( A[ o + 3 ], A[ o + 7 ], A[ o + 11 ] ) )
+static func work( j: Dictionary, sv: Object, id: int, nc: int ):
+	j.R = sv.run( 0, id, j.A, j.B ); var m := []
+	for i in nc: m.append( sv.buf( id, i ) )
+	j.m = m
+func done_():
+	if not job.has( "R" ) or job.R.is_empty(): return
+	for b in loose_: fix[ b ] = tf( job.A, b * 12 ).affine_inverse() * tf( job.R, b * 12 )
+	for i in cm.size(): if not job.m[ i ].is_empty(): RenderingServer.mesh_surface_update_vertex_region( cm[ i ].mesh.get_rid(), 0, 0, job.m[ i ] )
 func cling():
-	var now := clock if by_hand else Time.get_ticks_usec() / 1e6; var dt := clampf( now - last2, 0., .05 ) if last2 >= 0. else 0.; last2 = now; var T := node.global_transform; var n := int( q.cling.bones ); var o := row * W * 4; var A := data.slice( o, o + n * 12 )
-	for g in q.cling.guns: var x: Transform3D = props.get( g, Transform3D( Basis(), Vector3( 0, -40, 0 ) ) ); for i in 3: A.append_array( [ x.basis.x[ i ], x.basis.y[ i ], x.basis.z[ i ], x.origin[ i ] ] )
-	boxt -= 1; if boxt <= 0: boxt = 6; around_( T )
-	var B := PackedFloat32Array(); for i in 3: B.append_array( [ T.basis.x[ i ], T.basis.y[ i ], T.basis.z[ i ], T.origin[ i ] ] )
-	B.append_array( [ dt, clampi( ceili( dt / .0032 ), 1, 8 ), wind.x, wind.y, wind.z, 0. ] ); B.append_array( boxes ); var t0 := Time.get_ticks_usec(); var R: PackedFloat32Array = solver.run( 0, cl_, A, B )
-	if keep: fed.append( [ A, B.slice( 0, 18 ) ] )
-	for i in n * 12: data[ o + i ] = R[ i ]
-	for i in cm.size():
-		var V_: PackedByteArray = solver.buf( cl_, i ); if not V_.is_empty(): RenderingServer.mesh_surface_update_vertex_region( cm[ i ].mesh.get_rid(), 0, 0, V_ )
+	var now := clock if by_hand else Time.get_ticks_usec() / 1e6; var o := row * W * 4; var t0 := Time.get_ticks_usec()
+	if task >= 0 and WorkerThreadPool.is_task_completed( task ): WorkerThreadPool.wait_for_task_completion( task ); task = -1; done_()
+	if task < 0 and ( by_hand or last2 < 0. or now - last2 >= ( .0125 if dist_ < 4. else .021 if dist_ < 9. else .05 ) and ( dist_ < 24. or fix.is_empty() ) ):
+		var dt := clampf( now - last2, 0., .05 ) if last2 >= 0. else 0.; last2 = now; var T := node.global_transform; var n := int( q.cling.bones ); var A := data.slice( o, o + n * 12 )
+		for g in q.cling.guns: var x: Transform3D = props.get( g, Transform3D( Basis(), Vector3( 0, -40, 0 ) ) ); for i in 3: A.append_array( [ x.basis.x[ i ], x.basis.y[ i ], x.basis.z[ i ], x.origin[ i ] ] )
+		boxt -= 1; if boxt <= 0: boxt = 6; around_( T )
+		var B := PackedFloat32Array(); for i in 3: B.append_array( [ T.basis.x[ i ], T.basis.y[ i ], T.basis.z[ i ], T.origin[ i ] ] )
+		B.append_array( [ dt, clampi( ceili( dt / .0032 ), 1, 8 ), wind.x, wind.y, wind.z, 0. ] ); B.append_array( boxes ); job = { A = A, B = B }
+		if keep: fed.append( [ A, B.slice( 0, 18 ) ] )
+		if by_hand or dt == 0.: work( job, solver, cl_, cm.size() ); done_()
+		else: task = WorkerThreadPool.add_task( work.bind( job, solver, cl_, cm.size() ), true )
+	for b in fix: put( row, b, tf( data, o + b * 12 ) * fix[ b ] )
 	spent = Time.get_ticks_usec() - t0
 # ---- what hangs from him: scarf, plume, belt end, coat tails, cables. Chains of points with weight; they lag, swing, lie against the body, feel the wind
 var chains := []; var last_ := -1.; static var wind := Vector3( .5, 0., .3 ); static var clock := 0.; static var by_hand := false

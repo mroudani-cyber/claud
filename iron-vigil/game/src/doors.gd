@@ -15,7 +15,7 @@ func use( q: Dictionary, soft := false ) -> String:
 func kick( q: Dictionary, dir: Vector3, f := 1. ) -> bool:  # -> did it give way
 	rattle( q, dir, f )
 	var z: Vector3 = q.n.get_parent_node_3d().global_basis * q.base.z; var way := signf( dir.dot( z ) * 1. ); var opens := way > 0.   # leaves turn to their +z side
-	if q.shut and not opens and not q.broken: if tell.is_valid(): tell.call( "thud", mid( q ) ); return false
+	if q.shut and ( not opens or q.get( "hold", false ) ) and not q.broken: if tell.is_valid(): tell.call( "thud", mid( q ) ); return false
 	if q.shut: if tell.is_valid(): tell.call( "smash", mid( q ) ); q.broken = q.lock; q.shut = false; q.lock = false
 	q.to = -1.; q.v = 620. * f * ( 1. if opens else -1. ); return true
 func push( q: Dictionary, p: Vector3, speed: float ):  # somebody walks into it
@@ -38,7 +38,7 @@ func shot( n: Node3D, at: Vector3, J: Vector3 ):  # what a bullet leaves in it t
 	for q in all:
 		if q.n != n: continue
 		var r: Vector3 = at - q.n.global_position; r.y = 0.; var H := handle( q, 1. ); var L: float = r.cross( J ).y * float( q.s ); q.v += rad_to_deg( L / inertia( q ) ) if not q.shut else 0.; if not q.shut: q.to = -1.
-		var far_ := Vector2( at.x - H.origin.x, at.z - H.origin.z ).length(); if absf( at.y - H.origin.y ) < .16 and far_ < .13 and J.length() > 2.: q.wear = q.get( "wear", 0 ) + 1; if q.wear >= 2 and q.shut: q.broken = true; q.lock = false; q.shut = false; q.v = 40.; if tell.is_valid(): tell.call( "smash", H.origin )
+		var far_ := Vector2( at.x - H.origin.x, at.z - H.origin.z ).length(); if absf( at.y - H.origin.y ) < .16 and far_ < .13 and J.length() > 2.: q.wear = q.get( "wear", 0 ) + 1; if q.wear >= 2 and q.shut and not q.get( "hold", false ): q.broken = true; q.lock = false; q.shut = false; q.v = 40.; if tell.is_valid(): tell.call( "smash", H.origin )
 func rattle( q: Dictionary, dir: Vector3, f: float ):  # a boot or a shoulder: its glass takes it badly
 	if panes == null: return
 	for i in panes.all.size(): var p: Dictionary = panes.all[ i ]; if p.door == q.n and not p.dead: q.boots = q.get( "boots", 0 ) + f; if q.boots >= 2.4: panes.hit( i, p.n.global_position + p.n.global_basis * Vector3( randf_range( -.1, .1 ), randf_range( -.25, .1 ), 0 ), dir, 12. )

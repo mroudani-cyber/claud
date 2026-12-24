@@ -31,7 +31,7 @@ func near( bone: int, off: Vector3, f: Vector3, p: Vector3, fl ) -> Array: retur
 # ---- what hands do in time: each entry [ second, which place, shifted by, bow of the way there ]
 func spot( n: String, off: Vector3 ) -> Array:
 	match n:
-		"pouch": return near( Body.PEL, Vector3( .205, .025, .125 ) + off, Vector3( -.25, -.93, .28 ), Vector3( -.80, .12, -.58 ), gun.grips.mag.fl )
+		"pouch": return near( Body.PEL, Vector3( .264, .025, .070 ) + off, Vector3( -.127, -.93, .353 ), Vector3( -.959, .12, -.238 ), gun.grips.mag.fl )
 		"catch": return [ tg * ( gun.pts.catch + Vector3( .016, -.030, -.125 ) + off ), tg.basis * Vector3( -.10, .22, .97 ), tg.basis * Vector3( -.97, .1, -.1 ), PackedFloat32Array( OPEN ) ]
 		"slide": return [ tg * ( Vector3( .050, .046, -.105 ) + off ), tg.basis * Vector3( -.52, .02, .60 ), tg.basis * Vector3( -.45, -.85, -.2 ), PackedFloat32Array( [ 42, 50, 30, 44, 52, 32, 46, 54, 34, 50, 56, 34, 24, 14, 10, 0, 0, 0, 0, 0 ] ) ]
 		"chest": return near( Body.CHE, Vector3( .14, -.14, .25 ) + off, Vector3( -.6, .35, .6 ), Vector3( -.6, -.1, -.6 ), OPEN )

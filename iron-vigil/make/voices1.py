@@ -4,7 +4,7 @@ import voices; from voices import take
 HERE = os.path.dirname( os.path.abspath( __file__ ) ); OUT = os.path.join( HERE, '..', 'game', 'snd', 'vo' )
 K, Q, B, M, H, J = 'low, deep, quiet, close to the microphone, unhurried', 'calm, controlled military commander on a radio, a woman in her fifties', 'whispering, weak, wounded, breathing hard', 'frightened whispering mother, trying not to wake a child', 'soldier, hard, low, through a mask', 'soldier shouting in a fight, short, loud'
 L = dict(
- q01=( 'selene', Q, 'Knight, this is Queen. I have you at the door. Time is oh two forty.' ),
+ q01=( 'selene', Q, 'Knight, this is Queen. I have you at the door. Time is oh seven forty.' ),
  k01=( 'rehn', K, "I'm in." ),
  q02=( 'selene', Q + ', dry', 'Eight homes, Tomas. Most of them are awake, and pretending not to be. One of them is Brandt.' ),
  k02=( 'rehn', K, 'Which one?' ),
@@ -38,7 +38,7 @@ L = dict(
  k12=( 'rehn', K + ', harder', "What's the target?" ),
  b07=( 'adrian2', B, 'What do you do... when two hundred people in one room are about to make peace?' ),
  b08=( 'adrian2', B + ', fading', 'What time is it?' ),
- k13=( 'rehn', K, 'Two fifty-eight.' ),
+ k13=( 'rehn', K, 'Seven fifty-eight.' ),
  b09=( 'adrian2', B + ', fading, last breath', 'Go up. Go up... and look.' ),
  k14=( 'rehn', 'low, deep, urgent, commanding', 'Queen. The summit hall. Get them out. Get them out now!' ),
  q07=( 'selene', Q + ', alarmed', "Tomas, there are two hundred people in there, I can't just..." ),

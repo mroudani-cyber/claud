@@ -78,7 +78,7 @@ func walk( dt: float ) -> Vector3:
 			doorw = .9
 			if q.lock and not q.broken:
 				q.wear = q.get( "wear", 0 ) + 1; w.doors.rattle( q, d, 1. ); w.ears.at( "bump", w.doors.mid( q ), 2. )
-				if q.wear >= 3: q.lock = false; q.broken = true; w.doors.kick( q, d )
+				if q.wear >= 3 and not q.get( "hold", false ): q.lock = false; q.broken = true; w.doors.kick( q, d )
 			elif state == "fight" or fast: w.doors.kick( q, d ); say( "breach", 9. )
 			else: me.reach_for( w.doors.handle( q, w.doors.side( q, eye() ) ).origin, d, Vector3( 0, -1, 0 ), Fighter.PINCH, .3 ); w.doors.use( q, true ); w.ears.at( "handle", w.doors.mid( q ), -8. )
 	if doorw > .35: return d * .25

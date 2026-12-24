@@ -30,10 +30,22 @@ def cover( m, G, M, ph, T ):  # both hands over the head while running
 	for a, e in ( ( 'l', 1 ), ( 'r', -1 ) ): h = lambda p: np.einsum( 'tij,j->ti', M[ 'head' ][ :, :3, :3 ], m.J[ 'head' ] + Z( p ) * m.S ) + M[ 'head' ][ :, :3, 3 ]; d = lambda p: np.einsum( 'tij,j->ti', M[ 'head' ][ :, :3, :3 ], norm( Z( p ) ) ); bob = .02 * np.sin( 4 * np.pi * ph + e )[ :, None ] * np.array( ( 0, 1, 0 ) ); reach( m, G, m.root, a, e, h( ( e * .075, .175, -.02 ) ) + bob, d( ( e * 1., .25, .55 ) ), d( ( -e * .62, .30, -.72 ) ), d( ( -e * .30, -.95, -.10 ) ) )
 def strap( m, G, M, ph, T ):  # one hand holds the bag on the shoulder
 	h = lambda p: np.einsum( 'tij,j->ti', M[ 'chest' ][ :, :3, :3 ], m.J[ 'chest' ] + Z( p ) * m.S ) + M[ 'chest' ][ :, :3, 3 ]; d = lambda p: np.einsum( 'tij,j->ti', M[ 'chest' ][ :, :3, :3 ], norm( Z( p ) ) ); reach( m, G, m.root, 'l', 1, h( ( .13, .045, .165 ) ) + .008 * np.sin( 4 * np.pi * ph )[ :, None ] * np.array( ( 0, 1, 0 ) ), d( ( .45, -1, .1 ) ), d( ( -.45, .85, -.1 ) ), d( ( .1, -.1, -1. ) ) )
+def slump( m, sec, seed, fps=FPS ):  # somebody hurt, on the floor, his back against a wall: one leg out, one knee up, a hand on his side; the breath is short and catches
+	T = int( sec * fps ); t = np.arange( T ) / fps; k = m.S; c = lambda n, p=0.: np.sin( 2 * np.pi * n * t / sec + p ); br = c( 3 ) + .35 * c( 6, .8 ); o = np.zeros( T ); G = {}; root = np.stack( [ .004 * c( 1 ), .118 * k + .001 * br, 0 * t ], 1 )
+	G[ 'pelvis' ] = rv( -24 + o, 3 + o, 3 + o ); G[ 'belly' ] = rv( -16 + .8 * br, 4 + o, 4 + o ); G[ 'waist' ] = rv( -9 + 1.1 * br, 4 + o, 5 + o ); G[ 'chest' ] = rv( -4 + 1.3 * br, 5 + 1. * c( 1, 1. ), 6 + o )
+	hx = 27 + 2.0 * br + 3. * c( 1, 2. ); G[ 'neck' ] = rv( hx * .55, 8 + o, 7 + o ); G[ 'head' ] = rv( hx, 14 + 3. * c( 1, .4 ), 10 + 1. * c( 2 ) )
+	for a, e, fx, fz, fy, pitch, yaw, pole in ( ( 'l', 1, .19, .86, .085, -66, 26, ( .25, 1., .1 ) ), ( 'r', -1, -.17, .47, m.J[ 'rfoot' ][ 1 ] / k, 0, -10, ( -.12, 1., .35 ) ) ):
+		q = np.tile( np.array( ( fx * k, fy * k, fz * k ) ), ( T, 1 ) ); G[ a + 'foot' ] = rv( pitch + o, yaw + o ); M = m.place( dict( G, **{ a + 'thigh': np.eye( 3 ), a + 'shank': np.eye( 3 ) } ), root ); hp = m.pos[ a + 'thigh' ]; pv = np.broadcast_to( norm( Z( pole ) ), ( T, 3 ) ); kn, an = m.limb( hp, q, a + 'foot', a + 'thigh', a + 'shank', G, pv, T )
+		for n0, c0, p, z in ( ( 'thigh', 'shank', hp, kn ), ( 'shank', 'foot', kn, an ) ): r0 = m.J[ a + c0 ] - m.J[ a + n0 ]; G[ a + n0 ] = frame( z - p, pv ) @ frame( r0, np.array( ( 0, 0, 1. ) ) ).T
+		G[ a + 'toe' ] = G[ a + 'foot' ]; arm( m, G, a, e, o, 8 + o, 16 + o, 14, 0, 0 )
+	M = m.place( G, root ); h = lambda p: np.einsum( 'tij,j->ti', M[ 'waist' ][ :, :3, :3 ], m.J[ 'waist' ] + Z( p ) * k ) + M[ 'waist' ][ :, :3, 3 ]; f = lambda *p: np.tile( norm( Z( p ) ), ( T, 1 ) )
+	reach( m, G, root, 'r', -1, h( ( .010, .030, .185 ) ), f( -.9, -.55, -.2 ), f( .93, -.20, .22 ), f( .15, .0, -1. ) ); reach( m, G, root, 'l', 1, np.tile( np.array( ( .34, .075, .20 ) ) * k, ( T, 1 ) ), f( .8, -.1, -.7 ), f( .35, -.12, .93 ), f( 0., -1., -.1 ) )
+	M = m.place( G, root ); m.root = root; return M, G, sec, 0.
 def back( ph ): return 100 * np.exp( -( ( ph - .5 ) / .17 ) ** 4 )  # a look over the shoulder
 def clips( m, sp ):  # what this person can do: name -> ( M, G, root, speed, closed loop, keep each n-th frame )
 	o = {}; s = sp[ 'seed' ]; r = np.random.default_rng( s ); ru = RUNNERS[ sp.get( 'runner', s * 7 ) % len( RUNNERS ) ]; wa = WALKERS[ s * 5 % len( WALKERS ) ]
 	def add( n, q, loop, step ): M, G, _, v = q; o[ n ] = ( M, G, m.root.copy(), v, loop, step )
+	if sp.get( 'hurt' ): add( 'slump', slump( m, 6., s ), True, 2 ); return o
 	add( 'run', run( m, ru, seed=s, panic=.55 ), True, 1 ); k = sp.get( 'fear', 'back' ); T = len( m.root ); ph = np.arange( T ) / T
 	if k == 'cover': add( 'run2', run( m, ru, seed=s + 50, panic=.9, act=dict( stoop=20, chin=14, arms=cover ), fast=.93 ), True, 1 )
 	elif k == 'strap': add( 'run2', run( m, ru, seed=s + 50, panic=.6, act=dict( arms=strap ) ), True, 1 )
@@ -181,6 +193,7 @@ def show( q, clip, f, eye, at, fov=24, w=360, h=520, spp=20, sun=( .5, .9, .7 ),
 		th.append( tri( X, p[ 'F' ], C, ro, Y ) )
 	return look( th, eye, at, fov, w, h, spp, sun=sun, se=se )
 CAST = dict(
+	brandt=dict( sex='m', seed=61, H=1.78, bulk=.98, age=.6, tone='light', hair=( .075, .060, .048 ), beard=.7, iris=( .07, .09, .10 ), style='short', top=( 'jacket', ( .085, .10, .115 ), 'cotton' ), legs=( 'jeans', ( .22, .22, .25 ), 'denim' ), shoes=( 'run', ( .07, .07, .08 ), ( .35, .35, .33 ) ), hurt=True ),
 	anna=dict( sex='f', seed=8, H=1.69, tone='fair', hair=( .15, .08, .038 ), iris=( .07, .12, .16 ), style='long', top=( 'coat', ( .36, .22, .115 ), 'knit' ), legs=( 'slim', ( .16, .16, .18 ), 'denim' ), shoes=( 'boot', ( .045, .028, .02 ), ( .04, .035, .03 ) ), fear='strap', scarf=( .46, .42, .36 ) ),
 	jonas=dict( sex='m', seed=3, H=1.81, tone='light', hair=( .040, .024, .015 ), beard=.5, style='short', top=( 'hoodie', ( .16, .165, .17 ), 'cotton' ), legs=( 'jeans', ( 1, 1, 1 ), 'denim' ), shoes=( 'run', ( .5, .5, .48 ), ( .6, .59, .56 ) ), fear='back', pack=( .03, .04, .055 ) ),
 	mara=dict( sex='f', seed=14, H=1.64, tone='olive', hair=( .018, .012, .009 ), iris=( .08, .05, .02 ), style='bob', top=( 'puffer', ( .28, .035, .03 ), 'ripstop' ), legs=( 'jeans', ( .62, .66, .7 ), 'denim' ), shoes=( 'run', ( .55, .54, .52 ), ( .6, .58, .55 ) ), fear='cover', hat=( .42, .38, .30 ) ),
