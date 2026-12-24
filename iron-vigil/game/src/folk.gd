@@ -2,12 +2,12 @@ extends RefCounted
 # people as the workshop wrote them: each movement is a sheet of points, one row of points after the other
 const Place := preload( "res://src/place.gd" )
 static var have: Dictionary = {}
-static var hairs: Texture2D
+static var hairs: Texture2D; static var pore: Texture2D
 static var shaders: Dictionary = {}
-static func shader( kind: String, smooth_: bool, lit: bool, rig := false, out := false ) -> Shader:
-	var k := kind + ( "s" if smooth_ else "" ) + ( "l" if lit else "" ) + ( "r" if rig else "" ) + ( "o" if out else "" )
+static func shader( kind: String, smooth_: bool, lit: bool, rig := false, out := false, hrig := false ) -> Shader:
+	var k := kind + ( "s" if smooth_ else "" ) + ( "l" if lit else "" ) + ( "r" if rig else "" ) + ( "o" if out else "" ) + ( "h" if hrig else "" )
 	if not shaders.has( k ):
-		var s := Shader.new(); s.code = "shader_type spatial;\nrender_mode diffuse_lambert, specular_schlick_ggx, cull_disabled;\n#define FOLK\n%s#define KIND_%s\n%s%s#include \"res://sh/uber.gdshaderinc\"\n" % [ "#define RIG\n" if rig else "", kind.to_upper(), ( "#define PV\n#define OPENAIR\n" if out else "#define PV\n" ) if lit else "", "#define SMOOTH\n" if smooth_ else "" ]; s.set_meta( "smooth", smooth_ ); shaders[ k ] = s
+		var s := Shader.new(); s.code = "shader_type spatial;\nrender_mode diffuse_lambert, specular_schlick_ggx, cull_disabled;\n#define FOLK\n%s#define KIND_%s\n%s%s#include \"res://sh/uber.gdshaderinc\"\n" % [ "#define RIG\n" if rig else "#define HRIG\n" if hrig else "", kind.to_upper(), ( "#define PV\n#define OPENAIR\n" if out else "#define PV\n" ) if lit else "", "#define SMOOTH\n" if smooth_ else "" ]; s.set_meta( "smooth", smooth_ ); shaders[ k ] = s
 	return shaders[ k ]
 const OUT := { street = [ Vector3( -60, -.05, -7.7 ), Vector3( 125, 17, 7.7 ) ], out = [ Vector3( -57, -.02, -27 ), Vector3( 0, 17, 27 ) ], bridge = [ Vector3( 60, -.05, -400 ), Vector3( 400, -1, 400 ) ] }
 const kinds := { face = "face", hair = "hair", eye = "eye", phonescreen = "glow", visorline = "glow" }
@@ -15,10 +15,11 @@ static func cut( b: PackedByteArray, r ) -> PackedByteArray: return b.slice( int
 static func person( n: String ) -> Dictionary:
 	if have.has( n ): return have[ n ]
 	if Place.mats.is_empty(): Place.mats = JSON.parse_string( FileAccess.get_file_as_string( "res://mats.json" ) )
+	if pore == null: var z := Image.create_from_data( 1024, 1024, false, Image.FORMAT_RGBA8, FileAccess.get_file_as_bytes( "res://folk/pores.bin" ) ); z.generate_mipmaps(); pore = ImageTexture.create_from_image( z )
 	if hairs == null: var z := Image.create_from_data( 1024, 1024, false, Image.FORMAT_RGBA8, FileAccess.get_file_as_bytes( "res://folk/strands.bin" ) ); z.generate_mipmaps(); hairs = ImageTexture.create_from_image( z )
 	var q: Dictionary = JSON.parse_string( FileAccess.get_file_as_string( "res://folk/%s.json" % n ) ); q.f = FileAccess.open( "res://folk/%s.bin" % n, FileAccess.READ ); q.got = {}
 	if not q.has( "face" ): have[ n ] = q; return q
-	var fc := Image.create_from_data( int( q.face.n ), int( q.face.n ), false, Image.FORMAT_RGBA8, part( q, q.face.d ) ); fc.generate_mipmaps(); q.facet = ImageTexture.create_from_image( fc ); have[ n ] = q; return q
+	var fc := Image.create_from_data( int( q.face.n ), int( q.face.n ), false, Image.FORMAT_RGBA8, part( q, q.face.d ) ); fc.generate_mipmaps(); q.facet = ImageTexture.create_from_image( fc ); fc = Image.create_from_data( int( q.face.n ), int( q.face.n ), false, Image.FORMAT_RGBA8, part( q, q.face.r ) ); fc.generate_mipmaps(); q.facer = ImageTexture.create_from_image( fc ); have[ n ] = q; return q
 static func forget():
 	for n in have:
 		have[ n ].got = {}
@@ -33,13 +34,14 @@ static func body( n: String, clip: String, light: Dictionary = {}, away := 0 ) -
 	elif not c.has( "vp" ): c.vp = ImageTexture.create_from_image( Image.create_from_data( 4096, int( c.h ), false, Image.FORMAT_RGBAH, part( q, c.p ) ) ); c.vn = ImageTexture.create_from_image( Image.create_from_data( 4096, int( c.h ), false, Image.FORMAT_RGBA8, part( q, c.n ) ) )
 	var vp: Texture2D = c.vp; var vn: Texture2D = c.vn; var me := ArrayMesh.new(); var i := 0
 	for p in [ q.parts, q.far, q.tiny ][ away ]:
+		if int( p.n ) == 0: continue
 		var A := []; A.resize( Mesh.ARRAY_MAX ); A[ Mesh.ARRAY_VERTEX ] = part( q, p.P ).to_vector3_array(); A[ Mesh.ARRAY_TEX_UV ] = part( q, p.U ).to_vector2_array(); A[ Mesh.ARRAY_TEX_UV2 ] = part( q, p.I ).to_vector2_array(); A[ Mesh.ARRAY_COLOR ] = part( q, p.C ).to_color_array(); A[ Mesh.ARRAY_INDEX ] = part( q, p.F ).to_int32_array(); var no := PackedVector3Array(); no.resize( int( p.n ) ); no.fill( Vector3.UP ); A[ Mesh.ARRAY_NORMAL ] = part( q, p.N ).to_vector3_array() if p.has( "N" ) else no; me.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, A ); me.surface_set_material( i, stuff( q, p, c, vp, vn, light ) ); i += 1
 	me.custom_aabb = AABB( Vector3( c.lo[ 0 ], c.lo[ 1 ], c.lo[ 2 ] ), Vector3( c.hi[ 0 ] - c.lo[ 0 ], c.hi[ 1 ] - c.lo[ 1 ], c.hi[ 2 ] - c.lo[ 2 ] ) ); q.got[ key ] = me; return me
 static func stuff( q: Dictionary, p: Dictionary, c: Dictionary, vp: Texture2D, vn: Texture2D, light: Dictionary ) -> Material:
 	var g := ShaderMaterial.new(); var lit := not light.is_empty(); var m: String = p.mat; var rig := q.has( "rig" )
 	match m:
-		"face": g.shader = shader( "face", false, lit ); g.set_shader_parameter( "ta", q.facet ); g.set_shader_parameter( "tb", Place.sheet( "leather_b" ) ); g.set_shader_parameter( "f0", .028 )
-		"hair": g.shader = shader( "hair", false, lit ); g.set_shader_parameter( "ta", hairs ); g.set_shader_parameter( "f0", .046 )
+		"face": g.shader = shader( "face", false, lit ); g.set_shader_parameter( "ta", q.facet ); g.set_shader_parameter( "tr", q.facer ); g.set_shader_parameter( "tb", pore ); g.set_shader_parameter( "f0", .028 )
+		"hair": g.shader = shader( "hair", false, lit, false, false, p.has( "rig" ) ); g.set_shader_parameter( "ta", hairs ); g.set_shader_parameter( "f0", .046 )
 		"eye": g.shader = shader( "eye", false, lit ); g.set_shader_parameter( "f0", .028 )
 		"skinplain": g.shader = shader( "solid", false, lit ); g.set_shader_parameter( "ta", Place.sheet( "leather_a" ) ); g.set_shader_parameter( "tb", Place.sheet( "leather_b" ) ); g.set_shader_parameter( "m", .16 ); g.set_shader_parameter( "mean", Vector3( Place.mats.leather.mean[ 0 ], Place.mats.leather.mean[ 1 ], Place.mats.leather.mean[ 2 ] ) ); g.set_shader_parameter( "rg", Vector2( .3, .36 ) ); g.set_shader_parameter( "bump", .3 ); g.set_shader_parameter( "f0", .028 )
 		"phonescreen": g.shader = shader( "glow", true, lit ); g.set_shader_parameter( "mul", Vector3( .02, .02, .02 ) ); g.set_shader_parameter( "tb", Place.sheet( "fine_b" ) ); g.set_shader_parameter( "rough", .08 )
@@ -54,7 +56,10 @@ static func stuff( q: Dictionary, p: Dictionary, c: Dictionary, vp: Texture2D, v
 			for k in [ "rough", "metal", "f0", "sheen" ]:
 				if s.has( k ): g.set_shader_parameter( k, float( s[ k ] ) )
 	if light.get( "id", "" ) in OUT:
-		g.shader = shader( kinds.get( m, "solid" ), g.shader.get_meta( "smooth" ), lit, rig, true ); var bx: Array = OUT[ light.id ]; g.set_shader_parameter( "blo", bx[ 0 ] ); g.set_shader_parameter( "bhi", bx[ 1 ] )
+		g.shader = shader( kinds.get( m, "solid" ), g.shader.get_meta( "smooth" ), lit, rig, true, m == "hair" and p.has( "rig" ) ); var bx: Array = OUT[ light.id ]; g.set_shader_parameter( "blo", bx[ 0 ] ); g.set_shader_parameter( "bhi", bx[ 1 ] )
+	if q.has( "org" ):
+		g.set_shader_parameter( "org", Vector3( q.org[ 0 ], q.org[ 1 ], q.org[ 2 ] ) ); g.set_shader_parameter( "anchor", int( q.anchor ) )
+		for k in 3: g.set_shader_parameter( "rest%d" % k, Vector3( q.rest[ k ][ 0 ], q.rest[ k ][ 1 ], q.rest[ k ][ 2 ] ) )
 	g.set_shader_parameter( "vp", vp ); g.set_shader_parameter( "vn", vn ); g.set_shader_parameter( "frames", float( c.T ) ); g.set_shader_parameter( "fps", float( c.fps ) ); g.set_shader_parameter( "count", int( q.count ) ); g.set_shader_parameter( "looped", 1. if c.loop else 0. ); g.set_shader_parameter( "dye", float( p.dye ) )
 	if lit:
 		for i in 3: g.set_shader_parameter( "p%d" % i, light.t[ i ] )

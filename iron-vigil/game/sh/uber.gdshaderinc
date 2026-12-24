@@ -2,6 +2,7 @@
 //  KIND_*: SOLID PRINT SCREEN GLOW LEAF LACE GLASS FROST WINDOW MIRROR
 global uniform float grid;   // the city's electricity, 0 .. 1
 global uniform vec4 flash;   // light from outside x this ( lightning )
+uniform sampler2D tr : filter_linear_mipmap_anisotropic, repeat_enable;  // face: relief, openness, pores
 uniform sampler2D ta : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform sampler2D tb : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform float m = 1.;        // metres per sheet
@@ -35,6 +36,7 @@ global uniform float therm;   // 1: seen by its heat
 varying vec3 wp;
 #ifdef FOLK
 uniform sampler2D vp : filter_nearest, repeat_disable; uniform sampler2D vn : filter_nearest, repeat_disable; uniform float frames = 1.; uniform float fps = 30.; uniform int count = 1; uniform float looped = 1.; uniform float dye = 0.; varying flat vec4 who;
+uniform vec3 org = vec3( 0. ); uniform int anchor = 0; uniform vec3 rest0; uniform vec3 rest1; uniform vec3 rest2;
 ivec2 cell( int f, int i ) { int k = f * count + i; return ivec2( k % 4096, k / 4096 ); }
 #ifdef RIG
 mat4 bone( int b, int A, int B, float k ) { mat4 r; for( int i = 0; i < 3; i++ ) r[ i ] = mix( texelFetch( vp, ivec2( b * 3 + i, A ), 0 ), texelFetch( vp, ivec2( b * 3 + i, B ), 0 ), k ); r[ 3 ] = vec4( 0., 0., 0., 1. ); return r; }  // rows of the turn and shift, frame A towards frame B
@@ -88,8 +90,12 @@ void vertex() {
 #ifdef RIG
 	ivec2 bi = ivec2( vi, int( floor( UV2.y ) ) ); float bw = fract( UV2.y ) * 1.002; mat4 X = bone( bi.x, fA, fB, fa ); if( bw > .004 ) X = X * ( 1. - bw ) + bone( bi.y, fA, fB, fa ) * bw;
 	VERTEX = ( vec4( VERTEX, 1. ) * X ).xyz; NORMAL = normalize( ( vec4( NORMAL, 0. ) * X ).xyz );
+#elif defined( HRIG )
+	{ float wh = floor( UV2.x ) / 1000., wn_ = fract( UV2.x ) * 1.001, w3[ 3 ] = { wh, wn_, max( 0., 1. - wh - wn_ ) }; vec3 rs[ 3 ] = { rest0, rest1, rest2 }, P_ = vec3( 0. ), N_ = vec3( 0. ), ax[ 4 ];
+	for( int b_ = 0; b_ < 3; b_++ ) if( w3[ b_ ] > .002 ) { for( int j = 0; j < 4; j++ ) ax[ j ] = mix( texelFetch( vp, cell( fA, anchor + b_ * 4 + j ), 0 ).xyz, texelFetch( vp, cell( fB, anchor + b_ * 4 + j ), 0 ).xyz, fa ); mat3 R_ = mat3( normalize( ax[ 1 ] - ax[ 0 ] ), normalize( ax[ 2 ] - ax[ 0 ] ), normalize( ax[ 3 ] - ax[ 0 ] ) ); P_ += w3[ b_ ] * ( ax[ 0 ] + R_ * ( VERTEX - rs[ b_ ] ) ); N_ += w3[ b_ ] * ( R_ * NORMAL ); }
+	VERTEX = P_ + org + mix( texelFetch( vp, cell( fA, anchor + 12 ), 0 ).xyz, texelFetch( vp, cell( fB, anchor + 12 ), 0 ).xyz, fa ) * pow( UV2.y, 1.5 ); NORMAL = normalize( N_ ); }
 #else
-	VERTEX = mix( texelFetch( vp, cell( fA, vi ), 0 ).xyz, texelFetch( vp, cell( fB, vi ), 0 ).xyz, fa ); NORMAL = normalize( mix( texelFetch( vn, cell( fA, vi ), 0 ).xyz, texelFetch( vn, cell( fB, vi ), 0 ).xyz, fa ) * 2. - 1. );
+	VERTEX = org + mix( texelFetch( vp, cell( fA, vi ), 0 ).xyz, texelFetch( vp, cell( fB, vi ), 0 ).xyz, fa ); NORMAL = normalize( mix( texelFetch( vn, cell( fA, vi ), 0 ).xyz, texelFetch( vn, cell( fB, vi ), 0 ).xyz, fa ) * 2. - 1. );
 #endif
 #endif
 	wp = ( MODEL_MATRIX * vec4( VERTEX, 1. ) ).xyz;
@@ -109,14 +115,16 @@ void fragment() {
 #if defined( KIND_PRINT ) || defined( KIND_SCREEN )
 	a = texture( ta, UV ); alb = a.rgb * mul * tint; ro = rough;
 #elif defined( KIND_FACE )
-	a = texture( ta, UV ); alb = a.rgb; ro = a.a; b = texture( tb, UV * vec2( .41, .384 ) / .022 ); nt.xy = ( b.rg * 2. - 1. ) * .22;
+	a = texture( ta, UV ); alb = a.rgb; ro = a.a; vec4 rl = texture( tr, UV ), po = texture( tb, UV * vec2( .41, .384 ) / .022 ); nt.xy = ( rl.rg * 2. - 1. ) + ( po.rg * 2. - 1. ) * rl.a * .85; nt.xy /= max( 1., length( nt.xy ) / .96 ); b.a = rl.b; alb *= mix( vec3( 1. ), vec3( .80, .66, .60 ), ( 1. - po.b ) * rl.a ); ro = clamp( ro + ( .5 - po.b ) * .12 * rl.a, .2, 1. );
 #elif defined( KIND_EYE )
-	float er = length( UV ), fw = max( fwidth( er ), .004 ), an = atan( UV.y, UV.x ), ir = clamp( ( er - .15 ) / .31, 0., 1. ), fib = n3( vec3( cos( an ) * 9., sin( an ) * 9., er * 5. ) ) * .8 + n3( vec3( cos( an ) * 31., sin( an ) * 31., er * 3. ) ) * .7; vec3 iris = tint * ( .35 + 1.1 * fib ) * mix( 1.7, .8, ir ) + vec3( .03, .018, .008 ) * smoothstep( .5, .0, ir ); iris *= smoothstep( .48, .41, er ); vec3 wh = vec3( .40, .355, .33 ) * mix( vec3( 1. ), vec3( .95, .72, .68 ), smoothstep( .55, .98, abs( UV.x ) ) * ( .5 + .8 * n3( vec3( UV * 16., 1. ) ) ) );
+	float er = length( UV ), fw = max( fwidth( er ), .004 ), an = atan( UV.y, UV.x ), ir = clamp( ( er - .15 ) / .31, 0., 1. ), fib = n3( vec3( cos( an ) * 9., sin( an ) * 9., er * 5. ) ) * .8 + n3( vec3( cos( an ) * 31., sin( an ) * 31., er * 3. ) ) * .7; vec3 iris = tint * ( .30 + 1.0 * fib ) * mix( 1.15, .60, ir ) + vec3( .012, .007, .003 ) * smoothstep( .5, .0, ir ); iris *= smoothstep( .48, .41, er ); vec3 wh = vec3( .33, .285, .26 ) * mix( vec3( 1. ), vec3( .95, .72, .68 ), smoothstep( .55, .98, abs( UV.x ) ) * ( .5 + .8 * n3( vec3( UV * 16., 1. ) ) ) );
 	alb = mix( iris, wh, smoothstep( .467 - fw - .02, .467 + fw + .02, er ) ); alb = mix( vec3( .003 ), alb, smoothstep( .205 - fw, .205 + fw, er ) ); alb *= mix( 1., .26, smoothstep( .02, .46, UV.y ) ) * mix( 1., .55, smoothstep( -.18, -.5, UV.y ) ) * mix( 1., .5, smoothstep( .55, .95, abs( UV.x ) ) ); ro = .035;
 #elif defined( KIND_HAIR )
-	a = texture( ta, UV ); float la = a.a * ( 1. + max( 0., textureQueryLod( ta, UV ).x ) * .30 ); alb = tint * a.r * 1.7; ro = .40;
+	a = texture( ta, UV ); float la = a.a * ( 1. + max( 0., textureQueryLod( ta, UV ).x ) * .30 ); alb = tint * a.r * 1.55; ro = .46 - .10 * a.r;
 	if( UV.x > 18. ) {  // lashes, hair by hair on a strip
 		float lo = step( 21.5, UV.x ), t = UV.x - 20. - 2. * lo, x = t * mix( 44., 24., lo ), id = floor( x ), aa = max( fwidth( x ), .001 ), u = UV.y, w = .27 * ( 1. - u ) + .03, c0 = .5 + ( h31( vec3( id, 3., lo ) ) - .5 ) * .5 * u; la = clamp( ( w - abs( x - id - c0 ) ) / aa + .5, 0., 1. ) * step( u, .62 + .38 * h31( vec3( id, 7., lo ) ) ); la = mix( la, 2. * w * ( 1. - u ), smoothstep( .35, .9, aa ) ); alb = tint; ro = .5; }
+	else if( UV.x > 11. ) {  // short straight hair in layers, combed away from the crown
+		vec2 p = UV - vec2( 14., 8. ); float r_ = length( p ), ph = atan( p.y, p.x ) + .05 * n3( vec3( p * 9., 2. ) ), k1 = n3( vec3( ph * 150., r_ * 7., COLOR.a * 1.4 ) ), k2 = n3( vec3( ph * 330. + 40., r_ * 12., 3. + COLOR.a ) ), r2 = mix( k1 * .55 + k2 * .55, .5, smoothstep( .6, 2., length( fwidth( p ) ) * 60. ) ); la = step( 1. - COLOR.a, r2 ) * step( .03, COLOR.a ); alb = tint * ( .45 + 1.1 * r2 ); ro = .55; }
 	else if( UV.x > 4. ) {  // short hair in layers: curls that thin out towards the outside
 		vec2 p = UV * 100. / 1.9; vec2 wq = vec2( n3( vec3( p * .45, 1. ) ), n3( vec3( p * .45, 5. ) ) ) * 3.4; float r0 = 1. - abs( 2. * n3( vec3( p + wq, COLOR.a * 1.4 ) ) - 1. ), r1 = 1. - abs( 2. * n3( vec3( p * 2.3 + wq, 7. + COLOR.a * 2. ) ) - 1. ), fa = smoothstep( .8, 2.2, length( fwidth( p ) ) ), r2 = mix( r0 * r0 * r0 * .6 + r1 * r1 * r1 * .45, .42, fa * .8 ); la = step( 1. - COLOR.a, r2 ) * step( .03, COLOR.a ); alb = tint * ( .40 + 1.2 * r2 ); ro = .75; }
 #elif defined( KIND_PANE )
@@ -140,6 +148,9 @@ void fragment() {
 	vec3 q = clamp( ( wp + wn0 * .07 - plo ) / ( phi - plo ), 0., 1. ) * ( pn - 1. ) / pn + .5 / pn; vec4 a0 = texture( p0, q ), a1 = texture( p1, q ), a2 = texture( p2, q ); vec3 r = vec3( a0.a, a1.a, a2.a ); e = ( a0.rgb * flash.rgb + a1.rgb * o1 + a2.rgb * pw ) * geo( r, wn );
 #endif
 	float ndv = clamp( dot( N, VIEW ), 0., 1. );
+#ifdef KIND_FACE
+	e *= pow( vec3( b.a ), vec3( .75, 1., 1.1 ) );
+#endif
 #if defined( FOLK ) && !defined( KIND_HAIR ) && !defined( KIND_GLOW )
 	float oc = mix( .10, 1., COLOR.a ); e *= oc; sh = oc;
 #else
@@ -176,10 +187,10 @@ void fragment() {
 		vec3 lit = ( a1.rgb * o1 + a2.rgb * pw ) * smoothstep( .25, .85, dl ) * sp * .55; RADIANCE = vec4( around( wp, rr, ro, pw, min( lit, vec3( 6. ) ) ) * mix( oc * oc, 1., .12 ), 1. ); }
 #endif
 #ifdef KIND_FACE
-	SSS_STRENGTH = .30;
+	AO = b.a; AO_LIGHT_AFFECT = .5; SSS_STRENGTH = .30;
 #endif
 #ifdef KIND_HAIR
-	ALPHA = la; ALPHA_SCISSOR_THRESHOLD = .38; TANGENT = ty; BINORMAL = tx; ANISOTROPY = UV.x > 4. ? 0. : .75; if( UV.x > 4. ) SPECULAR *= .35; BACKLIGHT = alb * .5; SPECULAR *= mix( .35, 1., COLOR.a );
+	ALPHA = la; ALPHA_SCISSOR_THRESHOLD = .38; TANGENT = ty; BINORMAL = tx; ANISOTROPY = UV.x > 4. ? 0. : .75; if( UV.x > 4. ) SPECULAR *= .35; BACKLIGHT = alb * .5; SPECULAR *= mix( .35, 1., COLOR.a ) * ( UV.x > 4. ? 1. : .42 );
 #endif
 #ifdef KIND_PANE
 	{ vec2 nn = floor( UV * .5 ), wh = nn / 20., q = ( UV - nn * 2. ) * wh; vec3 V = -VIEW; vec3 d = vec3( dot( V, tx ), dot( V, normalize( cross( n0, tx ) ) ), -dot( V, n0 ) ); float F = .04 + .96 * pow( 1. - ndv, 5. ); ALBEDO = vec3( .004 ); EMISSION = home( q, wh, normalize( d ), vec4( tint, COLOR.a ) ) * ( 1. - F ) * vec3( .86, .90, .87 ) * o1; ROUGHNESS = .018; SPECULAR = .5; NORMAL = normalize( n0 + ( tx * ( n3( vec3( wp.xy * 1.3, wp.z * 1.3 ) ) - .5 ) + ty * ( n3( vec3( wp.zy * 1.1, 9. ) ) - .5 ) ) * .012 ); }

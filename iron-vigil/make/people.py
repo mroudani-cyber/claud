@@ -58,23 +58,36 @@ def person( sp, only=None, log=print ):
 	def add( name, mat, P, F, uv, col, W=None, N=None, T=None, rough=None, **x ): col = np.broadcast_to( Z( col ), ( len( P ), 3 ) ); parts.append( dict( name=name, mat=mat, P=P, F=F, uv=uv, C=col, W=W, N=N, T=T, **x ) )
 	up = lambda P: P * hs / 1000 + eye; ss = lambda a, b, x: ( lambda u: u * u * ( 3 - 2 * u ) )( np.clip( ( x - a ) / ( b - a ), 0, 1 ) )
 	def hw( P ): a = ss( -165, -88, P[ :, 1 ] - np.clip( -P[ :, 2 ] - 60, 0, 80 ) * .35 ); b = ss( -225, -165, P[ :, 1 ] ); return W_( len( P ), head=a, neck=( 1 - a ) * b, chest=( 1 - a ) * ( 1 - b ) + 1e-6 )
-	S = face( sd, sp.get( 'odd', .9 ), sex ); P, N, F, c = sculpt( S, sex, sp.get( 'age', .3 ), sp.get( 'fat', 0. ), 1.3, sd, open_=GAP ); q, f = simple( P, F, sp.get( 'fine', 9500 ) ); mi = Mime( S, c.eye, q ); open0 = q; f0_ = f; q = mi.at(); n = smooth( q, f ); uv = uv_of( q ); tx = paint( S, c.eye, sex, sp[ 'tone' ], sp[ 'hair' ], sp.get( 'beard', 0. ), sd, sp.get( 'px', 2048 ), 1., sp.get( 'age', .3 ) ); u = uv[ f, 0 ]; cr = np.ptp( u, 1 ) > .5; fc = f[ cr ]; lo = uv[ fc, 0 ] < .5; ex, inv = np.unique( fc[ lo ], return_inverse=True ); f = f.copy(); fc2 = fc.copy(); fc2[ lo ] = len( q ) + inv; f[ cr ] = fc2; dup = np.concatenate( [ np.arange( len( q ) ), ex ] ); q, n, uv = np.concatenate( [ q, q[ ex ] ] ), np.concatenate( [ n, n[ ex ] ] ), np.concatenate( [ uv, uv[ ex ] + ( 1, 0 ) ] ); add( 'skin', 'face', up( q ), f, uv, 1., hw( q ), n ); parts[ -1 ][ 'tex' ] = tx; parts[ -1 ][ 'F0' ] = f0_; parts[ -1 ][ 'mime' ] = lambda o: mi.at( **o )[ dup ]
+	S = face( sd, sp.get( 'odd', .9 ), sex ); P, N, F, c = sculpt( S, sex, sp.get( 'age', .3 ), sp.get( 'fat', 0. ), 1.3, sd, open_=GAP ); q, f = simple( P, F, sp.get( 'fine', 9500 ) ); mi = Mime( S, c.eye, q ); open0 = q; f0_ = f; q = mi.at(); n = smooth( q, f ); uv = uv_of( q ); tx = paint( S, c.eye, sex, sp[ 'tone' ], sp[ 'hair' ], sp.get( 'beard', 0. ), sd, sp.get( 'px', 2048 ), 1., sp.get( 'age', .3 ) ); u = uv[ f, 0 ]; cr = np.ptp( u, 1 ) > .5; fc = f[ cr ]; lo = uv[ fc, 0 ] < .5; ex, inv = np.unique( fc[ lo ], return_inverse=True ); f = f.copy(); fc2 = fc.copy(); fc2[ lo ] = len( q ) + inv; f[ cr ] = fc2; dup = np.concatenate( [ np.arange( len( q ) ), ex ] ); q, n, uv = np.concatenate( [ q, q[ ex ] ] ), np.concatenate( [ n, n[ ex ] ] ), np.concatenate( [ uv, uv[ ex ] + ( 1, 0 ) ] ); add( 'skin', 'face', up( q ), f, uv, 1., hw( q ), n ); parts[ -1 ][ 'tex' ] = tx; parts[ -1 ][ 'rel' ] = relief( c, open0, f0_, uv_of( mi.at() ), paint.more, len( tx ) ); parts[ -1 ][ 'F0' ] = f0_; parts[ -1 ][ 'mime' ] = lambda o: mi.at( **o )[ dup ]
 	E, EN, EU, EF = eyes( c.eye, tex=True ); add( 'eyes', 'eye', up( E ), EF, EU, sp.get( 'iris', ( .09, .05, .024 ) ), W_( len( E ), head=1. ), EN )
 	def turn_eyes( o ): ey, ex_ = np.radians( o[ 'gx' ] ), np.radians( -o[ 'gaze' ] ); A = R( 'y', np.degrees( ey ) )[ :3, :3 ] @ R( 'x', np.degrees( ex_ ) )[ :3, :3 ]; e0 = np.where( E[ :, :1 ] > 0, c.eye, c.eye * ( -1, 1, 1 ) ); return ( E - e0 ) @ A.T + e0
 	parts[ -1 ][ 'mime' ] = turn_eyes; LP, LF, LK, LU = mi.fringe( sex ); add( 'lash', 'hair', up( mi.lash_at( LP, LK ) ), LF, LU, np.clip( Z( sp[ 'hair' ] ) * .22, .003, .05 ), W_( len( LP ), head=1. ), np.tile( ( 0, .3, .95 ), ( len( LP ), 1 ) ) ); parts[ -1 ][ 'mime' ] = lambda o: mi.lash_at( LP, LK, **o )
 	for z, ( tp, tn, tf, gum ) in enumerate( teeth( S ) ):
 		add( f'teeth{ z }', 'plastic', up( tp ), tf, tp[ :, :2 ] / 1000, np.where( gum[ :, None ], ( .26, .075, .068 ), ( .34, .295, .225 ) ), W_( len( tp ), head=1. ), tn )
 		if z: parts[ -1 ][ 'mime' ] = lambda o, tp=tp: jawed( tp, o[ 'jaw' ] )
+	carry = [ 'head', 'neck', 'chest' ]  # hair is not kept frame by frame: thirteen points tell how head, neck and chest stand and how long hair swings
+	def anchors( Ms, vel=0., fps=FPS, loop=False ):
+		Q = np.concatenate( [ np.concatenate( [ m.J[ b_ ][ None ], m.J[ b_ ] + np.eye( 3 ) * .25 ] ) for b_ in carry ] ); X = np.concatenate( [ np.einsum( 'tij,kj->tki', Ms[ b_ ][ :, :3, :3 ], Q[ i * 4:i * 4 + 4 ] ) + Ms[ b_ ][ :, None, :3, 3 ] for i, b_ in enumerate( carry ) ], 1 ); T = len( X ); h = np.einsum( 'tij,j->ti', Ms[ 'head' ][ :, :3, :3 ], eye + ( 0, -.12, -.10 ) ) + Ms[ 'head' ][ :, :3, 3 ]; x = np.zeros( 3 ); u = np.zeros( 3 ); lag = np.zeros( ( T, 3 ) )
+		for it in range( 2 if loop else 1 ):
+			for f_ in range( T ):
+				a_ = h[ ( f_ + 1 ) % T if loop else min( f_ + 1, T - 1 ) ] - 2 * h[ f_ ] + h[ f_ - 1 if loop else max( f_ - 1, 0 ) ]; a_ = np.clip( a_ * fps * fps, -40, 40 ); u = u + ( -a_ * .55 - x * 190 - u * 9 ) / fps; x = x + u / fps; lag[ f_ ] = np.clip( x, -.09, .09 ) + np.array( ( 0, .25, -1. ) ) * min( vel, 5. ) * .016
+		return np.concatenate( [ X, lag[ :, None ] + ( 0, eye[ 1 ], 0 ) ], 1 )
 	hat = sp.get( 'hat' ); st = sp.get( 'style', 'short' )
 	def dress_hair( hat_=None ):
-		X, XN, XU, XS, XF, XC = fuzz( c, S, open0, parts[ 0 ][ 'F0' ], st, sd, hat_ ); add( 'fuzz', 'hair', up( X ), XF, XU, np.clip( Z( sp[ 'hair' ] ) * XS[ :, None ], 0, 1 ), W_( len( X ), head=1. ), XN, cov=XC )
+		X, XN, XU, XS, XF, XC = fuzz( c, S, open0, parts[ 0 ][ 'F0' ], st, sd, hat_ ); add( 'fuzz', 'hair', up( X ), XF, XU, np.clip( Z( sp[ 'hair' ] ) * XS[ :, None ], 0, 1 ), W_( len( X ), head=1. ), XN, cov=XC, rig=1, lag=np.zeros( len( X ) ) )
 		if st == 'crop': return
-		H, HN, HT, HU, HS, HF, HA = groom( c, S, st, sd, hat_ ); fw = hw( H ); fw = fw * 1.; add( 'hair', 'hair', up( H ), HF, HU, np.clip( Z( sp[ 'hair' ] ) * HS[ :, None ], 0, 1 ), fw, HN, HT, lag=HA * dict( long=1., bob=.8, tail=.25 ).get( st, 0. ) )
+		H, HN, HT, HU, HS, HF, HA = groom( c, S, st, sd, hat_ ); fw = hw( H ); fw = fw * 1.; add( 'hair', 'hair', up( H ), HF, HU, np.clip( Z( sp[ 'hair' ] ) * HS[ :, None ], 0, 1 ), fw, HN, HT, rig=1, lag=HA * dict( long=1., bob=.8, tail=.25 ).get( st, 0. ) )
 	if not hat and not sp.get( 'hood' ): dress_hair()
 	if hat:  # knitted hat, on the shape of the head
 		a, b = np.meshgrid( np.linspace( 0, 2 * np.pi, 37 ), np.concatenate( [ np.linspace( 0, .70, 11 ), [ .725, .82, .93, 1. ] ] ) ); el = np.pi / 2 - b * ( np.pi / 2 + .12 + .13 * np.cos( a + np.pi ) ); D = np.stack( [ np.sin( a ) * np.cos( el ), np.sin( el ), np.cos( a ) * np.cos( el ) ], -1 ).reshape( -1, 3 ); O = np.array( ( 0, 36, -80. ) ); t = np.full( len( D ), 40. ); br = b.ravel()
 		for _ in range( 24 ): t += np.minimum( -np.minimum( c.sdf( O + D * t[ :, None ] ), 0 ), 20 ) * .95
 		t = np.maximum( t, 62 ) + 8.5 + 5 * np.exp( -( ( br - .42 ) / .26 ) ** 2 ) + 4.5 * ssm( .70, .725, br ) - 2.5 * ssm( .97, 1., br ) + 1.6 * np.sin( a.ravel() * 5 + sd ) * ( br < .7 ) * np.sin( np.pi * np.clip( br / .7, 0, 1 ) ); from scipy.interpolate import RegularGridInterpolator as RG; ti = RG( ( np.concatenate( [ np.linspace( 0, .70, 11 ), [ .725, .82, .93, 1. ] ] ), np.linspace( 0, 2 * np.pi, 37 ) ), t.reshape( 15, 37 ), bounds_error=False, fill_value=None ); dress_hair( ( O, None, lambda a_, b_: ti( np.stack( [ b_, a_ % ( 2 * np.pi ) ], -1 ) ) ) ); Q = O + D * t[ :, None ]; g = np.arange( 15 * 37 ).reshape( 15, 37 ); A, B_, C_, D_ = ( x.ravel() for x in ( g[ :-1, :-1 ], g[ :-1, 1: ], g[ 1:, :-1 ], g[ 1:, 1: ] ) ); HF = np.concatenate( [ np.stack( [ A, C_, B_ ], 1 ), np.stack( [ B_, C_, D_ ], 1 ) ] ); add( 'hat', 'knit', up( Q ), HF, np.stack( [ a.ravel() * .09, br * .2 ], 1 ), hat, W_( len( Q ), head=1. ) )
+	if sp.get( 'bust' ):  # only the head, to look at
+		o0 = dict( { k_: 0. for k_ in ( 'blink', 'jaw', 'smile', 'wide', 'round_', 'brow', 'frown', 'squint', 'press', 'gy', 'gx', 'gaze' ) } ); acs = [ o0, dict( o0, smile=.8, squint=.3, jaw=.12 ), dict( o0, jaw=.7, brow=1. ), dict( o0, frown=.9, press=.6 ) ]; fr = {}
+		for p in parts:
+			if p.get( 'rig' ): continue
+			X = np.array( [ up( p[ 'mime' ]( o ) ) if 'mime' in p else p[ 'P' ] for o in acs ] ); Y = np.array( [ smooth( x[ :len( open0 ) ], dup[ p[ 'F' ] ] )[ dup ] for x in X ] ) if p[ 'name' ] == 'skin' else np.array( [ p[ 'N' ] if p[ 'N' ] is not None else smooth( x, p[ 'F' ] ) for x in X ] ); fr[ p[ 'name' ] ] = ( X, Y )
+		return dict( spec=sp, parts=parts, bones=bones, eye=eye, rest=[ m.J[ b_ ] for b_ in carry ], clips=dict( still=dict( fr=fr, v=0., loop=False, fps=1., T=4, an=anchors( { b_: np.tile( np.eye( 4 ), ( 4, 1, 1 ) ) for b_ in carry } ) ) ) )
 	sk = Z( TONES[ sp[ 'tone' ] ] ); gl = sp.get( 'gloves' )
 	for pose, tag in ( ( 'run', 'handA' ), ( 'phone', 'handB' ) ):  # the right hand has a second shape for holding a telephone
 		P, N, F, hc = hand( pose, sex, 1.8, .08 if gl else 0 ); q, f = simple( P, F, 1300 ); j = closest( P, q ); q, n = P[ j ], N[ j ]; d0 = np.array( ( np.sin( np.radians( APOSE ) ), -np.cos( np.radians( APOSE ) ), 0 ) ); p0 = np.array( ( -np.cos( np.radians( APOSE ) ), -np.sin( np.radians( APOSE ) ), 0 ) ); B3 = np.stack( [ p0, d0, ( 0, 0, 1. ) ], 0 )
@@ -108,6 +121,7 @@ def person( sp, only=None, log=print ):
 		if kind == 'puffer': bf = abs( np.sin( np.pi * ua[ :, 1 ] / .068 ) ) ** .55; A = A + Na * ( bf * .015 - .004 )[ None, :, None ]; Na = np.array( [ smooth( A[ f ], a.Fw ) for f in range( T ) ] )
 		fr = {}
 		for p in parts:
+			if p.get( 'rig' ): continue
 			if 'bind' in p: I_, w_, of_ = p[ 'bind' ]; X = ( A[ :, I_ ] * w_[ None, :, :, None ] ).sum( 2 ); Y = norm( ( Na[ :, I_ ] * w_[ None, :, :, None ] ).sum( 2 ) ); X = X + Y * of_[ None, :, None ]; Y = np.array( [ smooth( x, p[ 'F' ] ) for x in X ] ); q_ = ( Y * Na[ :, I_[ :, 0 ] ] ).sum(); p[ 'F' ] = p[ 'F' ][ :, ::-1 ] if q_ < 0 else p[ 'F' ]; Y = Y * np.sign( q_ ); fr[ p[ 'name' ] ] = ( X[ ::step ], Y[ ::step ] ); continue
 			if 'cloth' in p: X = ( A, B_ )[ p[ 'cloth' ] ]; Y = ( Na, nb )[ p[ 'cloth' ] ]; ix = ( a.id[ ia ], b.id[ ib ] )[ p[ 'cloth' ] ]; fr[ p[ 'name' ] ] = ( X[ :, ix ][ ::step ], Y[ :, ix ][ ::step ] ); continue
 			if 'mime' in p:
@@ -128,8 +142,8 @@ def person( sp, only=None, log=print ):
 				a_ = p[ 'name' ][ -1 ]; hp_ = np.einsum( 'tij,j->ti', M[ a_ + 'hand' ][ :, :3, :3 ], m.J[ a_ + 'hand' ] ) + M[ a_ + 'hand' ][ :, :3, 3 ]; pk_ = np.einsum( 'tij,j->ti', M[ 'chest' ][ :, :3, :3 ], np.array( ( ( 1 if a_ == 'l' else -1 ) * .150, -.335, .080 ) ) * k + m.J[ 'chest' ] ) + M[ 'chest' ][ :, :3, 3 ]; in_ = np.linalg.norm( hp_ - pk_, axis=1 ) < .035; X[ in_ ] = hp_[ in_ ][ :, None ]
 			if p[ 'name' ] == 'lit' and n == 'react': X[ np.arange( T ) / FPS < m.phone_react - .9 ] = root[ 0 ]
 			fr[ p[ 'name' ] ] = ( X[ ::step ], norm( Y[ ::step ] ) )
-		res[ n ] = dict( fr=fr, v=v, loop=loop, fps=FPS / step, T=len( root[ ::step ] ) ); log( f'  { n }: { T } frames, { v:.2f} m/s, { time.time() - t0:.1f} s' )
-	return dict( spec=sp, parts=parts, clips=res )
+		res[ n ] = dict( an=anchors( M, v, FPS, loop )[ ::step ], fr=fr, v=v, loop=loop, fps=FPS / step, T=len( root[ ::step ] ) ); log( f'  { n }: { T } frames, { v:.2f} m/s, { time.time() - t0:.1f} s' )
+	return dict( spec=sp, parts=parts, clips=res, bones=bones, eye=eye, rest=[ m.J[ b_ ] for b_ in carry ] )
 def trims( m, a, kind, col, sp ):  # zip, pockets, buttons, straps: laid on the cloth and carried by its triangles
 	c, k, o = a.c, m.S, []; col = Z( col )
 	def lay( panel, P, off ):  # points on the pattern -> three cloth points each with shares
