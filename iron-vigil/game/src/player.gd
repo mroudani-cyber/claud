@@ -3,9 +3,9 @@ extends CharacterBody3D
 const Fighter := preload( "res://src/fighter.gd" ); const Solid := preload( "res://src/solid.gd" )
 var me := Fighter.new(); var pl: Node3D; var fx: Node3D; var shots: Node3D; var ears: Node3D; var doors: Node3D; var loose: Node3D; var cam: Camera3D
 var want := { move = Vector2.ZERO, look = Vector2.ZERO, aim = false, fire = false, sprint = false, crouch = false, lean = 0., shield = false }; var act := []   # orders for one time: reload, use, kick, swap
-var ty := 0.; var tp := 0.; var ay := 0.; var ap := 0.; var cy := 0.; var cp := 0.; var cyv := 0.; var cpv := 0.; var v := Vector3.ZERO; var low := 0.; var crouch := 0.; var lean := 0.; var fresh := false; var cap := CapsuleShape3D.new(); var cs := CollisionShape3D.new(); var yy := 0.; var yv := 0.; var fall := 0.; var bodyyaw := 0.; var exposure := 1.; var expo := -1.; var fov := 74.; var fovk := 1.; var hint := ""; var near_ := {}; var health := 1.; var stamina := 1.; var floor_ := "wood"; var wait := []; var shotn := 0; var hurtt := 9.; var tilt := Vector3.ZERO; var tiltv := Vector3.ZERO; var threadt := 0.; var backt := 0.; var clash := 0.; var backd := Vector3.ZERO
+var ty := 0.; var tp := 0.; var ay := 0.; var ap := 0.; var cy := 0.; var cp := 0.; var cyv := 0.; var cpv := 0.; var v := Vector3.ZERO; var low := 0.; var crouch := 0.; var lean := 0.; var fresh := false; var cap := CapsuleShape3D.new(); var cs := CollisionShape3D.new(); var yy := 0.; var yv := 0.; var fall := 0.; var bodyyaw := 0.; var exposure := 1.; var expo := -1.; var fov := 74.; var fovk := 1.; var hint := ""; var near_ := {}; var health := 1.; var stamina := 1.; var floor_ := "wood"; var wait := []; var shotn := 0; var hurtt := 9.; var tilt := Vector3.ZERO; var tiltv := Vector3.ZERO; var threadt := 0.; var backt := 0.; var clash := 0.; var backd := Vector3.ZERO; var got := []; var hitdir := Vector3.ZERO; var god := false; var died: Callable
 func setup( world: Node3D, place: Node3D, at: Vector3, yaw: float, weapons := [ "rifle", "pistol" ] ):
-	pl = place; collision_layer = 4; collision_mask = 1 | 8; cap.radius = .27; cap.height = 1.80; cs.shape = cap; cs.position.y = .90; add_child( cs ); floor_snap_length = .30; floor_max_angle = deg_to_rad( 50. ); position = at; ty = yaw; ay = yaw; cy = yaw; bodyyaw = yaw; yy = at.y; set_meta( "kind", "flesh" )
+	pl = place; collision_layer = 4; collision_mask = 1 | 8 | 64; cap.radius = .27; cap.height = 1.80; cs.shape = cap; cs.position.y = .90; add_child( cs ); floor_snap_length = .30; floor_max_angle = deg_to_rad( 50. ); position = at; ty = yaw; ay = yaw; cy = yaw; bodyyaw = yaw; yy = at.y; set_meta( "kind", "flesh" )
 	me.setup( "vigil", world, weapons, true ); me.light( pl.room_light() ); me.ground = ground_at; me.tell = told; cam = Camera3D.new(); cam.near = .025; cam.far = 2400.; cam.keep_aspect = Camera3D.KEEP_HEIGHT; world.add_child( cam ); cam.current = true
 func ray( a: Vector3, b: Vector3, mask := 1 ) -> Dictionary: var q := PhysicsRayQueryParameters3D.create( a, b, mask, [ get_rid() ] ); return get_world_3d().direct_space_state.intersect_ray( q )
 func ground_at( p: Vector3 ) -> float: var h := ray( Vector3( p.x, position.y + .55, p.z ), Vector3( p.x, position.y - .45, p.z ) ); return h.position.y - position.y if not h.is_empty() else 0.
@@ -93,7 +93,10 @@ func look_for():  # what can be used here
 			var H: Vector3 = doors.handle( q, sd ).origin; if doors.side( q, p ) != sd: continue
 			var k := H - p; var far_ := Vector2( k.x, k.z ).length(); var c := maxf( flat_( k ).dot( flat_( d ) ), flat_( doors.mid( q ) - p ).dot( flat_( d ) ) ) - far_ * .12; if far_ < 1.75 and c > best: best = c; near_ = { k = "door", q = q, p = H, say = ( "Open" if q.a < 45. else "Close" ) if not q.lock else "Locked. The stairs outside are not built yet" }
 	for l in pl.get_meta( "switches", [] ): var k: Vector3 = l.p - p; if k.length() < 1.3 and k.normalized().dot( d ) > maxf( best, .92 ): best = k.normalized().dot( d ); near_ = { k = "lamp", room = l.room, p = l.p, d = -l.n, say = "Light" }
-func hurt( dmg: float, from: Vector3 ): health -= dmg; hurtt = 0.; shake( 1.4 ); me.hbv += Vector3( randf() - .5, -.3, randf() - .5 ) * .5; ears.own( "armour", -5. )
+func hurt( dmg: float, from: Vector3 ):
+	if health <= 0. or god: return
+	hitdir = flat_( from - position ); health -= dmg; if health <= 0.: health = 0.; if died.is_valid(): died.call()
+	hurtt = 0.; shake( 1.4 ); me.hbv += Vector3( randf() - .5, -.3, randf() - .5 ) * .5; ears.own( "armour", -5. )
 
 var leant := {}
 func barge( dt: float, to: Vector3, was_v: Vector3 ):  # he weighs 110 kg with all he wears: what he runs into takes its share of his momentum, what he leans on gets what his legs give

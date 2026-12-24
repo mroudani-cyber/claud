@@ -19,6 +19,12 @@ func fly( q: Dictionary, dt: float ):
 			var lost: float = .035 if c.has_meta( "pane" ) else .006; if c.has_meta( "pane" ): fx.hit( h.position, n, d, "glass", 1. ); q.v = ( d + Vector3( randf() - .5, randf() - .5, randf() - .5 ) * .02 ).normalized() * sp * ( 1. - lost )
 			if struck.is_valid(): struck.call( c, h, q, q.m * sp * lost, e * lost * 2. )
 			q.p = h.position + d * .004; continue
+		if c.has_meta( "foe" ) or c is CharacterBody3D:   # somebody: the trunk keeps it, a limb lets some of it go on
+			fx.hit( h.position, n, d, kind, clampf( e / 1800., .3, 1. ), false, host )
+			if kind == "metal" and e > 700.: fx.hit( h.position + d * .01, n, d, "flesh", .6 )
+			if struck.is_valid(): struck.call( c, h, q, q.m * sp, e )
+			if e < 900. or not c.has_meta( "part" ) or c.get_meta( "part" ) in [ "chest", "pelvis", "head" ]: q.v = Vector3.ZERO; return
+			q.v = ( d + Vector3( randf() - .5, randf() - .5, randf() - .5 ) * .25 ).normalized() * sp * .55; q.p = h.position + d * .16; continue
 		var hard: float = Solid.HARD.get( kind, 1500. ); var graz := -d.dot( n )
 		if graz < .26 and kind in [ "metal", "stone", "tile" ] and randf() < .85:
 			fx.hit( h.position, n, d, kind, .6, false, host )

@@ -1,6 +1,6 @@
 extends Node3D
 # world.gd : a place and everything alive in it, one clock for all: 120 steps a second
-const Place := preload( "res://src/place.gd" ); const Solid := preload( "res://src/solid.gd" ); const Doors := preload( "res://src/doors.gd" ); const Fx := preload( "res://src/fx.gd" ); const Shots := preload( "res://src/shots.gd" ); const Ears := preload( "res://src/ears.gd" ); const Player := preload( "res://src/player.gd" ); const Body := preload( "res://src/body.gd" ); const Panes := preload( "res://src/panes.gd" ); const Loose := preload( "res://src/loose.gd" ); const Cloths := preload( "res://src/cloths.gd" ); const Outside := preload( "res://src/outside.gd" ); var out: Node3D; var late := []; var place_ := ""
+const Place := preload( "res://src/place.gd" ); const Solid := preload( "res://src/solid.gd" ); const Doors := preload( "res://src/doors.gd" ); const Fx := preload( "res://src/fx.gd" ); const Shots := preload( "res://src/shots.gd" ); const Ears := preload( "res://src/ears.gd" ); const Player := preload( "res://src/player.gd" ); const Body := preload( "res://src/body.gd" ); const Panes := preload( "res://src/panes.gd" ); const Loose := preload( "res://src/loose.gd" ); const Cloths := preload( "res://src/cloths.gd" ); const Outside := preload( "res://src/outside.gd" ); var out: Node3D; var late := []; var place_ := ""; var hard_ := .13
 var pl: Node3D; var fx: Node3D; var shots: Node3D; var ears: Node3D; var doors: Node3D; var me: CharacterBody3D; var env: Environment; var exp_ := -1.; var T := 0.; var glass := {}; var loose: Node3D; var panes: Node3D; var cloths: Node3D; var vents := []; var odd := false
 func setup( place: String, at: Vector3, yaw: float ):
 	place_ = place; pl = Place.new(); add_child( pl ); pl.build( place ); Solid.build( pl ); pl.mirrors(); doors = Doors.new(); add_child( doors ); doors.setup( pl ); ears = Ears.new(); add_child( ears ); ears.setup(); fx = Fx.new(); add_child( fx ); fx.setup( pl ); fx.lit( pl.room_light() ); fx.hear = func( n, p, db ): ears.at( n, p, db )
@@ -12,10 +12,38 @@ func setup( place: String, at: Vector3, yaw: float ):
 	env = Environment.new(); env.background_mode = Environment.BG_COLOR; env.background_color = Color( .004, .005, .007 ); env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color.BLACK; env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED; env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_white = 8.; env.ssao_enabled = true; env.ssao_radius = .35; env.ssao_intensity = 1.6; env.ssao_light_affect = .15; env.ssao_ao_channel_affect = 0.; env.glow_enabled = true; env.glow_intensity = .16; env.glow_hdr_threshold = 1.2; var w := WorldEnvironment.new(); w.environment = env; add_child( w )
 	if place == "vik1":
 		out = Outside.new(); add_child( out ); out.setup( env, Vector2( 0., 11. ), Vector2( 0., 10.4 ) ); out.thunder = func( at_, wait, dist ): late.append( [ T + wait, at_, dist ] )
+# ---- the others
+const Foe := preload( "res://src/foe.gd" ); const Nav := preload( "res://src/nav.gd" ); var nav: Node3D; var foes := []; var guns_ := []; var told_ := {}; var step_t := 0.; var on_bark: Callable; var on_fall: Callable; var on_down: Callable; var aimers := []
+func foe( at: Vector3, yaw: float, gun := "rifle", patrol := PackedVector3Array() ) -> CharacterBody3D:
+	if nav == null: nav = Nav.new(); add_child( nav ); nav.build( pl )
+	var f := Foe.new(); add_child( f ); f.setup( self, at, yaw, gun, patrol ); foes.append( f ); return f
+func bark( f, what: String ): if on_bark.is_valid(): on_bark.call( f, what )
+func shared( f, p: Vector3 ):  # over the radio: it takes them a moment
+	for o in foes: if o != f and not o.dead and o.lastt > 1. and o.position.distance_to( f.position ) < 22.: told_[ o ] = [ T + randf_range( .5, 1.2 ), p ] if not told_.has( o ) else told_[ o ]
+func noise( p: Vector3, loud: float, who = null ): for o in foes: if o != who: o.heard( p, loud )
+func token( f ) -> bool:  # not all at once: two press, the others move
+	aimers = aimers.filter( func( o ): return is_instance_valid( o ) and not o.dead and o.state == "fight" and ( o.sees or o.plan == "push" ) )
+	if aimers.has( f ): return true
+	if aimers.size() < 2: aimers.append( f ); return true
+	return false
+func may_shoot( f ) -> bool: return token( f )
+func fallen( f ):
+	if on_fall.is_valid(): on_fall.call( f )
+	ears.at( "armour", f.position, 4., .8 ); ears.at( "bump", f.position, 0., .85 )
+	for o in foes: if o != f and not o.dead and o.position.distance_to( f.position ) < 9.: o.fear = minf( 1., o.fear + .3 ); o.say( "down", 1. ); break
+func others( dt: float ):
+	if foes.is_empty(): return
+	nav.step( 24 ); for o in told_.keys(): if T >= told_[ o ][ 0 ]: o.known( told_[ o ][ 1 ] ); told_.erase( o )
+	step_t -= dt; if step_t <= 0. and me.v.length() > .8: step_t = .45; noise( me.position, 1.2 if me.crouch > .5 else 9. if me.v.length() > 3.4 else 4. )
+	if me.shotn != shotn_: shotn_ = me.shotn; noise( me.position, 45. )
+	for g in guns_: if is_instance_valid( g ) and g.global_position.distance_to( me.position + Vector3( 0, .3, 0 ) ) < .85: var q: Dictionary = g.get_meta( "gun" ); if me.me.guns.has( q.name ) and q.n > 0: me.me.guns[ q.name ].spare += q.n; q.n = 0; ears.own( "magin", -10. ); me.got = [ T, q.name ]
+var shotn_ := 0
 func still():  # tests turn the clock by hand
 	for n in [ self, me, doors ]: n.set_physics_process( false ); n.set_process( false )
 func struck( c: Object, h: Dictionary, q: Dictionary, J: float, e: float ):
 	var d: Vector3 = ( q.v as Vector3 ).normalized() if q.v.length() > 1. else -h.normal
+	if c == me: me.hurt( clampf( e / 1500., .2, 1.1 ) * hard_, h.position ); return
+	if c.has_meta( "foe" ): c.get_meta( "foe" ).hit( c.get_meta( "part" ), h.position, d, J, e ); return
 	if c.has_meta( "door" ): doors.shot( c.get_meta( "door" ), h.position, d * J )
 	if c.has_meta( "pane" ): panes.hit( c.get_meta( "pane" ), h.position, d, q.v.length() )
 	elif c.has_meta( "cloth" ): cloths.hit( c.get_meta( "cloth" ), h.position, d, 1.1 )
@@ -56,7 +84,7 @@ func _physics_process( dt: float ):
 		out.step( dt )
 		for q in late: if T >= q[ 0 ]: ears.at( "thunder", me.position + ( q[ 1 ] as Vector3 ).normalized() * 6., clampf( 6. - 12. * log( q[ 2 ] / 900. ), -16., 5. ), clampf( 1.12 - q[ 2 ] / 9000., .7, 1.1 ), 12. ); q[ 0 ] = 1e12
 		late = late.filter( func( q ): return q[ 0 ] < 1e11 )
-	shots.step( dt ); fx.step( dt ); loose.step( dt, wind ); odd = not odd; if odd: cloths.step( dt * 2., wind, me.position, me.v, me.cam.global_position )
+	others( dt ); shots.step( dt ); fx.step( dt ); loose.step( dt, wind ); odd = not odd; if odd: cloths.step( dt * 2., wind, me.position, me.v, me.cam.global_position )
 func _process( dt: float ):
 	Body.flush(); var e: float = pl.meter( me.cam.global_transform ) * 1.1; if exp_ < 0.: exp_ = e
 	exp_ = exp( lerpf( log( exp_ ), log( e ), 1. - exp( -dt * ( 1.6 if e < exp_ else .8 ) ) ) ); env.tonemap_exposure = exp_

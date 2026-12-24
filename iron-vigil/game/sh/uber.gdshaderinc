@@ -46,6 +46,7 @@ uniform vec3 org = vec3( 0. ); uniform int anchor = 0; uniform vec3 rest0; unifo
 ivec2 cell( int f, int i ) { int k = f * count + i; return ivec2( k % 4096, k / 4096 ); }
 #ifdef RIG
 #ifdef LIVE
+instance uniform vec3 coat : instance_index( 2 ) = vec3( 1. );  // another army's paint
 instance uniform int row : instance_index( 1 ) = 0;   // whose joints: one line of the sheet `vp` for every body, written anew each frame
 varying float edge; varying flat vec3 gx; varying flat vec3 gy; varying flat vec3 gz; varying flat vec3 g0;
 #endif
@@ -211,6 +212,9 @@ void fragment() {
 #endif
 	alb += sheen * ( 1. - alb ) * pow( 1. - ndv, 4. );
 	float so = clamp( pow( ndv + sh, exp2( -16. * ro - 1. ) ) - 1. + sh, 0., 1. ); so = mix( 1., so, .85 );
+#if defined( LIVE ) && !defined( GUN )
+	if( coat.x < .99 ) { float ch_ = smoothstep( .35, .8, n3( wp * 3. ) * .4 + ro ); alb = mix( alb * .25 + coat * .05, alb, 0. ) ; ro = clamp( ro + .22, .3, .9 ); }
+#endif
 	ALBEDO = alb; METALLIC = metal;
 #if defined( LIVE ) && defined( GUN )
 	METALLIC = mt_; if( skin_ > .5 ) sf0 = .05;
