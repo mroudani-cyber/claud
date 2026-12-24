@@ -107,7 +107,7 @@ func update( dt: float ):
 	else: free_hands( dt, brth ); body.write()
 	ly = ayaw; lp = apitch; reset = false
 func weapon( dt: float, E: Vector3, lv: Vector3, brth: float ):
-	var pist := gun.name == "pistol"; var hip := ( Vector3( -.092, -.138, .275 ) if seen else Vector3( -.112, -.182, .245 ) ) if not pist else Vector3( -.115, -.125, .440 ); var hr := Vector3( -1.2, 2.4, 3. ) if not pist else Vector3( 1.5, 3.4, 7. ); var ep: Vector3 = -gun.pts.eye if not pist else Vector3( 0, -.030, .52 ); var tp := hip.lerp( ep, ease_( aim ) ); var tq := hr * ( 1. - aim ); tp += Vector3( 0, .018, -.03 ) * crouch * ( 1. - aim ); tq.z += -7. * crouch * ( 1. - aim )
+	var pist := gun.name == "pistol"; var hip := ( Vector3( -.092, -.138, .275 ) if seen else Vector3( -.112, -.182, .245 ) ) if not pist else Vector3( -.125, -.130, .470 ); var hr := Vector3( -1.2, 2.4, 3. ) if not pist else Vector3( 1.5, 3.4, 7. ); var ep: Vector3 = -gun.pts.eye if not pist else Vector3( 0, -.030, .47 if seen else .60 ); var tp := hip.lerp( ep, ease_( aim ) ); var tq := hr * ( 1. - aim ); tp += Vector3( 0, .018, -.03 ) * crouch * ( 1. - aim ); tq.z += -7. * crouch * ( 1. - aim )
 	if not seen: tp.y -= .13 * spr; tq.x += 22. * spr
 	tp = tp.lerp( Vector3( -.070, -.128, .285 ) if not pist else Vector3( -.09, -.165, .36 ), spr ); tq = tq.lerp( Vector3( -6, 44, 26 ) if not pist else Vector3( -34, 14, 6 ), spr ); tp = tp.lerp( Vector3( -.07, -.20, .10 ), lo ); tq = tq.lerp( Vector3( 38, 14, 6 ), lo )
 	if busy():
@@ -123,7 +123,7 @@ func weapon( dt: float, E: Vector3, lv: Vector3, brth: float ):
 	gun.node.transform = tg; var ej := gun.step( dt ); if ej and tell.is_valid(): tell.call( "case", {} )
 	tr = move_toward( tr, 1. if since < .06 or trigger and not busy() else 0., dt * 14. ); gun.trig = tr; var on := move_toward( 0., 1., clampf( ( 1. if aim > .3 or since < 1.2 or trigger else 0. ), 0., 1. ) ); fing = move_toward( fing, on, dt * 6. )
 	var g0 := grip( "hold" ); var g1 := grip( "fire" ); var rh := mix( g0, g1, fing ); body.flex[ 1 ] = rh[ 3 ]; if fing > .5: body.flex[ 1 ][ 1 ] += tr * 7.; body.flex[ 1 ][ 2 ] += tr * 5.
-	body.arm( 1, rh[ 0 ], body.hand_basis( 1, rh[ 1 ], rh[ 2 ] ), Vector3( -.62, -1., -.12 ).lerp( Vector3( -.50, -1., .05 ), aim ) )
+	body.arm( 1, rh[ 0 ], body.hand_basis( 1, rh[ 1 ], rh[ 2 ] ), Vector3( -.62, -1., -.12 ).lerp( Vector3( -.50, -1., .05 ), aim ) if not pist else Vector3( -.16 if seen else -.34, -1., -.10 ) )
 	var lh: Array = spot( "fore", Vector3.ZERO )
 	if busy() and act.has( "keys" ): lh = hand_track( act.t, act.keys )
 	elif not use.is_empty(): lh = use_hand( dt, lh )

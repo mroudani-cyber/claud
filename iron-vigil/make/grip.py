@@ -66,7 +66,8 @@ def rifle_grips( sk, tr ):
 def pistol_grips( sk, tr ):
 	R_, L_ = Hand( -1 ), Hand( 1 ); o = {}; a = rad( 16 )
 	def put( n, h, W, B, fx, sp=( 0, ) * 5 ): o[ n ] = dict( W=fl( W ), f=fl( B[ 1 ] ), p=fl( B[ 0 ] ), flex=fl( fx ), spread=fl( sp ) )
-	f = norm( np.array( ( -.34, -.34, .87 ) ) ); B = R_.base( f, ( .92, 0, .37 ) ); W = hang( R_, B, ( 9, 64, 34 ), ( -.004, -.034, -.0650 ) ); W = settle( R_, sk, W, B, ( .75, 0, .66 ), .012 ); fx = close( R_, sk, W, B, start=[ 4, 6, 3 ] * 4 + [ 34, 8, 4 ], rate=( 1., 1., .8 ) ); t = on_trigger( R_, sk, W, B, fx, np.array( ( 0, -.036, .014 ) ), ( 0, ) * 5 ); print( 'trigger', t ); q = fx.copy(); q[ :3 ] = 9, 8, 5; put( 'hold', R_, W, B, q, ( 14, 0, 0, 0, 0 ) ); q = fx.copy(); q[ :3 ] = t[ 1 ]; put( 'fire', R_, W, B, q, ( t[ 2 ], 0, 0, 0, 0 ) ); rP, rr = R_.caps( W, B, R_.chain( fx, ( 0, ) * 5 ) )
+	t = rad( 9.51 ); f = norm( np.array( ( -np.sin( t ), -0.1666, np.cos( t ) ) ) ); B = R_.base( f, ( np.cos( t ), 0, np.sin( t ) ) ); W = np.array( (-0.0275, -0.0607, -0.1205) ); fx = np.array( [4.0, 6.0, 3.0, 34.0, 84.0, 25.0, 49.0, 66.0, 25.0, 34.0, 66.0, 5.0, 50.0, 2.0, 25.0], float )   # searched for: the knuckles beside the handle, the middle joints across its front, the tips on its left side, the thumb behind it and forward along the left
+	t = on_trigger( R_, sk, W, B, fx, np.array( ( 0, -.036, .014 ) ), ( 0, 0, 0, 0, 20 ) ); print( 'trigger', t ); q = fx.copy(); q[ :3 ] = 9, 8, 5; put( 'hold', R_, W, B, q, ( 14, 0, 0, 0, 20 ) ); q = fx.copy(); q[ :3 ] = t[ 1 ]; put( 'fire', R_, W, B, q, ( t[ 2 ], 0, 0, 0, 20 ) ); rP, rr = R_.caps( W, B, R_.chain( fx, ( 0, ) * 5 ) )
 	# the other hand round the first
 	pts = []; 
 	for i in range( 3, 12 ):
