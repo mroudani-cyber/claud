@@ -54,7 +54,7 @@ class Worn:  # a sewn garment on somebody
 		return ( x.astype( float ), v.astype( float ) ) + ( ( o, ) if out else () )
 # ---- the pieces
 def upper( m, girth=1.16, length=.74, sleeve=.645, slw=.42, cuff=.27, hem=None, off=.012, h=.014, open_=0., hood=False, collar=.0, neck=.0, sh=None, rib=0., ribc=0. ):  # jacket, coat, hoodie. open_: how much of the front is left open from below
-	k = m.S; c = Cut( h ); J = m.J; g = girth / 4; hem = g if hem is None else hem / 4; nw = ( .078 + neck ) * k; sh = ( ( .216 if m.sex == 'm' else .192 ) if sh is None else sh ) * k; sd = .054 * k; ad = .262 * k; top = J[ 'neck' ][ 1 ] + .155 * k; zc = -.014 * k; a = .175 * ( g / .29 ); b = .30 * ( g / .29 ) * .5
+	k = m.S; c = Cut( h ); J = m.J; g = girth / 4; hem = g if hem is None else hem / 4; nw = ( .078 + neck ) * k; sh = ( ( .204 if m.sex == 'm' else .180 ) if sh is None else sh ) * k; sd = .070 * k; ad = .262 * k; top = J[ 'neck' ][ 1 ] + .155 * k; zc = -.014 * k; a = .175 * ( g / .29 ); b = .30 * ( g / .29 ) * .5
 	for _ in range( 30 ): cir = np.pi / 2 * np.sqrt( ( a * a + b * b ) / 2 ); a *= g / cir; b *= g / cir
 	th = np.linspace( 0, np.pi / 2, 200 ); s = np.concatenate( [ [ 0 ], np.cumsum( np.hypot( np.diff( a * np.sin( th ) ), np.diff( b * np.cos( th ) ) ) ) ] )
 	def wrap( sg ):  # sg 1: front, -1: back. pattern x: to the wearer's left, y: down from the neck point

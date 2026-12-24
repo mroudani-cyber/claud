@@ -34,6 +34,8 @@ func setup():
 				_: g.albedo_color = Color( .012, .011, .011 ) if p.c == 0 else Color( .03, .03, .032 ); g.roughness = .07 if p.c == 0 else .35; g.clearcoat_enabled = p.c == 0; g.clearcoat_roughness = .03
 		var o := MeshInstance3D.new(); o.mesh = st.commit(); o.material_override = g; pen.add_child( o )
 	lamp = SpotLight3D.new(); lamp.light_color = Color( 1., .80, .56 ); lamp.light_energy = 3.4; lamp.spot_range = 90.; lamp.spot_angle = 30.; lamp.spot_attenuation = 0.; lamp.spot_angle_attenuation = .5; lamp.light_size = 2.2; lamp.shadow_enabled = true; lamp.shadow_bias = .35; lamp.shadow_normal_bias = 3.; lamp.position = Vector3( -20., 26., -14. ); add_child( lamp ); lamp.look_at_from_position( lamp.position, Vector3( 5., 0., 4.6 ) )
+	var kick := SpotLight3D.new(); kick.light_color = Color( 1., .88, .70 ); kick.light_energy = 1.7; kick.spot_range = 60.; kick.spot_angle = 24.; kick.spot_attenuation = 0.; kick.light_size = 3.; kick.light_cull_mask = 2; add_child( kick ); kick.look_at_from_position( Vector3( -9., 7., 17. ), Vector3( 5., 1.5, 4.6 ) ); kick.name = "kick"
+	for o in pen.get_children(): o.layers = 3
 	fill = OmniLight3D.new(); fill.light_color = Color( .50, .66, 1. ); fill.light_energy = .10; fill.omni_range = 80.; fill.omni_attenuation = 0.; fill.position = Vector3( 34., 18., 20. ); add_child( fill )
 	# the hand itself stays outside the picture; what it keeps from the lamp does not
 	for b in [ [ Vector3( 3.6, 2.6, 4.2 ), Vector3( 6.8, 2.2, 8. ), 1.9 ], [ Vector3( 2.2, 3.1, 2.4 ), Vector3( 3.6, 3.0, 4. ), .85 ], [ Vector3( 2.9, 2.2, 1.7 ), Vector3( 4.0, 3.1, 3.9 ), .8 ] ]:

@@ -2,7 +2,7 @@ extends Node3D
 # the Earth, the Moon and the line between them. One unit is the Earth's radius ( 6371 km )
 const PADS := [ [ 28.5, -80.6, 5 ], [ 34.6, -120.6, 2 ], [ 26., -97.2, 6 ], [ 5.2, -52.8, 3 ], [ 45.9, 63.3, 2 ], [ 40.9, 100.3, 3 ], [ 19.6, 111., 3 ], [ 13.7, 80.2, 3 ], [ 30.4, 131., 2 ], [ 69.3, 16., 4 ], [ -39.3, 177.9, 2 ], [ 62.9, 40.6, 2 ], [ -2.4, -44.4, 1 ] ]
 const HOME := Vector2( 59.4, 5.3 ); const SITE := Vector2( 41., -19. ); const MOON_R := .2727
-var earth: MeshInstance3D; var em: ShaderMaterial; var hm: ShaderMaterial; var moon: MeshInstance3D; var mm: ShaderMaterial; var arcs: ShaderMaterial; var arcn: MeshInstance3D; var ring: ShaderMaterial; var ringn: MeshInstance3D; var beam: ShaderMaterial; var beamn: MeshInstance3D; var stars: MeshInstance3D; var sun := Vector3( .4, .1, -1. ).normalized(); var mc := Vector3( 0, 0, 1 )
+var earth: MeshInstance3D; var em: ShaderMaterial; var hm: ShaderMaterial; var moon: MeshInstance3D; var mm: ShaderMaterial; var arcs: ShaderMaterial; var arcn: MeshInstance3D; var ring: ShaderMaterial; var ringn: MeshInstance3D; var beam: ShaderMaterial; var beamn: MeshInstance3D; var stars: MeshInstance3D; var sun := Vector3( .27, -.66, -.70 ).normalized(); var mc := Vector3( 0, 0, 1 )
 static func at_ll( la: float, lo: float ) -> Vector3: var a := deg_to_rad( la ); var o := deg_to_rad( lo ); return Vector3( cos( a ) * sin( o ), sin( a ), cos( a ) * cos( o ) )
 func tex( p: String ) -> ImageTexture: var i := Image.load_from_file( p ); i.generate_mipmaps(); return ImageTexture.create_from_image( i )
 func ball( r: float, m: Material ) -> MeshInstance3D: var o := MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = r; s.height = r * 2.; s.radial_segments = 360; s.rings = 180; o.mesh = s; o.material_override = m; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child( o ); return o
@@ -28,8 +28,8 @@ func setup( noise: Texture3D, px: Vector2 ):
 		var a := at_ll( pad[ 0 ] + r.randfn( 0., .25 ), pad[ 1 ] + r.randfn( 0., .3 ) ); var east := Vector3.UP.cross( a ).normalized().rotated( a, r.randf_range( -.55, .55 ) ); var h := 1.035 + r.randf() * .05; var g := mc.normalized(); var pts := []
 		var ax := a.cross( east ).normalized(); var off := Vector3( r.randfn(), r.randfn(), r.randfn() ) * .07; var ga := a.signed_angle_to( g - ax * ax.dot( g ), ax ); var sweep := fposmod( ga, TAU ) - .5
 		if sweep < .5: sweep += TAU
-		for j in 60:
-			var u := j / 59.
+		for j in 104:
+			var u := j / 45. * .72 if j < 46 else .72 + .28 * pow( ( j - 45 ) / 58., .8 )
 			if u < .72:
 				var v := u / .72; var hh := 1. + ( h - 1. ) * ( 1. - exp( -v * 14. ) ); pts.append( a.rotated( ax, sweep * v * v * ( 1.4 - .4 * v ) ) * hh )
 			else:

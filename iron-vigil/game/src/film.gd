@@ -20,7 +20,7 @@ func build( w: int, h: int ):
 		for z in k: var a: Image = cur[ z * 2 ].duplicate(); a.blend_rect( cur[ z * 2 + 1 ], Rect2i( 0, 0, 0, 0 ), Vector2i.ZERO ); a.resize( k, k, Image.INTERPOLATE_BILINEAR ); nx.append( a )
 		all.append_array( nx ); cur = nx; m = k
 	noise = ImageTexture3D.new(); noise.create( Image.FORMAT_RGBA8, n, n, n, true, all )
-	dark = Environment.new(); dark.background_mode = Environment.BG_COLOR; dark.background_color = Color.BLACK; dark.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; dark.ambient_light_color = Color( .5, .6, .8 ); dark.ambient_light_energy = .02; dark.tonemap_mode = Environment.TONE_MAPPER_AGX; dark.tonemap_white = 8.; dark.glow_enabled = true; dark.glow_intensity = .42; dark.glow_bloom = .02; dark.glow_hdr_threshold = .9; dark.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE; dof = CameraAttributesPractical.new(); env = Environment.new(); sky = ShaderMaterial.new(); sky.shader = load( "res://fx/sky.gdshader" ); sky.set_shader_parameter( "nz", noise ); var mt := ImageTexture.create_from_image( pic( "res://sky/moon.png" ) ); sky.set_shader_parameter( "moont", mt ); var s := Sky.new(); s.sky_material = sky; s.radiance_size = Sky.RADIANCE_SIZE_128; s.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+	dark = Environment.new(); dark.background_mode = Environment.BG_COLOR; dark.background_color = Color.BLACK; dark.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; dark.ambient_light_color = Color( .5, .6, .8 ); dark.ambient_light_energy = .02; dark.tonemap_mode = Environment.TONE_MAPPER_AGX; dark.tonemap_white = 8.; dark.glow_enabled = true; dark.glow_intensity = .42; dark.glow_bloom = .02; dark.glow_hdr_threshold = .9; dark.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE; dark.sky = studio(); dark.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; dof = CameraAttributesPractical.new(); env = Environment.new(); sky = ShaderMaterial.new(); sky.shader = load( "res://fx/sky.gdshader" ); sky.set_shader_parameter( "nz", noise ); var mt := ImageTexture.create_from_image( pic( "res://sky/moon.png" ) ); sky.set_shader_parameter( "moont", mt ); var s := Sky.new(); s.sky_material = sky; s.radiance_size = Sky.RADIANCE_SIZE_128; s.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	env.background_mode = Environment.BG_SKY; env.sky = s; env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color.BLACK; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_white = 8.; env.ssao_enabled = true; env.ssao_radius = .5; env.ssao_intensity = 1.4; env.ssr_enabled = true; env.ssr_max_steps = 56; env.ssr_depth_tolerance = .4; env.glow_enabled = true; env.glow_intensity = .30; env.glow_bloom = .0; env.glow_hdr_threshold = 1.3; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	for i in 7: env.set_glow_level( i, [ .9, .8, .6, .5, .35, .25, .15 ][ i ] ); dark.set_glow_level( i, [ .8, .8, .7, .6, .5, .35, .2 ][ i ] )
 	we = WorldEnvironment.new(); we.environment = env; add_child( we )
@@ -31,9 +31,12 @@ func build( w: int, h: int ):
 	burst = DirectionalLight3D.new(); burst.shadow_enabled = true; burst.light_energy = 0.; burst.light_color = Color( 1., .93, .80 ); burst.directional_shadow_max_distance = 90.; burst.light_angular_distance = 1.2; burst.visible = false; burst.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; add_child( burst )
 	var cl := CanvasLayer.new(); add_child( cl ); var r := ColorRect.new(); r.set_anchors_preset( Control.PRESET_FULL_RECT ); look = ShaderMaterial.new(); look.shader = load( "res://fx/look.gdshader" ); look.set_shader_parameter( "px", px ); r.material = look; r.mouse_filter = Control.MOUSE_FILTER_IGNORE; cl.add_child( r ); ui = Control.new(); ui.set_anchors_preset( Control.PRESET_FULL_RECT ); ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; cl.add_child( ui ); marks = Marks.new(); marks.set_anchors_preset( Control.PRESET_FULL_RECT ); ui.add_child( marks ); marks.setup( px )
 	sign_ = Signing.new(); add_child( sign_ ); sign_.setup(); globe = Globe.new(); add_child( globe ); globe.setup( noise, px )
+func studio() -> Sky:  # what the gold mirrors: a shaded lamp on the left, a tall window behind the writer, the dark room
+	var sh := Shader.new(); sh.code = "shader_type sky;\nfloat box( vec3 d, vec3 n, vec3 u, vec2 s ) { float k = dot( d, n ); if( k <= .01 ) return 0.; vec3 r = normalize( cross( u, n ) ), v = cross( n, r ); vec2 p = abs( vec2( dot( d, r ), dot( d, v ) ) / k ); vec2 e = smoothstep( s + .06, s - .03, p ); return e.x * e.y; }\nvoid sky() { vec3 d = EYEDIR; vec3 c = vec3( .10, .055, .032 ) * smoothstep( .3, -.4, d.y ) + vec3( .020, .018, .017 ); c += vec3( 1., .70, .40 ) * 2.6 * box( d, normalize( vec3( -.72, .55, -.42 ) ), vec3( 0., 1., 0. ), vec2( .34, .22 ) ); float w = box( d, normalize( vec3( .55, .30, .78 ) ), vec3( 0., 1., 0. ), vec2( .42, .80 ) ); c += vec3( .34, .46, .72 ) * 1.1 * w; c += vec3( 1., .74, .48 ) * .9 * box( d, normalize( vec3( -.6, .25, .76 ) ), vec3( 0., 1., 0. ), vec2( .18, .5 ) ); COLOR = c; }"
+	var m := ShaderMaterial.new(); m.shader = sh; var k := Sky.new(); k.sky_material = m; k.radiance_size = Sky.RADIANCE_SIZE_256; k.process_mode = Sky.PROCESS_MODE_QUALITY; return k
 func make_city():
 	if made: return
-	made = true; pl = Place.new(); add_child( pl ); pl.build( "varen" ); pl.mirrors( 256 ); pl.air( air, [ "out", "street", "bridge" ] ); make_people()
+	made = true; pl = Place.new(); add_child( pl ); pl.build( "varen" ); pl.mirrors( 256 ); pl.air( air, [ "out", "street", "bridge" ] )
 func pic( p: String ) -> Image: var i := Image.load_from_file( p ); i.generate_mipmaps(); return i
 # --- people -------------------------------------------------------------------------------------------------
 func crowd( id: String, who: Array, room: String, near_to: Vector3, near_r := 9. ):  # who: { n, clip, p, yaw, v, s, pace, dye, on, off }
@@ -47,6 +50,7 @@ func crowd( id: String, who: Array, room: String, near_to: Vector3, near_r := 9.
 		var mi := Folk.many( a[ 0 ], a[ 1 ], l, li, a[ 2 ] == "true" ); mi.custom_aabb = AABB( Vector3( -90, -2, -90 ), Vector3( 420, 8, 180 ) ); mi.visible = false; add_child( mi ); o.append( [ mi, sets[ k ] ] )
 	crowds[ id ] = o
 func move( id: String, t: float ):
+	need( id )
 	for c in crowds[ id ]:
 		var mm: MultiMesh = c[ 0 ].multimesh; var i := 0; c[ 0 ].visible = true
 		for w in c[ 1 ]:
@@ -63,7 +67,18 @@ func open_( p: Vector2 ) -> bool:
 	for q in [ Vector2( -12, -13 ), Vector2( -26, -13 ), Vector2( -42, -13 ), Vector2( -47, 0 ), Vector2( -44, 12 ), Vector2( -20, 22 ), Vector2( -6, 13 ), Vector2( -5, -9 ), Vector2( -8, -20 ), Vector2( -17, -20 ), Vector2( -26, -20 ), Vector2( -35, -20 ), Vector2( -44, -20 ), Vector2( -51, -13 ), Vector2( -51, 13 ), Vector2( -8, 20 ), Vector2( -17, 20 ), Vector2( -45, 20 ) ]: if p.distance_to( q ) < .8: return false
 	return true
 const EYE1 := Vector3( -21.6, 1.52, -13.2 )
-func make_people():
+func drop():  # only the people of the picture that is on are kept
+	for k in crowds:
+		for x in crowds[ k ]: x[ 0 ].queue_free()
+	crowds = {}; Folk.forget()
+func need( id: String ):
+	if crowds.has( id ): return
+	drop()
+	match id: 
+		"wait", "flee": people_square( id )
+		"street": people_street()
+		"bridge": people_bridge()
+func people_square( id: String ):
 	rng.seed = 21; var who := []; var taken := [ Vector2( EYE1.x, EYE1.z ) ]; var dph := {}
 	for n in NAMES: dph[ n ] = 0.
 	# the three friends in front of the phone, then everybody else who came to wait for the signature
@@ -74,7 +89,7 @@ func make_people():
 		tries += 1; var c := rng.randf(); var p := Vector2( rng.randf_range( -31, -10 ), rng.randf_range( -14.9, -11.0 ) ) if c < .38 else Vector2( rng.randf_range( -55, -3 ), rng.randf_range( -24, 24 ) ); if not open_( p ) or not apart( p, taken, .95 if c < .38 else 1.15 ): continue
 		if p.distance_to( Vector2( EYE1.x, EYE1.z ) ) < 3.4 and Vector2( sin( deg_to_rad( 72. ) ), cos( deg_to_rad( 72. ) ) ).dot( ( p - Vector2( EYE1.x, EYE1.z ) ).normalized() ) > .55: continue
 		taken.append( p ); who.append( { n = NAMES[ rng.randi() % 8 ], clip = "react", p = Vector3( p.x, 0., p.y ), yaw = rng.randf() * TAU, v = 0., s = -4.6 + rng.randfn( 0., .22 ), pace = rng.randf_range( .94, 1.08 ), dye = rng.randf_range( .02, 1. ) } )
-	crowd( "wait", who, "out", EYE1, 5.5 )
+	if id == "wait": crowd( "wait", who, "out", EYE1, 5.5 ); return
 	# the same people a minute later, seen from the lamp post: some run at once, some stand and look
 	var run := []; rng.seed = 5
 	for w in who:
@@ -82,7 +97,8 @@ func make_people():
 		var b: Dictionary = w.duplicate(); b.clip = "run" if rng.randf() < .55 else "run2"; b.on = go; b.near = false; b.v = speed( b.n, b.clip ); b.pace = rng.randf_range( .9, 1.12 ); b.s = rng.randf() * 2.; var to := Vector3( -32. + rng.randf_range( -4, 4 ), 0., 40. ) if b.p.z > -8. and b.p.x < -6. else Vector3( -70., 0., rng.randf_range( -30, -12 ) ); b.yaw = atan2( to.x - b.p.x, to.z - b.p.z ); b.turn = .18; run.append( b )
 	for i in 46: var n: String = NAMES[ rng.randi() % 8 ]; var c := "run" if rng.randf() < .5 else "run2"; run.append( { n = n, clip = c, p = Vector3( rng.randf_range( 4., 52. ), 0., rng.randf_range( -4.6, 4.6 ) ), yaw = -PI / 2 + rng.randf_range( -.10, .22 ), v = speed( n, c ), s = rng.randf() * 2., pace = rng.randf_range( .92, 1.15 ), dye = rng.randf_range( .02, 1. ), turn = .1 } )
 	crowd( "flee", run, "out", Vector3( -200, 0, 0 ), 1. )
-	# down the street, past the one who films
+# down the street, past the one who films
+func people_street():
 	var st := []; rng.seed = 12; var lanes := [ -6.6, -5.5, -2.2, -1.1, 0., 1.1, 2.2, 5.6, 6.6 ]
 	for i in 120:
 		var n: String = NAMES[ rng.randi() % 8 ]; var c := "run" if rng.randf() < .55 else "run2"; var x := rng.randf_range( 58., 112. ); var z: float = lanes[ rng.randi() % lanes.size() ] + rng.randf_range( -.4, .4 ); var ok := true
@@ -90,7 +106,8 @@ func make_people():
 		if not ok: continue
 		st.append( { n = n, clip = c, p = Vector3( x, -.10 if absf( z ) < 4.6 else .02, z ), yaw = -PI / 2, v = speed( n, c ), s = rng.randf() * 2., pace = rng.randf_range( .92, 1.2 ), dye = rng.randf_range( .02, 1. ), turn = .06, near = absf( z ) < 3.4 and x < 80. and rng.randf() < .4 } )
 	crowd( "street", st, "street", Vector3( -200, 0, 0 ), 1. )
-	# over the bridge: thousands one way, forty-four the other
+# over the bridge: thousands one way, forty-four the other
+func people_bridge():
 	var br := []; rng.seed = 33
 	for i in 620: var n: String = NAMES[ rng.randi() % 8 ]; var c := "run" if rng.randf() < .35 else "walk"; var z := rng.randf_range( -7.2, 4.4 ); br.append( { n = n, clip = c, p = Vector3( rng.randf_range( 128., 300. ), -.05, z ), yaw = -PI / 2, v = speed( n, c ), s = rng.randf() * 2., pace = rng.randf_range( .9, 1.25 ), dye = rng.randf_range( .02, 1. ), turn = .05 } )
 	for i in 44: br.append( { n = [ "jonas", "kofi", "henrik", "piotr" ][ i % 4 ], clip = "walk", p = Vector3( 126. + ( i / 2 ) * 1.7, -.05, 5.6 + ( i % 2 ) * 1.1 ), yaw = PI / 2, v = 1.5, s = ( i % 2 ) * .5, pace = 1., dye = 0. } )
@@ -124,20 +141,21 @@ func s_phone( t: float, _L: float ):
 	move( "wait", t ); look.set_shader_parameter( "kind", 1 ); var a := deg_to_rad( 72. ); var up := ss( 8.4, 9.3, t ); var w := ss( 10.2, 10.9, t ); hand( EYE1, a + PI + .05 * sin( t * .8 ) - w * .9, -.02 + up * .62 - w * .5, t, 1. + up * 1.4 ); cam.fov = 62.; exp0 = 1.15
 	g( "rain", .35 ); air.set_shader_parameter( "mist", .003 )
 func s_cctv( t: float, _L: float ):
-	var u := floorf( t * 12. ) / 12.; g( "now", 49. + u ); move( "flee", u ); look.set_shader_parameter( "kind", 2 ); cam.position = Vector3( -1.2, 7.4, 21.5 ); cam.look_at( Vector3( -27., 0., -3. ) ); cam.fov = 78.; exp0 = 1.5
+	var u := floorf( t * 12. ) / 12.; g( "now", 49. + u ); move( "flee", u ); look.set_shader_parameter( "kind", 2 ); cam.position = Vector3( -1.2, 7.4, 21.5 ); aim( Vector3( -27., 0., -3. ) ); cam.fov = 78.; exp0 = 1.5
 func s_dash( t: float, _L: float ):
 	look.set_shader_parameter( "kind", 3 ); var x := 214. - 9. * t + .35 * t * t; cam.position = Vector3( x, 1.32 + .01 * sin( t * 21. ), 1.5 ); cam.rotation = Vector3( .05, PI / 2, .002 * sin( t * 13. ) ); cam.fov = 80.; g( "cut", Vector4( 1, 14., 0, -80. + floorf( maxf( 0., t - 3. ) * 2. ) / 2. * 60. ) ); exp0 = 1.3
 func s_run( t: float, _L: float ):
 	move( "street", t ); look.set_shader_parameter( "kind", 1 ); var x := 56. - 3.9 * t; hand( Vector3( x, 1.5 + .05 * absf( sin( t * 8.6 ) ), -.6 + .3 * sin( t * .9 ) ), -PI / 2 + .18 * sin( t * 1.1 ), -.02 + .03 * sin( t * 8.6 ), t, 3.2, 1.5 ); cam.fov = 66.; var fl := t - 4.; exp0 = 1.2
 	if fl > 0.: var e := exp( -fl * .75 ) * smoothstep( 0., .06, fl ); burst.visible = true; burst.rotation = Vector3( -.16, PI / 2 + .06, 0. ); burst.light_energy = 900. * e; air.set_shader_parameter( "burst", Vector3( 1., .82, .60 ) * 26. * e ); air.set_shader_parameter( "mist", .006 ); g( "flash", Color( 1, 1, 1 ) * ( 1. + 900. * e ) ); exp0 = 1.2 / ( 1. + 60. * exp( -fl * .75 ) * ss( .15, .9, fl ) ); look.set_shader_parameter( "white", ( 1. - ss( .10, .7, fl ) ) ); air.set_shader_parameter( "front", 128. - maxf( 0., fl - 1.2 ) * 19. ); g( "grid", 1. if fmod( fl, .23 ) > .11 or fl > 1.1 else .1 ); if fl > 1.1: g( "cut", Vector4( -1, 6., 0, -118. + ( fl - 1.1 ) * 30. ) )
 func s_thermal( t: float, _L: float ):
-	move( "bridge", t ); look.set_shader_parameter( "kind", 4 ); g( "therm", 1. ); env.tonemap_mode = Environment.TONE_MAPPER_LINEAR; exp0 = 1.; rain.visible = false; air.set_shader_parameter( "mist", 0. ); env.ssr_enabled = false; env.glow_enabled = false; var a := .5 + t * .035; var c := Vector3( 176., 0., 0. ); cam.position = c + Vector3( sin( a ) * 62., 58., -cos( a ) * 62. ); cam.look_at( c + Vector3( 0, 0, 0 ) ); cam.fov = lerpf( 40., 17., ss( 5., 9., t ) )
+	move( "bridge", t ); look.set_shader_parameter( "kind", 4 ); g( "therm", 1. ); env.tonemap_mode = Environment.TONE_MAPPER_LINEAR; exp0 = 1.; rain.visible = false; air.set_shader_parameter( "mist", 0. ); env.ssr_enabled = false; env.glow_enabled = false; var a := .5 + t * .035; var c := Vector3( 176., 0., 0. ); cam.position = c + Vector3( sin( a ) * 62., 58., -cos( a ) * 62. ); aim( c + Vector3( 0, 0, 0 ) ); cam.fov = lerpf( 40., 17., ss( 5., 9., t ) )
 
+func aim( to: Vector3 ): cam.look_at_from_position( cam.position, to, Vector3.UP )
 func smooth3( a: Vector3, b: Vector3, u: float ) -> Vector3: return a.lerp( b, u * u * ( 3. - 2. * u ) )
 func s_pen( t: float, _L: float ):
 	# the page out of the dark, the nib, the name; then the ink itself begins to burn and its last stroke becomes the edge of the world
 	var w := t - 6.5; sign_.at( w ); look.set_shader_parameter( "fade", 1. - ss( 5.2, 6.6, t ) ); var e: float = sign_.T_end; var p: Vector3 = sign_.tip( clampf( w, .3, e ) ); var f := smooth3( Vector3( 4.4, .25, 4.9 ), p + Vector3( .25, .55, -.1 ), clampf( .45 + w * .12, 0., 1. ) ); var u := ss( e + .1, e + 2.6, w )
-	var a := Vector3( f.x - 3.1 + w * .12, 3.0, f.z + 5.6 ); var far := Vector3( 6.55, 5.2, 5.85 ); cam.position = smooth3( a, far, u ); var to := smooth3( f, Vector3( 6.75, 0., 4.95 ), u ); cam.look_at( to ); cam.fov = lerpf( 25., 38., u ); cam.near = .2
+	var a := Vector3( f.x - 3.1 + w * .12, 3.0, f.z + 5.6 ); var far := Vector3( 6.55, 5.2, 5.85 ); cam.position = smooth3( a, far, u ); var to := smooth3( f, Vector3( 6.75, 0., 4.95 ), u ); aim( to ); cam.fov = lerpf( 25., 38., u ); cam.near = .2
 	cam.attributes = dof; var d := cam.position.distance_to( p if w < e else to ); dof.dof_blur_far_enabled = true; dof.dof_blur_near_enabled = true; dof.dof_blur_far_distance = d + .55; dof.dof_blur_far_transition = 5.; dof.dof_blur_near_distance = d - .5; dof.dof_blur_near_transition = 3.5; dof.dof_blur_amount = .11 * ( 1. - u ) + .001; dark.tonemap_exposure = .9
 	sign_.ink.set_shader_parameter( "glow", ss( e + .2, e + .7, w ) ); sign_.ink.set_shader_parameter( "run", ( w - e - .3 ) * 3.4 ); var k := ss( e + .5, e + 1.7, w ); sign_.paper.set_shader_parameter( "dark", k ); sign_.lamp.light_energy = 3.4 * ( 1. - k ); sign_.fill.light_energy = .10 * ( 1. - k )
 func s_orbit( t: float, _L: float ):
@@ -146,7 +164,7 @@ func s_orbit( t: float, _L: float ):
 	var to := smooth3( Vector3( 0., .98, 0. ) - home * .62, Vector3( 0., .02, 0. ), u ); var up := Vector3.UP
 	if v > 0.: var site: Vector3 = m + globe.moon.basis * globe.at_ll( 41., -19. ) * .2727; var e: Vector3 = site - m.normalized() * 1.05 + Vector3( .12, .42, .1 ); var w := pow( v, 2.4 ); p = p.lerp( e, w ); to = to.lerp( site.lerp( m, .45 ), ss( 0., .30, v ) )
 	globe.look( cam, p, to, up, lerpf( 40., 34., u ) ); cam.near = .02; cam.far = 1000.; look.set_shader_parameter( "fade", 0. )
-	globe.arcs.set_shader_parameter( "t", maxf( 0., ( t - 5.2 ) ) ); globe.arcs.set_shader_parameter( "wide", 1.15 ); globe.arcs.set_shader_parameter( "tail", .30 ); globe.arcs.set_shader_parameter( "power", .42 ); globe.arcs.set_shader_parameter( "back", .10 ); globe.arcn.visible = t > 5.2
+	globe.arcs.set_shader_parameter( "t", maxf( 0., ( t - 5.2 ) ) ); globe.arcs.set_shader_parameter( "wide", 1.15 ); globe.arcs.set_shader_parameter( "tail", .30 ); globe.arcs.set_shader_parameter( "power", .30 * ( 1. - .82 * ss( .15, .75, v ) ) ); globe.arcs.set_shader_parameter( "back", .10 ); globe.arcn.visible = t > 5.2 and t < 20.5
 	globe.ringn.visible = t < 9.; globe.ring.set_shader_parameter( "t", .25 + t * .42 ); globe.ring.set_shader_parameter( "tail", .35 ); globe.ring.set_shader_parameter( "wide", 1.6 ); globe.ring.set_shader_parameter( "power", 1.4 * ( 1. - ss( 6., 9., t ) ) ); globe.beamn.visible = false; globe.em.set_shader_parameter( "out_r", -1. ); globe.mm.set_shader_parameter( "lit", ss( 14., 20., t ) ); globe.mm.set_shader_parameter( "fire", 0. ); globe.mm.set_shader_parameter( "sun", Vector3( -1., .22, .32 ) ); globe.em.set_shader_parameter( "drift", t * .0008 )
 func s_line( t: float, _L: float ):
 	# from the Moon the line comes down. Where it touches, the lamps go out
