@@ -1,7 +1,7 @@
 # man.py : a human being. Skeleton with real proportions ( Drillis and Contini's ratios, ANSUR II means ), volumes, and how it moves. x: its left, y up, z ahead. Turns are kept as whole-body turns against the standing pose.
 from clay import *
 from scipy.spatial.transform import Rotation as Ro
-_h = os.path.dirname( os.path.abspath( __file__ ) ); GAIT = np.load( _h + '/gait.npz' ); RUNNERS = sorted( set( k.split( '/' )[ 0 ] for k in GAIT.files ) )
+_h = os.path.dirname( os.path.abspath( __file__ ) ); GAIT = np.load( _h + '/gait.npz' ); RUNNERS = sorted( set( k.split( '/' )[ 0 ] for k in GAIT.files if k[ 0 ] != 'w' ) ); WALKERS = sorted( set( k.split( '/' )[ 0 ] for k in GAIT.files if k[ 0 ] == 'w' ) )
 SOLE = .024; APOSE = 42.
 rv = lambda x, y=0, z=0: Ro.from_euler( 'YXZ', np.stack( np.broadcast_arrays( y, x, z ), -1 ), degrees=True ).as_matrix()  # lean x, turn y, tilt z in degrees
 def frame( d, p ): d = norm( d ); x = norm( np.cross( d, p ) ); return np.stack( [ x, d, np.cross( x, d ) ], -1 )  # y along d
@@ -39,25 +39,31 @@ def run( m, who='004_35', fps=30, strides=2, seed=0, panic=.5, act=None, fast=1.
 	wv = lambda k, a: 1 + a * loop_noise( T, 3, seed * 31 + k ); rot = lambda k: Ro.from_rotvec( cur( g[ k ] ) ).as_matrix(); G = {}; yaw0 = np.degrees( g[ 'pel' ][ :, 1 ].mean() ); fixy = rv( 0, -yaw0 ); G[ 'pelvis' ] = fixy @ rot( 'pel' )
 	for a in 'lr':
 		for x, y in ( ( 'th', 'thigh' ), ( 'sh', 'shank' ), ( 'ft', 'foot' ) ): G[ a + y ] = fixy @ rot( a + x )
-	c, sn, c2 = np.cos( 2 * np.pi * ph ), np.sin( 2 * np.pi * ph ), np.cos( 4 * np.pi * ph - .9 ); lean = 7 + 7 * panic + r.normal( 0, 2 ); A = ( 13 + 5 * panic + r.normal( 0, 2 ) ); tw = -A * np.cos( 2 * np.pi * ph - .25 ) * wv( 1, .10 ); side = 2.2 * sn + 1.2 * loop_noise( T, 2, seed + 5 ); act = act or {}; ly = act.get( 'look', 0. ); lp = act.get( 'stoop', 0. )
+	c, sn, c2 = np.cos( 2 * np.pi * ph ), np.sin( 2 * np.pi * ph ), np.cos( 4 * np.pi * ph - .9 ); wk = who[ 0 ] == 'w'; lean = 7 + 7 * panic + r.normal( 0, 2 ) if not wk else 2 + r.normal( 0, 1.5 ); A = ( 13 + 5 * panic + r.normal( 0, 2 ) ) if not wk else 4.5 + r.normal( 0, 1 ); tw = -A * np.cos( 2 * np.pi * ph - .25 ) * wv( 1, .10 ); side = 2.2 * sn + 1.2 * loop_noise( T, 2, seed + 5 ); act = act or {}; ly = act.get( 'look', 0. ); lp = act.get( 'stoop', 0. )
 	def spine( f ): return rv( lean * ( .4 + .6 * f ) + lp * f + 2.2 * c2 * f, ly * .34 * f + tw * ( f * 1.35 - .35 ), side * f )
 	G[ 'belly' ], G[ 'waist' ], G[ 'chest' ] = spine( .35 ), spine( .7 ), spine( 1. ); hy = np.clip( ly, -118, 118 ) + 3 * loop_noise( T, 3, seed + 9 ) + tw * .12; hp = -3 + r.normal( 0, 3 ) + lp * .5 + 1.6 * c2 + act.get( 'chin', 0. ); G[ 'head' ] = rv( hp, hy, -ly * .06 + side * .3 ); G[ 'neck' ] = rv( ( lean + lp ) * .6 + hp * .3, hy * .5 + tw * .3, side * .5 )
 	root = cur( g[ 'pos' ] ) * leg; root = root @ fixy.T; root[ :, 1 ] += m.J[ 'pelvis' ][ 1 ]; M = m.place( G, root ); feet( m, G, root, M, v, fps, T )
 	for a, e, ps in ( ( 'l', 1, 0. ), ( 'r', -1, np.pi ) ):  # arms: forward with the other leg
 		k = 7 + ( e > 0 ); am = ( 27 + 7 * panic + r.normal( 0, 5 ) ); sw = np.cos( 2 * np.pi * ph - .15 + ps + r.normal( 0, .12 ) ); up = np.sin( 2 * np.pi * ph - .15 + ps ); fx = -14 + r.normal( 0, 4 ) + am * sw * wv( k, .12 ); el = 92 + r.normal( 0, 9 ) + 11 * sw + 12 * up + 5 * loop_noise( T, 3, seed + k ); ab = 13 + r.normal( 0, 4 ) + 5 * panic + 4 * ( 1 - sw ) * .5; inn = 24 + 16 * sw + r.normal( 0, 6 ); shr = 5 * panic + 3 * sw
+		if wk: fx = 1 + r.normal( 0, 2 ) + ( 15 + 5 * float( g[ 'v' ] ) ) * .8 * sw * wv( k, .1 ); el = 20 + r.normal( 0, 4 ) + 9 * sw; ab = 9 + r.normal( 0, 2 ); inn = 12 + 6 * sw; shr = 0 * sw
 		arm( m, G, a, e, fx, ab, el, inn, shr, sw )
-	ov = act.get( 'arms' ); M = m.place( G, root )
+	m.root = root; ov = act.get( 'arms' ); M = m.place( G, root )
 	if ov: ov( m, G, M, ph, T ); M = m.place( G, root )
 	m.root = root; return M, G, T / fps, v
 def arm( m, G, a, e, fx, ab, el, inn, shr=0., sw=0., tw=0. ):  # shoulder forward, out, elbow bend, forearm inward ( degrees ), all against the chest
 	C = G[ 'chest' ]; z = lambda x: np.broadcast_to( np.asarray( x, float ), ( len( C ), ) ); fx, ab, el, inn, shr, sw = map( z, ( fx, ab, el, inn, shr, sw ) ); G[ a + 'clav' ] = C @ rv( 0 * fx, -e * 6 * sw, e * shr ); f, o = np.radians( fx ), np.radians( ab ); d = np.stack( [ e * np.sin( o ), -np.cos( o ) * np.cos( f ), np.cos( o ) * np.sin( f ) ], -1 )  # way of the upper arm
 	s0 = np.array( ( e * np.sin( np.radians( APOSE ) ), -np.cos( np.radians( APOSE ) ), 0. ) ); fr = norm( np.stack( [ 0 * f, np.sin( f ), np.cos( f ) ], -1 ) - d * ( np.stack( [ 0 * f, np.sin( f ), np.cos( f ) ], -1 ) * d ).sum( -1, keepdims=True ) ); sd = np.cross( d, fr ); i = np.radians( inn ) * e; pl = fr * np.cos( i )[ :, None ] + sd * np.sin( i )[ :, None ]  # way the forearm bends to
-	k = np.radians( el ); w = d * np.cos( k )[ :, None ] + pl * np.sin( k )[ :, None ]; F0 = frame( s0, np.array( ( 0, 0, 1. ) ) ); pu = pl * np.cos( k )[ :, None ] - d * np.sin( k )[ :, None ]; G[ a + 'arm' ] = C @ frame( d, pl ) @ F0.T; G[ a + 'fore' ] = C @ frame( w, pu ) @ F0.T; G[ a + 'hand' ] = G[ a + 'fore' ] @ hand_turn( e, -62 + np.asarray( tw ), 8 )
+	k = np.radians( el ); w = d * np.cos( k )[ :, None ] + pl * np.sin( k )[ :, None ]; F0 = frame( s0, np.array( ( 0, 0, 1. ) ) ); pu = pl * np.cos( k )[ :, None ] - d * np.sin( k )[ :, None ]; G[ a + 'arm' ] = C @ frame( d, pl ) @ F0.T; G[ a + 'fore' ] = C @ frame( w, pu ) @ F0.T; G[ a + 'hand' ] = G[ a + 'fore' ] @ hand_turn( e, 18 + np.asarray( tw ), 6 )
 def hand_turn( e, roll, bend=0. ): d = np.array( ( e * np.sin( np.radians( APOSE ) ), -np.cos( np.radians( APOSE ) ), 0. ) ); roll = np.asarray( roll, float ); A = Ro.from_rotvec( d * np.radians( e * roll )[ ..., None ] ).as_matrix(); return A @ Ro.from_rotvec( np.array( ( 0, 0, 1. ) ) * np.radians( e * bend ) ).as_matrix()
+def reach( m, G, root, a, e, H, pole, fing=None, palm=None ):  # a hand to a place ( frames x 3 ), elbow toward the pole; fingers and palm may be told where to point
+	M = m.place( G, root ); S = m.pos[ a + 'arm' ]; T = len( S ); H = np.broadcast_to( np.asarray( H, float ), ( T, 3 ) ); pole = np.broadcast_to( norm( np.asarray( pole, float ) ), ( T, 3 ) ); el, wr = m.limb( S, H, a + 'hand', a + 'arm', a + 'fore', G, pole, T ); s0 = np.array( ( e * np.sin( np.radians( APOSE ) ), -np.cos( np.radians( APOSE ) ), 0. ) ); F0 = frame( s0, np.array( ( 0, 0, 1. ) ) ); d, w = norm( el - S ), norm( wr - el ); bd = w - d * ( w * d ).sum( -1, keepdims=True ); G[ a + 'arm' ] = frame( d, bd ) @ F0.T; pu = -d + w * ( w * d ).sum( -1, keepdims=True ); G[ a + 'fore' ] = frame( w, pu ) @ F0.T
+	if fing is None: G[ a + 'hand' ] = G[ a + 'fore' ] @ hand_turn( e, 18, 4 ); return
+	p0 = np.array( ( -e * np.cos( np.radians( APOSE ) ), -np.sin( np.radians( APOSE ) ), 0. ) ); f, q = ( np.broadcast_to( np.asarray( x, float ), ( T, 3 ) ) for x in ( fing, palm ) ); h = frame( f, q ) @ frame( s0, p0 ).T; G[ a + 'hand' ] = h  # forearm rolls half of the way with the hand
+	rel = Ro.from_matrix( np.swapaxes( G[ a + 'fore' ], 1, 2 ) @ h ).as_rotvec(); tw = ( rel @ s0 )[ :, None ] * s0; G[ a + 'fore' ] = G[ a + 'fore' ] @ Ro.from_rotvec( tw * .55 ).as_matrix()
 def feet( m, G, root, M, v, fps, T ):  # plants the feet: while the sole is down it goes back with the ground, and never through it
 	for a in 'lr':
 		to = np.einsum( 'tij,j->ti', G[ a + 'foot' ], m.J[ a + 'toe' ] - m.J[ a + 'foot' ] ); an = m.pos[ a + 'foot' ].copy(); sole = [ np.array( ( m.J[ a + 'toe' ][ 0 ], .0, m.J[ a + 'toe' ][ 2 ] ) ), np.array( ( m.J[ a + 'foot' ][ 0 ], .0, m.J[ a + 'foot' ][ 2 ] - .05 * m.S ) ), np.array( ( m.J[ a + 'toe' ][ 0 ], .008, m.J[ a + 'toe' ][ 2 ] + .06 * m.S ) ) ]; w = np.stack( [ an + np.einsum( 'tij,j->ti', G[ a + 'foot' ], p - m.J[ a + 'foot' ] ) for p in sole ], 1 )
-		ball = an + to; low = w[ :, :2, 1 ].min( 1 ); vz = ( np.roll( ball[ :, 2 ], -1 ) - np.roll( ball[ :, 2 ], 1 ) ) * fps / 2; down = ( low < low.min() + .035 ) & ( vz < -v * .55 ); i = np.arange( T ); d = np.zeros( ( T, 3 ) ); wgt = np.zeros( T ); runs = []; k = 0
+		ball = an + to; low = w[ :, :2, 1 ].min( 1 ); vz = ( np.roll( ball[ :, 2 ], -1 ) - np.roll( ball[ :, 2 ], 1 ) ) * fps / 2; down = ( low < low.min() + ( .035 if v > 2.2 else .022 ) ) & ( vz < -v * .55 ); i = np.arange( T ); d = np.zeros( ( T, 3 ) ); wgt = np.zeros( T ); runs = []; k = 0
 		st = np.flatnonzero( down & ~np.roll( down, 1 ) )
 		for s0 in st:
 			n = 1
