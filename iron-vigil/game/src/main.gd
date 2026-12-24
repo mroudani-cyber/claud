@@ -18,7 +18,7 @@ func _ready():
 	tell = lab( "", "Regular", 21, Color( .90, .92, .92, .9 ) ); tell.position = Vector2( 64, 56 ); hud.add_child( tell )
 	menu = Control.new(); menu.set_anchors_preset( Control.PRESET_FULL_RECT ); ui.add_child( menu ); var sh := TextureRect.new(); var gt := GradientTexture2D.new(); var gr := Gradient.new(); gr.set_color( 0, Color( 0, 0, 0, .82 ) ); gr.set_color( 1, Color( 0, 0, 0, .12 ) ); gt.gradient = gr; sh.texture = gt; sh.set_anchors_preset( Control.PRESET_FULL_RECT ); sh.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; sh.stretch_mode = TextureRect.STRETCH_SCALE; menu.add_child( sh )
 	head = lab( "IRON VIGIL", "Thin", 92 ); head.position = Vector2( 120, 150 ); menu.add_child( head ); box = VBoxContainer.new(); box.position = Vector2( 124, 340 ); box.add_theme_constant_override( "separation", 8 ); menu.add_child( box )
-	var v := lab( "Test build 0.1", "Regular", 18, Color( .8, .82, .84, .7 ) ); v.set_anchors_and_offsets_preset( Control.PRESET_BOTTOM_LEFT ); v.offset_left = 126; v.offset_top = -80; menu.add_child( v ); menu.visible = false
+	var v := lab( "Test build 0.1.1", "Regular", 18, Color( .8, .82, .84, .7 ) ); v.set_anchors_and_offsets_preset( Control.PRESET_BOTTOM_LEFT ); v.offset_left = 126; v.offset_top = -80; menu.add_child( v ); menu.visible = false
 	cover = ColorRect.new(); cover.color = Color( .010, .011, .013 ); cover.set_anchors_preset( Control.PRESET_FULL_RECT ); ui.add_child( cover ); note = lab( "Loading", "Light", 30 ); note.set_anchors_and_offsets_preset( Control.PRESET_CENTER ); note.offset_left = -500; note.offset_right = 500; note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; cover.add_child( note )
 	seed( Time.get_ticks_usec() ); apply()
 func apply():
@@ -86,10 +86,10 @@ func _process( dt: float ):
 	if state == "load":
 		n += 1
 		if n == 4:
-			w = World.new(); add_child( w ); w.process_mode = Node.PROCESS_MODE_PAUSABLE; w.setup( "vik1", Vector3( 3.4, .02, 3.0 ), 205. ); tc = Camera3D.new(); w.add_child( tc ); tc.near = .05; tc.fov = 58; tc.current = true; tc.look_at_from_position( Vector3( 1.0, 1.5, 3.9 ), Vector3( 3.6, .9, 1.4 ) ); apply()
+			w = World.new(); add_child( w ); w.process_mode = Node.PROCESS_MODE_PAUSABLE; w.setup( "vik1", Vector3( 3.72, .02, 2.7 ), 0. ); tc = Camera3D.new(); w.add_child( tc ); tc.near = .05; tc.fov = 58; tc.current = true; tc.look_at_from_position( Vector3( 1.0, 1.5, 3.9 ), Vector3( 3.6, .9, 1.4 ) ); apply()
 		if n == 14: state = "title"; cover.visible = false; menu.visible = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; home()
 		return
 	if state == "title": tt += dt; tc.look_at_from_position( Vector3( 1.0 + .25 * sin( tt * .11 ), 1.5 + .04 * sin( tt * .17 ), 3.9 + .15 * sin( tt * .08 ) ), Vector3( 3.6 + .5 * sin( tt * .07 ), .95, 1.4 ) ); return
 	if state != "play": return
 	var m = w.me; m.want.move = Vector2( dn( KEY_D ) - dn( KEY_A ) + ax( JOY_AXIS_LEFT_X ), dn( KEY_W ) - dn( KEY_S ) - ax( JOY_AXIS_LEFT_Y ) ); m.want.look += Vector2( -ax( JOY_AXIS_RIGHT_X ), ax( JOY_AXIS_RIGHT_Y ) ) * dt * 150.; m.want.sprint = dn( KEY_SHIFT ) > 0. or Input.is_joy_button_pressed( 0, JOY_BUTTON_LEFT_STICK ); m.want.crouch = dn( KEY_C ) + dn( KEY_CTRL ) > 0. or Input.is_joy_button_pressed( 0, JOY_BUTTON_B ); m.want.lean = dn( KEY_E ) - dn( KEY_Q ); m.want.aim = Input.is_mouse_button_pressed( MOUSE_BUTTON_RIGHT ) or ax( JOY_AXIS_TRIGGER_LEFT ) > .4; m.want.fire = Input.is_mouse_button_pressed( MOUSE_BUTTON_LEFT ) or ax( JOY_AXIS_TRIGGER_RIGHT ) > .4
-	var g = m.me.gun; ammo.text = "%d / %d" % [ g.rounds, g.spare ] if g else ""; hint.text = "%s   %s" % [ key( KEY_F ), m.near_.say ] if not m.near_.is_empty() else ""; hurt.color.a = clampf( 1. - m.health, 0., .6 ); tellt -= dt; tell.modulate.a = clampf( tellt, 0., 1. )
+	var g = m.me.gun; ammo.text = "%d / %d" % [ g.rounds, g.spare ] if g else ""; hint.text = ( m.near_.say if m.near_.get( "q", {} ).get( "lock", false ) else "%s   %s" % [ key( KEY_F ), m.near_.say ] ) if not m.near_.is_empty() else ""; hurt.color.a = clampf( 1. - m.health, 0., .6 ); tellt -= dt; tell.modulate.a = clampf( tellt, 0., 1. )

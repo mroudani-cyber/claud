@@ -19,7 +19,7 @@ def vik( k ):  # Mads and Julie Vik, Astrid ( 5 ) and Emil ( 8 months ). Somebod
 	win( k, P[ 'w1' ], 'living', cur=( '8a5a44', .42, .20 ), seed=1 ); win( k, P[ 'w2' ], 'living', cur=( '8a5a44', .20, .42 ), seed=2 ); win( k, P[ 'w3' ], 'bed', cur=( '4d5b66', .55, .50 ), seed=3 ); win( k, P[ 'w4' ], 'extra', cur=( 'c79a4a', .36 ), seed=4 ); win( k, P[ 'wk' ], 'kitchen', '-', bars=( 1, 1 ), rad=False, lace=True, seed=5 ); win( k, P[ 'wb' ], 'bath', '-', bars=( 0, 1 ), rad=False ); win( k, P[ 'ws' ], 'small', '-', cur=( 'a8a496', .30 ), seed=6 )
 	L = Q[ 'living' ]; k.room = 'living'
 	with k.at( T( .40, 0, 2.62 ), R( 'y', 90 ) ): sofa( k, 2.10, '54666a', seed=3 )
-	with k.at( T( 3.95, 0, 3.85 ), R( 'y', -128 ), T( 0, 0, -.42 ) ): armchair( k, '6b3f26' )
+	with k.at( T( 2.52, 0, 1.14 ), R( 'y', 9 ), T( 0, 0, -.42 ) ): armchair( k, '6b3f26' )
 	with k.at( T( 2.35, 0, 2.62 ), R( 'y', 2 ) ): rug( k, 2.3, 1.7, '6f3a34' )
 	with k.at( T( 1.86, .010, 2.62 ), R( 'y', 88 ) ):
 		coffee_table( k ); flat_pic( k, 'mag_0', .21, .28, -.30, .4214, .06, 14 ); k.box( 'paperplain', ( -.30, .4204, .06 ), ( .001, .001, .001 ), 0, 0 ); flat_pic( k, 'mag_1', .21, .28, -.24, .4222, -.02, -8 )
@@ -82,7 +82,7 @@ def vik( k ):  # Mads and Julie Vik, Astrid ( 5 ) and Emil ( 8 months ). Somebod
 		for x, kd, hh, sd in ( ( -.42, 'herb', .20, 2 ), ( .36, 'herb', .16, 5 ) ):
 			with k.at( T( x, 0, 0 ) ): plant( k, kd, hh, sd, .062 )
 	k.room = 'hall'
-	with k.at( T( 6.05, 0, 6.30 ), R( 'y', 180 ) ):
+	with k.at( T( 5.72, 0, 6.30 ), R( 'y', 180 ) ):
 		k.box( 'oak', ( 0, 1.72, .012 ), ( 1.05, .11, .022 ), .004, 2, None, 'x' )
 		for i, ( t, L_, m ) in enumerate( ( ( '2b3440', 1.02, 'sofa' ), ( '7a2f28', .60, 'cordura' ), ( '6b6252', .98, 'sofa' ), ( 'c79a2e', .56, 'cordura' ) ) ):
 			x = -.40 + i * .265; k.tube( 'brass', [ ( x, 1.71, .022 ), ( x, 1.70, .06 ), ( x, 1.72, .085 ), ( x, 1.745, .088 ) ], .0055, 10, None, 5 )

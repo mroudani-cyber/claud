@@ -3,7 +3,7 @@ extends CharacterBody3D
 const Fighter := preload( "res://src/fighter.gd" ); const Solid := preload( "res://src/solid.gd" )
 var me := Fighter.new(); var pl: Node3D; var fx: Node3D; var shots: Node3D; var ears: Node3D; var doors: Node3D; var cam: Camera3D
 var want := { move = Vector2.ZERO, look = Vector2.ZERO, aim = false, fire = false, sprint = false, crouch = false, lean = 0., shield = false }; var act := []   # orders for one time: reload, use, kick, swap
-var ty := 0.; var tp := 0.; var ay := 0.; var ap := 0.; var cy := 0.; var cp := 0.; var cyv := 0.; var cpv := 0.; var v := Vector3.ZERO; var low := 0.; var crouch := 0.; var lean := 0.; var fresh := false; var cap := CapsuleShape3D.new(); var cs := CollisionShape3D.new(); var yy := 0.; var yv := 0.; var fall := 0.; var bodyyaw := 0.; var exposure := 1.; var expo := -1.; var fov := 74.; var fovk := 1.; var hint := ""; var near_ := {}; var health := 1.; var stamina := 1.; var floor_ := "wood"; var wait := []; var shotn := 0; var hurtt := 9.; var tilt := Vector3.ZERO; var tiltv := Vector3.ZERO; var threadt := 0.
+var ty := 0.; var tp := 0.; var ay := 0.; var ap := 0.; var cy := 0.; var cp := 0.; var cyv := 0.; var cpv := 0.; var v := Vector3.ZERO; var low := 0.; var crouch := 0.; var lean := 0.; var fresh := false; var cap := CapsuleShape3D.new(); var cs := CollisionShape3D.new(); var yy := 0.; var yv := 0.; var fall := 0.; var bodyyaw := 0.; var exposure := 1.; var expo := -1.; var fov := 74.; var fovk := 1.; var hint := ""; var near_ := {}; var health := 1.; var stamina := 1.; var floor_ := "wood"; var wait := []; var shotn := 0; var hurtt := 9.; var tilt := Vector3.ZERO; var tiltv := Vector3.ZERO; var threadt := 0.; var backt := 0.; var backd := Vector3.ZERO
 func setup( world: Node3D, place: Node3D, at: Vector3, yaw: float, weapons := [ "rifle", "pistol" ] ):
 	pl = place; collision_layer = 4; collision_mask = 1; cap.radius = .27; cap.height = 1.80; cs.shape = cap; cs.position.y = .90; add_child( cs ); floor_snap_length = .30; floor_max_angle = deg_to_rad( 50. ); position = at; ty = yaw; ay = yaw; cy = yaw; bodyyaw = yaw; yy = at.y; set_meta( "kind", "flesh" )
 	me.setup( "vigil", world, weapons, true ); me.light( pl.room_light() ); me.ground = ground_at; me.tell = told; cam = Camera3D.new(); cam.near = .025; cam.far = 1200.; cam.keep_aspect = Camera3D.KEEP_HEIGHT; world.add_child( cam ); cam.current = true
@@ -22,7 +22,9 @@ func use():
 	if near_.is_empty(): return
 	match near_.k:
 		"door":
-			var q: Dictionary = near_.q; var sd: float = doors.side( q, cam.global_position ); var H: Transform3D = doors.handle( q, sd ); var into: Vector3 = -H.basis.z * sd; me.reach_for( H.origin - into * .02 + Vector3( 0, .012, 0 ) - H.basis.x * -q.s * .01, into, Vector3( 0, -1, 0 ), Fighter.PINCH, .30 ); wait.append( [ .30, "do", func(): var r: String = doors.use( q, crouch > .5 ); ears.at( "handle" if r != "locked" else "bump", H.origin, -6. ); hint = r if r == "locked" else "" ] )
+			var q: Dictionary = near_.q; var sd: float = doors.side( q, cam.global_position ); var away: Vector3 = q.n.get_parent_node_3d().global_basis * q.base.z; var gone_: float = ( position - q.n.global_position ).dot( away )
+			if q.a < 45. and not ( q.lock and not q.broken ) and gone_ > 0. and gone_ < 1.12: backd = away; backt = clampf( ( 1.22 - gone_ ) / 2.4 + .12, .15, .6 )   # it comes towards him: a step back
+			var H: Transform3D = doors.handle( q, sd ); var into: Vector3 = -H.basis.z * sd; me.reach_for( H.origin - into * .02 + Vector3( 0, .012, 0 ) - H.basis.x * -q.s * .01, into, Vector3( 0, -1, 0 ), Fighter.PINCH, .30 ); wait.append( [ .30, "do", func(): var r: String = doors.use( q, crouch > .5 ); ears.at( "handle" if r != "locked" else "bump", H.origin, -6. ); hint = r if r == "locked" else "" ] )
 		"lamp": var r: String = near_.room; me.reach_for( near_.p, near_.d, Vector3( 0, -1, 0 ), Fighter.PINCH, .12 ); wait.append( [ .32, "do", func(): pl.lamp( r, 0. if pl.lampon.get( r, 1. ) > .5 else 1. ); ears.at( "click", near_.get( "p", position ), -6. ) ] )
 func kick():
 	var d := -cam.global_basis.z; var b := {}; var bd := 1.55
@@ -47,14 +49,15 @@ func _physics_process( dt: float ):
 	if spr: sp = 5.1
 	if mv.y < -.1: sp *= .72
 	elif absf( mv.x ) > .3 and not spr: sp *= .86
-	var B := Basis( Vector3.UP, deg_to_rad( cy ) ); var to := B * Vector3( -mv.x, 0, mv.y ) * sp; var ac := ( 10.5 if to.length() > v.length() else 13. ) if on else 1.5; v = v.lerp( to, 1. - exp( -dt * ac ) ); stamina = clampf( stamina + ( -dt / 14. if spr else dt / 9. ), 0., 1. ); me.tired = move_toward( me.tired, 1. - stamina, dt * .3 )
+	var B := Basis( Vector3.UP, deg_to_rad( cy ) ); var to := B * Vector3( -mv.x, 0, mv.y ) * sp; backt -= dt; if backt > 0.: to = backd * 2.4
+	var ac := ( 10.5 if to.length() > v.length() else 13. ) if on else 1.5; v = v.lerp( to, 1. - exp( -dt * ac ) ); stamina = clampf( stamina + ( -dt / 14. if spr else dt / 9. ), 0., 1. ); me.tired = move_toward( me.tired, 1. - stamina, dt * .3 )
 	velocity = Vector3( v.x, velocity.y - 9.8 * dt if not on else -.4, v.z ); fall = minf( fall, velocity.y ); var h := lerpf( 1.80, 1.22, crouch ); cap.height = h; cs.position.y = h * .5; var was := position; var step_ := on and v.length() > .1
 	if step_:  # stairs: up over an edge of a hand's breadth
 		var d := Vector3( v.x, 0, v.z ) * dt * 1.6; if test_move( transform, d ) and not test_move( transform, Vector3( 0, .24, 0 ) ) and not test_move( transform.translated( Vector3( 0, .24, 0 ) ), d.normalized() * .12 ): var hh := ray( position + d.normalized() * ( .27 + .09 ) + Vector3( 0, .30, 0 ), position + d.normalized() * .36 - Vector3( 0, .05, 0 ) ); if not hh.is_empty() and hh.normal.y > .7 and hh.position.y > position.y + .02: position.y = hh.position.y + .005
 	move_and_slide(); if is_on_floor() and not on and fall < -2.: me.hbv.y += fall * .32; me.rpv.y += fall * .08; ears.own( "bump", clampf( -14. - fall * 1.6, -14., -3. ) ); shake( -fall * .05 )
 	if is_on_floor(): fall = 0.
 	for i in get_slide_collision_count():
-		var c := get_slide_collision( i ); var o := c.get_collider(); if o != null and o.has_meta( "door" ): for q in doors.all: if q.n == o.get_meta( "door" ): doors.push( q, position, minf( to.length(), 3.2 ) ); if spr and q.shut: kick()
+		var c := get_slide_collision( i ); var o := c.get_collider(); if o != null and o.has_meta( "door" ): for q in doors.all: if q.n == o.get_meta( "door" ): doors.push( q, position, minf( to.length(), 3.2 ) * absf( to.normalized().dot( doors.handle( q, 1. ).basis.z ) ) ); if spr and q.shut: kick()
 	var real := ( position - was ) / dt; v = v.lerp( Vector3( real.x, 0, real.z ), .3 )
 	var a := Fighter.spring( Vector3( yy, 0, 0 ), Vector3( yv, 0, 0 ), Vector3( position.y, 0, 0 ), 22., .95, dt ); yy = a[ 0 ].x; yv = a[ 1 ].x
 	# looking: the weapon goes where he wants, the eye comes after it, softly
@@ -78,10 +81,14 @@ func shot( s: Dictionary ):
 	ears.own( me.gun.name, -3. ); ears.own( "rifle_room", -9. if me.gun.name == "rifle" else -15., 1. if me.gun.name == "rifle" else 1.15 ); threadt = .5
 func tick_gun( dt: float ):
 	threadt -= dt; if threadt < 0. and me.gun and me.gun.hot > .12: threadt = .22; var T: Transform3D = me.body.node.global_transform * me.tg; fx.thread( T * me.gun.pts.muzzle, me.gun.hot )
+func flat_( x: Vector3 ) -> Vector3: return Vector3( x.x, 0, x.z ).normalized()
 func look_for():  # what can be used here
-	near_ = {}; var p := cam.global_position; var d := -cam.global_basis.z; var best := .80
+	near_ = {}; var p := cam.global_position; var d := -cam.global_basis.z; var best := .30
+	var here: String = pl.where( position )
 	for q in doors.all:
+		if here != q.m.room and here != q.m.room2: continue
 		for sd in [ 1., -1. ]:
-			var H: Vector3 = doors.handle( q, sd ).origin; var k := H - p; if k.length() < 1.45 and k.normalized().dot( d ) > best and doors.side( q, p ) == sd: best = k.normalized().dot( d ); near_ = { k = "door", q = q, p = H, say = ( "Open" if q.a < 45. else "Close" ) if not q.lock else "Locked. Kick it in" }
+			var H: Vector3 = doors.handle( q, sd ).origin; if doors.side( q, p ) != sd: continue
+			var k := H - p; var far_ := Vector2( k.x, k.z ).length(); var c := maxf( flat_( k ).dot( flat_( d ) ), flat_( doors.mid( q ) - p ).dot( flat_( d ) ) ) - far_ * .12; if far_ < 1.75 and c > best: best = c; near_ = { k = "door", q = q, p = H, say = ( "Open" if q.a < 45. else "Close" ) if not q.lock else "Locked. The stairs outside are not built yet" }
 	for l in pl.get_meta( "switches", [] ): var k: Vector3 = l.p - p; if k.length() < 1.3 and k.normalized().dot( d ) > maxf( best, .92 ): best = k.normalized().dot( d ); near_ = { k = "lamp", room = l.room, p = l.p, d = -l.n, say = "Light" }
 func hurt( dmg: float, from: Vector3 ): health -= dmg; hurtt = 0.; shake( 1.4 ); me.hbv += Vector3( randf() - .5, -.3, randf() - .5 ) * .5; ears.own( "armour", -5. )
