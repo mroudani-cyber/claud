@@ -3,7 +3,7 @@ extends Node3D
 static var mats: Dictionary = {}
 static var shaders: Dictionary = {}
 static var tex: Dictionary = {}
-var js: Dictionary; var b: PackedByteArray; var lc: Texture2DArray; var ld: Texture2DArray; var grids := {}; var rooms := {}; var doors: Array[Node3D] = []; var lamps: Array = []; var cache := {}; var own := {}; var caught: Array[ReflectionProbe] = []; var lods := {}
+var js: Dictionary; var b: PackedByteArray; var lc: Texture2DArray; var ld: Texture2DArray; var grids := {}; var rooms := {}; var doors: Array[Node3D] = []; var lamps: Array = []; var cache := {}; var own := {}; var caught: Array[ReflectionProbe] = []; var lods := {}; var all := {}; var lampon := {}
 static func sheet( n: String ) -> Texture2D:
 	if not tex.has( n ):
 		var f := "res://tex/c/%s.res" % n; tex[ n ] = ImageTexture.create_from_image( load( f ) ) if ResourceLoader.exists( f ) else null
@@ -37,8 +37,9 @@ func stuff( mat: String, way: String, room: String ) -> Material:
 	if way == "PV": feel( g, room )
 	cache[ key ] = g; return g
 func feel( g: ShaderMaterial, room: String ):  # light for moving things from a room's lattice
-	if not grids.has( room ): return
-	var q: Dictionary = grids[ room ]; for i in 3: g.set_shader_parameter( "p%d" % i, q.t[ i ] )
+	if not all.is_empty(): g.set_shader_parameter( "pr", all.who )
+	elif not grids.has( room ): return
+	var q: Dictionary = all if not all.is_empty() else grids[ room ]; for i in 3: g.set_shader_parameter( "p%d" % i, q.t[ i ] )
 	g.set_shader_parameter( "plo", q.lo ); g.set_shader_parameter( "phi", q.hi ); g.set_shader_parameter( "pn", q.n )
 func build( n: String ) -> Node3D:
 	var t := Time.get_ticks_msec()
@@ -53,6 +54,15 @@ func build( n: String ) -> Node3D:
 			for z in int( g.n[ 2 ] ): im.append( Image.create_from_data( int( g.n[ 0 ] ), int( g.n[ 1 ] ), false, Image.FORMAT_RGBAH, d.slice( z * s, ( z + 1 ) * s ) ) )
 			var x := ImageTexture3D.new(); x.create( Image.FORMAT_RGBAH, int( g.n[ 0 ] ), int( g.n[ 1 ] ), int( g.n[ 2 ] ), false, im ); q.t.append( x )
 		grids[ g.room ] = q
+	fuse( 0, 1. )
+	if FileAccess.file_exists( "res://world/%s.air" % n ):  # one lattice for the whole place: for whatever moves
+		var ah: Dictionary = JSON.parse_string( FileAccess.get_file_as_string( "res://world/%s.air.json" % n ) ); var d := FileAccess.get_file_as_bytes( "res://world/%s.air" % n ); var nx := int( ah.n[ 0 ] ); var ny := int( ah.n[ 1 ] ); var nz := int( ah.n[ 2 ] ); all = { id = "all", lo = v3( ah.lo ), hi = v3( ah.hi ), n = v3( ah.n ), t = [], names = ah.rooms }; var o := 0
+		for i in 4:
+			var im: Array[Image] = []; var z_ := nx * ny * ( 8 if i < 3 else 1 ); var fm := Image.FORMAT_RGBAH if i < 3 else Image.FORMAT_R8
+			for z in nz: im.append( Image.create_from_data( nx, ny, false, fm, d.slice( o, o + z_ ) ) ); o += z_
+			var x := ImageTexture3D.new(); x.create( fm, nx, ny, nz, false, im )
+			if i < 3: all.t.append( x )
+			else: all.who = x
 	for i in js.marks.size(): lamps.append( { m = js.marks[ i ], skins = [], lights = [] } )
 	var hold := {}
 	for i in js.marks.size():
@@ -88,6 +98,22 @@ func tv( l: Dictionary ):
 	var o = ClassDB.instantiate( "AreaLight3D" ); var z := v3( l.dir ); o.transform = Transform3D( Basis( v3( l.ux ), -z.cross( v3( l.ux ) ), -z ), v3( l.pos ) ); o.set_meta( "l", l ); o.name = "tv"; o.light_color = lin( v3( l.color ) ); o.light_energy = l.lumen / 100. / ( PI * PI ) * lum_( v3( l.color ) ); o.area_size = Vector2( l.shape[ 0 ], l.shape[ 1 ] ) * 2.; o.area_attenuation = 2.; o.area_range = 9.; o.shadow_enabled = false; add_child( o ); if l.lamp != null: lamps[ int( l.lamp ) ].lights.append( o )
 func mirrors( size := 256 ):  # what each room looks like from its middle, for reflections
 	for g in js.probes: var p := ReflectionProbe.new(); var lo := v3( g.lo ) - Vector3.ONE * .06; var hi := v3( g.hi ) + Vector3.ONE * .06; p.position = ( lo + hi ) / 2; p.size = hi - lo; p.origin_offset = Vector3( 0, -.05, 0 ); p.box_projection = true; p.interior = true; p.ambient_mode = ReflectionProbe.AMBIENT_DISABLED; p.enable_shadows = false; p.max_distance = 30; p.set_meta( "room", g.room ); caught.append( p ); p.update_mode = ReflectionProbe.UPDATE_ONCE; p.reflection_mask = 1 if g.room in [ "out", "street", "bridge" ] else 0xFFFFF; add_child( p )
+static var fuses: Image; static var fuset: ImageTexture
+static func fuse( i: int, k: float ):  # power of room number i for things that move
+	if fuses == null: fuses = Image.create( 64, 1, false, Image.FORMAT_R8 ); fuses.fill( Color.WHITE ); fuset = ImageTexture.create_from_image( fuses ); RenderingServer.global_shader_parameter_set( "power", fuset.get_rid() )
+	fuses.set_pixel( i, 0, Color( k, k, k ) ); fuset.update( fuses )
+func lamp( room: String, k: float ):  # the room's own lamps, 0 .. 1
+	lampon[ room ] = k
+	for mi in rooms.get( room, [] ): mi.set_instance_shader_parameter( "own", k )
+	for i in lamps.size():
+		var m: Dictionary = lamps[ i ].m; if m.room != room or m.kind != "lamp": continue
+		for l in lamps[ i ].lights: if not l.has_meta( "e" ): l.set_meta( "e", l.light_energy ); l.light_energy = l.get_meta( "e" ) * k; l.visible = k > .002
+	if not all.is_empty(): fuse( all.names.find( room ) + 1, k )
+	gleam( room, lerpf( .04, 1., k ) )
+func where( p: Vector3 ) -> String:  # which room is that
+	var best := ""; var bd := 1e9
+	for g in js.probes: var lo := v3( g.lo ); var hi := v3( g.hi ); var d := ( ( lo - p ).max( p - hi ).max( Vector3.ZERO ) * Vector3( 1, .3, 1 ) ).length(); if d < bd: bd = d; best = g.room
+	return best
 func gleam( room: String, k: float ):  # the caught pictures do not know that the lamps went out
 	for p in caught:
 		if p.get_meta( "room" ) == room: p.intensity = k
@@ -105,7 +131,9 @@ func meter( c: Transform3D ) -> float:  # exposure: mean of what lies ahead; dar
 	var s := 0.; var w := 0.
 	for t in [ [ 0., 1. ], [ 1., 1.5 ], [ 2., 1.5 ], [ 3., 1. ] ]: var e := level( c.origin - c.basis.z * t[ 0 ] ); if e > 0.: s += log( maxf( e, 1e-4 ) ) * t[ 1 ]; w += t[ 1 ]
 	return 1.0 * pow( exp( s / maxf( w, .01 ) ) + .004, -.80 ) if w > 0. else 8.
-func room_light( room: String ) -> Dictionary: var q: Dictionary = grids[ room ]; return { id = room, t = q.t, lo = q.lo, hi = q.hi, n = q.n }
+func room_light( room := "" ) -> Dictionary:
+	if room == "" and not all.is_empty(): return all
+	var q: Dictionary = grids[ room ]; return { id = room, t = q.t, lo = q.lo, hi = q.hi, n = q.n }
 func air( m: ShaderMaterial, names: Array ):  # sky light and lamp light of up to three lattices, for the mist
 	for i in names.size():
 		var g: Dictionary = {}

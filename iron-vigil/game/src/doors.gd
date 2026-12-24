@@ -19,7 +19,7 @@ func kick( q: Dictionary, dir: Vector3, f := 1. ) -> bool:  # -> did it give way
 	q.to = -1.; q.v = 620. * f * ( 1. if opens else -1. ); return true
 func push( q: Dictionary, p: Vector3, speed: float ):  # somebody walks into it
 	if q.shut: return
-	var sd := side( q, p ); q.v += ( -sd ) * speed * 60. * get_physics_process_delta_time() * 8.; q.to = -1.
+	var sd := side( q, p ); q.v = lerpf( q.v, -sd * speed * 78., .22 ); q.to = -1.
 func _physics_process( dt: float ):
 	for q in all:
 		if q.to < 0. and absf( q.v ) < .4: q.v = 0.; continue

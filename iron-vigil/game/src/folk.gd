@@ -69,6 +69,7 @@ static func stuff( q: Dictionary, p: Dictionary, c: Dictionary, vp: Texture2D, v
 	if lit:
 		for i in 3: g.set_shader_parameter( "p%d" % i, light.t[ i ] )
 		g.set_shader_parameter( "plo", light.lo ); g.set_shader_parameter( "phi", light.hi ); g.set_shader_parameter( "pn", light.n )
+		if light.has( "who" ): g.set_shader_parameter( "pr", light.who )
 	return g
 # ---- bodies and weapons moved by the engine ( body.gd, gun.gd ): the mesh is made once, a room only changes what its surfaces are lit by
 const LENS := preload( "res://fx/lens.gdshader" )

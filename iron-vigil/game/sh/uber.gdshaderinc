@@ -31,7 +31,7 @@ uniform sampler2DArray ld : filter_linear, repeat_disable;
 varying vec4 v0; varying vec4 v1; varying vec4 v2; varying float v3;
 #endif
 #ifdef PV
-uniform sampler3D p0 : filter_linear, repeat_disable; uniform sampler3D p1 : filter_linear, repeat_disable; uniform sampler3D p2 : filter_linear, repeat_disable; uniform vec3 plo; uniform vec3 phi; uniform vec3 pn;
+uniform sampler3D p0 : filter_linear, repeat_disable; uniform sampler3D p1 : filter_linear, repeat_disable; uniform sampler3D p2 : filter_linear, repeat_disable; uniform vec3 plo; uniform vec3 phi; uniform vec3 pn; uniform sampler3D pr : filter_nearest, repeat_disable, hint_default_black; global uniform sampler2D power;
 #endif
 global uniform float now;
 global uniform float therm;   // 1: seen by its heat
@@ -160,7 +160,7 @@ void fragment() {
 	vec3 r = vec3( v0.a, v1.a, v2.a ); sh = v3; e = lay( v0.rgb * flash.rgb + v1.rgb * o1 + v2.rgb * pw, r, wn, wn0 );
 #endif
 #ifdef PV
-	vec3 q = clamp( ( wp + wn0 * .07 - plo ) / ( phi - plo ), 0., 1. ) * ( pn - 1. ) / pn + .5 / pn; vec4 a0 = texture( p0, q ), a1 = texture( p1, q ), a2 = texture( p2, q ); vec3 r = vec3( a0.a, a1.a, a2.a ); e = ( a0.rgb * flash.rgb + a1.rgb * o1 + a2.rgb * pw ) * geo( r, wn );
+	vec3 q = clamp( ( wp + wn0 * .07 - plo ) / ( phi - plo ), 0., 1. ) * ( pn - 1. ) / pn + .5 / pn; vec4 a0 = texture( p0, q ), a1 = texture( p1, q ), a2 = texture( p2, q ); a1.rgb *= texelFetch( power, ivec2( int( texture( pr, q ).r * 255. + .5 ), 0 ), 0 ).r; vec3 r = vec3( a0.a, a1.a, a2.a ); e = ( a0.rgb * flash.rgb + a1.rgb * o1 + a2.rgb * pw ) * geo( r, wn );
 #endif
 	float ndv = clamp( dot( N, VIEW ), 0., 1. );
 #ifdef KIND_FACE

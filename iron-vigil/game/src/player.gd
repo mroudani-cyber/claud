@@ -1,0 +1,87 @@
+extends CharacterBody3D
+# player.gd : the commander himself: weight, stairs, doors, looking like a camera on a chest that a steady man carries, but smoother
+const Fighter := preload( "res://src/fighter.gd" ); const Solid := preload( "res://src/solid.gd" )
+var me := Fighter.new(); var pl: Node3D; var fx: Node3D; var shots: Node3D; var ears: Node3D; var doors: Node3D; var cam: Camera3D
+var want := { move = Vector2.ZERO, look = Vector2.ZERO, aim = false, fire = false, sprint = false, crouch = false, lean = 0., shield = false }; var act := []   # orders for one time: reload, use, kick, swap
+var ty := 0.; var tp := 0.; var ay := 0.; var ap := 0.; var cy := 0.; var cp := 0.; var cyv := 0.; var cpv := 0.; var v := Vector3.ZERO; var low := 0.; var crouch := 0.; var lean := 0.; var fresh := false; var cap := CapsuleShape3D.new(); var cs := CollisionShape3D.new(); var yy := 0.; var yv := 0.; var fall := 0.; var bodyyaw := 0.; var exposure := 1.; var expo := -1.; var fov := 74.; var fovk := 1.; var hint := ""; var near_ := {}; var health := 1.; var stamina := 1.; var floor_ := "wood"; var wait := []; var shotn := 0; var hurtt := 9.; var tilt := Vector3.ZERO; var tiltv := Vector3.ZERO; var threadt := 0.
+func setup( world: Node3D, place: Node3D, at: Vector3, yaw: float, weapons := [ "rifle", "pistol" ] ):
+	pl = place; collision_layer = 4; collision_mask = 1; cap.radius = .27; cap.height = 1.80; cs.shape = cap; cs.position.y = .90; add_child( cs ); floor_snap_length = .30; floor_max_angle = deg_to_rad( 50. ); position = at; ty = yaw; ay = yaw; cy = yaw; bodyyaw = yaw; yy = at.y; set_meta( "kind", "flesh" )
+	me.setup( "vigil", world, weapons, true ); me.light( pl.room_light() ); me.ground = ground_at; me.tell = told; cam = Camera3D.new(); cam.near = .025; cam.far = 1200.; cam.keep_aspect = Camera3D.KEEP_HEIGHT; world.add_child( cam ); cam.current = true
+func ray( a: Vector3, b: Vector3, mask := 1 ) -> Dictionary: var q := PhysicsRayQueryParameters3D.create( a, b, mask, [ get_rid() ] ); return get_world_3d().direct_space_state.intersect_ray( q )
+func ground_at( p: Vector3 ) -> float: var h := ray( Vector3( p.x, position.y + .55, p.z ), Vector3( p.x, position.y - .45, p.z ) ); return h.position.y - position.y if not h.is_empty() else 0.
+func told( w: String, d: Dictionary ):
+	match w:
+		"foot":
+			var h := ray( position + Vector3( 0, .3, 0 ), position - Vector3( 0, .3, 0 ), 2 ); if not h.is_empty(): floor_ = h.collider.get_meta( "kind", "wood" )
+			var n: String = { stone = "step_stone", tile = "step_stone", metal = "step_metal", cloth = "step_rug", soil = "step_wet" }.get( floor_, "step_wood" ); var hard: float = d.get( "hard", .5 ); ears.own( n, lerpf( -19., -7., clampf( hard, 0., 1. ) ) - 7. * crouch ); if me.spr > .4: ears.own( "armour", -23. )
+		"case": var g := me.gun; var T: Transform3D = me.body.node.global_transform * me.tg; var s := g.name == "pistol"; fx.case_( T * ( g.pts.get( "port", Vector3( -.02, .02, 0 ) ) ), velocity + T.basis * Vector3( -randf_range( 1.8, 2.9 ), randf_range( 1.0, 2.0 ), randf_range( -.9, .3 ) ), T.basis * Basis( Vector3( 1, 0, 0 ), PI / 2 ), s )
+		"drop": wait.append( [ .42, "magdrop" ] )
+		"cloth", "magout", "magnew", "magin", "seat", "release", "catch", "draw": ears.own( w if w != "magnew" else "cloth", { cloth = -16., magnew = -18., draw = -10. }.get( w, -7. ) )
+func shake( a: float ): tiltv += Vector3( randf_range( -1., 1. ), randf_range( -1., 1. ), randf_range( -1., 1. ) ) * a * 60.
+func use():
+	if near_.is_empty(): return
+	match near_.k:
+		"door":
+			var q: Dictionary = near_.q; var sd: float = doors.side( q, cam.global_position ); var H: Transform3D = doors.handle( q, sd ); var into: Vector3 = -H.basis.z * sd; me.reach_for( H.origin - into * .02 + Vector3( 0, .012, 0 ) - H.basis.x * -q.s * .01, into, Vector3( 0, -1, 0 ), Fighter.PINCH, .30 ); wait.append( [ .30, "do", func(): var r: String = doors.use( q, crouch > .5 ); ears.at( "handle" if r != "locked" else "bump", H.origin, -6. ); hint = r if r == "locked" else "" ] )
+		"lamp": var r: String = near_.room; me.reach_for( near_.p, near_.d, Vector3( 0, -1, 0 ), Fighter.PINCH, .12 ); wait.append( [ .32, "do", func(): pl.lamp( r, 0. if pl.lampon.get( r, 1. ) > .5 else 1. ); ears.at( "click", near_.get( "p", position ), -6. ) ] )
+func kick():
+	var d := -cam.global_basis.z; var b := {}; var bd := 1.55
+	for q in doors.all: var m: Vector3 = doors.mid( q ) - cam.global_position; m.y = 0; if m.length() < bd and m.normalized().dot( Vector3( d.x, 0, d.z ).normalized() ) > .6: bd = m.length(); b = q
+	tiltv += Vector3( -90., 0, 30. ); if b.is_empty(): return
+	wait.append( [ .16, "do", func(): if doors.kick( b, d ): shake( .8 ); fx.puff( 1, doors.mid( b ), d, .3, 1.4, 2.2, .3, Color( .6, .55, .5 ) ) ] )
+func _physics_process( dt: float ):
+	for w in wait: w[ 0 ] -= dt; if w[ 0 ] <= 0.: if w[ 1 ] is String and w[ 1 ] != "do": ears.at( w[ 1 ], position + Vector3( 0, .05, 0 ), -8. )
+	for w in wait: if w[ 0 ] <= 0. and w[ 1 ] == "do": w[ 2 ].call()
+	wait = wait.filter( func( w ): return w[ 0 ] > 0. )
+	for a in act:
+		match a:
+			"reload": me.reload()
+			"swap": me.swap( "pistol" if me.gun.name == "rifle" else "rifle" )
+			"use": use()
+			"kick": kick()
+	act.clear()
+	# ways of going: heavy to start, heavy to stop
+	var on := is_on_floor(); var mv: Vector2 = want.move.limit_length( 1. ); var spr: bool = want.sprint and mv.y > .5 and crouch < .3 and not me.busy() and stamina > .02 and not want.aim; crouch = move_toward( crouch, 1. if want.crouch or crouch > .05 and not want.crouch and test_move( transform, Vector3( 0, .5, 0 ) ) else 0., dt * 3.4 )
+	var sp := lerpf( 2.75, 1.35, crouch ); if want.aim: sp = minf( sp, 1.55 )
+	if me.shield_on: sp = minf( sp, 1.9 )
+	if spr: sp = 5.1
+	if mv.y < -.1: sp *= .72
+	elif absf( mv.x ) > .3 and not spr: sp *= .86
+	var B := Basis( Vector3.UP, deg_to_rad( cy ) ); var to := B * Vector3( -mv.x, 0, mv.y ) * sp; var ac := ( 10.5 if to.length() > v.length() else 13. ) if on else 1.5; v = v.lerp( to, 1. - exp( -dt * ac ) ); stamina = clampf( stamina + ( -dt / 14. if spr else dt / 9. ), 0., 1. ); me.tired = move_toward( me.tired, 1. - stamina, dt * .3 )
+	velocity = Vector3( v.x, velocity.y - 9.8 * dt if not on else -.4, v.z ); fall = minf( fall, velocity.y ); var h := lerpf( 1.80, 1.22, crouch ); cap.height = h; cs.position.y = h * .5; var was := position; var step_ := on and v.length() > .1
+	if step_:  # stairs: up over an edge of a hand's breadth
+		var d := Vector3( v.x, 0, v.z ) * dt * 1.6; if test_move( transform, d ) and not test_move( transform, Vector3( 0, .24, 0 ) ) and not test_move( transform.translated( Vector3( 0, .24, 0 ) ), d.normalized() * .12 ): var hh := ray( position + d.normalized() * ( .27 + .09 ) + Vector3( 0, .30, 0 ), position + d.normalized() * .36 - Vector3( 0, .05, 0 ) ); if not hh.is_empty() and hh.normal.y > .7 and hh.position.y > position.y + .02: position.y = hh.position.y + .005
+	move_and_slide(); if is_on_floor() and not on and fall < -2.: me.hbv.y += fall * .32; me.rpv.y += fall * .08; ears.own( "bump", clampf( -14. - fall * 1.6, -14., -3. ) ); shake( -fall * .05 )
+	if is_on_floor(): fall = 0.
+	for i in get_slide_collision_count():
+		var c := get_slide_collision( i ); var o := c.get_collider(); if o != null and o.has_meta( "door" ): for q in doors.all: if q.n == o.get_meta( "door" ): doors.push( q, position, minf( to.length(), 3.2 ) ); if spr and q.shut: kick()
+	var real := ( position - was ) / dt; v = v.lerp( Vector3( real.x, 0, real.z ), .3 )
+	var a := Fighter.spring( Vector3( yy, 0, 0 ), Vector3( yv, 0, 0 ), Vector3( position.y, 0, 0 ), 22., .95, dt ); yy = a[ 0 ].x; yv = a[ 1 ].x
+	# looking: the weapon goes where he wants, the eye comes after it, softly
+	var L: Vector2 = want.look; want.look = Vector2.ZERO; ty += L.x; tp = clampf( tp + L.y, -78., 72. ); ay = lerpf( ay, ty, 1. - exp( -dt * 38. ) ); ap = lerpf( ap, tp, 1. - exp( -dt * 38. ) ); var w := lerpf( 15., 24., me.aim ); var s2 := Fighter.spring( Vector3( cy, cp, 0 ), Vector3( cyv, cpv, 0 ), Vector3( ay, ap, 0 ), w, 1., dt ); cy = s2[ 0 ].x; cp = s2[ 0 ].y; cyv = s2[ 1 ].x; cpv = s2[ 1 ].y; var df := clampf( ay - cy, -9., 9. ); cy = ay - df
+	lean = move_toward( lean, want.lean, dt * 4.5 ); if absf( lean ) > .02: var e := cam.global_position; var hw := ray( position + Vector3( 0, h - .2, 0 ), position + Vector3( 0, h - .2, 0 ) + B * Vector3( -signf( lean ) * .50, 0, 0 ) ); if not hw.is_empty(): lean *= .6
+	# nothing goes into a wall: the weapon is drawn in when there is no room before it
+	var f := B * Vector3( 0, 0, 1 ); var o1 := Vector3( position.x, yy + h - .30, position.z ); var len_ := .98 if me.gun and me.gun.name == "rifle" else .72; var r1 := ray( o1, o1 + Basis( Vector3.UP, deg_to_rad( cy ) ) * Basis( Vector3( 1, 0, 0 ), deg_to_rad( cp ) ) * Vector3( -.08, 0, len_ ), 1 | 8 ); var gap: float = 1. if r1.is_empty() else r1.position.distance_to( o1 ) / len_; low = move_toward( low, clampf( ( .97 - gap ) * 2.6, 0., 1. ), dt * 5. )
+	me.pos = Vector3( position.x, yy, position.z ); me.yaw = cy; me.pitch = cp; me.ayaw = ay; me.apitch = ap; me.vel = Vector3( v.x, 0, v.z ); me.aiming = want.aim; me.sprint = spr; me.crouch = crouch; me.lean = lean; me.low = low; me.shield_on = want.shield; me.trigger = want.fire
+	if want.fire:
+		if not fresh or me.gun.K.auto:
+			var s := me.shoot()
+			if not s.is_empty(): shot( s )
+			elif not fresh and ( me.gun.held or me.gun.rounds <= 0 ) and not me.busy(): ears.own( "dry", -8. ); if me.gun.spare > 0: me.reload()
+		fresh = true
+	else: fresh = false
+	ap += me.apitch - ap; ay += me.ayaw - ay; tp = clampf( tp + ( me.apitch - tp ) * ( 1. if want.fire else 0. ), -78., 72. ) if false else tp
+	me.update( dt ); tick_gun( dt ); a = Fighter.spring( tilt, tiltv, Vector3.ZERO, 15., .55, dt ); tilt = a[ 0 ]; tiltv = a[ 1 ]; hurtt += dt; if hurtt > 5.: health = move_toward( health, 1., dt * .22 )
+	var E := me.eye * Transform3D( Basis( Vector3.UP, PI ), Vector3.ZERO ); E.basis = E.basis * Basis.from_euler( tilt * .0045 ); cam.global_transform = E; cam.fov = lerpf( fov, fov * ( .72 if me.gun and me.gun.name == "rifle" else .84 ), smoothstep( 0., 1., me.aim ) ) + 3.5 * me.spr; look_for()
+func shot( s: Dictionary ):
+	shots.fire( cam.global_position.lerp( s.from, .0 ) + s.dir * .25 if me.aim > .8 and cam.global_position.distance_to( s.from ) > .2 and not ray( cam.global_position, s.from, 2 ).is_empty() else s.from, ( s.dir + Vector3( randf() - .5, randf() - .5, randf() - .5 ) * .0009 ).normalized(), me.gun.K, [ get_rid() ] ); fx.flash( s.T, s.from, me.gun.name, me.gun.hot ); shotn += 1; tp += .10 * me.gun.K.rise * ( 1. - .3 * crouch ) * -1.; ty += randf_range( -.10, .08 ) * me.gun.K.rise
+	ears.own( me.gun.name, -3. ); ears.own( "rifle_room", -9. if me.gun.name == "rifle" else -15., 1. if me.gun.name == "rifle" else 1.15 ); threadt = .5
+func tick_gun( dt: float ):
+	threadt -= dt; if threadt < 0. and me.gun and me.gun.hot > .12: threadt = .22; var T: Transform3D = me.body.node.global_transform * me.tg; fx.thread( T * me.gun.pts.muzzle, me.gun.hot )
+func look_for():  # what can be used here
+	near_ = {}; var p := cam.global_position; var d := -cam.global_basis.z; var best := .80
+	for q in doors.all:
+		for sd in [ 1., -1. ]:
+			var H: Vector3 = doors.handle( q, sd ).origin; var k := H - p; if k.length() < 1.45 and k.normalized().dot( d ) > best and doors.side( q, p ) == sd: best = k.normalized().dot( d ); near_ = { k = "door", q = q, p = H, say = ( "Open" if q.a < 45. else "Close" ) if not q.lock else "Locked. Kick it in" }
+	for l in pl.get_meta( "switches", [] ): var k: Vector3 = l.p - p; if k.length() < 1.3 and k.normalized().dot( d ) > maxf( best, .92 ): best = k.normalized().dot( d ); near_ = { k = "lamp", room = l.room, p = l.p, d = -l.n, say = "Light" }
+func hurt( dmg: float, from: Vector3 ): health -= dmg; hurtt = 0.; shake( 1.4 ); me.hbv += Vector3( randf() - .5, -.3, randf() - .5 ) * .5; ears.own( "armour", -5. )
