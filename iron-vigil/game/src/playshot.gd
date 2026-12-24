@@ -1,7 +1,7 @@
 extends SceneTree
 # playshot.gd : plays by a list of orders and takes pictures.  -- out w h t t t ...   DO="t:order:x,..."
 const World := preload( "res://src/world.gd" )
-var w: Node3D; var out := ""; var shots := []; var i := 0; var orders := []; var wait := -1; var T := 0.; var cams := {}; var side: Camera3D
+var w: Node3D; var out := ""; var shots := []; var i := 0; var orders := []; var wait := -1; var T := 0.; var cams := {}; var side: Camera3D; var ov: ColorRect; const Main := preload( "res://src/main.gd" )
 func _initialize():
 	var a := OS.get_cmdline_user_args(); out = a[ 0 ]; get_root().size = Vector2i( int( a[ 1 ] ), int( a[ 2 ] ) ); for k in range( 3, a.size() ): shots.append( float( a[ k ] ) )
 	seed( 7 ); w = World.new(); get_root().add_child( w ); var p := ( OS.get_environment( "AT" ) if OS.get_environment( "AT" ) != "" else "3.4,3.6,205" ).split_floats( "," ); w.setup( OS.get_environment( "PLACE" ) if OS.get_environment( "PLACE" ) != "" else "vik1", Vector3( p[ 0 ], p[ 3 ] if p.size() > 3 else .02, p[ 1 ] ), p[ 2 ] ); w.still()
@@ -22,6 +22,7 @@ func order( n: String, x: float ):
 		"sprint": m.want.sprint = x > 0.
 		"crouch": m.want.crouch = x > 0.
 		"lean": m.want.lean = x
+		"nvg": w.nvg = x > 0.
 		"dark": w.pl.lamp( w.pl.where( m.position ), 1. - x )
 		"grid": RenderingServer.global_shader_parameter_set( "grid", x )
 		_: m.act.append( n )
@@ -36,6 +37,10 @@ func _process( _d ) -> bool:
 	get_root().disable_3d = wait < 0; w.me.scope.vpo.disable_3d = wait < 0   # nothing is drawn between the pictures
 	if wait < 0: return false
 	if wait == 0: w._process( 1. if i > 0 else 9. ); if i == 0: w.exp_ = w.pl.meter( w.me.cam.global_transform ) * 1.1; w.env.tonemap_exposure = w.exp_
+	if wait == 0 and w.nvg:
+		w.nvs = 1.; w.me.me.body.nv = 1.; w.env.tonemap_exposure = w.exp_ * World.gain( w.exp_ )
+		if ov == null: var cl := CanvasLayer.new(); get_root().add_child( cl ); ov = ColorRect.new(); ov.set_anchors_preset( Control.PRESET_FULL_RECT ); var om := ShaderMaterial.new(); om.shader = load( "res://fx/nvg.gdshader" ); ov.material = om; cl.add_child( ov )
+	if ov: Main.goggled( ov, ov.material, w )
 	wait += 1
 	if wait > ( 12 if i == 0 else 3 ): get_root().get_texture().get_image().save_png( "%s_%d.png" % [ out, i ] ); print( "shot %d t %.2f at %.1f s, pos %s room %s hint %s, exposure %.2f, %d puffs, %d chips, %d holes" % [ i, T, Time.get_ticks_msec() / 1000., w.me.position, w.pl.where( w.me.position ), w.me.near_.get( "say", "" ), w.exp_, w.fx.puffs.size(), w.fx.chips.size(), w.fx.nh ] ); i += 1; wait = -1
 	return false

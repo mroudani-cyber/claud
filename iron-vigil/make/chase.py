@@ -59,8 +59,8 @@ def spec( n, f ):
 	elif n == 'cuff': f.rope( ( 2, ) ); b( ( 2, ), 9, 25 ); b( ( 3, ), 5, 17 ); [ f.stamp( spray(), W_ * x, 78, .72, .9, flip=1., rot=180, halo=1.2 ) for x in ( 0., .25, -.25 ) ]
 	elif k == 'back': b( ( 2, 3 ), 3, 10 )
 	elif n == 'skull':
-		b( ( 2, 3 ), 6, 20 ); b( ( 0, 1 ), 6, 17 ); on = smooth_step( np.minimum.reduce( [ f.d[ ..., i ] for i in range( 4 ) ] ), 21, 21.5 ); [ f.panel( e * 34, 24, keep=on, taper=lambda y: np.interp( y, ( 0, H_ * .5, H_ ), ( .72, 1.1, .72 ) ) ) for e in ( 1, -1 ) ]
-		w = 1 - smooth_step( np.abs( f.X ), 6., 7. ); c = np.abs( np.sin( np.pi * ( f.Y + np.abs( f.X ) * 1. ) / 7. ) ); f.H += .6 * w * ( c ** .55 - .5 ); f.K = np.maximum( f.K, w * ( 1 - c ) ** 5 ); [ f.stamp( spray(), e * 108, H_ * .47, .62, .9, rot=90 * e, halo=1.2 ) for e in ( 1, -1 ) ]
+		b( ( 2, 3 ), 6, 20 ); on = smooth_step( np.minimum.reduce( [ f.d[ ..., i ] for i in range( 4 ) ] ), 21, 21.5 ); [ f.panel( e * 34, 24, keep=on, taper=lambda y: np.interp( y, ( 0, H_ * .5, H_ ), ( .72, 1.1, .72 ) ) ) for e in ( 1, -1 ) ]
+		w = 1 - smooth_step( np.abs( f.X ), 6., 7. ); c = np.abs( np.sin( np.pi * ( f.Y + np.abs( f.X ) * 1. ) / 7. ) ); f.H += .6 * w * ( c ** .55 - .5 ); f.K = np.maximum( f.K, w * ( 1 - c ) ** 5 )
 	elif n == 'brow': f.rope( ( 2, ), 5.5 ); b( ( 3, ), 5, 19 ); f.line( f.d[ ..., 2 ], 9, .8, .3, 1. )
 	elif n == 'visor': f.rope( ( 2, 3 ), 5.5 ); b( ( 2, ), 8, 21 ); b( ( 3, ), 8, 19 ); b( ( 0, 1 ), 6, 14 )
 	elif n == 'bevor': f.rope( ( 2, ) ); b( ( 2, ), 9, 24 ); b( ( 0, 1 ), 6, 15 ); on = smooth_step( f.d[ ..., 2 ], 25, 25.5 ); f.panel( 0, 26, keep=on )

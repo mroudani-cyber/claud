@@ -5,7 +5,7 @@ var pl: Node3D; var me: Fighter; var cam: Camera3D; var env: Environment; var ou
 var stage := OS.get_environment( "STAGE" ) != ""
 func set_stage( e: Environment ):  # a grey yard with one lamp: only to see how he moves
 	e.background_color = Color( .30, .33, .37 ); e.ambient_light_color = Color( .7, .75, .85 ); e.ambient_light_energy = .7; e.ssao_enabled = false; e.glow_enabled = false; e.reflected_light_source = Environment.REFLECTION_SOURCE_BG; var sk := Sky.new(); sk.sky_material = ProceduralSkyMaterial.new(); sk.radiance_size = Sky.RADIANCE_SIZE_64; e.sky = sk; e.background_mode = Environment.BG_SKY; e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	var f := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2( 60, 60 ); f.mesh = pm; var sm := ShaderMaterial.new(); sm.shader = Shader.new(); sm.shader.code = "shader_type spatial; varying vec3 w; void vertex() { w = VERTEX; } void fragment() { vec2 g = abs( fract( w.xz * 2. ) - .5 ); ALBEDO = vec3( .22 ) * ( .55 + .45 * smoothstep( .47, .46, max( g.x, g.y ) ) ); ROUGHNESS = .9; }"; f.material_override = sm; pl.add_child( f ); var d := DirectionalLight3D.new(); d.rotation_degrees = Vector3( -50, 35, 0 ); d.shadow_enabled = true; d.light_energy = 1.6; d.directional_shadow_max_distance = 12.; d.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; pl.add_child( d ); RenderingServer.directional_shadow_atlas_set_size( 1024, true ); get_root().positional_shadow_atlas_size = 512
+	var f := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2( 60, 60 ); f.mesh = pm; var sm := ShaderMaterial.new(); sm.shader = Shader.new(); sm.shader.code = "shader_type spatial; varying vec3 w; void vertex() { w = VERTEX; } void fragment() { vec2 g = abs( fract( w.xz * 2. ) - .5 ); ALBEDO = vec3( .22 ) * ( .55 + .45 * smoothstep( .47, .46, max( g.x, g.y ) ) ); ROUGHNESS = .9; }"; f.material_override = sm; pl.add_child( f ); var d := DirectionalLight3D.new(); d.rotation_degrees = Vector3( -50, 35, 0 ); d.shadow_enabled = true; d.light_energy = 1.6; d.directional_shadow_max_distance = 7.; d.shadow_normal_bias = 1.6; d.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; pl.add_child( d ); RenderingServer.directional_shadow_atlas_set_size( 4096, true ); get_root().positional_shadow_atlas_size = 512
 func _initialize():
 	var a := OS.get_cmdline_user_args(); out = a[ 0 ]; get_root().size = Vector2i( int( a[ 1 ] ), int( a[ 2 ] ) ); for k in range( 3, a.size(), 2 ): shots.append( [ a[ k ], float( a[ k + 1 ] ) ] )
 	pl = Node3D.new() if stage else Place.new(); get_root().add_child( pl ); if not stage: pl.build( "vik1" ); pl.mirrors()
@@ -22,6 +22,7 @@ func tick( dt: float ):
 	while not orders.is_empty() and T >= orders[ 0 ][ 0 ]:
 		var o: Array = orders.pop_front(); var x: float = o[ 2 ]
 		match o[ 1 ]:
+			"nvg": me.body.nv = 1.
 			"aim": me.aiming = true
 			"rest": me.aiming = false
 			"shoot": me.shoot()

@@ -91,4 +91,9 @@ func _physics_process( dt: float ):
 	others( dt ); shots.step( dt ); fx.step( dt ); loose.step( dt, wind ); odd = not odd; if odd: cloths.step( dt * 2., wind, me.position, me.v, me.cam.global_position )
 func _process( dt: float ):
 	Body.flush(); var e: float = pl.meter( me.cam.global_transform ) * 1.1; if exp_ < 0.: exp_ = e
-	exp_ = exp( lerpf( log( exp_ ), log( e ), 1. - exp( -dt * ( 1.6 if e < exp_ else .8 ) ) ) ); env.tonemap_exposure = exp_
+	exp_ = exp( lerpf( log( exp_ ), log( e ), 1. - exp( -dt * ( 1.6 if e < exp_ else .8 ) ) ) ); env.tonemap_exposure = exp_ * ( gain( exp_ ) if nvs > .55 else 1. )
+	var was := nvs; nvs = move_toward( nvs, 1. if nvg else 0., dt * 2.4 ); if was != nvs: me.me.body.nv = smoothstep( 0., 1., nvs )
+	if ( was < .92 and nvs >= .92 ) or ( was > .08 and nvs <= .08 ): ears.own( "catch", -11., 1.35 )
+static func gain( e: float ) -> float: return lerpf( 1., 26., smoothstep( 1.2, 9., e ) )   # the tubes turn themselves up
+var nvg := false; var nvs := 0.
+func goggles(): nvg = not nvg; ears.own( "cloth", -9. ); ears.own( "click", -7., .8 )

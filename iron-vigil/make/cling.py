@@ -109,7 +109,7 @@ def dressed( m, s, under, idx, nb, say=print ):  # parts of the finished suit ->
 		B.body( b, idx( b ), P, f, int( b in LOOSE ), kg( by[ b ] ), .25 if b in LOOSE else 0., at, cap=110 )
 	U = lambda *n: uq[ np.isin( main, [ nm.index( x ) for x in n ] ) ]
 	def hard( name, bones, bone, c, ax, un_=(), h=.0075, sph=False, cap=140, skip=(), keep=None ):
-		X = [ dense( p[ 'P' ], p[ 'F' ], p[ 'N' ], .004 )[ 0 ] for b in bones for p in by.get( b, [] ) if not p[ 'name' ].startswith( ( 'scarf', 'sc0', 'sc1', 'coat', 'plume', 'haute', 'be', 'spur', 'rowel', 'neck', 'pouch', 'flap', 'mag' ) + skip ) and p[ 'P' ].size ] + ( [ U( *un_ ) ] if un_ else [] ); X = np.concatenate( X ); X = X[ keep( X ) ] if keep else X; B.body( name, idx( bone ), X, solid( X, np.asarray( c, float ), ax, h, sph=sph ), cap=cap )
+		X = [ dense( p[ 'P' ], p[ 'F' ], p[ 'N' ], .004 )[ 0 ] for b in bones for p in by.get( b, [] ) if not p[ 'name' ].startswith( ( 'scarf', 'sc0', 'sc1', 'coat', 'plume', 'haute', 'nvg', 'be', 'spur', 'rowel', 'neck', 'pouch', 'flap', 'mag' ) + skip ) and p[ 'P' ].size ] + ( [ U( *un_ ) ] if un_ else [] ); X = np.concatenate( X ); X = X[ keep( X ) ] if keep else X; B.body( name, idx( bone ), X, solid( X, np.asarray( c, float ), ax, h, sph=sph ), cap=cap )
 	hard( 'trunk', ( 'chest', ), 'chest', ( 0, J[ 'chest' ][ 1 ], -.012 ), ( 0, 1, 0 ), ( 'chest', 'waist' ) ); hard( 'hips', ( 'pelvis', 'fauld1', 'fauld2' ), 'pelvis', ( 0, J[ 'pelvis' ][ 1 ], -.012 ), ( 0, 1, 0 ), ( 'pelvis', ), skip=( 'belt', 'bbuckle', 'bpin' ) )
 	hard( 'skull', ( 'head', ), 'head', J[ 'head' ] + ( 0, .10, .0 ), ( 0, 1, 0 ), sph=True )
 	for a in 'lr':

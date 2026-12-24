@@ -12,6 +12,7 @@ func _ready():
 		for k in S: S[ k ] = c.get_value( "s", k, S[ k ] )
 	if "--window" in OS.get_cmdline_user_args(): S.full = false
 	process_mode = Node.PROCESS_MODE_ALWAYS; ui = CanvasLayer.new(); add_child( ui ); hud = Control.new(); hud.set_anchors_preset( Control.PRESET_FULL_RECT ); hud.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child( hud ); hud.visible = false
+	nvr = ColorRect.new(); nvr.set_anchors_preset( Control.PRESET_FULL_RECT ); nvr.mouse_filter = Control.MOUSE_FILTER_IGNORE; nvm = ShaderMaterial.new(); nvm.shader = load( "res://fx/nvg.gdshader" ); nvr.material = nvm; nvr.visible = false; hud.add_child( nvr )
 	hurt = ColorRect.new(); hurt.set_anchors_preset( Control.PRESET_FULL_RECT ); hurt.color = Color( .3, 0, 0, 0 ); hurt.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child( hurt )
 	ammo = lab( "", "Medium", 34 ); ammo.set_anchors_and_offsets_preset( Control.PRESET_BOTTOM_RIGHT ); ammo.offset_left = -420; ammo.offset_right = -64; ammo.offset_top = -104; ammo.offset_bottom = -54; ammo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; hud.add_child( ammo )
 	hint = lab( "", "Medium", 24 ); hint.set_anchors_and_offsets_preset( Control.PRESET_CENTER_BOTTOM ); hint.offset_left = -400; hint.offset_right = 400; hint.offset_top = -270; hint.offset_bottom = -230; hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; hud.add_child( hint )
@@ -48,7 +49,7 @@ func settings():
 func key( k: int ) -> String: return OS.get_keycode_string( DisplayServer.keyboard_get_keycode_from_physical( k ) )
 func controls():
 	clear(); head.text = "Controls"
-	for q in [ [ "%s %s %s %s" % [ key( KEY_W ), key( KEY_A ), key( KEY_S ), key( KEY_D ) ], "Walk" ], [ "Shift", "Run" ], [ key( KEY_C ), "Crouch" ], [ "%s  %s" % [ key( KEY_Q ), key( KEY_E ) ], "Lean" ], [ "Right mouse", "Aim" ], [ "Left mouse", "Fire" ], [ key( KEY_R ), "Reload" ], [ key( KEY_F ), "Open or close a door" ], [ key( KEY_V ), "Kick" ], [ "1  2  or wheel", "Rifle, pistol" ], [ "Wheel while aiming", "Scope 2x to 6x" ], [ key( KEY_L ), "Lights in this room" ], [ "Esc", "Pause" ] ]:
+	for q in [ [ "%s %s %s %s" % [ key( KEY_W ), key( KEY_A ), key( KEY_S ), key( KEY_D ) ], "Walk" ], [ key( KEY_N ), "Night vision" ], [ "Shift", "Run" ], [ key( KEY_C ), "Crouch" ], [ "%s  %s" % [ key( KEY_Q ), key( KEY_E ) ], "Lean" ], [ "Right mouse", "Aim" ], [ "Left mouse", "Fire" ], [ key( KEY_R ), "Reload" ], [ key( KEY_F ), "Open or close a door" ], [ key( KEY_V ), "Kick" ], [ "1  2  or wheel", "Rifle, pistol" ], [ "Wheel while aiming", "Scope 2x to 6x" ], [ key( KEY_L ), "Lights in this room" ], [ "Esc", "Pause" ] ]:
 		var h := HBoxContainer.new(); var a := lab( q[ 0 ], "Medium", 24 ); a.custom_minimum_size.x = 260; h.add_child( a ); h.add_child( lab( q[ 1 ], "Regular", 24, Color( .84, .86, .86 ) ) ); box.add_child( h )
 	row( "Back", home )
 func play():
@@ -70,6 +71,7 @@ func _unhandled_input( e: InputEvent ):
 		match e.button_index:
 			JOY_BUTTON_X: m.act.append( "use" if not m.near_.is_empty() else "reload" )
 			JOY_BUTTON_Y: m.act.append( "swap" )
+			JOY_BUTTON_DPAD_UP: w.goggles()
 			JOY_BUTTON_RIGHT_STICK: m.act.append( "kick" )
 			JOY_BUTTON_START: stop()
 	elif e is InputEventKey and e.pressed and not e.echo:
@@ -77,10 +79,15 @@ func _unhandled_input( e: InputEvent ):
 			KEY_ESCAPE: stop()
 			KEY_R: m.act.append( "reload" )
 			KEY_F: m.act.append( "use" )
+			KEY_N: w.goggles()
 			KEY_V: m.act.append( "kick" )
 			KEY_1: if m.me.gun and m.me.gun.name != "rifle": m.act.append( "swap" )
 			KEY_2: if m.me.gun and m.me.gun.name != "pistol": m.act.append( "swap" )
 			KEY_L: var r: String = w.pl.where( m.position ); w.pl.lamp( r, 0. if w.pl.lampon.get( r, 1. ) > .5 else 1. ); w.ears.own( "click", -8. )
+var nvr: ColorRect; var nvm: ShaderMaterial
+static func goggled( r: ColorRect, m: ShaderMaterial, w_ ):
+	r.visible = w_.nvs > .001; if not r.visible: return
+	var z: Vector2 = r.get_viewport_rect().size; for a in [ [ "t", Time.get_ticks_msec() / 1000. ], [ "asp", z.x / z.y ], [ "slide", smoothstep( .25, .85, w_.nvs ) ], [ "on", smoothstep( .8, 1., w_.nvs ) ], [ "dark", smoothstep( 6., 60., w_.exp_ ) ] ]: m.set_shader_parameter( a[ 0 ], a[ 1 ] )
 func dn( k: int ) -> float: return 1. if Input.is_physical_key_pressed( k ) else 0.
 func ax( a: int ) -> float: var x := Input.get_joy_axis( 0, a ); return x if absf( x ) > .14 else 0.
 func _process( dt: float ):
@@ -93,4 +100,4 @@ func _process( dt: float ):
 	if state == "title": tt += dt; tc.look_at_from_position( Vector3( 1.0 + .25 * sin( tt * .11 ), 1.5 + .04 * sin( tt * .17 ), 3.9 + .15 * sin( tt * .08 ) ), Vector3( 3.6 + .5 * sin( tt * .07 ), .95, 1.4 ) ); return
 	if state != "play": return
 	var m = w.me; m.want.move = Vector2( dn( KEY_D ) - dn( KEY_A ) + ax( JOY_AXIS_LEFT_X ), dn( KEY_W ) - dn( KEY_S ) - ax( JOY_AXIS_LEFT_Y ) ); m.want.look += Vector2( -ax( JOY_AXIS_RIGHT_X ), ax( JOY_AXIS_RIGHT_Y ) ) * dt * 150.; m.want.sprint = dn( KEY_SHIFT ) > 0. or Input.is_joy_button_pressed( 0, JOY_BUTTON_LEFT_STICK ); m.want.crouch = dn( KEY_C ) + dn( KEY_CTRL ) > 0. or Input.is_joy_button_pressed( 0, JOY_BUTTON_B ); m.want.lean = dn( KEY_E ) - dn( KEY_Q ); m.want.aim = Input.is_mouse_button_pressed( MOUSE_BUTTON_RIGHT ) or ax( JOY_AXIS_TRIGGER_LEFT ) > .4; m.want.fire = Input.is_mouse_button_pressed( MOUSE_BUTTON_LEFT ) or ax( JOY_AXIS_TRIGGER_RIGHT ) > .4
-	var g = m.me.gun; ammo.text = "%d / %d" % [ g.rounds, g.spare ] if g else ""; hint.text = ( m.near_.say if m.near_.get( "q", {} ).get( "lock", false ) else "%s   %s" % [ key( KEY_F ), m.near_.say ] ) if not m.near_.is_empty() else ""; hurt.color.a = clampf( 1. - m.health, 0., .6 ); tellt -= dt; tell.modulate.a = clampf( tellt, 0., 1. )
+	goggled( nvr, nvm, w ); var g = m.me.gun; ammo.text = "%d / %d" % [ g.rounds, g.spare ] if g else ""; hint.text = ( m.near_.say if m.near_.get( "q", {} ).get( "lock", false ) else "%s   %s" % [ key( KEY_F ), m.near_.say ] ) if not m.near_.is_empty() else ""; hurt.color.a = clampf( 1. - m.health, 0., .6 ); tellt -= dt; tell.modulate.a = clampf( tellt, 0., 1. )

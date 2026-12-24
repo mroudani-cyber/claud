@@ -45,7 +45,7 @@ func setup( n: String, parent: Node3D, first := false ):
 	if first:  # he does not see his own head, but it throws its shadow
 		row2 = line(); shade = MeshInstance3D.new(); shade.mesh = Folk.live_mesh( n, sheet, 1 ); shade.set_instance_shader_parameter( "row", row2 ); shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; node.add_child( shade ); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for b in q.bones:
-			if b in [ "head", "neck" ] or b.begins_with( "nape" ) or b.begins_with( "neck" ) or b.begins_with( "pl" ): hidden.append( int( bones[ b ] ) )
+			if b in [ "head", "neck", "nvg" ] or b.begins_with( "nape" ) or b.begins_with( "neck" ) or b.begins_with( "pl" ): hidden.append( int( bones[ b ] ) )
 func light( l: Dictionary ):
 	if room == l: return
 	room = l; Folk.dress( mi, name, l, away )
@@ -77,6 +77,9 @@ func leg( e: int, ankle: Vector3, foot: Basis, pole: Vector3, toe := 0. ):
 	G[ o + THI ] = frame( m[ 0 ] - h, pole ) * frame( J[ o + SHA ] - J[ o + THI ], z ).transposed(); G[ o + SHA ] = frame( m[ 1 ] - m[ 0 ], pole ) * frame( J[ o + FOO ] - J[ o + SHA ], z ).transposed(); G[ o + FOO ] = foot; G[ o + TOE ] = foot * rv( -toe )
 	for i in range( o + THI, o + 8 ): var p := par[ i ]; P[ i ] = P[ p ] + G[ p ] * ( J[ i ] - J[ p ] )
 func skin( i: int ) -> Transform3D: return Transform3D( G[ i ], P[ i ] - G[ i ] * J[ i ] )
+func nvp() -> Vector3:
+	for x in q.extra: if x[ 0 ] == "nvg": return v( x[ 1 ] )
+	return Vector3()
 func write():
 	for i in 22: put( row, i, skin( i ) )
 	for e in 2:
@@ -93,6 +96,7 @@ func write():
 		else: r = G[ a ] * part_turn( G[ a ].transposed() * G[ b ], f ); c = c.lerp( at( b, p ), f )
 		put( row, x[ 0 ], Transform3D( r, c - r * p ) )
 	if not sh.is_empty(): shield()
+	if bones.has( "nvg" ): var np := nvp(); var hb := skin( HEA ); var nb := Basis( Vector3( 1, 0, 0 ), deg_to_rad( lerpf( -112., 0., nv ) ) ); put( row, bones.nvg, hb * Transform3D( nb, np - nb * np ) )
 	if cl_: cling()
 	hang()
 	if row2 >= 0:
@@ -103,7 +107,7 @@ func write():
 			data[ o + b * 12 + 3 ] = root.x; data[ o + b * 12 + 7 ] = root.y; data[ o + b * 12 + 11 ] = root.z
 	fresh = true
 # ---- what he wears touches ( native/cling.c ): plates push each other aside, cloth lies on what is beneath it, the sword hangs on its slings
-static var solver: Object; static var first_ := {}; var cl_ := 0; var cm: Array[MeshInstance3D] = []; var props := {}; var boxes := PackedFloat32Array(); var boxt := 0; var last2 := -1.; var spent := 0; var deep := false; var seen_ := false; static var keep := false; static var fed := []
+static var solver: Object; static var first_ := {}; var cl_ := 0; var cm: Array[MeshInstance3D] = []; var props := {}; var boxes := PackedFloat32Array(); var boxt := 0; var last2 := -1.; var spent := 0; var deep := false; var seen_ := false; var nv := 0.; static var keep := false; static var fed := []
 func wear():
 	if cl_ or not q.has( "cling" ) or not ClassDB.class_exists( "Cling" ): return
 	if solver == null: solver = ClassDB.instantiate( "Cling" )

@@ -99,7 +99,7 @@ func update( dt: float ):
 	var tn := gait.turn; var mv := gait.mv; body.root = Vector3( 0, body.J[ 0 ].y - .04 - cs * .50, -.03 - cs * .11 ) + gait.hip; body.G[ Body.PEL ] = Body.rv( 5. + cs * 6. + tn.x + spr * 7., -17. * ( 1. - mv ) * ( 1. - spr ) + tn.y, tn.z + lean * 5. )
 	var lx := 8. + cs * 13. + pitch * .36 + spr * 11. + aim * 2.5 + .5 * brth + clampf( lv.z, -2., 4. ) * .8; var cy := -11. * ( 1. - spr ) - ( tn.y - clampf( rad_to_deg( gait.dir ), -60., 60. ) * .55 * mv ) * .75 + clampf( rad_to_deg( gait.dir ), -60., 60. ) * .10 * mv; var cz := lean * 17. - tn.z * .5
 	for x in [ [ Body.BEL, .35 ], [ Body.WAI, .7 ], [ Body.CHE, 1. ] ]: var f: float = x[ 1 ]; body.G[ x[ 0 ] ] = Body.rv( lx * f, lerpf( tn.y, cy, f ) - ( 1. - mv ) * 17. * ( 1. - f ) * ( 1. - spr ), cz * f )
-	var hr := lean * 7. + aim * 3.; body.G[ Body.HEA ] = Body.rv( pitch, 0., hr ); body.G[ Body.NEC ] = Body.rv( lerpf( lx, pitch, .5 ), cy * .4, lerpf( cz, hr, .5 ) ); body.fk(); body.root += E - body.at( Body.HEA, body.J[ Body.HEA ] + eo ); body.fk()
+	var hr := lean * 7. + aim * ( 3. if seen or gun == null or gun.name == "pistol" else 9. ); body.G[ Body.HEA ] = Body.rv( pitch, 0., hr ); body.G[ Body.NEC ] = Body.rv( lerpf( lx, pitch, .5 ), cy * .4, lerpf( cz, hr, .5 ) ); body.fk(); body.root += E - body.at( Body.HEA, body.J[ Body.HEA ] + eo ); body.fk()
 	var cam := Basis.from_euler( Vector3( deg_to_rad( pitch + cr.x * .5 + hurt * 2. ), deg_to_rad( cr.y * .35 ), deg_to_rad( lean * 5. + cr.z * .35 + tn.z * .16 * mv ) ), EULER_ORDER_YXZ ); eye = N * Transform3D( cam, E )
 	# legs
 	for e in 2: var f: Dictionary = gait.foot[ e ]; var fb: Basis = f.t.basis; var pole := fb.x.cross( Vector3.UP ).normalized() + Vector3( .22 if e == 0 else -.22, .15, 0 ) * lerpf( 1., .3, mv ); body.leg( e, f.t.origin, fb, pole, f.toe )
@@ -108,7 +108,7 @@ func update( dt: float ):
 	ly = ayaw; lp = apitch; reset = false
 func weapon( dt: float, E: Vector3, lv: Vector3, brth: float ):
 	var pist := gun.name == "pistol"; var hip := ( Vector3( -.092, -.138, .275 ) if seen else Vector3( -.112, -.182, .245 ) ) if not pist else Vector3( -.125, -.130, .470 ); var hr := Vector3( -1.2, 2.4, 3. ) if not pist else Vector3( 1.5, 3.4, 7. ); var ep: Vector3 = -gun.pts.eye if not pist else Vector3( 0, -.030, .47 if seen else .60 ); var tp := hip.lerp( ep, ease_( aim ) ); var tq := hr * ( 1. - aim ); tp += Vector3( 0, .018, -.03 ) * crouch * ( 1. - aim ); tq.z += -7. * crouch * ( 1. - aim )
-	if not seen: tp.y -= .13 * spr; tq.x += 22. * spr
+	if not seen: tp.y -= .13 * spr; tq.x += 22. * spr; if not pist: tp += Vector3( -.118, -.052, .055 ) * ease_( aim )   # a closed helmet cannot lie on the stock: he holds it against the shoulder beside the cheek
 	tp = tp.lerp( Vector3( -.070, -.128, .285 ) if not pist else Vector3( -.09, -.165, .36 ), spr ); tq = tq.lerp( Vector3( -6, 44, 26 ) if not pist else Vector3( -34, 14, 6 ), spr ); tp = tp.lerp( Vector3( -.07, -.20, .10 ), lo ); tq = tq.lerp( Vector3( 38, 14, 6 ), lo )
 	if busy():
 		act.t += dt; tp += Fighter_track( act.t, act.get( "gp", [] ) ) * ( 1. - .35 * aim ); tq += Fighter_track( act.t, act.get( "gr", [] ) )

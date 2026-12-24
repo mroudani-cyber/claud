@@ -138,7 +138,11 @@ void fragment() {
 	if( !FRONT_FACING ) n0 = -n0;  // a lock is lit by where it lies on the head, whichever side of it is seen
 #endif
 #ifdef FOLK
-	tint = dyed( tint ); vec3 dx = dFdx( VERTEX ), dy = dFdy( VERTEX ); vec2 ux = dFdx( UV ), uy = dFdy( UV ); vec3 t1 = dx * uy.y - dy * ux.y, b1 = dy * ux.x - dx * uy.x; float dd = sign( ux.x * uy.y - uy.x * ux.y ); t1 = t1 * dd - n0 * dot( n0, t1 * dd ); b1 = b1 * dd - n0 * dot( n0, b1 * dd ); tx = dot( t1, t1 ) > 1e-20 ? normalize( t1 ) : vec3( 1., 0., 0. ); ty = dot( b1, b1 ) > 1e-20 ? -normalize( b1 ) : cross( n0, tx );
+	tint = dyed( tint ); vec3 dx = dFdx( VERTEX ), dy = dFdy( VERTEX );
+#ifndef KIND_HAIR
+	{ vec3 g_ = cross( dx, dy ); if( dot( n0, g_ ) * dot( g_, VIEW ) < 0. ) n0 = -n0; }   // cloth has two sides, and light falls on the one that is seen
+#endif
+	 vec2 ux = dFdx( UV ), uy = dFdy( UV ); vec3 t1 = dx * uy.y - dy * ux.y, b1 = dy * ux.x - dx * uy.x; float dd = sign( ux.x * uy.y - uy.x * ux.y ); t1 = t1 * dd - n0 * dot( n0, t1 * dd ); b1 = b1 * dd - n0 * dot( n0, b1 * dd ); tx = dot( t1, t1 ) > 1e-20 ? normalize( t1 ) : vec3( 1., 0., 0. ); ty = dot( b1, b1 ) > 1e-20 ? -normalize( b1 ) : cross( n0, tx );
 #endif
 	vec4 a = vec4( 1. ), b = vec4( .5, .5, .5, 1. ); vec3 alb = mul * tint; float ro = .5; vec3 nt = vec3( 0., 0., 1. );
 #if defined( KIND_PRINT ) || defined( KIND_SCREEN )
