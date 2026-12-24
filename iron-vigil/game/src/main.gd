@@ -1,0 +1,95 @@
+extends Node
+# main.gd : title, settings, pause, what is written over the picture, and the player's hands on keyboard, mouse or gamepad
+const World := preload( "res://src/world.gd" ); const CFG := "user://settings.cfg"
+var w: Node3D; var F := {}; var ui: CanvasLayer; var hud: Control; var menu: Control; var box: VBoxContainer; var head: Label; var cover: ColorRect; var note: Label; var state := "load"; var n := 0; var ammo: Label; var hint: Label; var tell: Label; var hurt: ColorRect; var tc: Camera3D; var tt := 0.; var tellt := 0.
+var S := { full = true, vsync = true, scale = 1., aa = 2, shadow = 2, ao = true, sens = .10, fov = 74., vol = .9, invert = false, glow = true }
+func font( k: String ) -> Font: return F[ k ]
+func lab( s: String, k: String, z: int, c := Color( .94, .95, .94 ) ) -> Label: var l := Label.new(); l.text = s; l.add_theme_font_override( "font", font( k ) ); l.add_theme_font_size_override( "font_size", z ); l.add_theme_color_override( "font_color", c ); l.add_theme_color_override( "font_shadow_color", Color( 0, 0, 0, .55 ) ); l.add_theme_constant_override( "shadow_offset_y", 1 ); return l
+func _ready():
+	for f in [ "InterDisplay-Thin", "InterDisplay-Light", "Inter-Regular", "Inter-Medium", "Inter-SemiBold" ]: F[ f.get_slice( "-", 1 ) ] = load( "res://type/%s.otf" % f )
+	var c := ConfigFile.new()
+	if c.load( CFG ) == OK:
+		for k in S: S[ k ] = c.get_value( "s", k, S[ k ] )
+	if "--window" in OS.get_cmdline_user_args(): S.full = false
+	process_mode = Node.PROCESS_MODE_ALWAYS; ui = CanvasLayer.new(); add_child( ui ); hud = Control.new(); hud.set_anchors_preset( Control.PRESET_FULL_RECT ); hud.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child( hud ); hud.visible = false
+	hurt = ColorRect.new(); hurt.set_anchors_preset( Control.PRESET_FULL_RECT ); hurt.color = Color( .3, 0, 0, 0 ); hurt.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child( hurt )
+	ammo = lab( "", "Medium", 34 ); ammo.set_anchors_and_offsets_preset( Control.PRESET_BOTTOM_RIGHT ); ammo.offset_left = -420; ammo.offset_right = -64; ammo.offset_top = -104; ammo.offset_bottom = -54; ammo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; hud.add_child( ammo )
+	hint = lab( "", "Medium", 24 ); hint.set_anchors_and_offsets_preset( Control.PRESET_CENTER_BOTTOM ); hint.offset_left = -400; hint.offset_right = 400; hint.offset_top = -270; hint.offset_bottom = -230; hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; hud.add_child( hint )
+	tell = lab( "", "Regular", 21, Color( .90, .92, .92, .9 ) ); tell.position = Vector2( 64, 56 ); hud.add_child( tell )
+	menu = Control.new(); menu.set_anchors_preset( Control.PRESET_FULL_RECT ); ui.add_child( menu ); var sh := TextureRect.new(); var gt := GradientTexture2D.new(); var gr := Gradient.new(); gr.set_color( 0, Color( 0, 0, 0, .82 ) ); gr.set_color( 1, Color( 0, 0, 0, .12 ) ); gt.gradient = gr; sh.texture = gt; sh.set_anchors_preset( Control.PRESET_FULL_RECT ); sh.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; sh.stretch_mode = TextureRect.STRETCH_SCALE; menu.add_child( sh )
+	head = lab( "IRON VIGIL", "Thin", 92 ); head.position = Vector2( 120, 150 ); menu.add_child( head ); box = VBoxContainer.new(); box.position = Vector2( 124, 340 ); box.add_theme_constant_override( "separation", 8 ); menu.add_child( box )
+	var v := lab( "Test build 0.1", "Regular", 18, Color( .8, .82, .84, .7 ) ); v.set_anchors_and_offsets_preset( Control.PRESET_BOTTOM_LEFT ); v.offset_left = 126; v.offset_top = -80; menu.add_child( v ); menu.visible = false
+	cover = ColorRect.new(); cover.color = Color( .010, .011, .013 ); cover.set_anchors_preset( Control.PRESET_FULL_RECT ); ui.add_child( cover ); note = lab( "Loading", "Light", 30 ); note.set_anchors_and_offsets_preset( Control.PRESET_CENTER ); note.offset_left = -500; note.offset_right = 500; note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; cover.add_child( note )
+	seed( Time.get_ticks_usec() ); apply()
+func apply():
+	var c := ConfigFile.new()
+	for k in S: c.set_value( "s", k, S[ k ] )
+	c.save( CFG ); var r := get_viewport(); DisplayServer.window_set_mode( DisplayServer.WINDOW_MODE_FULLSCREEN if S.full else DisplayServer.WINDOW_MODE_WINDOWED ); DisplayServer.window_set_vsync_mode( DisplayServer.VSYNC_ENABLED if S.vsync else DisplayServer.VSYNC_DISABLED )
+	r.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if S.scale < .99 else Viewport.SCALING_3D_MODE_BILINEAR; r.scaling_3d_scale = S.scale; r.msaa_3d = [ Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_8X ][ S.aa ]; r.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if S.aa == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
+	RenderingServer.positional_soft_shadow_filter_set_quality( [ RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_HIGH, RenderingServer.SHADOW_QUALITY_SOFT_ULTRA ][ S.shadow ] ); r.positional_shadow_atlas_size = [ 2048, 4096, 8192, 8192 ][ S.shadow ]
+	AudioServer.set_bus_volume_db( 0, linear_to_db( maxf( S.vol, .0001 ) ) )
+	if w: w.env.ssao_enabled = S.ao; w.env.glow_enabled = S.glow; w.me.fov = S.fov
+func clear():
+	for c in box.get_children(): box.remove_child( c ); c.queue_free()
+func row( s: String, f: Callable ) -> Button:
+	var b := Button.new(); b.text = s; b.flat = true; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size = Vector2( 560, 46 ); b.add_theme_font_override( "font", font( "Regular" ) ); b.add_theme_font_size_override( "font_size", 28 ); b.add_theme_color_override( "font_color", Color( .84, .86, .86 ) ); b.add_theme_color_override( "font_hover_color", Color( 1., .84, .58 ) ); b.add_theme_color_override( "font_focus_color", Color( 1., .84, .58 ) ); b.pressed.connect( f ); box.add_child( b ); return b
+func home():
+	clear(); head.text = "IRON VIGIL"; row( "Continue" if state == "pause" else "Play", play ).grab_focus(); row( "Settings", settings ); row( "Controls", controls )
+	if state == "pause": row( "Start again", func(): get_tree().paused = false; get_tree().reload_current_scene() )
+	row( "Quit", func(): get_tree().quit() )
+func pick( name_: String, key: String, vals: Array, says: Array ):
+	var i := 0
+	for j in vals.size(): if is_equal_approx( float( vals[ j ] ), float( S[ key ] ) ): i = j
+	var b: Button; b = row( "%s      %s" % [ name_, says[ i ] ], func(): var j := ( vals.find( vals[ i ] ) + 1 ) % vals.size(); S[ key ] = vals[ j ]; apply(); var at := b.get_index(); settings(); ( box.get_child( at ) as Button ).grab_focus() )
+func settings():
+	clear(); head.text = "Settings"
+	pick( "Window", "full", [ true, false ], [ "Full screen", "Windowed" ] ); pick( "Sync to screen", "vsync", [ true, false ], [ "On", "Off" ] ); pick( "Render scale", "scale", [ 1., .85, .77, .67, .5 ], [ "100 %", "85 %", "77 %", "67 %", "50 %" ] ); pick( "Edge smoothing", "aa", [ 0, 1, 2, 3 ], [ "Fast", "2x", "4x", "8x" ] ); pick( "Shadows", "shadow", [ 0, 1, 2, 3 ], [ "Low", "Medium", "High", "Ultra" ] ); pick( "Contact shading", "ao", [ true, false ], [ "On", "Off" ] )
+	pick( "Field of view", "fov", [ 64., 74., 82., 90. ], [ "64", "74", "82", "90" ] ); pick( "Mouse speed", "sens", [ .04, .06, .08, .10, .13, .17, .22 ], [ "1", "2", "3", "4", "5", "6", "7" ] ); pick( "Invert look", "invert", [ false, true ], [ "Off", "On" ] ); pick( "Volume", "vol", [ 0., .25, .5, .75, .9, 1. ], [ "Off", "25 %", "50 %", "75 %", "90 %", "100 %" ] ); row( "Back", home )
+func key( k: int ) -> String: return OS.get_keycode_string( DisplayServer.keyboard_get_keycode_from_physical( k ) )
+func controls():
+	clear(); head.text = "Controls"
+	for q in [ [ "%s %s %s %s" % [ key( KEY_W ), key( KEY_A ), key( KEY_S ), key( KEY_D ) ], "Walk" ], [ "Shift", "Run" ], [ key( KEY_C ), "Crouch" ], [ "%s  %s" % [ key( KEY_Q ), key( KEY_E ) ], "Lean" ], [ "Right mouse", "Aim" ], [ "Left mouse", "Fire" ], [ key( KEY_R ), "Reload" ], [ key( KEY_F ), "Open or close a door" ], [ key( KEY_V ), "Kick" ], [ "1  2  or wheel", "Rifle, pistol" ], [ key( KEY_G ), "Shield" ], [ key( KEY_L ), "Lights in this room" ], [ "Esc", "Pause" ] ]:
+		var h := HBoxContainer.new(); var a := lab( q[ 0 ], "Medium", 24 ); a.custom_minimum_size.x = 260; h.add_child( a ); h.add_child( lab( q[ 1 ], "Regular", 24, Color( .84, .86, .86 ) ) ); box.add_child( h )
+	row( "Back", home )
+func play():
+	var first := state == "title"; state = "play"; menu.visible = false; hud.visible = true; get_tree().paused = false; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED; w.me.cam.current = true
+	if first: say_( "Varenholm, Salt Street 14, first floor\nTest range: every door, wall and lamp here answers to you" )
+func say_( s: String ): tell.text = s; tellt = 9.
+func stop():
+	state = "pause"; get_tree().paused = true; menu.visible = true; hud.visible = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; home()
+func _notification( what ): if what == NOTIFICATION_APPLICATION_FOCUS_OUT and state == "play" and not "--window" in OS.get_cmdline_user_args(): stop()
+func _unhandled_input( e: InputEvent ):
+	if state != "play": if state == "pause" and e is InputEventKey and e.pressed and e.physical_keycode == KEY_ESCAPE: play(); return
+	if state != "play": return
+	var m = w.me
+	if e is InputEventMouseMotion: var k: float = S.sens * lerpf( 1., .62, m.me.aim ); m.want.look += Vector2( -e.relative.x, e.relative.y * ( -1. if S.invert else 1. ) ) * k
+	elif e is InputEventMouseButton and e.pressed and e.button_index in [ MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN ]: m.act.append( "swap" )
+	elif e is InputEventJoypadButton and e.pressed:
+		match e.button_index:
+			JOY_BUTTON_X: m.act.append( "use" if not m.near_.is_empty() else "reload" )
+			JOY_BUTTON_Y: m.act.append( "swap" )
+			JOY_BUTTON_RIGHT_STICK: m.act.append( "kick" )
+			JOY_BUTTON_START: stop()
+	elif e is InputEventKey and e.pressed and not e.echo:
+		match e.physical_keycode:
+			KEY_ESCAPE: stop()
+			KEY_R: m.act.append( "reload" )
+			KEY_F: m.act.append( "use" )
+			KEY_V: m.act.append( "kick" )
+			KEY_1: if m.me.gun and m.me.gun.name != "rifle": m.act.append( "swap" )
+			KEY_2: if m.me.gun and m.me.gun.name != "pistol": m.act.append( "swap" )
+			KEY_G: m.want.shield = not m.want.shield
+			KEY_L: var r: String = w.pl.where( m.position ); w.pl.lamp( r, 0. if w.pl.lampon.get( r, 1. ) > .5 else 1. ); w.ears.own( "click", -8. )
+func dn( k: int ) -> float: return 1. if Input.is_physical_key_pressed( k ) else 0.
+func ax( a: int ) -> float: var x := Input.get_joy_axis( 0, a ); return x if absf( x ) > .14 else 0.
+func _process( dt: float ):
+	if state == "load":
+		n += 1
+		if n == 4:
+			w = World.new(); add_child( w ); w.process_mode = Node.PROCESS_MODE_PAUSABLE; w.setup( "vik1", Vector3( 3.4, .02, 3.0 ), 205. ); tc = Camera3D.new(); w.add_child( tc ); tc.near = .05; tc.fov = 58; tc.current = true; tc.look_at_from_position( Vector3( 1.0, 1.5, 3.9 ), Vector3( 3.6, .9, 1.4 ) ); apply()
+		if n == 14: state = "title"; cover.visible = false; menu.visible = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; home()
+		return
+	if state == "title": tt += dt; tc.look_at_from_position( Vector3( 1.0 + .25 * sin( tt * .11 ), 1.5 + .04 * sin( tt * .17 ), 3.9 + .15 * sin( tt * .08 ) ), Vector3( 3.6 + .5 * sin( tt * .07 ), .95, 1.4 ) ); return
+	if state != "play": return
+	var m = w.me; m.want.move = Vector2( dn( KEY_D ) - dn( KEY_A ) + ax( JOY_AXIS_LEFT_X ), dn( KEY_W ) - dn( KEY_S ) - ax( JOY_AXIS_LEFT_Y ) ); m.want.look += Vector2( -ax( JOY_AXIS_RIGHT_X ), ax( JOY_AXIS_RIGHT_Y ) ) * dt * 150.; m.want.sprint = dn( KEY_SHIFT ) > 0. or Input.is_joy_button_pressed( 0, JOY_BUTTON_LEFT_STICK ); m.want.crouch = dn( KEY_C ) + dn( KEY_CTRL ) > 0. or Input.is_joy_button_pressed( 0, JOY_BUTTON_B ); m.want.lean = dn( KEY_E ) - dn( KEY_Q ); m.want.aim = Input.is_mouse_button_pressed( MOUSE_BUTTON_RIGHT ) or ax( JOY_AXIS_TRIGGER_LEFT ) > .4; m.want.fire = Input.is_mouse_button_pressed( MOUSE_BUTTON_LEFT ) or ax( JOY_AXIS_TRIGGER_RIGHT ) > .4
+	var g = m.me.gun; ammo.text = "%d / %d" % [ g.rounds, g.spare ] if g else ""; hint.text = "%s   %s" % [ key( KEY_F ), m.near_.say ] if not m.near_.is_empty() else ""; hurt.color.a = clampf( 1. - m.health, 0., .6 ); tellt -= dt; tell.modulate.a = clampf( tellt, 0., 1. )
