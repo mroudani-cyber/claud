@@ -4,11 +4,13 @@ const Place := preload( "res://src/place.gd" )
 static var have: Dictionary = {}
 static var hairs: Texture2D
 static var shaders: Dictionary = {}
-static func shader( kind: String, smooth_: bool, lit: bool, rig := false ) -> Shader:
-	var k := kind + ( "s" if smooth_ else "" ) + ( "l" if lit else "" ) + ( "r" if rig else "" )
+static func shader( kind: String, smooth_: bool, lit: bool, rig := false, out := false ) -> Shader:
+	var k := kind + ( "s" if smooth_ else "" ) + ( "l" if lit else "" ) + ( "r" if rig else "" ) + ( "o" if out else "" )
 	if not shaders.has( k ):
-		var s := Shader.new(); s.code = "shader_type spatial;\nrender_mode diffuse_lambert, specular_schlick_ggx, cull_disabled;\n#define FOLK\n%s#define KIND_%s\n%s%s#include \"res://sh/uber.gdshaderinc\"\n" % [ "#define RIG\n" if rig else "", kind.to_upper(), "#define PV\n" if lit else "", "#define SMOOTH\n" if smooth_ else "" ]; shaders[ k ] = s
+		var s := Shader.new(); s.code = "shader_type spatial;\nrender_mode diffuse_lambert, specular_schlick_ggx, cull_disabled;\n#define FOLK\n%s#define KIND_%s\n%s%s#include \"res://sh/uber.gdshaderinc\"\n" % [ "#define RIG\n" if rig else "", kind.to_upper(), ( "#define PV\n#define OPENAIR\n" if out else "#define PV\n" ) if lit else "", "#define SMOOTH\n" if smooth_ else "" ]; s.set_meta( "smooth", smooth_ ); shaders[ k ] = s
 	return shaders[ k ]
+const OUT := { street = [ Vector3( -60, -.05, -7.7 ), Vector3( 125, 17, 7.7 ) ], out = [ Vector3( -57, -.02, -27 ), Vector3( 0, 17, 27 ) ], bridge = [ Vector3( 60, -.05, -400 ), Vector3( 400, -1, 400 ) ] }
+const kinds := { face = "face", hair = "hair", eye = "eye", phonescreen = "glow", visorline = "glow" }
 static func cut( b: PackedByteArray, r ) -> PackedByteArray: return b.slice( int( r[ 0 ] ), int( r[ 0 ] ) + int( r[ 1 ] ) )
 static func person( n: String ) -> Dictionary:
 	if have.has( n ): return have[ n ]
@@ -22,15 +24,15 @@ static func forget():
 		have[ n ].got = {}
 		for c in have[ n ].clips.values(): c.erase( "vp" ); c.erase( "vn" )
 static func part( q: Dictionary, r ) -> PackedByteArray: q.f.seek( int( r[ 0 ] ) ); return q.f.get_buffer( int( r[ 1 ] ) )
-static func body( n: String, clip: String, light: Dictionary = {}, away := false ) -> ArrayMesh:  # light: a room's lattice
-	var q := person( n ); var key := clip + str( light.get( "id", 0 ) ) + ( "far" if away else "" )
+static func body( n: String, clip: String, light: Dictionary = {}, away := 0 ) -> ArrayMesh:  # light: a room's lattice
+	var q := person( n ); var key := clip + str( light.get( "id", 0 ) ) + str( away )
 	if q.got.has( key ): return q.got[ key ]
 	var c: Dictionary = q.clips[ clip ]
 	if q.has( "rig" ):
 		if not c.has( "vp" ): c.vp = ImageTexture.create_from_image( Image.create_from_data( int( c.w ), int( c.h ), false, Image.FORMAT_RGBAF, part( q, c.p ) ) ); c.vn = c.vp
 	elif not c.has( "vp" ): c.vp = ImageTexture.create_from_image( Image.create_from_data( 4096, int( c.h ), false, Image.FORMAT_RGBAH, part( q, c.p ) ) ); c.vn = ImageTexture.create_from_image( Image.create_from_data( 4096, int( c.h ), false, Image.FORMAT_RGBA8, part( q, c.n ) ) )
 	var vp: Texture2D = c.vp; var vn: Texture2D = c.vn; var me := ArrayMesh.new(); var i := 0
-	for p in ( q.far if away else q.parts ):
+	for p in [ q.parts, q.far, q.tiny ][ away ]:
 		var A := []; A.resize( Mesh.ARRAY_MAX ); A[ Mesh.ARRAY_VERTEX ] = part( q, p.P ).to_vector3_array(); A[ Mesh.ARRAY_TEX_UV ] = part( q, p.U ).to_vector2_array(); A[ Mesh.ARRAY_TEX_UV2 ] = part( q, p.I ).to_vector2_array(); A[ Mesh.ARRAY_COLOR ] = part( q, p.C ).to_color_array(); A[ Mesh.ARRAY_INDEX ] = part( q, p.F ).to_int32_array(); var no := PackedVector3Array(); no.resize( int( p.n ) ); no.fill( Vector3.UP ); A[ Mesh.ARRAY_NORMAL ] = part( q, p.N ).to_vector3_array() if p.has( "N" ) else no; me.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, A ); me.surface_set_material( i, stuff( q, p, c, vp, vn, light ) ); i += 1
 	me.custom_aabb = AABB( Vector3( c.lo[ 0 ], c.lo[ 1 ], c.lo[ 2 ] ), Vector3( c.hi[ 0 ] - c.lo[ 0 ], c.hi[ 1 ] - c.lo[ 1 ], c.hi[ 2 ] - c.lo[ 2 ] ) ); q.got[ key ] = me; return me
 static func stuff( q: Dictionary, p: Dictionary, c: Dictionary, vp: Texture2D, vn: Texture2D, light: Dictionary ) -> Material:
@@ -51,12 +53,16 @@ static func stuff( q: Dictionary, p: Dictionary, c: Dictionary, vp: Texture2D, v
 			if s.has( "r" ): g.set_shader_parameter( "rg", Vector2( s.r[ 0 ], s.r[ 1 ] ) )
 			for k in [ "rough", "metal", "f0", "sheen" ]:
 				if s.has( k ): g.set_shader_parameter( k, float( s[ k ] ) )
+	if light.get( "id", "" ) in OUT:
+		g.shader = shader( kinds.get( m, "solid" ), g.shader.get_meta( "smooth" ), lit, rig, true ); var bx: Array = OUT[ light.id ]; g.set_shader_parameter( "blo", bx[ 0 ] ); g.set_shader_parameter( "bhi", bx[ 1 ] )
 	g.set_shader_parameter( "vp", vp ); g.set_shader_parameter( "vn", vn ); g.set_shader_parameter( "frames", float( c.T ) ); g.set_shader_parameter( "fps", float( c.fps ) ); g.set_shader_parameter( "count", int( q.count ) ); g.set_shader_parameter( "looped", 1. if c.loop else 0. ); g.set_shader_parameter( "dye", float( p.dye ) )
 	if lit:
 		for i in 3: g.set_shader_parameter( "p%d" % i, light.t[ i ] )
 		g.set_shader_parameter( "plo", light.lo ); g.set_shader_parameter( "phi", light.hi ); g.set_shader_parameter( "pn", light.n )
 	return g
-static func many( n: String, clip: String, who: Array, light: Dictionary = {}, away := false ) -> MultiMeshInstance3D:  # who: [ Transform3D, start in seconds, pace, dye ]
+static func many( n: String, clip: String, who: Array, light: Dictionary = {}, away := 0 ) -> MultiMeshInstance3D:  # who: [ Transform3D, start in seconds, pace, dye ]
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = body( n, clip, light, away ); mm.instance_count = who.size(); var i := 0; var box := AABB()
 	for w in who: mm.set_instance_transform( i, w[ 0 ] ); mm.set_instance_custom_data( i, Color( w[ 1 ], w[ 2 ], w[ 3 ], 0. ) ); i += 1
-	var o := MultiMeshInstance3D.new(); o.multimesh = mm; return o
+	var o := MultiMeshInstance3D.new(); o.multimesh = mm
+	if light.get( "id", "" ) in OUT: o.layers = 2   # they mirror the street by themselves; the caught pictures of it are for the walls and cars
+	return o

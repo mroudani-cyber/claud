@@ -37,7 +37,7 @@ func card( y: float, a: float, title: String, rows: Array ):  # a phone's own me
 	var p := PackedVector2Array( [ Vector2( x + 54, y + 26 ) * k, Vector2( x + 80, y + 70 ) * k, Vector2( x + 28, y + 70 ) * k ] ); draw_colored_polygon( p, Color( .86, .12, .10, a ) ); say( Vector2( x + 54, y + 65 ), "!", "SemiBold", 30, Color( 1, 1, 1, a ), 0., .5 ); say( Vector2( x + 104, y + 46 ), title, "SemiBold", 25, Color( .05, .05, .07, a ), .4 ); say( Vector2( x + w - 30, y + 45 ), "now", "Regular", 19, Color( .4, .4, .45, a ), 0., 1. )
 	for i in rows.size(): say( Vector2( x + 104, y + 82 + 32. * i ), rows[ i ], "Regular", 24, Color( .08, .08, .10, a ) )
 func d_phone():
-	found( "PHONE 007 / 212", 3 * 3600 + 19 * 60 + 8 ); var u := ss( 4.55, 4.85, t ) * ( 1. - ss( 8.1, 8.4, t ) )
+	found( "PHONE 007 / 212", 3 * 3600 + 19 * 60 + 8 ); var u := ss( 6.95, 7.25, t ) * ( 1. - ss( 11.6, 11.9, t ) )
 	if u > 0.: card( -190. + 240. * u, clampf( u * 1.5, 0., 1. ), "EMERGENCY ALERT", [ "MISSILE INBOUND. SEEK SHELTER IMMEDIATELY.", "THIS IS NOT A DRILL." ] )
 func d_cctv():
 	var c := Color( .93, .97, .93, .92 ); say( Vector2( 60, 74 ), "CAM 04  CHARTER SQUARE", "Mono", 26, c, 1. ); say( Vector2( 1860, 74 ), "2030-11-03  " + clock( 3 * 3600 + 19 * 60 + 41 ), "Mono", 26, c, 1., 1. ); say( Vector2( 60, 1030 ), "VARENHOLM CITY TRAFFIC", "Mono", 20, Color( c, .7 ), 1. ); say( Vector2( 1860, 1030 ), "12 FPS", "Mono", 20, Color( c, .7 ), 1., 1. )

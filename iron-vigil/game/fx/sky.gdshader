@@ -17,6 +17,13 @@ uniform vec3 sun_col = vec3( 0. );
 uniform vec4 bolt = vec4( 0. );     // where, how strong
 uniform float moon_size = .0046;
 uniform float shift = 0.;
+uniform float town = 0.;         // how strongly the far roofs stand there
+global uniform vec4 cut;
+float hh( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+vec4 roofs( vec3 d ) {  // three rows of houses, church towers, cranes of the harbour, against the glow
+	float az = atan( d.z, d.x ), el = d.y / max( length( d.xz ), 1e-4 ); vec4 o = vec4( 0. ); for( int r = 0; r < 3; r++ ) { float w = .030 - .007 * float( r ), x = az / w + float( r ) * 17.3, i = floor( x ), f = fract( x ), a = hh( vec2( i, float( r ) ) ), b = hh( vec2( i, float( r ) + 9. ) ), h = ( .030 + .026 * a ) * ( 1. - .22 * float( r ) ) + .016 * float( r ); h += .012 * step( .6, b ) * ( 1. - abs( f * 2. - 1. ) ); if( b > .955 ) h = max( h, .13 * smoothstep( .16, .0, abs( f - .5 ) ) * ( 1. - 2.6 * abs( f - .5 ) ) + .02 );
+		if( el < h ) { vec2 g = vec2( f * 7., el / .0075 ); vec2 c = floor( g ), q = fract( g ); float on = step( .80, hh( c + i * 3.7 + float( r ) * 5. ) ) * step( .22, q.x ) * step( q.x, .72 ) * step( .25, q.y ) * step( q.y, .8 ) * step( el, h - .008 ) * step( .004, el ); float far = 900. + 900. * float( r ), pw = grid * smoothstep( 0., max( cut.y, .01 ), dot( vec2( cos( az ), sin( az ) ) * far, cut.xz ) - cut.w ); return vec4( vec3( .0016, .0018, .0022 ) * ( 1. + .8 * float( r ) ) + city * .10 * float( r ) * grid + vec3( 1., .70, .38 ) * .10 * on * pw * ( .4 + hh( c * 1.7 + i ) ), 1. ); } }
+	return o; }
 float rm( float x, float a, float b, float c, float d ) { return c + clamp( ( x - a ) / ( b - a ), 0., 1. ) * ( d - c ); }
 float dens( vec3 p, float lod, out float h ) {
 	h = clamp( ( p.y - base ) / ( top - base ), 0., 1. ); vec3 q = p + vec3( wind.x, 0., wind.y ) * ( now + shift ) + h * h * vec3( 260., 0., 90. );
@@ -40,4 +47,4 @@ void sky() {
 	else {
 		vec3 m = normalize( moon_dir ), x = normalize( cross( vec3( 0., 1., 0. ), m ) ), y = cross( m, x ); vec2 q = vec2( dot( d, x ), dot( d, y ) ) / moon_size; float r = length( q ); col += up > 0. ? stars( d ) : vec3( 0. );
 		if( r < 1. && dot( d, m ) > 0. ) { vec3 n = vec3( q, sqrt( 1. - r * r ) ); vec2 uv = vec2( .5 + atan( n.x, n.z ) / 6.28318, .5 - asin( n.y ) / 3.14159 ); vec3 s = texture( moont, uv ).rgb; col = vec3( 1., .97, .92 ) * s.b * 1.6 * smoothstep( 1., .94, r ); } col += vec3( .010, .011, .013 ) * exp( -max( 0., r - 1. ) * .35 ) * .8;
-		vec4 h = HALF_RES_COLOR; COLOR = col * h.a + h.rgb; if( up <= .015 ) COLOR = mix( city * .26 * grid + vec3( .0008 ), vec3( .0006, .0007, .0009 ), clamp( -up * 8., 0., 1. ) ); } }
+		vec4 h = HALF_RES_COLOR; COLOR = col * h.a + h.rgb; if( up <= .015 ) COLOR = mix( city * .26 * grid + vec3( .0008 ), vec3( .0006, .0007, .0009 ), clamp( -up * 8., 0., 1. ) ); if( town > 0. && up > -.02 ) { vec4 t = roofs( d ); COLOR = mix( COLOR, t.rgb + sun_col * .012, t.a * town ); } } }

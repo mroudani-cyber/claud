@@ -14,6 +14,7 @@ uniform float high = 20.;
 uniform vec3 dust_col = vec3( .42, .36, .29 );
 uniform vec3 burst = vec3( 0. ); // light of the strike, from +x
 uniform float reach = 90.;
+uniform vec4 wall = vec4( 0., 0., 0., 0. );   // x of the shields, middle z, half their width, height: what is behind them is spared
 varying vec3 wdir;
 void vertex() { POSITION = vec4( VERTEX.xy, 1., 1. ); }
 vec3 cell3( vec3 p, vec3 lo, vec3 hi, vec3 n ) { return clamp( ( p - lo ) / ( hi - lo ), 0., 1. ) * ( n - 1. ) / n + .5 / n; }
@@ -26,6 +27,7 @@ vec3 lamps( vec3 p, out float up ) {
 float dust( vec3 p, float lod, out float edge ) {
 	float d = p.x - front; edge = 0.; if( d < -9. ) return 0.; float h = mix( high * .30, high, smoothstep( -2., 34., d ) ); vec3 q = p + vec3( now * 7.5, -now * 1.6, 0. );
 	vec4 a = textureLod( nz, q / 34. + vec3( 0., now * .02, 0. ), lod ); vec4 b = textureLod( nz, q / 9.5 - vec3( 0., now * .05, 0. ), lod ); float bil = a.g * .62 + b.g * .30 + b.b * .14; float f = d + ( bil - .5 ) * 13. - 3. * smoothstep( .0, 1., p.y / high ) * ( 1. - p.y / high ) * 4.; float e = smoothstep( 0., 3.4, f ) * smoothstep( h, h * .55, p.y + ( bil - .5 ) * 12. );
+	if( wall.w > 0. ) { float b0 = wall.x - p.x; e *= 1. - .93 * smoothstep( -.05, .15, b0 ) * smoothstep( 9., 1.5, b0 ) * smoothstep( wall.w + .10 * b0 + .15, wall.w - .25 + .02 * b0, p.y ) * smoothstep( wall.z + .3, wall.z - .3, abs( p.z - wall.y ) ); }
 	edge = e; return e * mix( .55, 1., b.r ); }
 void fragment() {
 	float z = textureLod( depth_t, SCREEN_UV, 0. ).r; vec4 v = INV_PROJECTION_MATRIX * vec4( SCREEN_UV * 2. - 1., z, 1. ); v.xyz /= v.w; vec3 e = ( INV_VIEW_MATRIX * vec4( 0., 0., 0., 1. ) ).xyz, d = ( INV_VIEW_MATRIX * vec4( normalize( v.xyz ), 0. ) ).xyz; float len = z <= 0. ? 1e5 : length( v.xyz ); float far = min( len, reach );

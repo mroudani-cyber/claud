@@ -47,6 +47,18 @@ float h31( vec3 p ) { p = fract( p * .1031 ); p += dot( p, p.zyx + 31.32 ); retu
 float n3( vec3 p ) { vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3. - 2. * f ); return mix( mix( mix( h31( i ), h31( i + vec3( 1, 0, 0 ) ), f.x ), mix( h31( i + vec3( 0, 1, 0 ) ), h31( i + vec3( 1, 1, 0 ) ), f.x ), f.y ), mix( mix( h31( i + vec3( 0, 0, 1 ) ), h31( i + vec3( 1, 0, 1 ) ), f.x ), mix( h31( i + vec3( 0, 1, 1 ) ), h31( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }
 vec2 drops( vec2 p ) {  // rings of rain on still water : slope
 	vec2 s = vec2( 0. ); for( int i = 0; i < 3; i++ ) { vec2 q = p * ( 3.1 + float( i ) * .9 ) + float( i ) * 7.3, c = floor( q ); float h = h31( vec3( c, float( i ) ) ), t = now * ( .9 + .5 * h ) + h * 17., k = floor( t ); vec2 o = vec2( h31( vec3( c, k + 3.1 ) ), h31( vec3( c, k + 9.7 ) ) ) * .7 + .15, d = fract( q ) - o; float r = length( d ), f = fract( t ), w = ( r - f * .42 ) * 46.; s += d / max( r, .02 ) * sin( w ) * exp( -w * w * .09 ) * ( 1. - f ) * smoothstep( .5, .32, max( abs( fract( q.x ) - .5 ), abs( fract( q.y ) - .5 ) ) ) * step( h31( vec3( c, k ) ), rain ); } return s; }
+#ifdef OPENAIR
+// what stands around a person in the open, for things that mirror: wet ground, house fronts with their windows, the lit clouds, the lamps. Nothing is drawn twice, it is worked out from the light that lies there
+uniform vec3 blo = vec3( -60., -.05, -7.7 ); uniform vec3 bhi = vec3( 300., 17., 7.7 );
+vec3 lies( vec3 p, vec3 n, float pw ) { vec3 q = clamp( ( p - plo ) / ( phi - plo ), 0., 1. ) * ( pn - 1. ) / pn + .5 / pn; vec4 a0 = texture( p0, q ), a1 = texture( p1, q ), a2 = texture( p2, q ); return ( a0.rgb * flash.rgb + ( a1.rgb + a2.rgb ) * pw ) * geo( vec3( a0.a, a1.a, a2.a ), n ); }
+vec3 around( vec3 p, vec3 d, float ro, float pw, vec3 lit ) {
+	float s = .015 + ro * .9; vec3 iv = 1. / ( abs( d ) + 1e-4 ); float tx = ( d.x > 0. ? bhi.x - p.x : p.x - blo.x ) * iv.x, tz = ( d.z > 0. ? bhi.z - p.z : p.z - blo.z ) * iv.z, tw = max( .2, min( tx, tz ) ), tg = max( .02, p.y - blo.y ) / max( -d.y, 1e-3 );
+	vec3 sky = flash.rgb * skye * .3183 * ( .45 + 1.1 * n3( d / ( .30 + abs( d.y ) ) * 2.1 + 3. ) ) * ( 1. + 1.2 * exp( -4. * max( d.y, 0. ) ) ) + vec3( .0030, .0022, .0014 ) * grid * exp( -3. * max( d.y, 0. ) );
+	vec3 hw = p + d * tw; vec3 nw = tx < tz ? vec3( -sign( d.x ), 0., 0. ) : vec3( 0., 0., -sign( d.z ) ); float u = tx < tz ? hw.z : hw.x; vec2 wn_ = vec2( u / 1.62, hw.y / 3.05 ), f = fract( wn_ ), c = floor( wn_ ); float blur = clamp( s * tw / 1.6, .02, .5 ), in_ = smoothstep( .27 - blur, .27 + blur, f.x ) * smoothstep( .73 + blur, .73 - blur, f.x ) * smoothstep( .24 - blur, .24 + blur, f.y ) * smoothstep( .80 + blur, .80 - blur, f.y ), on = step( .66, h31( vec3( c, sign( d.z ) * 3. + 7. ) ) );
+	vec3 wall = lies( vec3( hw.x, min( hw.y, phi.y ), hw.z ), nw, pw ) * exp( -max( 0., hw.y - phi.y ) * .13 ) * vec3( .27, .22, .18 ); wall = mix( wall, vec3( .010 ) + vec3( .34, .22, .12 ) * on * pw, in_ * .9 );
+	vec3 hg = p + d * min( tg, 60. ); vec3 floor_ = lies( hg, vec3( 0., 1., 0. ), pw ) * .10 + sky * .10;
+	float top = bhi.y > 0. ? smoothstep( -s - .02, s + .02, d.y * tw - ( bhi.y - p.y ) + .0 ) : 1.; if( bhi.y > 0. ) top = smoothstep( bhi.y - ( .8 + s * tw * .6 ), bhi.y + ( .8 + s * tw * .6 ), hw.y ); vec3 c1 = mix( wall, sky, top ); return mix( c1, floor_, tg < tw ? smoothstep( .0, .05 + s * .5, -d.y ) : 0. ) + lit; }
+#endif
 #ifdef KIND_PANE
 float sbox( vec2 p, vec2 b ) { vec2 d = abs( p ) - b; return max( d.x, d.y ); }
 vec3 home( vec2 q, vec2 wh, vec3 d, vec4 w ) {  // a room behind the glass: q on the pane, wh its size, d the look ( z inwards ), w on, hue, seed, curtain
@@ -128,6 +140,11 @@ void fragment() {
 	vec3 q = clamp( ( wp + wn0 * .07 - plo ) / ( phi - plo ), 0., 1. ) * ( pn - 1. ) / pn + .5 / pn; vec4 a0 = texture( p0, q ), a1 = texture( p1, q ), a2 = texture( p2, q ); vec3 r = vec3( a0.a, a1.a, a2.a ); e = ( a0.rgb * flash.rgb + a1.rgb * o1 + a2.rgb * pw ) * geo( r, wn );
 #endif
 	float ndv = clamp( dot( N, VIEW ), 0., 1. );
+#if defined( FOLK ) && !defined( KIND_HAIR ) && !defined( KIND_GLOW )
+	float oc = mix( .10, 1., COLOR.a ); e *= oc; sh = oc;
+#else
+	float oc = 1.;
+#endif
 #ifdef KIND_SOLID
 	// dirt gathers where things meet
 	float gr = smoothstep( .52, .12, sh ) * ( .35 + .65 * n3( wp * 9. ) ) * ( 1. - metal ); alb *= mix( vec3( 1. ), vec3( .66, .60, .52 ), gr * .55 ); ro = mix( ro, min( 1., ro + .15 ), gr );
@@ -153,6 +170,10 @@ void fragment() {
 	ALBEDO = alb; METALLIC = metal; ROUGHNESS = ro; SPECULAR = sqrt( sf0 / .16 ) * so * mix( 1., b.a, .5 ); NORMAL = N; AO = b.a; AO_LIGHT_AFFECT = .25;
 #if defined( LM ) || defined( VL ) || defined( PV )
 	IRRADIANCE = vec4( e, 1. );
+#endif
+#if defined( OPENAIR ) && !defined( KIND_HAIR )
+	{ vec3 wv = iv * VIEW, rr = reflect( -wv, normalize( iv * N ) ); float al2 = max( ro * ro, .003 ); vec3 ax = r; float dl = length( ax ); vec3 ld_ = dl > 1e-3 ? ax / dl : vec3( 0., 1., 0. ); float ex = clamp( .5 / ( al2 * al2 ), 1., 700. ), sp = pow( max( dot( rr, ld_ ), 0. ), ex ) * ( ex + 1. ) * .5;
+		vec3 lit = ( a1.rgb * o1 + a2.rgb * pw ) * smoothstep( .25, .85, dl ) * sp * .55; RADIANCE = vec4( around( wp, rr, ro, pw, min( lit, vec3( 6. ) ) ) * mix( oc * oc, 1., .12 ), 1. ); }
 #endif
 #ifdef KIND_FACE
 	SSS_STRENGTH = .30;
