@@ -12,21 +12,30 @@ def _face( seg, na, nb ):  # grid lines of one side: place of the inner corner (
 	def ln( n ): a = np.tan( np.linspace( np.pi / 4, 0, seg + 1 ) ) * ( seg > 0 ); return np.concatenate( [ np.full( seg + 1, -1. ), np.linspace( -1, 1, n + 1 )[ 1:-1 ], np.full( seg + 1, 1. ) ] ), np.concatenate( [ -a, np.zeros( n - 1 ), a[ ::-1 ] ] )
 	( ta, la ), ( tb, lb ) = ln( na ), ln( nb ); A, B = np.meshgrid( np.arange( len( ta ) ), np.arange( len( tb ) ), indexing='ij' ); q = np.arange( A.size ).reshape( A.shape ); a, b, c, d = q[ :-1, :-1 ], q[ 1:, :-1 ], q[ 1:, 1: ], q[ :-1, 1: ]; F = np.concatenate( [ np.stack( [ a, b, c ], -1 ).reshape( -1, 3 ), np.stack( [ a, c, d ], -1 ).reshape( -1, 3 ) ] ); return ta[ A ].ravel(), la[ A ].ravel(), tb[ B ].ravel(), lb[ B ].ravel(), F
 _boss = None
-def _work( i ): fn, a, o, M, room, chunk, fine, den = _boss.jobs[ i ]; k = Kit( 1000 + i ); k.M, k.room, k.chunk, k.fine, k.den = M, room, chunk, fine, den; fn( k, *a, **o ); return k.out, k.charts, k.lights, k.col, k.marks
+def _work( i ): fn, a, o, M, room, chunk, fine, den = _boss.jobs[ i ]; k = Kit( 1000 + i ); k.M, k.room, k.chunk, k.fine, k.den = M, room, chunk, fine, den; fn( k, *a, **o ); return k.out, k.charts, k.lights, k.col, k.marks, k.things
 class Kit:
-	def __init__( s, seed=1 ): s.M = np.eye( 4 ); s.st = []; s.room = 'x'; s.out = []; s.charts = [ ]; s.r = np.random.default_rng( seed ); s.lights = []; s.col = []; s.tint = ( 1, 1, 1 ); s.den = 1.; s.marks = []; s.dyn = None; s.lampid = None; s.chunk = 0; s.fine = 0; s.jobs = []
+	def __init__( s, seed=1 ): s.M = np.eye( 4 ); s.st = []; s.room = 'x'; s.out = []; s.charts = [ ]; s.r = np.random.default_rng( seed ); s.lights = []; s.col = []; s.tint = ( 1, 1, 1 ); s.den = 1.; s.marks = []; s.dyn = None; s.lampid = None; s.chunk = 0; s.fine = 0; s.jobs = []; s.thing = None; s.things = []
 	def at( s, *m ):  # with k.at( T(..), R(..) ): things are placed there
 		k = s
 		class C:
 			def __enter__( c ): k.st.append( k.M ); [ setattr( k, 'M', k.M @ q ) for q in m ]; return k
 			def __exit__( c, *a ): k.M = k.st.pop()
 		return C()
+	def loose( s, name, kg, stuff, hull='one', way='free', **o ):  # what is made inside is one thing of its own: it has weight and can be moved, tipped over, broken. way: free | hang ( swings round its top ) | cloth ( held at a rail )
+		k = s
+		class C:
+			def __enter__( c ): c.mine = k.thing is None; c.mine and ( setattr( k, 'thing', len( k.things ) ), k.things.append( dict( name=name, kg=float( kg ), stuff=stuff, hull=hull, way=way, room=k.room, M=k.M.copy(), lamp=None, **o ) ) ); return k
+			def __exit__( c, *a ): c.mine and setattr( k, 'thing', None )
+		return C()
 	def job( s, fn, *a, **o ): s.jobs.append( ( fn, a, o, s.M.copy(), s.room, s.chunk, s.fine, s.den ) )  # done later, by all hands: run()
 	def run( s, hands=4 ):
 		global _boss; import multiprocessing as mp; _boss = s; J, n = s.jobs, len( s.jobs )
 		with mp.get_context( 'fork' ).Pool( hands ) as p: res = p.map( _work, range( n ), chunksize=1 )
-		for out, charts, lights, col, marks in res:
-			b, m = len( s.charts ), len( s.marks ); s.charts += charts; s.lights += lights; s.col += [ ( r, M, d, None if y is None else y + m ) for r, M, d, y in col ]; s.marks += marks
+		for out, charts, lights, col, marks, things in res:
+			b, m = len( s.charts ), len( s.marks ); t0 = len( s.things ); s.things += things
+			for q in out:
+				if q[ 'thing' ] is not None: q[ 'thing' ] += t0
+			s.charts += charts; s.lights += lights; s.col += [ ( r, M, d, None if y is None else y + m ) for r, M, d, y in col ]; s.marks += marks
 			for q in out:
 				if q[ 'L' ] is not None: q[ 'L' ][ :, 0 ] += b
 				if q[ 'dyn' ] is not None: q[ 'dyn' ] += m
@@ -43,7 +52,7 @@ class Kit:
 		M = s.M; A = M[ :3, :3 ]; n = len( P ); det = np.linalg.det( A ); P = P @ A.T + M[ :3, 3 ]; R = None if R is None else ( R @ A.T + M[ :3, 3 ] ).astype( f4 ); IT = np.linalg.inv( A ).T; N = norm( N @ IT.T ); Tn = norm( np.broadcast_to( Tn, ( n, 3 ) ) @ A.T ); B = np.broadcast_to( B, ( n, 3 ) ) @ A.T; w = np.where( ( np.cross( N, Tn ) * B ).sum( 1 ) < 0, -1., 1. ); F = F[ :, ::-1 ] if det < 0 else F
 		if uvr: U = U + s.r.random( 2 ) * 3
 		t = np.asarray( s.tint if tint is None else hexc( tint ) if isinstance( tint, str ) else tint, float ); C = np.ones( ( n, 4 ) ); C[ :, :3 ] = t; C[ :, 3 ] = 0 if edge is None else edge
-		s.out.append( dict( R=R, room=s.room, mat=mat, P=P.astype( f4 ), N=N.astype( f4 ), T=np.concatenate( [ Tn, w[ :, None ] ], 1 ).astype( f4 ), U=U.astype( f4 ), C=C.astype( f4 ), F=F.astype( np.int32 ), L=None if L is None else L.astype( f4 ), dyn=s.dyn, lamp=s.lampid, chunk=s.chunk, fine=s.fine ) )
+		s.out.append( dict( R=R, room=s.room, mat=mat, P=P.astype( f4 ), N=N.astype( f4 ), T=np.concatenate( [ Tn, w[ :, None ] ], 1 ).astype( f4 ), U=U.astype( f4 ), C=C.astype( f4 ), F=F.astype( np.int32 ), L=None if L is None else L.astype( f4 ), dyn=s.dyn, lamp=s.lampid, chunk=s.chunk, fine=s.fine, thing=s.thing ) )
 	def box( s, mat, c, d, r=.002, seg=1, tint=None, grain=None, lm=None, sub=.45, skip='', uvr=True, col=False ):  # c centre, d size; skip: sides nobody sees, e.g. '-y'
 		c, d = np.asarray( c, float ), np.asarray( d, float ); h = d / 2; r = min( r, h.min() * .98 ) * ( seg > 0 ); hi = h - r; o = np.sort( d ); lm = ( o[ 1 ] > .22 and o[ 2 ] > .3 ) if lm is None else lm; g = int( np.argmax( d ) ) if grain is None else 'xyz'.index( grain ); Ps, Ns, Us, Ts, Bs, Fs, Es, Ls, k = [], [], [], [], [], [], [], [], 0; Rs = []
 		off = s.r.random( 3 ) * 3 if uvr else np.zeros( 3 )
@@ -61,7 +70,9 @@ class Kit:
 				if lm: ch = s.chart( d[ a ], d[ b ] ); Ls.append( np.column_stack( [ np.full( n, ch ), q[ :, 0 ] + h[ a ], q[ :, 1 ] + h[ b ] ] ) )
 		s.add( mat, np.concatenate( Ps ), np.concatenate( Ns ), np.concatenate( Us ), np.concatenate( Ts ), np.concatenate( Bs ), np.concatenate( Fs ), tint, np.concatenate( Es ), np.concatenate( Ls ) if lm else None, uvr=False, R=None if lm else np.concatenate( Rs ) )
 		if col: s.solid( c, d )
-	def solid( s, c, d ): s.col.append( ( s.room, ( s.M @ T( *c ) ).copy(), np.asarray( d, float ), s.dyn ) )
+	def solid( s, c, d ):
+		if s.thing is not None: return   # it has a body of its own
+		s.col.append( ( s.room, ( s.M @ T( *c ) ).copy(), np.asarray( d, float ), s.dyn ) )
 	def grid( s, mat, P, U=None, tint=None, lm=False, close=False, flip=False, edge=None, uvr=True, crease=None, den=1. ):  # P: a x b x 3 points of a skin; u runs along b
 		a, b = P.shape[ :2 ]; Q = np.concatenate( [ P, P[ :, :1 ] ], 1 ) if close else P; b2 = Q.shape[ 1 ]; du = np.empty_like( Q ); du[ :, 1:-1 ] = Q[ :, 2: ] - Q[ :, :-2 ]; du[ :, 0 ] = Q[ :, 1 ] - ( Q[ :, -2 ] if close else Q[ :, 0 ] ); du[ :, -1 ] = ( Q[ :, 1 ] - Q[ :, -2 ] ) if close else Q[ :, -1 ] - Q[ :, -2 ]; dv = np.empty_like( Q ); dv[ 1:-1 ] = Q[ 2: ] - Q[ :-2 ]; dv[ 0 ] = Q[ 1 ] - Q[ 0 ]; dv[ -1 ] = Q[ -1 ] - Q[ -2 ]
 		N = np.cross( du, dv ); l = np.linalg.norm( N, axis=-1 )
@@ -129,6 +140,9 @@ class Kit:
 	def cloth( s, mat, P, th=.004, tint=None, U=None ):  # two skins and a hem
 		a, b = P.shape[ :2 ]; du, dv = np.gradient( P, axis=1 ), np.gradient( P, axis=0 ); N = norm( np.cross( du, dv ) ); th = np.broadcast_to( np.asarray( th, float ), ( a, b, 1 ) ); s.grid( mat, P + N * th / 2, U, tint=tint ); s.grid( mat, P - N * th / 2, U, tint=tint, flip=True )
 		rim = np.concatenate( [ P[ 0, : ], P[ 1:, -1 ], P[ -1, -2::-1 ], P[ -2:0:-1, 0 ] ] ); rn = np.concatenate( [ N[ 0, : ], N[ 1:, -1 ], N[ -1, -2::-1 ], N[ -2:0:-1, 0 ] ] ); t = np.concatenate( [ th[ 0, : ], th[ 1:, -1 ], th[ -1, -2::-1 ], th[ -2:0:-1, 0 ] ] ); s.grid( mat, np.stack( [ rim + rn * t / 2, rim - rn * t / 2 ] ), tint=tint, close=True, flip=True )
+		if s.thing is not None and s.things[ s.thing ][ 'way' ] == 'cloth':  # where on the sheet each corner lies: the wind needs to know
+			g = np.stack( np.meshgrid( np.linspace( 0, 1, b ), np.linspace( 0, 1, a ) ), -1 ); ri = np.concatenate( [ g[ 0, : ], g[ 1:, -1 ], g[ -1, -2::-1 ], g[ -2:0:-1, 0 ] ] ); ri = np.concatenate( [ ri, ri[ :1 ] ] )
+			for q, G in zip( s.out[ -3: ], ( g.reshape( -1, 2 ), g.reshape( -1, 2 ), np.concatenate( [ ri, ri ] ) ) ): assert len( G ) == len( q[ 'P' ] ); q[ 'G' ] = G.astype( f4 )
 	def pic( s, name, w, h, tint=None, mat='print', at=None ):  # a printed thing, seen from +z
 		x0, y0, x1, y1 = cell( name, s.r ) if at is None else at; m = np.linalg.det( s.M[ :3, :3 ] ) < 0; x0, x1 = ( x1, x0 ) if m else ( x0, x1 ); q = np.array( [ ( -w / 2, -h / 2 ), ( w / 2, -h / 2 ), ( w / 2, h / 2 ), ( -w / 2, h / 2 ) ] ); s.poly( mat, q, ( 0, 0, 0 ), ( 1, 0, 0 ), ( 0, 1, 0 ), ( 0, 0, 1 ), tint, U=np.array( [ ( x0, y1 ), ( x1, y1 ), ( x1, y0 ), ( x0, y0 ) ] ), uvr=False )
 	def light( s, pos, lumen, kelvin=2700, size=.05, kind='baked', dirv=None, cone=180, room=None, shape='ball', name='' ): p = ( s.M @ np.array( ( *pos, 1. ) ) )[ :3 ]; d = None if dirv is None else norm( s.M[ :3, :3 ] @ np.asarray( dirv, float ) ).tolist(); ux = norm( s.M[ :3, 0 ] ); uy = norm( np.cross( d, ux ) ) if d is not None else s.M[ :3, 1 ]; s.lights.append( dict( ux=ux.tolist(), uy=np.asarray( uy ).tolist(),  pos=p.tolist(), lumen=float( lumen ), color=black( kelvin ).tolist() if np.isscalar( kelvin ) else list( kelvin ), size=size, kind=kind, dir=d, cone=cone, room=s.room if room is None else room, shape=shape, name=name, lamp=s.lampid ) )
@@ -178,3 +192,15 @@ WHITE = 3700  # kelvin the camera calls white in this place
 def black( K ): c = _black( K ) / _black( WHITE ); return c / ( c @ ( .2126, .7152, .0722 ) )
 def arc( cx, cy, r, a0, a1, n ): t = np.radians( np.linspace( a0, a1, n ) ); return [ ( cx + r * np.cos( q ), cy + r * np.sin( q ) ) for q in t ]
 def roundrect( w, h, r, n=4 ): a, b = w / 2 - r, h / 2 - r; return arc( a, b, r, 0, 90, n ) + arc( -a, b, r, 90, 180, n ) + arc( -a, -b, r, 180, 270, n ) + arc( a, -b, r, 270, 360, n )
+
+def weighs( kg, stuff, hull='one', way='free', **o ):  # a maker whose work is one loose thing
+	import functools
+	def deco( fn ):
+		@functools.wraps( fn )
+		def g( k, *a, **q ):
+			if k.thing is not None: return fn( k, *a, **q )
+			with k.loose( fn.__name__, kg( *a, **q ) if callable( kg ) else kg, stuff, hull, way, **o ): return fn( k, *a, **q )
+		return g
+	return deco
+def heavy( space, table ):
+	for n, v in table.items(): space[ n ] = weighs( *v[ :4 ], **( v[ 4 ] if len( v ) > 4 else {} ) )( space[ n ] )

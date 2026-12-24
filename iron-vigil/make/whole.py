@@ -8,6 +8,13 @@ def whole( name, step=.125 ):
 	for i, g in enumerate( G ):
 		m = who == i; q = np.clip( ( P[ m ] - g[ 'lo' ] ) / ( np.array( g[ 'hi' ] ) - g[ 'lo' ] ), 0, 1 ) * ( np.array( g[ 'n' ] ) - 1 )
 		for c in range( 3 ): f.seek( g[ 'c' ][ c ][ 0 ] ); a = np.frombuffer( f.read( g[ 'c' ][ c ][ 1 ] ), np.float16 ).astype( np.float32 ).reshape( g[ 'n' ][ 2 ], g[ 'n' ][ 1 ], g[ 'n' ][ 0 ], 4 ); out[ c ][ m ] = np.stack( [ map_coordinates( a[ ..., k ], [ q[ :, 2 ], q[ :, 1 ], q[ :, 0 ] ], order=1, mode='nearest' ) for k in range( 4 ) ], -1 )
+	from scipy.ndimage import gaussian_filter   # the light is taken a little together, room by room: a lamp close to one cell must not spot what moves past it
+	sm = np.zeros_like( out ); near_ = near < .02
+	for i in range( len( G ) ):
+		m = who == i; b = np.argwhere( m ); a0, a1 = b.min( 0 ), b.max( 0 ) + 1; sl = tuple( slice( x, y ) for x, y in zip( a0, a1 ) ); w = m[ sl ].astype( np.float32 ); d = gaussian_filter( w, 1.5 ) + 1e-6
+		for c in range( 3 ):
+			for k in range( 4 ): v = out[ c ][ sl ][ ..., k ]; cap = np.percentile( v[ m[ sl ] ], 98 ) * 1.4 if k < 3 else 1.; q = gaussian_filter( np.minimum( v, max( cap, 1e-6 ) ) * w, 1.5 ) / d; sm[ c ][ sl ][ ..., k ][ m[ sl ] ] = q[ m[ sl ] ]
+	out = sm
 	with open( f'{ W }{ name }.air', 'wb' ) as o:
 		for c in range( 3 ): o.write( out[ c ].astype( np.float16 ).tobytes() )
 		o.write( ( who + 1 ).astype( np.uint8 ).tobytes() )

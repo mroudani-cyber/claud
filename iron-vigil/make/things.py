@@ -72,7 +72,6 @@ def bulb( k, y, lm, K, r=.030, up=True ): s = 1 if up else -1; cd = lm * .9 / ( 
 def table_lamp( k, lm=420, K=2500, tint='5a7a78', sh='e6dabf', h=.44, name='', kind='baked' ):
 	k.lathe( 'glaze', [ ( 0, 0 ), ( .055, 0 ), ( .060, .004 ), ( .058, .012 ), ( .050, .020 ), ( .072, .075 ), ( .078, .115 ), ( .066, .165 ), ( .030, .205 ), ( .016, .225 ), ( .016, .235 ), ( 0, .235 ) ], 32, tint=tint ); k.cyl( 'brass', ( 0, h - .19, 0 ), .006, .09 )
 	with lamp( k, name ): bulb( k, h - .135, lm, K ); shade( k, .135, .085, h - .17, h + .02, lm, K, sh ); k.light( ( 0, h - .085, 0 ), lm * .82, K, .03, kind, name=name )
-	k.tube( 'plastic', [ ( 0, .006, -.05 ), ( .02, .003, -.10 ), ( .05, .002, -.13 ), ( .06, -.10, -.15 ) ], .0025, 6, 'd8d4c8', 6 )
 def floor_lamp( k, lm=900, K=2600, h=1.55, name='', kind='baked' ):
 	k.lathe( 'iron', [ ( 0, 0 ), ( .135, 0 ), ( .140, .004 ), ( .138, .014 ), ( .10, .022 ), ( .016, .028 ), ( 0, .028 ) ], 36, tint='26262a' ); k.cyl( 'brass', ( 0, h * .5 - .06, 0 ), .009, h - .12, seg=16 )
 	with lamp( k, name ): bulb( k, h - .11, lm, K ); shade( k, .215, .150, h - .20, h + .07, lm, K, 'eadfc8' ); k.light( ( 0, h - .06, 0 ), lm * .82, K, .03, kind, name=name )
@@ -177,3 +176,7 @@ def plant( k, kind='rubber', h=.8, seed=0, pot_=.12, tint=None, pt=None ):
 		for i in range( 46 ): a = r.uniform( 0, 360 ); leaf( k, ( r.uniform( -.02, .02 ), y0, r.uniform( -.02, .02 ) ), a, r.uniform( 48, 86 ), h * r.uniform( .6, 1.15 ), .015, r.uniform( .9, 1.5 ), [ '5f8a45', '7a9c58', '4f7a3c' ][ r.integers( 3 ) ], .5, 10, .5 )
 	if kind == 'herb':
 		for i in range( 26 ): a = r.uniform( 0, 6.28 ); H = h * r.uniform( .5, 1 ); q = np.array( ( np.cos( a ), 0, np.sin( a ) ) ); p = [ q * .01 + ( 0, y0, 0 ), q * .03 + ( 0, y0 + H * .5, 0 ), q * .055 + ( 0, y0 + H, 0 ) ]; k.tube( 'leaf', p, .0011, 4, '5a7a3c', 3 ); [ leaf( k, np.array( p[ 1 ] ) + ( np.array( p[ 2 ] ) - p[ 1 ] ) * u, r.uniform( 0, 360 ), r.uniform( 0, 50 ), .032, .019, .5, [ '4a7a34', '5c8c40' ][ r.integers( 2 ) ], .2, 5 ) for u in np.linspace( .1, 1, 6 ) ]
+heavy( globals(), dict(
+	book=( lambda h, t, d, *a, **o: h * t * d * 720, 'book' ), mug=( .34, 'ceramic' ), cup_of=( .52, 'ceramic' ), plate=( .48, 'ceramic' ), bowl=( .38, 'ceramic' ), tumbler=( .21, 'glass' ), bottle=( 1.25, 'glass' ), can=( .46, 'metal' ), packet=( lambda n, w, h, d, *a, **o: .04 + w * h * d * 330, 'card' ),
+	fruit=( .17, 'fruit' ), pot=( 1.6, 'metal' ), pan=( 1.2, 'metal' ), shoe=( .42, 'leather' ), ball=( .30, 'ceramic' ), basket=( 1.1, 'wicker' ), vase=( .55, 'ceramic' ), photo=( .32, 'picture' ), frame=( lambda n, w, h, *a, **o: .4 + w * h * 5.2, 'picture', 'one', 'hung' ),
+	table_lamp=( 1.7, 'lamp', 'parts' ), floor_lamp=( 6.2, 'lamp', 'parts' ), pendant=( 1.4, 'lamp', 'one', 'hang' ), chair=( 4.8, 'wood', 'parts' ), table=( 24., 'wood', 'parts' ), coffee_table=( 15., 'wood', 'parts' ), armchair=( 31., 'cloth', 'parts' ), tv=( 13., 'tv' ), plant=( lambda *a, **o: 40. * ( ( list( a ) + [ None ] * 4 )[ 3 ] or o.get( 'pot_', .12 ) ) ** 1.15, 'plant', 'pot' ) ) )

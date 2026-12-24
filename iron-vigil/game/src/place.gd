@@ -3,7 +3,7 @@ extends Node3D
 static var mats: Dictionary = {}
 static var shaders: Dictionary = {}
 static var tex: Dictionary = {}
-var js: Dictionary; var b: PackedByteArray; var lc: Texture2DArray; var ld: Texture2DArray; var grids := {}; var rooms := {}; var doors: Array[Node3D] = []; var lamps: Array = []; var cache := {}; var own := {}; var caught: Array[ReflectionProbe] = []; var lods := {}; var all := {}; var lampon := {}
+var js: Dictionary; var b: PackedByteArray; var lc: Texture2DArray; var ld: Texture2DArray; var grids := {}; var rooms := {}; var doors: Array[Node3D] = []; var lamps: Array = []; var cache := {}; var own := {}; var caught: Array[ReflectionProbe] = []; var lods := {}; var all := {}; var lampon := {}; var hold := {}; var skins: Array[MeshInstance3D] = []
 static func sheet( n: String ) -> Texture2D:
 	if not tex.has( n ):
 		var f := "res://tex/c/%s.res" % n; tex[ n ] = ImageTexture.create_from_image( load( f ) ) if ResourceLoader.exists( f ) else null
@@ -19,10 +19,17 @@ func shader( kind: String, way: String, smooth_: bool ) -> Shader:
 		if kind in [ "glass", "lace" ]: mode += ", blend_mix, depth_draw_opaque"
 		s.code = "shader_type spatial;\nrender_mode %s;\n#define KIND_%s\n#define %s\n%s#include \"res://sh/uber.gdshaderinc\"\n" % [ mode, kind.to_upper(), way, "#define SMOOTH\n" if smooth_ else "" ]; shaders[ k ] = s
 	return shaders[ k ]
+func shader_cloth( mat: String ) -> Shader:
+	var kind: String = mats[ mat ].kind; var k := "cloth" + kind
+	if not shaders.has( k ):
+		var s := Shader.new(); var c: String = shader( kind, "VL", false ).code.replace( "#include", "#define CLOTH\n#include" )
+		if not "cull_disabled" in c: c = c.replace( "specular_schlick_ggx;", "specular_schlick_ggx, cull_disabled;" )
+		s.code = c; shaders[ k ] = s
+	return shaders[ k ]
 func stuff( mat: String, way: String, room: String ) -> Material:
 	var key := mat + "|" + way + ( "|" + room if way == "PV" or room == "out" else "" )
 	if cache.has( key ): return cache[ key ]
-	var q: Dictionary = mats[ mat ]; var kind: String = q.kind; var sm: bool = q.has( "rough" ) and not kind in [ "print", "screen", "pane" ]; var g := ShaderMaterial.new(); g.shader = shader( { "mirror": "solid", "window": "glass", "frost": "glass" }.get( kind, kind ), way, sm )
+	var q: Dictionary = mats[ mat ]; var kind: String = q.kind; var sm: bool = q.has( "rough" ) and not kind in [ "print", "screen", "pane" ]; var g := ShaderMaterial.new(); g.shader = shader( { "mirror": "solid", "window": "glass" }.get( kind, kind ), way, sm )
 	if room == "out": g.set_shader_parameter( "open", 1. ); g.set_shader_parameter( "skye", float( js.get( "skye", .0044 ) ) )
 	if kind == "pane": pass
 	elif kind in [ "print", "screen" ]: g.set_shader_parameter( "ta", sheet( "print_a" ) )
@@ -64,21 +71,22 @@ func build( n: String ) -> Node3D:
 			if i < 3: all.t.append( x )
 			else: all.who = x
 	for i in js.marks.size(): lamps.append( { m = js.marks[ i ], skins = [], lights = [] } )
-	var hold := {}
 	for i in js.marks.size():
 		var m: Dictionary = js.marks[ i ]
 		if m.kind == "door": var d := Node3D.new(); var z := v3( m.z ).normalized(); d.transform = Transform3D( Basis( Vector3.UP.cross( z ), Vector3.UP, z ), v3( m.pos ) ); add_child( d ); d.set_meta( "m", m ); doors.append( d ); hold[ i ] = d
 	var lj = JSON.parse_string( FileAccess.get_file_as_string( "res://world/%s.lod.json" % n ) ) if FileAccess.file_exists( "res://world/%s.lod.json" % n ) else []; var lf := FileAccess.open( "res://world/%s.lod" % n, FileAccess.READ ) if lj.size() == js.surf.size() else null; var si := -1
 	for s in js.surf:
 		si += 1; var far_ := {}
+		if s.mat in [ "window", "frost" ] and js.has( "things" ): skins.append( null ); continue   # panes.gd makes them, so that they can break
 		if lf:
 			for q in lj[ si ]: lf.seek( int( q[ 1 ] ) ); far_[ float( q[ 0 ] ) ] = lf.get_buffer( int( q[ 2 ] ) ).to_int32_array()
 		var A := []; A.resize( Mesh.ARRAY_MAX ); A[ Mesh.ARRAY_VERTEX ] = cut( s.P ).to_vector3_array(); A[ Mesh.ARRAY_NORMAL ] = cut( s.N ).to_vector3_array(); A[ Mesh.ARRAY_TANGENT ] = cut( s.T ).to_float32_array(); A[ Mesh.ARRAY_TEX_UV ] = cut( s.U ).to_vector2_array(); A[ Mesh.ARRAY_COLOR ] = cut( s.C ).to_color_array(); A[ Mesh.ARRAY_INDEX ] = cut( s.F ).to_int32_array(); var fl := 0; var way := "PV" if s.dyn >= 0 else "LM" if s.has( "L" ) else "VL"
 		if way == "LM": A[ Mesh.ARRAY_TEX_UV2 ] = cut( s.L ).to_vector2_array()
+		if s.has( "G" ): A[ Mesh.ARRAY_TEX_UV2 ] = cut( s.G ).to_vector2_array()
 		if way == "VL":
 			for i in 3: A[ Mesh.ARRAY_CUSTOM0 + i ] = cut( s[ "c%d" % i ] ); fl |= Mesh.ARRAY_CUSTOM_RGBA_HALF << ( Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT + i * Mesh.ARRAY_FORMAT_CUSTOM_BITS )
 			A[ Mesh.ARRAY_CUSTOM3 ] = cut( s.c3 ); fl |= Mesh.ARRAY_CUSTOM_RGBA8_UNORM << ( Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT + 3 * Mesh.ARRAY_FORMAT_CUSTOM_BITS )
-		var me := ArrayMesh.new(); me.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, A, [], far_, fl ); var mi := MeshInstance3D.new(); mi.mesh = me; mi.material_override = stuff( s.mat, way, s.room ); mi.name = "%s_%s_%s" % [ s.room, s.mat, way ]; mi.set_meta( "room", s.room ); mi.set_meta( "mat", s.mat ); if not far_.is_empty(): lods[ mi ] = far_
+		var me := ArrayMesh.new(); me.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, A, [], far_, fl ); var mi := MeshInstance3D.new(); mi.mesh = me; mi.material_override = stuff( s.mat, way, s.room ); mi.name = "%s_%s_%s" % [ s.room, s.mat, way ]; mi.set_meta( "room", s.room ); mi.set_meta( "mat", s.mat ); mi.set_meta( "si", si ); skins.append( mi ); if not far_.is_empty(): lods[ mi ] = far_
 		var fi := int( s.get( "fine", 0 ) )
 		if fi > 0:
 			mi.visibility_range_end = 30. if fi == 1 else 75.; mi.visibility_range_end_margin = 3.
@@ -89,13 +97,14 @@ func build( n: String ) -> Node3D:
 		if s.lamp >= 0: lamps[ int( s.lamp ) ].skins.append( mi )
 	for i in js.lights.size():
 		var l: Dictionary = js.lights[ i ]
-		if l.kind == "key" and l.lumen > .05: var o := OmniLight3D.new(); o.position = v3( l.pos ); o.light_color = lin( v3( l.color ) ); o.light_energy = l.lumen / ( 4 * PI ) / 100. / PI * lum_( v3( l.color ) ); o.omni_range = 11.; o.omni_attenuation = 2.; o.light_size = l.size; o.shadow_enabled = true; o.shadow_bias = .03; o.shadow_normal_bias = .6; o.light_specular = 1.; add_child( o ); if l.lamp != null: lamps[ int( l.lamp ) ].lights.append( o )
+		if l.kind == "key" and l.lumen > .05: var o := OmniLight3D.new(); o.position = v3( l.pos ); o.light_color = lin( v3( l.color ) ); o.light_energy = l.lumen / ( 4 * PI ) / 100. / PI * lum_( v3( l.color ) ) * lum_( v3( l.color ) / lum_( v3( l.color ) ) * WB ); o.omni_range = 11.; o.omni_attenuation = 2.; o.light_size = l.size; o.shadow_enabled = true; o.shadow_bias = .03; o.shadow_normal_bias = .6; o.light_specular = 1.; add_child( o ); if l.lamp != null: lamps[ int( l.lamp ) ].lights.append( o )
 		if l.kind == "area": tv( l )
 	print( "%s ready in %d ms" % [ n, Time.get_ticks_msec() - t ] ); return self
 func lum_( c: Vector3 ) -> float: return maxf( c.x, maxf( c.y, c.z ) )
-func lin( c: Vector3 ) -> Color: c /= lum_( c ); return Color( c.x, c.y, c.z ).linear_to_srgb()   # the engine turns it back
+const WB := Vector3( .86, 1.06, 1.62 )
+func lin( c: Vector3 ) -> Color: c = c / lum_( c ) * WB; c /= lum_( c ); return Color( c.x, c.y, c.z ).linear_to_srgb()   # the engine turns it back
 func tv( l: Dictionary ):
-	var o = ClassDB.instantiate( "AreaLight3D" ); var z := v3( l.dir ); o.transform = Transform3D( Basis( v3( l.ux ), -z.cross( v3( l.ux ) ), -z ), v3( l.pos ) ); o.set_meta( "l", l ); o.name = "tv"; o.light_color = lin( v3( l.color ) ); o.light_energy = l.lumen / 100. / ( PI * PI ) * lum_( v3( l.color ) ); o.area_size = Vector2( l.shape[ 0 ], l.shape[ 1 ] ) * 2.; o.area_attenuation = 2.; o.area_range = 9.; o.shadow_enabled = false; add_child( o ); if l.lamp != null: lamps[ int( l.lamp ) ].lights.append( o )
+	var o = ClassDB.instantiate( "AreaLight3D" ); var z := v3( l.dir ); o.transform = Transform3D( Basis( v3( l.ux ), -z.cross( v3( l.ux ) ), -z ), v3( l.pos ) ); o.set_meta( "l", l ); o.name = "tv"; o.light_color = lin( v3( l.color ) ); o.light_energy = l.lumen / 100. / ( PI * PI ) * lum_( v3( l.color ) ) * lum_( v3( l.color ) / lum_( v3( l.color ) ) * WB ); o.area_size = Vector2( l.shape[ 0 ], l.shape[ 1 ] ) * 2.; o.area_attenuation = 2.; o.area_range = 9.; o.shadow_enabled = false; add_child( o ); if l.lamp != null: lamps[ int( l.lamp ) ].lights.append( o )
 func mirrors( size := 256 ):  # what each room looks like from its middle, for reflections
 	for g in js.probes: var p := ReflectionProbe.new(); var lo := v3( g.lo ) - Vector3.ONE * .06; var hi := v3( g.hi ) + Vector3.ONE * .06; p.position = ( lo + hi ) / 2; p.size = hi - lo; p.origin_offset = Vector3( 0, -.05, 0 ); p.box_projection = true; p.interior = true; p.ambient_mode = ReflectionProbe.AMBIENT_DISABLED; p.enable_shadows = false; p.max_distance = 30; p.set_meta( "room", g.room ); caught.append( p ); p.update_mode = ReflectionProbe.UPDATE_ONCE; p.reflection_mask = 1 if g.room in [ "out", "street", "bridge" ] else 0xFFFFF; add_child( p )
 static var fuses: Image; static var fuset: ImageTexture

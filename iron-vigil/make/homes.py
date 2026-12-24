@@ -16,7 +16,7 @@ def vik( k ):  # Mads and Julie Vik, Astrid ( 5 ) and Emil ( 8 months ). Somebod
 	Q = rooms( living=dict( floor='parquet', wall=T_, wt=dict( { '*': 'b9bfae' }, W='f0ece0' ) ), bed=dict( floor='parquet', wall=dict( { '*': 'plaster' }, N='paper_stripe' ), wt=dict( { '*': 'c6bfae' }, N='ece8dc' ) ), extra=dict( floor='floorboards', wt='d9c9a0', dado=( 'plaster', 1.05, '7f9a9c', 'dcd8cc' ) ), hall=dict( floor='parquet', wt='c9c0a8' ), small=dict( floor='floorboards', wt='bdb8ac' ), bath=dict( floor='tile_check', wall='plaster', wt='d2d4cc', dado=( 'tile_white', 2.0, None ), skirt=0, cornice=False ), kitchen=dict( floor='tile_cement', wt='d4c8a6', dado=dict( N=( 'tile_metro', 1.45, None ) ) ) )
 	for r in Q.values(): shell( k, r, hs )
 	doors( k, hs ); r = np.random.default_rng( 8 )
-	win( k, P[ 'w1' ], 'living', cur=( '8a5a44', .42, .20 ), seed=1 ); win( k, P[ 'w2' ], 'living', cur=( '8a5a44', .20, .42 ), seed=2 ); win( k, P[ 'w3' ], 'bed', cur=( '4d5b66', .55, .50 ), seed=3 ); win( k, P[ 'w4' ], 'extra', cur=( 'c79a4a', .36 ), seed=4 ); win( k, P[ 'wk' ], 'kitchen', '-', bars=( 1, 1 ), rad=False, lace=True, seed=5 ); win( k, P[ 'wb' ], 'bath', '-', bars=( 0, 1 ), rad=False ); win( k, P[ 'ws' ], 'small', '-', cur=( 'a8a496', .30 ), seed=6 )
+	win( k, P[ 'w1' ], 'living', cur=( '8a5a44', .42, .20 ), seed=1, swing={ 0: 62 } ); win( k, P[ 'w2' ], 'living', cur=( '8a5a44', .20, .42 ), seed=2 ); win( k, P[ 'w3' ], 'bed', cur=( '4d5b66', .55, .50 ), seed=3 ); win( k, P[ 'w4' ], 'extra', cur=( 'c79a4a', .36 ), seed=4 ); win( k, P[ 'wk' ], 'kitchen', '-', bars=( 1, 1 ), rad=False, lace=True, seed=5 ); win( k, P[ 'wb' ], 'bath', '-', bars=( 0, 1 ), rad=False ); win( k, P[ 'ws' ], 'small', '-', cur=( 'a8a496', .30 ), seed=6 )
 	L = Q[ 'living' ]; k.room = 'living'
 	with k.at( T( .40, 0, 2.62 ), R( 'y', 90 ) ): sofa( k, 2.10, '54666a', seed=3 )
 	with k.at( T( 2.52, 0, 1.14 ), R( 'y', 9 ), T( 0, 0, -.42 ) ): armchair( k, '6b3f26' )
@@ -29,7 +29,7 @@ def vik( k ):  # Mads and Julie Vik, Astrid ( 5 ) and Emil ( 8 months ). Somebod
 		with k.at( T( -.05, .158, .02 ) ): [ k.box( 'cardcover', ( .0 + i * .006, .008 + i * .016, 0 ), ( .24, .015, .17 ), .001, 0, c ) for i, c in enumerate( ( '3a4a5a', 'b08a4a', '7a3a34' ) ) ]
 	with k.at( T( 4.60, 0, 2.0 ), R( 'y', -90 ) ):
 		sideboard( k )
-		with k.at( T( 0, .55, .20 ) ): tv( k, 1.12 )
+		with k.at( T( 0, .5435, .20 ) ): tv( k, 1.12 )
 		with k.at( T( -.72, .55, .18 ) ): plant( k, 'arch', .30, 4, .075, pt='d4cfc2' )
 		with k.at( T( .74, .55, .22 ) ): photo( k, 'photo_0', .18, .13, 'oak' )
 		k.box( 'plastic', ( .60, .565, .30 ), ( .20, .030, .14 ), .006, 2, '141416' ); [ glow( k, 'bulb', [ ( .0022, 0 ), ( 0, .001 ) ], 600, 3000, 8, ( .53 + i * .018, .565, .3702 ), 'z', '30c050' ) for i in range( 3 ) ]
@@ -41,7 +41,7 @@ def vik( k ):  # Mads and Julie Vik, Astrid ( 5 ) and Emil ( 8 months ). Somebod
 	with k.at( T( .40, 1.70, 1.72 ), R( 'y', 90 ) ): frame( k, 'paint_cut', .36, .50, 'darkwood', .016 )
 	with k.at( T( .40, 1.70, 3.52 ), R( 'y', 90 ) ): frame( k, 'paint_plate', .36, .50, 'darkwood', .016 )
 	with k.at( T( 4.60, 1.66, 3.0 ), R( 'y', -90 ) ): frame( k, 'paint_birch', .40, .54, 'oak', .02 )
-	with k.at( T( 2.45, 0, 2.55 ) ): pendant( k, H, 'drum', .001, 2700, drop=.42, kind='baked', name='living' )
+	with k.at( T( 2.45, 0, 2.55 ) ): pendant( k, H, 'drum', 900, 2850, drop=.42, kind='baked', name='living' )
 	with k.at( T( 2.95, .010, 2.2 ) ): blocks( k, 3, 20 )
 	with k.at( T( 2.72, .012, 3.05 ), R( 'y', -30 ), R( 'x', -12 ) ): bear( k )
 	with k.at( T( 3.15, 0, 1.35 ), R( 'y', 40 ) ): paper( k, name='kid_1', w=.297, h=.21, seed=2 )
@@ -62,7 +62,7 @@ def vik( k ):  # Mads and Julie Vik, Astrid ( 5 ) and Emil ( 8 months ). Somebod
 		with k.at( T( 2.56, .876, .14 ) ): knives( k )
 		with k.at( T( 1.0, .876, .44 ), R( 'y', 12 ) ): board( k ); k.lathe( 'bread', [ ( 0, .022 ), ( .05, .022 ), ( .062, .035 ), ( .058, .075 ), ( .035, .096 ), ( 0, .10 ) ], 24, ( .06, 0, 0 ) )
 		for i, ( n, w, h, d ) in enumerate( ( ( 'box_oats', .15, .21, .06 ), ( 'box_tea', .10, .125, .06 ), ( 'soap_1', 0, 0, 0 ) ) ):
-			with k.at( T( 1.34 + i * .02, .876, .10 ) if n == 'soap_1' else T( .70 + i * .15, 2.52, .30 ), R( 'y', 6 * i ) ): soap( k, n, 'e8d8c8' ) if n == 'soap_1' else packet( k, n, w, h, d )
+			with k.at( T( 1.34 + i * .02, .876, .10 ) if n == 'soap_1' else T( .18 + i * .17, 2.52, .30 ), R( 'y', 6 * i ) ): soap( k, n, 'e8d8c8' ) if n == 'soap_1' else packet( k, n, w, h, d )
 		towel( k, 2.99, .72, .612, .34, .60, 'b0523e', seed=1, off=.02 )
 	with k.at( T( 5.35, 0, 7.55 ), R( 'y', 90 ) ):
 		table( k, 1.35, .80, mat='oak', ltint='d6d2c6', lmat=W_ )
@@ -94,7 +94,7 @@ def vik( k ):  # Mads and Julie Vik, Astrid ( 5 ) and Emil ( 8 months ). Somebod
 	with k.at( T( .56, .818, 5.42 ) ): table_lamp( k, 420, 2500, '8a4a34', h=.40, kind='key' )
 	with k.at( T( .56, .818, 5.80 ) ): bowl( k, .07, .04, '3c5450' ); k.tube( 'brass', [ ( .02, .02, 0 ), ( .0, .03, .02 ), ( -.02, .022, 0 ), ( 0, .02, -.02 ), ( .02, .02, 0 ) ], .0012, 6, None, 5 )
 	with k.at( T( .40, 1.55, 5.60 ), R( 'y', 90 ) ): k.lathe( 'mirror', [ ( 0, .012 ), ( .27, .012 ) ][ ::-1 ], 64, ax='z' ); k.lathe( 'brass', [ ( .285, 0 ), ( .285, .016 ), ( .280, .020 ), ( .272, .020 ), ( .270, .012 ) ], 64, ax='z' )
-	with k.at( T( 3.7, 0, 5.60 ) ): ceiling_light( k, H, lm=.001, kind='baked', name='hall' )
+	with k.at( T( 3.7, 0, 5.60 ) ): ceiling_light( k, H, lm=1000, kind='baked', name='hall' )
 	with k.at( T( 5.0, 0, 5.62 ) ): k.box( 'carpet', ( 0, .004, 0 ), ( 2.6, .008, .72 ), .003, 2, '4d5a58', 'x', lm=True )
 	with k.at( T( 7.55, 1.42, 4.99 ), R( 'y', -90 ) ): k.box( 'plastic', ( .02, 0, .018 ), ( .085, .22, .036 ), .008, 3, 'dedad0' ); k.tube( 'plastic', [ ( -.0, -.10, .03 ), ( -.02, -.18, .04 ), ( .02, -.26, .03 ), ( .04, -.12, .03 ) ], .003, 6, 'dedad0', 8 )
 	for x, z, a in ( ( 4.40, 4.90, 0 ), ( 7.32, 6.30, 180 ), ( 2.86, 6.30, 180 ) ):
@@ -113,16 +113,16 @@ def vik( k ):  # Mads and Julie Vik, Astrid ( 5 ) and Emil ( 8 months ). Somebod
 	with k.at( T( 7.55, 0, 1.62 ), R( 'y', -90 ) ): wardrobe( k, 1.55, 2.12, .58, W_, 'bfbaa9', 3 )
 	with k.at( T( 6.60, 0, 4.12 ) ): clothes( k, 3, '44566a' )
 	with k.at( T( 6.05, 0, 3.55 ), R( 'y', 40 ) ): clothes( k, 5, 'b0a48c', w=.4, h=.55 )
-	with k.at( T( 6.3, 0, 2.3 ) ): pendant( k, H, 'globe', .001, 2700, drop=.35, kind='baked', name='bed' )
+	with k.at( T( 6.3, 0, 2.3 ) ): pendant( k, H, 'globe', 700, 2800, drop=.35, kind='baked', name='bed' )
 	k.room = 'extra'
 	with k.at( T( 10.60, 0, 1.55 ), R( 'y', -90 ) ): bed( k, .90, 1.75, W_, 'd8d2c0', cover='c26a4a', seed=16, pil=1, back=.5, head=.80 )
 	with k.at( T( 8.30, 0, 4.75 ), R( 'y', 180 ) ): bookshelf( k, .85, 1.25, .28, 3, W_, 'd8d2c0', seed=21, fill=.7 )
-	with k.at( T( 9.05, .02, 3.0 ) ): blocks( k, 9, 12 )
+	with k.at( T( 9.2, .0104, 2.75 ) ): blocks( k, 9, 12 )
 	with k.at( T( 9.2, 0, 2.7 ) ): rug( k, 1.5, 1.2, '3f6a72' )
-	with k.at( T( 10.32, 0, 2.92 ), R( 'y', -90 ) ): chest( k, .5, .5, .38, 2, W_, 'd8d2c0' )
-	with k.at( T( 10.36, .518, 2.92 ) ): table_lamp( k, 90, 2200, 'c8a24a', h=.32, kind='key' )
+	with k.at( T( 10.60, 0, 2.92 ), R( 'y', -90 ) ): chest( k, .5, .5, .38, 2, W_, 'd8d2c0' )
+	with k.at( T( 10.41, .518, 2.92 ) ): table_lamp( k, 90, 2200, 'c8a24a', h=.32, kind='key' )
 	with k.at( T( 7.80, 1.5, 2.1 ), R( 'y', 90 ) ): [ pic_at( k, n, .28, .21, x, y, .002, R( 'z', a ) ) for n, x, y, a in ( ( 'kid_0', -.35, .08, 2 ), ( 'kid_1', 0, .02, -3 ), ( 'kid_2', .34, .10, 1 ), ( 'kid_3', .05, .32, 4 ) ) ]
-	with k.at( T( 9.2, 0, 2.4 ) ): pendant( k, H, 'drum', .001, 2700, drop=.45, kind='baked', name='extra' )
+	with k.at( T( 9.2, 0, 2.4 ) ): pendant( k, H, 'drum', 650, 2850, drop=.45, kind='baked', name='extra' )
 	k.room = 'bath'
 	with k.at( T( 3.28, 0, 10.0 ), R( 'y', 180 ) ): bathtub( k )
 	k.tube( 'chrome', [ ( 2.43, 2.05, 9.24 ), ( 4.13, 2.05, 9.24 ) ], .011, 12, None, 1 )
@@ -150,7 +150,7 @@ def vik( k ):  # Mads and Julie Vik, Astrid ( 5 ) and Emil ( 8 months ). Somebod
 	with k.at( T( 2.31, 0, 9.0 ), R( 'y', -90 ) ): bookshelf( k, .9, 2.0, .28, 6, W_, 'c8c4b8', seed=41, fill=.8 )
 	for i, ( x, z, a, w, h, d ) in enumerate( ( ( .72, 9.65, 4, .48, .36, .36 ), ( .74, 9.62, -7, .40, .30, .32 ), ( .70, 7.0, 10, .42, .32, .34 ) ) ):
 		with k.at( T( x, .36 if i == 1 else 0, z ), R( 'y', a ) ): k.box( 'cardboard', ( 0, h / 2, 0 ), ( w, h, d ), .003, 2, None, lm=True, col=True ); k.box( 'plastic', ( 0, h + .0006, 0 ), ( w * .98, .0012, .05 ), 0, 0, 'a8885a' )
-	with k.at( T( 1.35, 0, 8.2 ) ): pendant( k, H, 'globe', .001, 2700, drop=.3, kind='baked', name='small' )
+	with k.at( T( 1.35, 0, 8.2 ) ): pendant( k, H, 'globe', 380, 2800, drop=.3, kind='baked', name='small' )
 	return Q, P
 def clothes_in( k ):
 	with k.at( T( 0, .36, 0 ), S( .62, .9, .62 ) ): clothes( k, 11, 'a8b0b4' )

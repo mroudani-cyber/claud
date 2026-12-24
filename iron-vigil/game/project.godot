@@ -34,6 +34,7 @@ now={ "type": "float", "value": 0.0 }
 wet={ "type": "float", "value": 0.0 }
 rain={ "type": "float", "value": 0.0 }
 cut={ "type": "vec4", "value": Vector4(1, 1, 0, -100000) }
+wb={ "type": "vec3", "value": Vector3(0.86, 1.06, 1.62) }
 therm={ "type": "float", "value": 0.0 }
 power={ "type": "sampler2D", "value": "" }
 

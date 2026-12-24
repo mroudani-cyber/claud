@@ -15,10 +15,18 @@ static func build( pl: Node3D ):
 			var par: Node3D = mi.get_parent(); var key := [ par, k, mi.get_meta( "mat" ) if k == "glass" else "" ]; if not by.has( key ): by[ key ] = PackedVector3Array()
 			var A: Array = mi.mesh.surface_get_arrays( 0 ); var V: PackedVector3Array = A[ Mesh.ARRAY_VERTEX ]; var F: PackedInt32Array = A[ Mesh.ARRAY_INDEX ]; var lt: Dictionary = pl.lods.get( mi, {} )
 			for e in lt: if e < .006 and lt[ e ].size() < F.size(): F = lt[ e ]
+			if pl.js.has( "things" ):   # what is loose has a body of its own
+				var cutn := []; for q in pl.js.things: if q != null: for r2 in q.parts: if int( r2[ 0 ] ) == int( mi.get_meta( "si" ) ): cutn.append( [ int( r2[ 3 ] ) * 3, int( r2[ 4 ] ) * 3 ] )
+				if not cutn.is_empty():
+					cutn.sort_custom( func( a, b ): return a[ 0 ] < b[ 0 ] ); var F2 := PackedInt32Array(); var at := 0
+					for c in cutn: F2.append_array( F.slice( at, c[ 0 ] ) ); at = c[ 0 ] + c[ 1 ]
+					F2.append_array( F.slice( at ) ); F = F2
+				if F.is_empty(): continue
 			var P := PackedVector3Array(); P.resize( F.size() )
 			for i in F.size(): P[ i ] = V[ F[ i ] ]
 			by[ key ].append_array( P )
 	for key in by:
+		if by[ key ].is_empty(): continue
 		var p: Node3D = key[ 0 ]; var door: bool = p.has_meta( "m" ); var bd: PhysicsBody3D = AnimatableBody3D.new() if door else StaticBody3D.new(); if door: ( bd as AnimatableBody3D ).sync_to_physics = false
 		bd.collision_layer = 2; bd.collision_mask = 0; bd.set_meta( "kind", key[ 1 ] ); bd.set_meta( "mat", key[ 2 ] ); if door: bd.set_meta( "door", p )
 		var s := CollisionShape3D.new(); var c := ConcavePolygonShape3D.new(); c.backface_collision = true; c.set_faces( by[ key ] ); s.shape = c; bd.add_child( s ); p.add_child( bd )

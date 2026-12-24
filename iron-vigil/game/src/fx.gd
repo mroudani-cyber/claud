@@ -10,15 +10,10 @@ static func layers( a: Array ) -> Texture2DArray:
 func many( n: String, mesh: Mesh, count: int, sh: String, order := 0 ) -> MultiMesh:
 	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.use_colors = n == "puff"; m.mesh = mesh; m.instance_count = count; m.visible_instance_count = 0; var i := MultiMeshInstance3D.new(); i.multimesh = m; i.custom_aabb = AABB( Vector3( -500, -50, -500 ), Vector3( 1000, 200, 1000 ) ); i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var sm := ShaderMaterial.new(); sm.shader = load( sh ); sm.render_priority = order; i.material_override = sm; add_child( i ); mm[ n ] = m; mats[ n ] = sm; return m
 func setup( place: Node3D ):
-	pl = place; var q := QuadMesh.new(); q.size = Vector2.ONE; many( "puff", q, 160, "res://fx/puff.gdshader", 4 ); var s := QuadMesh.new(); s.size = Vector2( 1, 1 ); many( "spark", s, 220, "res://fx/spark.gdshader", 5 ); many( "hole", q, 420, "res://fx/hole.gdshader", 1 )
+	pl = place; var q := QuadMesh.new(); q.size = Vector2.ONE; many( "puff", q, 160, "res://fx/puff.gdshader", 4 ); var s := QuadMesh.new(); s.size = Vector2( 1, 1 ); many( "spark", s, 220, "res://fx/spark.gdshader", 5 ); pass
 	var a := []; var b := []
 	for n in [ "jet", "dust", "thread", "burst" ]: a.append( pic( "res://fx/tex/%s_a.png" % n ) ); b.append( pic( "res://fx/tex/%s_b.png" % n ) )
 	mats.puff.set_shader_parameter( "sa", layers( a ) ); mats.puff.set_shader_parameter( "sb", layers( b ) )
-	for k in [ [ "hc", "c" ], [ "hn", "n" ], [ "ho", "o" ] ]:
-		var l := []
-		for n in KIND:
-			for v in 3: l.append( pic( "res://fx/tex/hole_%s_%d_%s.png" % [ n, v, k[ 1 ] ] ) )
-		mats.hole.set_shader_parameter( k[ 0 ], layers( l ) )
 	many( "chip", shard(), 260, "res://fx/chip.gdshader" ); many( "case", hull( .0048, .044 ), 60, "res://fx/chip.gdshader" ); many( "case9", hull( .0049, .019 ), 40, "res://fx/chip.gdshader" )
 	for n in [ "case", "case9" ]: mats[ n ].set_shader_parameter( "metal", 1. ); mats[ n ].set_shader_parameter( "rough", .26 )
 	light = OmniLight3D.new(); light.light_color = Color( 1., .70, .42 ); light.omni_range = 9.; light.omni_attenuation = 2.; light.light_energy = 0.; light.shadow_enabled = true; light.light_specular = 1.; light.visible = false; add_child( light )
@@ -55,18 +50,29 @@ func case_( p: Vector3, v: Vector3, B: Basis, small: bool ):
 	if cases.size() >= 60: cases.pop_front()
 	cases.append( { p = p, v = v, B = B, w = B * Vector3( randf_range( -6., 6. ), 0, randf_range( 16., 30. ) ), k = "case9" if small else "case", rest = false, t = 0., n = 0 } )
 func ray( a: Vector3, b: Vector3, mask := 2 ) -> Dictionary: var q := PhysicsRayQueryParameters3D.create( a, b, mask ); q.hit_back_faces = true; return get_world_3d().direct_space_state.intersect_ray( q )
-func hole( p: Vector3, n: Vector3, kind: String, size := 1. ):
-	var k := KIND.find( kind ); if k < 0: return
-	var up := Vector3.UP if absf( n.y ) < .9 else Vector3( 0, 0, 1 ); var x := up.cross( n ).normalized(); var y := n.cross( x ); var a := 0. if kind == "wood" else randf() * TAU; var s: float = WIDE[ kind ] * size * randf_range( .85, 1.15 ); var m: MultiMesh = mm.hole; var i := nh % m.instance_count
-	m.set_instance_transform( i, Transform3D( Basis( ( x * cos( a ) + y * sin( a ) ) * s, ( y * cos( a ) - x * sin( a ) ) * s, n * s ), p + n * ( .0008 + .00002 * ( nh % 40 ) ) ) ); m.set_instance_custom_data( i, Color( k * 3 + randi() % 3, 1., 0, 0 ) ); nh += 1; m.visible_instance_count = mini( nh, m.instance_count )
-func hit( p: Vector3, n: Vector3, d: Vector3, kind: String, e := 1., out := false ):  # a bullet goes in ( or comes out ) here
+var marks_ := []; var decalt := {}
+func dt_( n: String ) -> Texture2D:
+	if not decalt.has( n ): decalt[ n ] = ImageTexture.create_from_image( pic( "res://fx/tex/hole_%s.png" % n ) )
+	return decalt[ n ]
+func hole( p: Vector3, n: Vector3, kind: String, size := 1., host: Node3D = null ):  # thrown onto the true surface, so it bends with it, ends where it ends and goes where it goes
+	if not kind in KIND or ( kind == "glass" and not ( host != null and host.has_meta( "thing" ) ) ): return
+	var d: Decal; if marks_.size() >= 220: d = marks_.pop_front(); if not is_instance_valid( d ): d = null
+	if d == null: d = Decal.new(); d.upper_fade = .02; d.lower_fade = .02; d.normal_fade = .35; d.distance_fade_enabled = true; d.distance_fade_begin = 22.; d.distance_fade_length = 8.
+	elif d.get_parent(): d.get_parent().remove_child( d )
+	var v := randi() % 3; d.texture_albedo = dt_( "%s_%d_c" % [ kind, v ] ); d.texture_normal = dt_( "%s_%d_n" % [ kind, v ] ); d.texture_orm = dt_( "%s_%d_o" % [ kind, v ] )
+	var s: float = WIDE[ kind ] * size * randf_range( .85, 1.15 ); d.size = Vector3( s, minf( .024, s * .5 ), s ); var up := Vector3.UP if absf( n.y ) < .9 else Vector3( 0, 0, 1 ); var x := up.cross( n ).normalized(); var a := 0. if kind == "wood" else randf() * TAU; x = x.rotated( n, a ); var h: Node3D = host if host != null else pl; h.add_child( d ); d.global_transform = Transform3D( Basis( x, n, x.cross( n ) ), p ); d.cull_mask = 1; marks_.append( d ); nh += 1
+func hit( p: Vector3, n: Vector3, d: Vector3, kind: String, e := 1., out := false, host: Node3D = null ):  # a bullet goes in ( or comes out ) here
 	var c: Color = DUST.get( kind, DUST.wood ); var ch: Color = CHIP.get( kind, CHIP.wood ); var r := d - n * 2. * d.dot( n ); var w := ( n * 1.0 + r * .35 ).normalized(); if out: w = d
-	if kind != "flesh": hole( p, n, kind if kind != "glass" else "glass", 1.15 if out else 1. )
+	if kind != "flesh": hole( p, n, kind, 1.15 if out else 1., host )
 	match kind:
 		"metal":
 			for i in int( 14 * e ) + 4: spark( p, ( w + Vector3( randf() - .5, randf() - .5, randf() - .5 ) * 1.5 ).normalized() * randf_range( 2., 13. ), randf_range( .06, .45 ), Color( 1., .62, .26 ), 26. )
 			puff( 1, p, w, .10, .34, .7, .35, c )
 		"cloth": puff( 1, p, w, .10, .40, 1.3, .38, c ); for i in 5: chip( p, w * randf_range( .5, 2.5 ) + Vector3( randf() - .5, randf(), randf() - .5 ), Vector3.ONE * .0016, ch )
+		"glass":   # powder and needles fly out on both sides, most of them back at the gun; no dust cloud, no splinters of wood
+			puff( 1, p, w, .05, .26, .55, .30, Color( .80, .83, .84 ) )
+			for i in int( 26 * e ) + 8: var s := randf_range( .0008, .0034 ); chip( p + n * .004, ( ( n if randf() < .6 else d ) + Vector3( randf() - .5, randf() - .4, randf() - .5 ) * .9 ).normalized() * randf_range( 1., 7. ), Vector3( s, s * .3, s * randf_range( .5, 2. ) ), Color( .72, .80, .80 ) )
+			for i in 5: spark( p, ( n + Vector3( randf() - .5, randf() - .5, randf() - .5 ) * 1.4 ).normalized() * randf_range( 2., 6. ), randf_range( .08, .2 ), Color( .9, .95, 1. ), 1.6, 9.8, .0004 )
 		"flesh": puff( 1, p, w, .07, .26, .5, .55, c ); for i in 9: chip( p, ( w + Vector3( randf() - .5, randf() - .3, randf() - .5 ) * .9 ) * randf_range( 1., 4. ), Vector3.ONE * randf_range( .0010, .0028 ), ch )
 		_:
 			var big := 1. if kind in [ "plaster", "stone", "tile", "soil" ] else .6; puff( 1, p, w, .16 * big, .95 * big, 2.6, .72, c, 0., w * .25, 1., 62. ); puff( 1, p + n * .02, ( n + Vector3( 0, .5, 0 ) ).normalized(), .10 * big, 1.35 * big, 4.6, .26, c, 0., w * .12, 12., 63. )
@@ -103,7 +109,7 @@ func step( dt: float ):
 				if q.rest: q.B = Basis( Quaternion( Vector3.UP, h.normal ) ) * Basis( Vector3.UP, randf() * TAU )
 				else: q.v = q.v.bounce( h.normal ) * .32; q.w *= .6
 			elif q.t > 6.: q.rest = true
-			q.p = to; if not q.rest: q.B = Basis( q.w.normalized(), q.w.length() * dt ) * q.B
+			q.p = to; if not q.rest and q.w.length() > .01: q.B = Basis( ( q.w as Vector3 ).normalized(), q.w.length() * dt ) * q.B
 		m.set_instance_transform( i, Transform3D( q.B * Basis.from_scale( q.s ), q.p ) ); m.set_instance_custom_data( i, q.c ); i += 1
 	m.visible_instance_count = i; var nc := { "case": 0, "case9": 0 }
 	for q in cases:

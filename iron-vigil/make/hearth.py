@@ -99,17 +99,26 @@ def bake( k, name, rays=128, den=50., outside=(), sky=( ( .0010, .0011, .0014 ),
 Y_ = np.array( ( .2126, .7152, .0722 ) )
 def one_dir( X ):  # three layers -> one common direction, weighed by their brightness
 	l = np.stack( [ X[ ..., i * 3:i * 3 + 3 ] @ Y_ for i in range( 3 ) ], -1 ); d = sum( X[ ..., 9 + i * 3:12 + i * 3 ] * l[ ..., i:i + 1 ] for i in range( 3 ) ); return d / np.maximum( l.sum( -1, keepdims=True ), 1e-9 )
+def merge( L ):  # pieces of one thing that follow each other in a skin
+	o = []
+	for q in L:
+		if o and o[ -1 ][ 0 ] == q[ 0 ] and o[ -1 ][ 1 ] + o[ -1 ][ 2 ] == q[ 1 ]: o[ -1 ][ 2 ] += q[ 2 ]; o[ -1 ][ 4 ] += q[ 4 ]
+		else: o.append( list( q ) )
+	return o
 def write( k, B, name ):  # joins the parts by room and stuff
-	groups = {}
-	for q in k.out: groups.setdefault( ( q[ 'room' ], q[ 'mat' ], q[ 'L' ] is not None, -1 if q[ 'dyn' ] is None else q[ 'dyn' ], -1 if q[ 'lamp' ] is None else q[ 'lamp' ], q.get( 'chunk', 0 ), q.get( 'fine', 0 ) ), [] ).append( q )
+	groups = {}; whole = lambda i: i is not None and k.things[ i ][ 'way' ] in ( 'cloth', 'hang' ); own_ = lambda q: q.get( 'thing' ) if whole( q.get( 'thing' ) ) else -1; parts = {}
+	for q in k.out: groups.setdefault( ( q[ 'room' ], q[ 'mat' ], q[ 'L' ] is not None, -1 if q[ 'dyn' ] is None else q[ 'dyn' ], -1 if q[ 'lamp' ] is None else q[ 'lamp' ], q.get( 'chunk', 0 ), q.get( 'fine', 0 ), own_( q ) ), [] ).append( q )
 	blob, off, surf = [], 0, []
 	def put( a ): nonlocal off; a = np.ascontiguousarray( a ); blob.append( a.tobytes() ); o = off; off += a.nbytes; pad = -off % 16; blob.append( b'\0' * pad ); off += pad; return [ o, a.nbytes ]
-	for ( room, mat, lm, dyn, lp, ch, fi ), qs in groups.items():
-		n = 0; F = []
-		for q in qs: F.append( q[ 'F' ][ :, ::-1 ] + n ); n += len( q[ 'P' ] )
+	for ( room, mat, lm, dyn, lp, ch, fi, own ), qs in groups.items():
+		n = 0; F = []; f0 = 0; qs.sort( key=lambda q: -1 if q.get( 'thing' ) is None else q.get( 'thing' ) )
+		for q in qs:
+			if q.get( 'thing' ) is not None: parts.setdefault( q.get( 'thing' ), [] ).append( [ len( surf ), n, len( q[ 'P' ] ), f0, len( q[ 'F' ] ) ] )
+			f0 += len( q[ 'F' ] ); F.append( q[ 'F' ][ :, ::-1 ] + n ); n += len( q[ 'P' ] )
 		c = lambda key: np.concatenate( [ q[ key ] for q in qs ] ); P = c( 'P' ); N, Tn = c( 'N' ), c( 'T' )
 		if dyn >= 0: m = k.marks[ dyn ]; X = np.array( m[ 'x' ] ); Z = np.array( m[ 'z' ] ); Yv = np.cross( Z, X ) if abs( np.dot( np.cross( Z, X ), ( 0, 1, 0 ) ) ) > .5 else np.array( ( 0, 1., 0 ) ); Yv = np.array( ( 0, 1., 0 ) ); A = np.stack( [ np.cross( Yv, Z ), Yv, Z ] ); P = ( ( P - m[ 'pos' ] ) @ A.T ).astype( f4 ); N = ( N @ A.T ).astype( f4 ); Tn = np.concatenate( [ Tn[ :, :3 ] @ A.T, Tn[ :, 3: ] ], 1 ).astype( f4 )
-		u = c( 'U' ); u = u - ( 0 if MATS[ mat ][ 'kind' ] in ( 'print', 'screen', 'pane' ) else np.floor( u.min( 0 ) ) ) ; d = dict( room=room, mat=mat, dyn=dyn, lamp=lp, fine=fi, n=int( n ), tris=int( sum( len( f ) for f in F ) ), P=put( P ), N=put( N ), T=put( Tn ), U=put( u.astype( f4 ) ), C=put( np.concatenate( [ np.sqrt( np.clip( c( 'C' )[ :, :3 ], 0, 1 ) ), np.clip( c( 'C' )[ :, 3: ], 0, 1 ) ], 1 ).astype( f4 ) ), F=put( np.concatenate( F ).astype( np.int32 ) ), lo=P.min( 0 ).tolist(), hi=P.max( 0 ).tolist() )
+		u = c( 'U' ); u = u - ( 0 if MATS[ mat ][ 'kind' ] in ( 'print', 'screen', 'pane' ) else np.floor( u.min( 0 ) ) ) ; d = dict( room=room, mat=mat, dyn=dyn, lamp=lp, fine=fi, own=own, n=int( n ), tris=int( sum( len( f ) for f in F ) ), P=put( P ), N=put( N ), T=put( Tn ), U=put( u.astype( f4 ) ), C=put( np.concatenate( [ np.sqrt( np.clip( c( 'C' )[ :, :3 ], 0, 1 ) ), np.clip( c( 'C' )[ :, 3: ], 0, 1 ) ], 1 ).astype( f4 ) ), F=put( np.concatenate( F ).astype( np.int32 ) ), lo=P.min( 0 ).tolist(), hi=P.max( 0 ).tolist() )
+		if own >= 0 and all( 'G' in q for q in qs ): d[ 'G' ] = put( c( 'G' ).astype( f4 ) )
 		if lm: d[ 'L' ] = put( ( np.concatenate( [ q[ 'lt' ] for q in qs ] ) / ( B[ 'W' ], B[ 'H' ] ) ).astype( f4 ) )
 		else:
 			X = np.concatenate( [ B[ 'X' ][ q[ 'r0' ]:q[ 'r0' ] + len( q[ 'P' ] ) ] for q in qs ] ); r = one_dir( X )
@@ -118,5 +127,22 @@ def write( k, B, name ):  # joins the parts by room and stuff
 		surf.append( d )
 	A = lambda x: np.concatenate( [ x, np.ones( x.shape[ :-1 ] + ( 1, ), f4 ) ], -1 ); lmap = dict( w=B[ 'W' ], h=B[ 'H' ], c=[ put( A( np.minimum( B[ 'im' ][ ..., i * 3:i * 3 + 3 ], 6e4 ) ).astype( np.float16 ) ) for i in range( 3 ) ], d=[ put( np.clip( np.concatenate( [ B[ 'dr' ][ ..., i * 3:i * 3 + 3 ] * .5 + .5, B[ 'sh' ][ ..., None ] ], -1 ) * 255 + .5, 0, 255 ).astype( np.uint8 ) ) for i in range( 3 ) ] ); gr = []
 	for g in B[ 'grids' ]: X = g[ 'data' ]; r = one_dir( X ); gr.append( { a: g[ a ] for a in ( 'room', 'lo', 'hi', 'n' ) } | { 'c': [ put( np.concatenate( [ X[ ..., i * 3:i * 3 + 3 ], r[ ..., i:i + 1 ] ], -1 ).astype( np.float16 ) ) for i in range( 3 ) ] } )
-	js = dict( name=name, skye=B.get( 'skye', .0044 ), surf=surf, lm=lmap, probes=gr, lights=k.lights, marks=k.marks, col=[ dict( room=r, m=np.round( m[ :3 ].T.ravel(), 5 ).tolist(), d=np.asarray( d ).tolist(), dyn=-1 if y is None else y ) for r, m, d, y in k.col ] )
+	things = []
+	for i, t in enumerate( k.things ):
+		mine = [ q for q in k.out if q.get( 'thing' ) == i ]
+		if not mine: things.append( None ); continue
+		P = np.concatenate( [ q[ 'P' ] for q in mine ] ).astype( float ); lo, hi = P.min( 0 ), P.max( 0 ); mid = ( lo + hi ) / 2; H = []
+		if t[ 'way' ] != 'cloth':
+			hard = [ q for q in mine if q[ 'mat' ] not in ( 'leaf', 'lace', 'liquid' ) ] or mine
+			sets = [ np.concatenate( [ q[ 'P' ] for q in hard ] ) ] if t[ 'hull' ] == 'one' else [ q[ 'P' ] for q in hard ] if t[ 'hull' ] == 'parts' else [ np.concatenate( [ q[ 'P' ] for q in hard if q[ 'mat' ] in ( 'clay', 'glaze', 'soil' ) ] ) ]
+			if len( sets ) > 14: sets = sorted( sets, key=lambda p: -np.linalg.norm( np.ptp( p, 0 ) ) )[ :14 ]
+			for p in sets:
+				p = np.asarray( p, float ) - mid; d = max( .0015, np.ptp( p, 0 ).max() * .035 ); p = np.unique( np.round( p / d ) * d, axis=0 ) if len( p ) > 60 else p
+				try:
+					from scipy.spatial import ConvexHull; p = p[ ConvexHull( p + np.random.default_rng( 1 ).normal( 0, 1e-5, p.shape ) ).vertices ]
+				except Exception: pass
+				H.append( put( p.astype( f4 ) ) )
+		lamp = next( ( q[ 'lamp' ] for q in mine if q[ 'lamp' ] is not None ), -1 ); things.append( { a: b for a, b in t.items() if a not in ( 'M', 'lamp', 'hull' ) } | dict( lo=lo.tolist(), hi=hi.tolist(), hulls=H, parts=merge( parts.get( i, [] ) ), lamp=lamp, top=[ float( v ) for v in P[ P[ :, 1 ].argmax() ] ], pose=np.round( t[ 'M' ][ :3 ].T.ravel(), 5 ).tolist() ) )
+	print( sum( t is not None for t in things ), 'loose things' )
+	js = dict( things=things, name=name, skye=B.get( 'skye', .0044 ), surf=surf, lm=lmap, probes=gr, lights=k.lights, marks=k.marks, col=[ dict( room=r, m=np.round( m[ :3 ].T.ravel(), 5 ).tolist(), d=np.asarray( d ).tolist(), dyn=-1 if y is None else y ) for r, m, d, y in k.col ] )
 	open( f'{ OUT }/{ name }.bin', 'wb' ).write( b''.join( blob ) ); json.dump( js, open( f'{ OUT }/{ name }.json', 'w' ), default=float ); print( f'{ name }: { len( surf ) } surfaces, { sum( d[ "tris" ] for d in surf ) } triangles, { off / 1e6:.0f} MB' )

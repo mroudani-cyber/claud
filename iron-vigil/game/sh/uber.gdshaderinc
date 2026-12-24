@@ -33,7 +33,11 @@ varying vec4 v0; varying vec4 v1; varying vec4 v2; varying float v3;
 #ifdef PV
 uniform sampler3D p0 : filter_linear, repeat_disable; uniform sampler3D p1 : filter_linear, repeat_disable; uniform sampler3D p2 : filter_linear, repeat_disable; uniform vec3 plo; uniform vec3 phi; uniform vec3 pn; uniform sampler3D pr : filter_nearest, repeat_disable, hint_default_black; global uniform sampler2D power;
 #endif
+#ifdef KIND_FROST
+uniform sampler2D scr : hint_screen_texture, repeat_disable, filter_linear_mipmap;
+#endif
 global uniform float now;
+global uniform vec3 wb;      // what the eye takes for white
 global uniform float therm;   // 1: seen by its heat
 varying vec3 wp;
 #ifdef FOLK
@@ -90,7 +94,14 @@ vec3 home( vec2 q, vec2 wh, vec3 d, vec4 w ) {  // a room behind the glass: q on
 	else if( ct >= .8 ) col = mix( vec3( .5, .42, .3 ), vec3( .35, .2, .16 ), s2 ) * g * fo * ( .35 + smoothstep( .05, .0, abs( cu.x - wh.x * .5 ) ) * 1.4 );
 	return col * w.r * .42 + vec3( .0009, .0010, .0013 ) * c; }
 #endif
+#ifdef CLOTH
+uniform sampler2D sag : filter_linear, repeat_disable; uniform vec4 torn[ 12 ]; uniform vec2 sheet = vec2( 1. ); varying vec2 on;
+vec3 bent( vec2 u ) { vec2 s = vec2( 12., 10. ), p = u * s, i = floor( p ), f = p - i; f = f * f * ( 3. - 2. * f ); return texture( sag, ( i + f + .5 ) / vec2( 13., 11. ) ).xyz; }
+#endif
 void vertex() {
+#ifdef CLOTH
+	on = UV2; vec3 b0 = bent( UV2 ), bx = bent( UV2 + vec2( .04, 0. ) ) - b0, by = bent( UV2 + vec2( 0., .05 ) ) - b0; vec3 tu = normalize( cross( vec3( 0., 1., 0. ), NORMAL ) + 1e-5 ), dn = vec3( 0., -1., 0. ) * sheet.y * .05 + by; vec3 n1 = NORMAL - vec3( 0., 1., 0. ) * dot( by, NORMAL ) / ( sheet.y * .05 ) * -1.; VERTEX += b0; NORMAL = normalize( n1 );
+#endif
 #ifdef FOLK
 	who = INSTANCE_CUSTOM; int vi = int( UV2.x + .5 ), fn = int( frames ); float f = ( now * ( who.y > 0. ? who.y : 1. ) + who.x ) * fps; f = looped > .5 ? mod( f, frames ) : clamp( f < 0. ? abs( mod( -f * .55, fps * 1.7 ) - fps * .85 ) : f, 0., frames - 1.001 ); int fA = min( int( f ), fn - 1 ), fB = looped > .5 ? ( fA + 1 ) % fn : min( fA + 1, fn - 1 ); float fa = fract( f );
 #ifdef RIG
@@ -114,7 +125,14 @@ void vertex() {
 #endif
 }
 void fragment() {
-	vec3 tint = COLOR.rgb * COLOR.rgb; vec3 n0 = normalize( NORMAL ); float sh = 1.; vec3 tx = TANGENT, ty = BINORMAL;
+#ifdef CLOTH
+	for( int i = 0; i < 12; i++ ) if( torn[ i ].z > 0. ) { vec2 q = ( on - torn[ i ].xy ) * sheet; float a = atan( q.y, q.x ), r = torn[ i ].z * ( 1. + .35 * sin( a * 3. + torn[ i ].w ) + .2 * sin( a * 7. + torn[ i ].w * 3. ) ); if( length( q ) < r ) discard; }
+#endif
+	vec3 tint = COLOR.rgb * COLOR.rgb; vec3 n0 = normalize( NORMAL );
+#ifdef CLOTH
+	if( !FRONT_FACING ) n0 = -n0;
+#endif
+	 float sh = 1.; vec3 tx = TANGENT, ty = BINORMAL;
 #ifdef KIND_HAIR
 	if( !FRONT_FACING ) n0 = -n0;  // a lock is lit by where it lies on the head, whichever side of it is seen
 #endif
@@ -199,11 +217,11 @@ void fragment() {
 #endif
 	 ROUGHNESS = ro; SPECULAR = sqrt( sf0 / .16 ) * so * mix( 1., b.a, .5 ); NORMAL = N; AO = b.a; AO_LIGHT_AFFECT = .25;
 #if defined( LM ) || defined( VL ) || defined( PV )
-	IRRADIANCE = vec4( e, 1. );
+	IRRADIANCE = vec4( e * wb, 1. );
 #endif
 #if defined( OPENAIR ) && !defined( KIND_HAIR )
 	{ vec3 wv = iv * VIEW, rr = reflect( -wv, normalize( iv * N ) ); float al2 = max( ro * ro, .003 ); vec3 ax = r; float dl = length( ax ); vec3 ld_ = dl > 1e-3 ? ax / dl : vec3( 0., 1., 0. ); float ex = clamp( .5 / ( al2 * al2 ), 1., 700. ), sp = pow( max( dot( rr, ld_ ), 0. ), ex ) * ( ex + 1. ) * .5;
-		vec3 lit = ( a1.rgb * o1 + a2.rgb * pw ) * smoothstep( .25, .85, dl ) * sp * .55; RADIANCE = vec4( around( wp, rr, ro, pw, min( lit, vec3( 6. ) ) ) * mix( oc * oc, 1., .12 ), 1. ); }
+		vec3 lit = ( a1.rgb * o1 + a2.rgb * pw ) * smoothstep( .25, .85, dl ) * sp * .55; RADIANCE = vec4( around( wp, rr, ro, pw, min( lit, vec3( 6. ) ) ) * mix( oc * oc, 1., .12 ) * wb, 1. ); }
 #endif
 #ifdef KIND_FACE
 	AO = b.a; AO_LIGHT_AFFECT = .5; SSS_STRENGTH = .30;
@@ -215,7 +233,7 @@ void fragment() {
 	{ vec2 nn = floor( UV * .5 ), wh = nn / 20., q = ( UV - nn * 2. ) * wh; vec3 V = -VIEW; vec3 d = vec3( dot( V, tx ), dot( V, normalize( cross( n0, tx ) ) ), -dot( V, n0 ) ); float F = .04 + .96 * pow( 1. - ndv, 5. ); ALBEDO = vec3( .004 ); EMISSION = home( q, wh, normalize( d ), vec4( tint, COLOR.a ) ) * ( 1. - F ) * vec3( .86, .90, .87 ) * o1; ROUGHNESS = .018; SPECULAR = .5; NORMAL = normalize( n0 + ( tx * ( n3( vec3( wp.xy * 1.3, wp.z * 1.3 ) ) - .5 ) + ty * ( n3( vec3( wp.zy * 1.1, 9. ) ) - .5 ) ) * .012 ); }
 #endif
 #ifdef KIND_SCREEN
-	ALBEDO = vec3( .015 ); EMISSION = a.rgb * 2.2 * o1;
+	ALBEDO = vec3( .015 ); EMISSION = a.rgb * 2.2 * o1 * mix( vec3( 1. ), wb, .5 );
 #endif
 #ifdef FOLK
 #define LAMP 1.
@@ -224,13 +242,16 @@ void fragment() {
 #endif
 #ifdef KIND_GLOW
 	float g = COLOR.a; ALBEDO = mul; EMISSION = g < .004 ? vec3( 0. ) : tint * exp2( g * 16. - 4. ) * LAMP;
-	EMISSION *= mix( .72, 1.08, ndv );
+	EMISSION *= mix( .72, 1.08, ndv ) * wb;
 #endif
 #ifdef KIND_LEAF
 	BACKLIGHT = alb * thru * 2.; vec3 bk = vec3( 0. );
 #endif
 #ifdef KIND_LACE
 	vec2 u = UV / .042; vec2 c = fract( u ) - .5; float ring = abs( length( c ) - .27 ); vec2 w = abs( fract( UV / .0021 ) - .5 ); float net = max( smoothstep( .30, .42, w.x ), smoothstep( .30, .42, w.y ) ); float fl = max( smoothstep( .10, .06, ring ), smoothstep( .12, .08, length( c ) ) ); float hem = step( fract( UV.y / 5. ), .0 ); float far = clamp( length( VERTEX ) * .25, 0., 1. ); ALPHA = max( mix( net, .42, far ), fl * .92 );
+#endif
+#ifdef KIND_FROST
+	{ vec2 g = ( vec2( n3( wp * 210. ), n3( wp * 210. + 9. ) ) - .5 ) * .035; vec3 s_ = vec3( 0. ); for( int i = 0; i < 8; i++ ) { float t = float( i ) * 2.4; s_ += textureLod( scr, SCREEN_UV + g + vec2( cos( t ), sin( t ) ) * ( .008 + .006 * float( i ) ) , 4.5 ).rgb; } ALBEDO = vec3( .10, .105, .10 ); EMISSION = s_ / 8. * .62; ROUGHNESS = .42; METALLIC = 0.; SPECULAR = .5; }
 #endif
 #ifdef KIND_GLASS
 	float fr = f0 + ( 1. - f0 ) * pow( 1. - ndv, 5. ); ALPHA = clamp( fr + ( 1. - min( mul.r * tint.r, mul.g * tint.g ) ) * .8 + .03, 0., 1. ); ALBEDO = alb * .3;

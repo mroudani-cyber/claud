@@ -66,3 +66,15 @@ An oath is what is left when the reason is gone.
 - The helm stays on in front of soldiers and comes off in front of people.
 - No line explains what the picture already shows.
 - Every mission has one thing the player does only there.
+
+## Playable opening: "The closet" (added 24 Dec 2026, asked for by the player)
+
+Before "First Rain". The player is Tomas Rehn, not the Knight: T-shirt, bare feet, night, storm coming in.
+
+1. **Waking.** Bed, dark room. The window stands open; the curtain moves with the wind (real cloth, driven by the same wind as the rain). Outside there is real land: slope, trees, river, the far town. A far lightning stroke lights land, room and curtain together; thunder comes later by distance / 343 m/s.
+2. **The call.** The phone on the bedside chest lights up: Lindqvist, four words. He sits up, feet to the floor, one look at Elin's empty side.
+3. **Free walk.** The player walks the flat in his socks: no gun, no HUD. Anything may be touched.
+4. **The closet.** Wardrobe door, coats pushed aside on the rail (physics), hand on the back panel, a bolt runs, the panel swings in.
+5. **The hidden room.** Lights come on one after another, front to back. Guns on the wall, bench, the suit on its stand.
+6. **Putting it on.** Hands do every step, seen from his eyes: base layer, plates, carrier, belt, gauntlets; pistol into the holster (click), rifle to the back catch (swings, settles). Helmet last: picture goes dark, visor line lights, breath closes in. HUD wakes up with it.
+7. **Out.** He passes the mirror: first time we see the whole Knight. Lightning. Cut to "First Rain".

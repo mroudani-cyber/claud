@@ -84,6 +84,7 @@ def blocks( k, seed=0, n=16 ):
 	r = np.random.default_rng( seed ); c = [ 'b8322a', '2a5a9a', 'd8a028', '2f7a44', 'c8a878', 'c86a28' ]
 	for i in range( n ):
 		q = r.normal( 0, .22, 2 ); s = r.choice( [ .032, .04, .045 ] ); l = r.choice( [ 1, 1, 2 ] )
-		with k.at( T( q[ 0 ], s / 2, q[ 1 ] ), R( 'y', r.uniform( 0, 360 ) ) ): k.box( 'beech', ( 0, 0, 0 ), ( s * l, s, s ), .003, 2, c[ r.integers( 6 ) ] if r.random() < .75 else None )
+		with k.at( T( q[ 0 ], s / 2, q[ 1 ] ), R( 'y', r.uniform( 0, 360 ) ) ), k.loose( 'block', s ** 3 * l * 620, 'wood' ): k.box( 'beech', ( 0, 0, 0 ), ( s * l, s, s ), .003, 2, c[ r.integers( 6 ) ] if r.random() < .75 else None )
 def bear( k, h=.34, tint='8a5c34' ):  # sits leaning back
 	f = lambda c, d, r, s: puff( k, 'fur', c, d, r, ( .012, .012, .012 ), 9, .0025, s, tint ); f( ( 0, h * .30, 0 ), ( h * .46, h * .52, h * .40 ), h * .19, 1 ); f( ( 0, h * .72, .01 ), ( h * .42, h * .38, h * .38 ), h * .18, 2 ); f( ( 0, h * .66, h * .20 ), ( h * .17, h * .14, h * .12 ), h * .055, 3 ); [ ( f( ( s * h * .17, h * .92, 0 ), ( h * .13, h * .13, h * .06 ), h * .028, 4 ), f( ( s * h * .27, h * .40, h * .06 ), ( h * .14, h * .32, h * .15 ), h * .065, 5 ), f( ( s * h * .16, h * .10, h * .30 ), ( h * .17, h * .17, h * .40 ), h * .08, 6 ), k.lathe( 'gloss', [ ( .0065, 0 ), ( .005, .004 ), ( 0, .0055 ) ], 12, ( s * h * .085, h * .755, h * .205 ), '0a0806', ax='z' ) ) for s in ( 1, -1 ) ]; k.lathe( 'gloss', [ ( .011, 0 ), ( .008, .006 ), ( 0, .008 ) ], 12, ( 0, h * .70, h * .275 ), '0a0806', ax='z' )
+heavy( globals(), dict( bear=( .38, 'plush' ), coat=( 1.3, 'cloth', 'one', 'hang' ) ) )
