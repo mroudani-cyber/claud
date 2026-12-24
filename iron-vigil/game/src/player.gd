@@ -28,7 +28,10 @@ func use():
 		"lamp": var r: String = near_.room; me.reach_for( near_.p, near_.d, Vector3( 0, -1, 0 ), Fighter.PINCH, .12 ); wait.append( [ .32, "do", func(): pl.lamp( r, 0. if pl.lampon.get( r, 1. ) > .5 else 1. ); ears.at( "click", near_.get( "p", position ), -6. ) ] )
 func kick():
 	var d := -cam.global_basis.z; var b := {}; var bd := 1.55
-	for q in doors.all: var m: Vector3 = doors.mid( q ) - cam.global_position; m.y = 0; if m.length() < bd and m.normalized().dot( Vector3( d.x, 0, d.z ).normalized() ) > .6: bd = m.length(); b = q
+	for q in doors.all:
+		var m: Vector3 = doors.mid( q ) - cam.global_position
+		if absf( m.y ) > 1.5: continue
+		m.y = 0; if m.length() < bd and m.normalized().dot( Vector3( d.x, 0, d.z ).normalized() ) > .6: bd = m.length(); b = q
 	tiltv += Vector3( -90., 0, 30. ); if b.is_empty(): return
 	wait.append( [ .16, "do", func(): if doors.kick( b, d ): shake( .8 ); fx.puff( 1, doors.mid( b ), d, .3, 1.4, 2.2, .3, Color( .6, .55, .5 ) ) ] )
 func _physics_process( dt: float ):
@@ -87,7 +90,7 @@ func look_for():  # what can be used here
 	near_ = {}; var p := cam.global_position; var d := -cam.global_basis.z; var best := .30
 	var here: String = pl.where( position )
 	for q in doors.all:
-		if here != q.m.room and here != q.m.room2: continue
+		if here != q.m.room and here != q.m.room2 or absf( doors.mid( q ).y - p.y ) > 1.5: continue
 		for sd in [ 1., -1. ]:
 			var H: Vector3 = doors.handle( q, sd ).origin; if doors.side( q, p ) != sd: continue
 			var k := H - p; var far_ := Vector2( k.x, k.z ).length(); var c := maxf( flat_( k ).dot( flat_( d ) ), flat_( doors.mid( q ) - p ).dot( flat_( d ) ) ) - far_ * .12; if far_ < 1.75 and c > best: best = c; near_ = { k = "door", q = q, p = H, say = ( "Open" if q.a < 45. else "Close" ) if not q.lock else "Locked" }

@@ -43,6 +43,7 @@ def stairs( k ):
 		for i, o in enumerate( N_h ): win( k, o, 'stair', '-', bars=( 1, 1 ), rad=False, seed=60 + i )
 		for z0, z1, y, x0, x1 in [ ( Z0, ZF, SY * i, X0, X1 ) for i in range( 1, 5 ) ] + [ ( ZH, Z1, SY * i + SY / 2, X0, X1 ) for i in range( 4 ) ]:
 			k.room = 'stair'; c = ( ( x0 + x1 ) / 2, y - .09, ( z0 + z1 ) / 2 ); k.box( 'terrazzo', ( c[ 0 ], y - .015, c[ 2 ] ), ( x1 - x0, .03, z1 - z0 ), .003, 1, 'b4b0a4', 'x', lm=True ); k.box( 'plaster', ( c[ 0 ], y - .115, c[ 2 ] ), ( x1 - x0, .17, z1 - z0 ), 0, 0, 'd2cdc0', lm=True ); k.solid( c, ( x1 - x0, .18, z1 - z0 ) )
+		for i in range( 1, 5 ): k.solid( ( 7.68, SY * i - .05, 5.62 ), ( .34, .1, .96 ) ); k.solid( ( 7.68, SY * i - .05, 3.96 ), ( .34, .1, .84 ) ) if i < 3 else None   # the sill of each flat's door, and of the door to the roof
 		r_, t_ = SY / 18, ( ZH - ZF ) / 8; xa, xb = XA - .03, XB + .03; Y0 = .95
 		for i in range( 4 ):
 			y = SY * i; flight( k, XB, X1, ZF, y, 1 ); flight( k, X0, XA, ZH, y + SY / 2, -1 ); railing( k, xb, ZF, y, 1 ); railing( k, xa, ZH, y + SY / 2, -1 )
@@ -68,6 +69,7 @@ def stairs( k ):
 		with k.at( T( X0 + .3, SY * 1.5, 9.72 ) ): basket( k, .16, .22, '8a7a5a' )
 def entry( k ):  # the way in from the street
 	k.room = 'entry'; o = Hole( 'z', 0, .40, 8.62, 9.58, 0, 2.20, room='entry', into='+', hinge='l', open=0, style='panel4', lock=True, room2='', leaf='24382f', tint='24382f', num='sign_street' ); a = Hole( 'z', 4.75, Z0, 8.35, 9.85, 0, 2.30, 'arch', room='entry', tint='cbc3ae' ); f = Hole( 'z', 0, .40, 8.55, 9.65, 2.28, .42, 'win' )
+	with k.at( T( 0, -SY, 0 ) ): k.solid( ( 9.1, -.05, 4.825 ), ( 1.5, .1, .4 ) )
 	r = Room( 'entry', X0, .40, X1, 4.75, floor='tile_check', wall='stucco', wt='cbc3ae', dado=( 'tile_metro', 1.25, '5f7468' ), h=2.92, skirt=0, cornice=True )
 	with k.at( T( 0, -SY, 0 ) ):
 		shell( k, r, [ o, a ] ); doors( k, [ o ] ); k.room = 'entry'; reveal( k, 1.5, 2.3, .15, 0 ) if False else None

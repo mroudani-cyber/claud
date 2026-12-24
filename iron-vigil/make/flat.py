@@ -30,7 +30,7 @@ def shell( k, r, holes ):  # floor, ceiling, walls, skirting, cornice
 	k.room = r.name; w, d = r.x1 - r.x0, r.z1 - r.z0; q = [ ( 0, 0 ), ( w, 0 ), ( w, d ), ( 0, d ) ]; U = np.array( [ ( r.x0 + a, r.z0 + b ) for a, b in q ] )
 	k.poly( r.floor, q, ( r.x0, 0, r.z0 ), ( 1, 0, 0 ), ( 0, 0, 1 ), ( 0, 1, 0 ), r.ft, True, U, False ); k.poly( 'ceiling', q, ( r.x0, r.h, r.z0 ), ( 1, 0, 0 ), ( 0, 0, 1 ), ( 0, -1, 0 ), r.ct, True, U, False ); k.solid( ( ( r.x0 + r.x1 ) / 2, -.05, ( r.z0 + r.z1 ) / 2 ), ( w + .1, .1, d + .1 ) ); k.solid( ( ( r.x0 + r.x1 ) / 2, r.h + .05, ( r.z0 + r.z1 ) / 2 ), ( w + .1, .1, d + .1 ) )
 	for s in 'SNWE':
-		L = r.len( s ); hs = [ ( a, o.w, o.y0, o.h ) for o in holes for a in [ o.on( r, s ) ] if a is not None ]; mat, tint, dd = r.side( r.wall, s ), r.side( r.wt, s ), r.side( r.dado, s )
+		L = r.len( s ); hs = [ ( a, o.w, o.y0, o.h ) for o in holes for a in [ o.on( r, s ) ] if a is not None ]; ho = [ o.kind for o in holes if o.on( r, s ) is not None ]; mat, tint, dd = r.side( r.wall, s ), r.side( r.wt, s ), r.side( r.dado, s )
 		with k.at( r.frame( s ) ):
 			c = wall( k, mat, tint, L, r.h, hs, dd[ 1 ] if dd else 0. )
 			if dd: wall( k, dd[ 0 ], dd[ 2 ], L, r.h, hs, 0., dd[ 1 ], .007 if len( dd ) < 4 else 0., c ); edge( k, dd, L, hs )
@@ -39,10 +39,14 @@ def shell( k, r, holes ):  # floor, ceiling, walls, skirting, cornice
 				a2 = a - ( .095 if a < L else 0 )
 				if a2 - e > .02 and r.skirt: z = .007 if dd and len( dd ) < 4 else 0; k.sweep( W_, SK( r.skirt )[ ::-1 ], [ ( a2, 0, z ), ( e, 0, z ) ], tint=r.st )
 				if a2 - e > .02: k.solid( ( ( a + e ) / 2, r.h / 2, -.03 ), ( a - e + .0, r.h, .06 ) )
-				if a < L: hh = [ q for q in hs if q[ 0 ] == a ][ 0 ]; k.solid( ( ( a + b ) / 2, ( r.h + hh[ 3 ] ) / 2, -.03 ), ( b - a, r.h - hh[ 3 ], .06 ) )
+				if a < L:   # above the door, and between the doors of a stairwell that stand one over the other
+					y0 = 0.
+					for y1, y2 in sorted( ( y, y + e_ ) for ( a_, w, y, e_ ), o in zip( hs, ho ) if o != 'win' and a_ < b - .02 and a_ + w > a + .02 ) + [ ( r.h, r.h ) ]:
+						if y1 - y0 > .02: k.solid( ( ( a + b ) / 2, ( y0 + y1 ) / 2, -.03 ), ( b - a, y1 - y0, .06 ) )
+						y0 = max( y0, y2 )
 				e = b + .095
-			for a, w, y, e in hs:
-				if y > .1: k.solid( ( a + w / 2, y + e / 2, -.12 ), ( w, e, .02 ) )
+			for ( a, w, y, e ), o in zip( hs, ho ):
+				if y > .1 and o == 'win': k.solid( ( a + w / 2, y + e / 2, -.12 ), ( w, e, .02 ) )
 	if r.cornice: y = r.h; k.sweep( 'plaster', COVE[ ::-1 ], [ ( r.x0, y, r.z0 ), ( r.x0, y, r.z1 ), ( r.x1, y, r.z1 ), ( r.x1, y, r.z0 ) ], closed=True, tint=r.ct )
 def edge( k, dd, L, hs ):
 	xs = sorted( ( a, a + w ) for a, w, y, e in hs if y < dd[ 1 ] < y + e ); e = 0.

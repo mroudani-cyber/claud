@@ -12,6 +12,7 @@ func _process( dt: float ) -> bool:
 		ms.run(); print( "ready %.1f s" % ( ( Time.get_ticks_msec() - t0 ) / 1000. ) )
 	if n < 4: return false
 	T += dt; var m = w.me
+	if n % 1200 == 0: print( "      .. %.1f s played in %.1f s; %s aim %s way %d/%d foes %s health %.2f" % [ T, ( Time.get_ticks_msec() - t0 ) / 1000., m.position.snapped( Vector3.ONE * .1 ), goal, wi, way.size(), w.foes.map( func( f ): return [ f.state, snappedf( f.life, .1 ), f.position.snapped( Vector3.ONE * .1 ) ] ), m.health ] )
 	if ms.beat != beat: beat = ms.beat; print( "%6.1f s  beat %d  at %s in %s  health %.2f  rounds %d+%d  said %s" % [ T, beat, m.position.snapped( Vector3.ONE * .1 ), w.pl.where( m.position ), m.health, m.me.gun.rounds, m.me.gun.spare, " ".join( ms.log_ ) ] ); ms.log_.clear(); wt = 0.
 	if ends or T > float( OS.get_environment( "MAX" ) if OS.has_environment( "MAX" ) else "400" ): print( "said %s\n%s  after %.0f s of play, %.0f s of work, fallen %d times, beat %d, at %s goal %s" % [ " ".join( ms.log_ ), "pass  played to the end" if ends else "FAIL  did not come to the end", T, ( Time.get_ticks_msec() - t0 ) / 1000., falls, beat, m.position, goal ] ); quit(); return true
 	if ms.dying: falls += 0 if lost else 1; lost = 1; m.want.fire = false; m.want.move = Vector2.ZERO; wt = 0.; return false
@@ -29,7 +30,7 @@ func play( dt: float, m ):
 	if ms.beat == 7: look( m, Mission.SUMMIT - eye, 1. ); return
 	if to == Vector3.INF: return
 	wt -= dt
-	if wt <= 0. or goal.distance_to( to ) > .6: wt = 1.5; goal = to; way = w.nav.way( m.position, to if ms.beat != 6 else Vector3( 9., 9.35, 8. ) ); wi = 1
+	if wt <= 0. or goal.distance_to( to ) > .6: wt = 1.5; goal = to; way = w.nav.way( m.position, to if ms.beat != 6 else Vector3( 6.6, 9.35, 4.4 ) ); wi = 1
 	while wi < way.size() - 1 and Vector2( way[ wi ].x - m.position.x, way[ wi ].z - m.position.z ).length() < .22: wi += 1
 	if wi >= way.size(): return
 	var d: Vector3 = way[ wi ] - m.position; d.y = 0.
@@ -42,4 +43,4 @@ func play( dt: float, m ):
 	stuck += dt
 	if stuck > 6.: stuck = 0.; print( "       stuck at %s going to %s (%s), near %s" % [ m.position.snapped( Vector3.ONE * .01 ), way[ wi ], goal, m.near_.get( "say", "" ) ] ); m.want.move = Vector2( randf() - .5, -1 )
 func look( m, d: Vector3, k: float ):
-	var y := rad_to_deg( atan2( -d.x, -d.z ) ); var p := rad_to_deg( atan2( d.y, Vector2( d.x, d.z ).length() ) ); m.ty += clampf( wrapf( y - m.ty, -180., 180. ), -9., 9. ) * k; m.tp += clampf( p - m.tp, -6., 6. ) * k
+	var y := rad_to_deg( atan2( d.x, d.z ) ); var p := rad_to_deg( atan2( -d.y, Vector2( d.x, d.z ).length() ) ); m.ty += clampf( wrapf( y - m.ty, -180., 180. ), -9., 9. ) * k; m.tp += clampf( p - m.tp, -6., 6. ) * k

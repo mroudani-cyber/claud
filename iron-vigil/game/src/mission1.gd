@@ -15,7 +15,7 @@ func setup( world: Node3D, root: Control, fonts: Dictionary ):
 	me.died = died; w.on_bark = bark; w.on_fall = func( _f ): barkt = 0.; if randf() < .5: near_voice( "hurt", _f )
 	for d in [ [ 3.72, .01, 6.4 ], [ 1.24, 3.11, 6.4 ] ]: var q: Dictionary = door( Vector3( d[ 0 ], d[ 1 ], d[ 2 ] ) ); q.lock = true; q.shut = true; q.a = 0.; q.hold = true
 	if FileAccess.file_exists( "res://folk/brandt.json" ):
-		brandt = MeshInstance3D.new(); var mm := Folk.many( "brandt", "slump", [ [ Transform3D( Basis( Vector3.UP, deg_to_rad( 180. ) ), Vector3( 1.42, 3.125, 9.12 ) ), 0., 1., 0. ] ], w.pl.room_light( "b_small" ) ); mm.custom_aabb = AABB( Vector3( -4, 0, 0 ), Vector3( 12, 9, 14 ) ); w.add_child( mm )
+		var mm := Folk.many( "brandt", "slump", [ [ Transform3D( Basis( Vector3.UP, deg_to_rad( -90. ) ), Vector3( 2.07, 3.09, 8.95 ) ), 0., 1., 0. ] ], w.pl.room_light( "b_small" ) ); mm.custom_aabb = AABB( Vector3( -4, 0, 0 ), Vector3( 12, 9, 14 ) ); w.add_child( mm )
 func rect( c: Color ) -> ColorRect: var r := ColorRect.new(); r.color = c; r.set_anchors_preset( Control.PRESET_FULL_RECT ); r.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child( r ); return r
 func text( f: String, z: int ) -> Label: var l := Label.new(); l.add_theme_font_override( "font", F[ f ] ); l.add_theme_font_size_override( "font_size", z ); l.add_theme_color_override( "font_color", Color( .95, .95, .93 ) ); l.add_theme_color_override( "font_shadow_color", Color( 0, 0, 0, .75 ) ); l.add_theme_constant_override( "shadow_outline_size", 7 ); l.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child( l ); return l
 func door( at: Vector3 ) -> Dictionary:
@@ -90,8 +90,8 @@ func run():
 	await until( down ); beat = 4; save( Vector3( 6.6, 3.13, 5.6 ), -90. ); await wait( 1.2 ); aim_( "See what Brandt was working on", desk() ); await say( "q05" )
 	await until( func(): return near( desk(), 1.9 ) and me.cam.global_position.direction_to( desk() ).dot( -me.cam.global_basis.z ) > .5 ); await wait( .6 ); await lines_( [ "k07", "q06", "k08" ] )
 	var shut := door( Vector3( 1.24, 3.11, 6.4 ) ); var in_ := Vector3( 1.24, 4.2, 6.9 ); aim_( "One door is still locked", Vector3( 1.24, 4.25, 6.35 ) ); await until( func(): return near( Vector3( 1.24, 3.13, 5.8 ), 1.4 ) ); beat = 5
-	await lines_( [ [ "b01", in_ ], "k09", [ "b02", in_ ], "k10", [ "b03", in_ ] ] ); w.ears.at( "handle", w.doors.mid( shut ), -2. ); shut.lock = false; shut.hold = false; await wait( .5 ); w.doors.use( shut, true ); aim_( "Go in", Vector3( 1.3, 3.9, 8.8 ) )
-	await until( func(): return near( Vector3( 1.3, 3.13, 7.9 ), 1.35 ) ); target = Vector3.INF; goal.text = ""; var h_ := Vector3( 1.42, 3.85, 9.0 ); await lines_( [ [ "b04", h_ ], "k11", [ "b05", h_ ], [ "b06", h_ ], "k12", [ "b07", h_ ], [ "b08", h_ ], "k13", [ "b09", h_ ] ], .6 )
+	await lines_( [ [ "b01", in_ ], "k09", [ "b02", in_ ], "k10", [ "b03", in_ ] ] ); w.ears.at( "handle", w.doors.mid( shut ), -2. ); shut.lock = false; shut.hold = false; await wait( .5 ); w.doors.use( shut, true ); aim_( "Go in", Vector3( 1.9, 3.9, 8.9 ) )
+	await until( func(): return near( Vector3( 1.3, 3.13, 7.9 ), 1.35 ) ); target = Vector3.INF; goal.text = ""; var h_ := Vector3( 1.95, 3.85, 8.95 ); await lines_( [ [ "b04", h_ ], "k11", [ "b05", h_ ], [ "b06", h_ ], "k12", [ "b07", h_ ], [ "b08", h_ ], "k13", [ "b09", h_ ] ], .6 )
 	beat = 6; save( Vector3( 1.3, 3.13, 7.4 ), 180. ); aim_( "Get to the roof", Vector3( 7.57, 10.5, 6.1 ) ); lines_( [ "k14", "q07", "k15" ] )
 	await until( func(): return me.position.y > 9.0 and w.pl.where( me.position ) == "roof" ); beat = 7; target = SUMMIT; aim_( "Look across the river", SUMMIT ); var t0 := T
 	await until( func(): return T - t0 > 1.2 and ( me.cam.global_position.direction_to( SUMMIT ).dot( -me.cam.global_basis.z ) > .72 or T - t0 > 9. ) ); target = Vector3.INF; goal.text = ""; flash(); await wait( 9.5 )

@@ -8,3 +8,9 @@ What the pictures have in common, and what we therefore do:
 5. **Streets:** puddles that mirror signs and sky, yellow and white paint on asphalt, shop signs, parked cars, plants in pots, cables, shutters, crates, rubble.
 6. **Picture:** deep contrast, dark corners, a little warmth in the lights and cold in the shadows, edges of the picture soft when aiming, sparks and paper in the air.
 Own designs only: no names, logos, models or places of other games.
+
+## Checks for every character (from the user's MetaHuman studio paper; applied to our own people)
+- No face from default values: age, build, brow, jaw and eye depth chosen first; 2-5 % difference between left and right.
+- Skin from melanin and blood, pore depth, spots, roughness in small detail.
+- After each build step look at: neck and wrist seams; wet layer, tear line and teeth at rest; hair and cloth against shoulders and collar; wide open jaw, frown, smile, crouch, sprint, aim; cost per person and the lighter versions far away.
+- No grey stand-in materials left.

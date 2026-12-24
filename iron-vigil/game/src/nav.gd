@@ -17,8 +17,8 @@ func build( place: Node3D ):
 		for i in range( ceili( lo.x / STEP ), floori( hi.x / STEP ) + 1 ):
 			for k in range( ceili( lo.z / STEP ), floori( hi.z / STEP ) + 1 ):
 				var top := hi.y - .1; var guard := 0
-				while top > lo.y - .3 and guard < 6:   # one floor below the other, as on stairs
-					guard += 1; var q := PhysicsRayQueryParameters3D.create( Vector3( i * STEP, top, k * STEP ), Vector3( i * STEP, lo.y - .4, k * STEP ), 1 ); var h := space().intersect_ray( q )
+				while top > lo.y - .3 and guard < 64:   # one floor below the other, as on stairs
+					guard += 1; var q := PhysicsRayQueryParameters3D.create( Vector3( i * STEP + .007, top, k * STEP + .009 ), Vector3( i * STEP + .007, lo.y - .4, k * STEP + .009 ), 1 ); var h := space().intersect_ray( q )
 					if h.is_empty(): break
 					top = h.position.y - .3
 					if h.normal.y < .6 or h.collider.has_meta( "door" ): continue

@@ -109,7 +109,7 @@ func write():
 # ---- what he wears touches ( native/cling.c ): plates push each other aside, cloth lies on what is beneath it, the sword hangs on its slings
 static var solver: Object; static var first_ := {}; var cl_ := 0; var cm: Array[MeshInstance3D] = []; var props := {}; var boxes := PackedFloat32Array(); var boxt := 0; var last2 := -1.; var spent := 0; var deep := false; var seen_ := false; var nv := 0.; static var keep := false; static var fed := []
 func wear():
-	if cl_ or not q.has( "cling" ) or not ClassDB.class_exists( "Cling" ): return
+	if cl_ or OS.has_environment( "PLAIN" ) or not q.has( "cling" ) or not ClassDB.class_exists( "Cling" ): return
 	if solver == null: solver = ClassDB.instantiate( "Cling" )
 	if not first_.has( name ): first_[ name ] = solver.make( FileAccess.get_file_as_bytes( "res://folk/%s.cling" % name ) )
 	cl_ = int( solver.run( 1, first_[ name ], PackedFloat32Array(), PackedFloat32Array() )[ 0 ] ); put( row, bones[ "loose" ], Transform3D() ); for b in q.cling.loose: loose_.append( int( bones[ b ] ) )
