@@ -1,7 +1,7 @@
 # skin.py : colour of a face, eyes, hair. Painted by place on the head, not from pictures
 from limbs import *
 BROW = ( ( 336, 296, 334, 293, 300 ), ( 285, 295, 282, 283, 276 ) ); LIPS = ( 0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17 )
-TONES = dict( fair=( .51, .335, .262 ), light=( .44, .272, .200 ), olive=( .36, .220, .148 ), brown=( .27, .150, .092 ), dark=( .125, .068, .045 ) )
+TONES = dict( fair=( .50, .305, .232 ), light=( .43, .245, .176 ), olive=( .34, .188, .122 ), brown=( .23, .118, .074 ), dark=( .115, .060, .039 ) )
 YT, YB = 122., -262.
 def uv_of( P ): return np.stack( [ np.arctan2( P[ :, 0 ], P[ :, 2 ] - ZC ) / 2 / np.pi + .5, ( YT - P[ :, 1 ] ) / ( YT - YB ) ], 1 )
 def steps( p, n=30 ): p = np.asarray( p, float ); k = np.linspace( 0, 1, len( p ) ); from scipy.interpolate import CubicSpline; return CubicSpline( k, p )( np.linspace( 0, 1, n ) )
@@ -32,7 +32,7 @@ def paint( S, eye, sex='m', tone='light', hair=( .05, .032, .02 ), beard=0., see
 def hairline( t, S ):  # height above which hair grows, by angle from the front
 	y0 = S[ 10, 1 ] + 6; return np.interp( t, ( 0, .45, .80, 1.02, 1.22, 1.42, 1.60, 1.80, 2.05, 2.5, 3.15 ), ( y0, y0 - 1, y0 - 5, 36, 14, -12, 12, 14, -28, -66, -74 ) )
 def eyes( ec, iris=( .10, .055, .025 ), tex=False ):  # both eyeballs, seen from the front half: points, normals, colours, triangles
-	a = np.radians( np.concatenate( [ np.linspace( 0, 9, 3 ), np.linspace( 9.6, 27.5, 7 ), np.linspace( 29.5, 95, 9 ) ] ) ); m = 28; b = np.linspace( 0, 2 * np.pi, m, endpoint=False ); A, Bt = np.meshgrid( a, b, indexing='ij' ); D = np.stack( [ np.sin( A ) * np.cos( Bt ), np.sin( A ) * np.sin( Bt ), np.cos( A ) ], -1 ).reshape( -1, 3 ); d = np.degrees( A ).ravel(); r = 12. + .55 * np.clip( 1 - ( d / 27 ) ** 2, 0, 1 ); ir = np.asarray( iris ); ang = Bt.ravel(); c = np.empty( ( len( D ), 3 ) ); w = np.array( ( .60, .56, .53 ) ); f = 1 + .5 * np.sin( ang * 9 ) * .5 + .25 * np.sin( ang * 23 + 1 ); t = np.clip( ( d - 9 ) / 18, 0, 1 )
+	a = np.radians( np.concatenate( [ np.linspace( 0, 9, 3 ), np.linspace( 9.6, 27.5, 7 ), np.linspace( 29.5, 95, 9 ) ] ) ); m = 28; b = np.linspace( 0, 2 * np.pi, m, endpoint=False ); A, Bt = np.meshgrid( a, b, indexing='ij' ); D = np.stack( [ np.sin( A ) * np.cos( Bt ), np.sin( A ) * np.sin( Bt ), np.cos( A ) ], -1 ).reshape( -1, 3 ); d = np.degrees( A ).ravel(); r = 11.72 + .55 * np.clip( 1 - ( d / 27 ) ** 2, 0, 1 ); ir = np.asarray( iris ); ang = Bt.ravel(); c = np.empty( ( len( D ), 3 ) ); w = np.array( ( .60, .56, .53 ) ); f = 1 + .5 * np.sin( ang * 9 ) * .5 + .25 * np.sin( ang * 23 + 1 ); t = np.clip( ( d - 9 ) / 18, 0, 1 )
 	c[ : ] = w * ( 1 - .30 * np.clip( ( d - 45 ) / 40, 0, 1 ) )[ :, None ] * ( 1, 1 - .10, 1 - .12 ); q = ir * ( f * ( 1.35 - .7 * abs( t - .3 ) - .9 * np.clip( t - .8, 0, 1 ) * 4 * .5 ) )[ :, None ]; k = d < 28.5; c[ k ] = np.clip( q[ k ], .004, 1 ); c[ d < 9.3 ] = .004; i = np.arange( len( a ) - 1 )[ :, None ] * m; j = np.arange( m )[ None ]; p, s = i + j, i + ( j + 1 ) % m; F = np.concatenate( [ np.stack( [ p, p + m, s ], -1 ).reshape( -1, 3 ), np.stack( [ s, p + m, s + m ], -1 ).reshape( -1, 3 ) ] ); X = D * r[ :, None ]; k = len( X ); s2 = np.concatenate( [ D[ :, :2 ], D[ :, :2 ] * ( -1, 1 ) ] )
 	if tex: return np.concatenate( [ X + ec, X + ec * ( -1, 1, 1 ) ] ), np.concatenate( [ D, D ] ), s2, np.concatenate( [ F, F + k ] )
 	return np.concatenate( [ X + ec, X + ec * ( -1, 1, 1 ) ] ), np.concatenate( [ D, D ] ), np.concatenate( [ c, c ] ), np.concatenate( [ F, F + k ] )

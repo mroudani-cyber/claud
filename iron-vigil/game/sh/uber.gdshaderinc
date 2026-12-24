@@ -79,6 +79,9 @@ void vertex() {
 }
 void fragment() {
 	vec3 tint = COLOR.rgb * COLOR.rgb; vec3 n0 = normalize( NORMAL ); float sh = 1.; vec3 tx = TANGENT, ty = BINORMAL;
+#ifdef KIND_HAIR
+	if( !FRONT_FACING ) n0 = -n0;  // a lock is lit by where it lies on the head, whichever side of it is seen
+#endif
 #ifdef FOLK
 	tint = dyed( tint ); vec3 dx = dFdx( VERTEX ), dy = dFdy( VERTEX ); vec2 ux = dFdx( UV ), uy = dFdy( UV ); vec3 t1 = dx * uy.y - dy * ux.y, b1 = dy * ux.x - dx * uy.x; float dd = sign( ux.x * uy.y - uy.x * ux.y ); t1 = t1 * dd - n0 * dot( n0, t1 * dd ); b1 = b1 * dd - n0 * dot( n0, b1 * dd ); tx = dot( t1, t1 ) > 1e-20 ? normalize( t1 ) : vec3( 1., 0., 0. ); ty = dot( b1, b1 ) > 1e-20 ? -normalize( b1 ) : cross( n0, tx );
 #endif
@@ -88,10 +91,14 @@ void fragment() {
 #elif defined( KIND_FACE )
 	a = texture( ta, UV ); alb = a.rgb; ro = a.a; b = texture( tb, UV * vec2( .41, .384 ) / .022 ); nt.xy = ( b.rg * 2. - 1. ) * .22;
 #elif defined( KIND_EYE )
-	float er = length( UV ), an = atan( UV.y, UV.x ), ir = clamp( ( er - .15 ) / .31, 0., 1. ), fib = n3( vec3( cos( an ) * 9., sin( an ) * 9., er * 5. ) ) * .8 + n3( vec3( cos( an ) * 31., sin( an ) * 31., er * 3. ) ) * .7; vec3 iris = tint * ( .35 + 1.1 * fib ) * mix( 1.7, .8, ir ) + vec3( .03, .018, .008 ) * smoothstep( .5, .0, ir ); iris *= smoothstep( .47, .42, er ); vec3 wh = vec3( .52, .47, .445 ) * mix( vec3( 1. ), vec3( .95, .72, .68 ), smoothstep( .55, .98, abs( UV.x ) ) * ( .5 + .8 * n3( vec3( UV * 16., 1. ) ) ) );
-	alb = mix( iris, wh, smoothstep( .45, .485, er ) ); alb = mix( vec3( .003 ), alb, smoothstep( .145, .165, er ) ); alb *= mix( 1., .42, smoothstep( .10, .50, UV.y ) ) * mix( 1., .7, smoothstep( -.25, -.5, UV.y ) ); ro = .035;
+	float er = length( UV ), fw = max( fwidth( er ), .004 ), an = atan( UV.y, UV.x ), ir = clamp( ( er - .15 ) / .31, 0., 1. ), fib = n3( vec3( cos( an ) * 9., sin( an ) * 9., er * 5. ) ) * .8 + n3( vec3( cos( an ) * 31., sin( an ) * 31., er * 3. ) ) * .7; vec3 iris = tint * ( .35 + 1.1 * fib ) * mix( 1.7, .8, ir ) + vec3( .03, .018, .008 ) * smoothstep( .5, .0, ir ); iris *= smoothstep( .48, .41, er ); vec3 wh = vec3( .40, .355, .33 ) * mix( vec3( 1. ), vec3( .95, .72, .68 ), smoothstep( .55, .98, abs( UV.x ) ) * ( .5 + .8 * n3( vec3( UV * 16., 1. ) ) ) );
+	alb = mix( iris, wh, smoothstep( .467 - fw - .02, .467 + fw + .02, er ) ); alb = mix( vec3( .003 ), alb, smoothstep( .205 - fw, .205 + fw, er ) ); alb *= mix( 1., .26, smoothstep( .02, .46, UV.y ) ) * mix( 1., .55, smoothstep( -.18, -.5, UV.y ) ) * mix( 1., .5, smoothstep( .55, .95, abs( UV.x ) ) ); ro = .035;
 #elif defined( KIND_HAIR )
 	a = texture( ta, UV ); float la = a.a * ( 1. + max( 0., textureQueryLod( ta, UV ).x ) * .30 ); alb = tint * a.r * 1.7; ro = .40;
+	if( UV.x > 18. ) {  // lashes, hair by hair on a strip
+		float lo = step( 21.5, UV.x ), t = UV.x - 20. - 2. * lo, x = t * mix( 44., 24., lo ), id = floor( x ), aa = max( fwidth( x ), .001 ), u = UV.y, w = .27 * ( 1. - u ) + .03, c0 = .5 + ( h31( vec3( id, 3., lo ) ) - .5 ) * .5 * u; la = clamp( ( w - abs( x - id - c0 ) ) / aa + .5, 0., 1. ) * step( u, .62 + .38 * h31( vec3( id, 7., lo ) ) ); la = mix( la, 2. * w * ( 1. - u ), smoothstep( .35, .9, aa ) ); alb = tint; ro = .5; }
+	else if( UV.x > 4. ) {  // short hair in layers: curls that thin out towards the outside
+		vec2 p = UV * 100. / 1.9; vec2 wq = vec2( n3( vec3( p * .45, 1. ) ), n3( vec3( p * .45, 5. ) ) ) * 3.4; float r0 = 1. - abs( 2. * n3( vec3( p + wq, COLOR.a * 1.4 ) ) - 1. ), r1 = 1. - abs( 2. * n3( vec3( p * 2.3 + wq, 7. + COLOR.a * 2. ) ) - 1. ), fa = smoothstep( .8, 2.2, length( fwidth( p ) ) ), r2 = mix( r0 * r0 * r0 * .6 + r1 * r1 * r1 * .45, .42, fa * .8 ); la = step( 1. - COLOR.a, r2 ) * step( .03, COLOR.a ); alb = tint * ( .40 + 1.2 * r2 ); ro = .75; }
 #elif defined( KIND_PANE )
 	ro = .02;
 #elif defined( SMOOTH )
@@ -143,7 +150,7 @@ void fragment() {
 	SSS_STRENGTH = .30;
 #endif
 #ifdef KIND_HAIR
-	ALPHA = la; ALPHA_SCISSOR_THRESHOLD = .38; TANGENT = ty; BINORMAL = tx; ANISOTROPY = .75; BACKLIGHT = alb * .5; SPECULAR *= mix( .35, 1., COLOR.a );
+	ALPHA = la; ALPHA_SCISSOR_THRESHOLD = .38; TANGENT = ty; BINORMAL = tx; ANISOTROPY = UV.x > 4. ? 0. : .75; if( UV.x > 4. ) SPECULAR *= .35; BACKLIGHT = alb * .5; SPECULAR *= mix( .35, 1., COLOR.a );
 #endif
 #ifdef KIND_PANE
 	{ vec2 nn = floor( UV * .5 ), wh = nn / 20., q = ( UV - nn * 2. ) * wh; vec3 V = -VIEW; vec3 d = vec3( dot( V, tx ), dot( V, normalize( cross( n0, tx ) ) ), -dot( V, n0 ) ); float F = .04 + .96 * pow( 1. - ndv, 5. ); ALBEDO = vec3( .004 ); EMISSION = home( q, wh, normalize( d ), vec4( tint, COLOR.a ) ) * ( 1. - F ) * vec3( .86, .90, .87 ) * o1; ROUGHNESS = .018; SPECULAR = .5; NORMAL = normalize( n0 + ( tx * ( n3( vec3( wp.xy * 1.3, wp.z * 1.3 ) ) - .5 ) + ty * ( n3( vec3( wp.zy * 1.1, 9. ) ) - .5 ) ) * .012 ); }
