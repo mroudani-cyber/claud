@@ -28,10 +28,12 @@ void fragment() {
 			float px = max( length( fwidth( s ) ) * .75, 1e-4 ); vec2 a = abs( s ); float w = .0016;
 			ink = max( line( s.x, w, px ) * step( .030, a.y ), line( s.y, w, px ) * step( .030, a.x ) ); ink = max( ink, line( s.y, .0085, px ) * step( .52, a.x ) ); ink = max( ink, line( s.x, .0085, px ) * step( .52, -s.y ) );
 			for( int i = 1; i < 6; i++ ) { float y = -float( i ) * .085; ink = max( ink, line( s.y - y, w, px ) * step( a.x, i % 2 == 0 ? .050 : .026 ) ); ink = max( ink, line( a.x - float( i ) * .085, w, px ) * step( a.y, i % 2 == 0 ? .030 : .016 ) ); }
-			gl = clamp( ( .0085 - l ) / px + .5, 0., 1. ) + exp( -l * l / .0009 ) * .10; near = mix( near, vec3( .0015 ), ink * .96 * stop ); near = near * ( 1. - clamp( gl, 0., 1. ) ) + vec3( 3.2, .16, .05 ) * gl * stop * pupil;
+			gl = clamp( ( .0085 - l ) / px + .5, 0., 1. ) + exp( -l * l / .0006 ) * .045; near = mix( near, vec3( .0015 ) + vec3( .085, .007, .003 ) * smoothstep( .05, .004, dot( near, vec3( .33 ) ) ), ink * .96 * stop );   // in the dark the cross is faintly lit
+ near = near * ( 1. - clamp( gl, 0., 1. ) ) + vec3( 3.2, .16, .05 ) * gl * stop * pupil;
 			im = mix( im * smoothstep( .5, .15, look.x ), near, smoothstep( .45, .75, look.x ) ); } }
 	float sm = n2( loc.xy * 260. ) * .6 + n2( loc.xy * vec2( 900., 500. ) ) * .4, wipe = smoothstep( .5, .9, sm ), dust = smoothstep( .985, 1., h21( floor( loc.xy * 5200. ) ) );
 	vec3 coat = mix( vec3( .160, .060, .035 ), mix( vec3( .050, .020, .085 ), vec3( .012, .055, .042 ), smoothstep( .82, 1., c ) ), smoothstep( .35, .82, c ) ) * ( eye_ ? .55 : 1.5 );   // the layers on the glass: green in the middle, violet, amber at a flat angle
-	float F = .03 + .97 * pow( 1. - c, 5. ); ALBEDO = coat; METALLIC = 1.; ROUGHNESS = mix( .02, .12, wipe * .6 ); NORMAL = N; AO = 1.; ALPHA = 1.;
+	float F = .03 + .97 * pow( 1. - c, 5. ); float face_ = eye_ ? smoothstep( .3, .9, look.x ) : 0.; F *= 1. - .9 * face_; ALBEDO = coat * ( 1. - .93 * face_ );   // his own head keeps the room off the glass
+	 METALLIC = 1. - face_; SPECULAR = .5 * ( 1. - face_ ); ROUGHNESS = mix( .02, .12, wipe * .6 ); NORMAL = N; AO = 1.; ALPHA = 1.;
 	EMISSION = im * ( 1. - F ) * ( 1. - .10 * dust - .04 * wipe );
 	if( therm > .5 ) { ALBEDO = vec3( 0. ); METALLIC = 0.; } }
