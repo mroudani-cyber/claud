@@ -2,7 +2,7 @@ extends Node
 # main.gd : title, settings, pause, what is written over the picture, and the player's hands on keyboard, mouse or gamepad
 const World := preload( "res://src/world.gd" ); const CFG := "user://settings.cfg"
 var w: Node3D; var F := {}; var ui: CanvasLayer; var hud: Control; var menu: Control; var box: VBoxContainer; var head: Label; var cover: ColorRect; var note: Label; var state := "load"; var n := 0; var ammo: Label; var hint: Label; var tell: Label; var hurt: ColorRect; var tc: Camera3D; var tt := 0.; var tellt := 0.
-var S := { full = true, vsync = true, scale = 1., aa = 2, shadow = 2, ao = true, sens = .10, fov = 74., vol = .9, invert = false, glow = true }
+var S := { full = true, vsync = true, scale = 1., aa = 2, shadow = 2, ao = true, sens = .10, fov = 58., vol = .9, invert = false, glow = true }
 func font( k: String ) -> Font: return F[ k ]
 func lab( s: String, k: String, z: int, c := Color( .94, .95, .94 ) ) -> Label: var l := Label.new(); l.text = s; l.add_theme_font_override( "font", font( k ) ); l.add_theme_font_size_override( "font_size", z ); l.add_theme_color_override( "font_color", c ); l.add_theme_color_override( "font_shadow_color", Color( 0, 0, 0, .55 ) ); l.add_theme_constant_override( "shadow_offset_y", 1 ); return l
 func _ready():
@@ -44,11 +44,11 @@ func pick( name_: String, key: String, vals: Array, says: Array ):
 func settings():
 	clear(); head.text = "Settings"
 	pick( "Window", "full", [ true, false ], [ "Full screen", "Windowed" ] ); pick( "Sync to screen", "vsync", [ true, false ], [ "On", "Off" ] ); pick( "Render scale", "scale", [ 1., .85, .77, .67, .5 ], [ "100 %", "85 %", "77 %", "67 %", "50 %" ] ); pick( "Edge smoothing", "aa", [ 0, 1, 2, 3 ], [ "Fast", "2x", "4x", "8x" ] ); pick( "Shadows", "shadow", [ 0, 1, 2, 3 ], [ "Low", "Medium", "High", "Ultra" ] ); pick( "Contact shading", "ao", [ true, false ], [ "On", "Off" ] )
-	pick( "Field of view", "fov", [ 64., 74., 82., 90. ], [ "64", "74", "82", "90" ] ); pick( "Mouse speed", "sens", [ .04, .06, .08, .10, .13, .17, .22 ], [ "1", "2", "3", "4", "5", "6", "7" ] ); pick( "Invert look", "invert", [ false, true ], [ "Off", "On" ] ); pick( "Volume", "vol", [ 0., .25, .5, .75, .9, 1. ], [ "Off", "25 %", "50 %", "75 %", "90 %", "100 %" ] ); row( "Back", home )
+	pick( "Field of view", "fov", [ 50., 58., 66., 74. ], [ "80", "90", "100", "107" ] ); pick( "Mouse speed", "sens", [ .04, .06, .08, .10, .13, .17, .22 ], [ "1", "2", "3", "4", "5", "6", "7" ] ); pick( "Invert look", "invert", [ false, true ], [ "Off", "On" ] ); pick( "Volume", "vol", [ 0., .25, .5, .75, .9, 1. ], [ "Off", "25 %", "50 %", "75 %", "90 %", "100 %" ] ); row( "Back", home )
 func key( k: int ) -> String: return OS.get_keycode_string( DisplayServer.keyboard_get_keycode_from_physical( k ) )
 func controls():
 	clear(); head.text = "Controls"
-	for q in [ [ "%s %s %s %s" % [ key( KEY_W ), key( KEY_A ), key( KEY_S ), key( KEY_D ) ], "Walk" ], [ "Shift", "Run" ], [ key( KEY_C ), "Crouch" ], [ "%s  %s" % [ key( KEY_Q ), key( KEY_E ) ], "Lean" ], [ "Right mouse", "Aim" ], [ "Left mouse", "Fire" ], [ key( KEY_R ), "Reload" ], [ key( KEY_F ), "Open or close a door" ], [ key( KEY_V ), "Kick" ], [ "1  2  or wheel", "Rifle, pistol" ], [ key( KEY_G ), "Shield" ], [ key( KEY_L ), "Lights in this room" ], [ "Esc", "Pause" ] ]:
+	for q in [ [ "%s %s %s %s" % [ key( KEY_W ), key( KEY_A ), key( KEY_S ), key( KEY_D ) ], "Walk" ], [ "Shift", "Run" ], [ key( KEY_C ), "Crouch" ], [ "%s  %s" % [ key( KEY_Q ), key( KEY_E ) ], "Lean" ], [ "Right mouse", "Aim" ], [ "Left mouse", "Fire" ], [ key( KEY_R ), "Reload" ], [ key( KEY_F ), "Open or close a door" ], [ key( KEY_V ), "Kick" ], [ "1  2  or wheel", "Rifle, pistol" ], [ "Wheel while aiming", "Scope 2x to 6x" ], [ key( KEY_L ), "Lights in this room" ], [ "Esc", "Pause" ] ]:
 		var h := HBoxContainer.new(); var a := lab( q[ 0 ], "Medium", 24 ); a.custom_minimum_size.x = 260; h.add_child( a ); h.add_child( lab( q[ 1 ], "Regular", 24, Color( .84, .86, .86 ) ) ); box.add_child( h )
 	row( "Back", home )
 func play():
@@ -62,8 +62,10 @@ func _unhandled_input( e: InputEvent ):
 	if state != "play": if state == "pause" and e is InputEventKey and e.pressed and e.physical_keycode == KEY_ESCAPE: play(); return
 	if state != "play": return
 	var m = w.me
-	if e is InputEventMouseMotion: var k: float = S.sens * lerpf( 1., .62, m.me.aim ); m.want.look += Vector2( -e.relative.x, e.relative.y * ( -1. if S.invert else 1. ) ) * k
-	elif e is InputEventMouseButton and e.pressed and e.button_index in [ MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN ]: m.act.append( "swap" )
+	if e is InputEventMouseMotion: var k: float = S.sens * lerpf( 1., .62 if m.me.gun == null or m.me.gun.name != "rifle" else 1.5 / m.scope.zoom, m.me.aim ); m.want.look += Vector2( -e.relative.x, e.relative.y * ( -1. if S.invert else 1. ) ) * k
+	elif e is InputEventMouseButton and e.pressed and e.button_index in [ MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN ]:
+		if m.me.aim > .5 and m.me.gun and m.me.gun.name == "rifle": m.scope.change( 1 if e.button_index == MOUSE_BUTTON_WHEEL_UP else -1 )
+		else: m.act.append( "swap" )
 	elif e is InputEventJoypadButton and e.pressed:
 		match e.button_index:
 			JOY_BUTTON_X: m.act.append( "use" if not m.near_.is_empty() else "reload" )
@@ -78,7 +80,6 @@ func _unhandled_input( e: InputEvent ):
 			KEY_V: m.act.append( "kick" )
 			KEY_1: if m.me.gun and m.me.gun.name != "rifle": m.act.append( "swap" )
 			KEY_2: if m.me.gun and m.me.gun.name != "pistol": m.act.append( "swap" )
-			KEY_G: m.want.shield = not m.want.shield
 			KEY_L: var r: String = w.pl.where( m.position ); w.pl.lamp( r, 0. if w.pl.lampon.get( r, 1. ) > .5 else 1. ); w.ears.own( "click", -8. )
 func dn( k: int ) -> float: return 1. if Input.is_physical_key_pressed( k ) else 0.
 func ax( a: int ) -> float: var x := Input.get_joy_axis( 0, a ); return x if absf( x ) > .14 else 0.

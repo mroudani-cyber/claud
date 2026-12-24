@@ -1,9 +1,9 @@
 extends CharacterBody3D
 # player.gd : the commander himself: weight, stairs, doors, looking like a camera on a chest that a steady man carries, but smoother
 const Fighter := preload( "res://src/fighter.gd" ); const Solid := preload( "res://src/solid.gd" )
-var me := Fighter.new(); var pl: Node3D; var fx: Node3D; var shots: Node3D; var ears: Node3D; var doors: Node3D; var loose: Node3D; var cam: Camera3D
-var want := { move = Vector2.ZERO, look = Vector2.ZERO, aim = false, fire = false, sprint = false, crouch = false, lean = 0., shield = false }; var act := []   # orders for one time: reload, use, kick, swap
-var ty := 0.; var tp := 0.; var ay := 0.; var ap := 0.; var cy := 0.; var cp := 0.; var cyv := 0.; var cpv := 0.; var v := Vector3.ZERO; var low := 0.; var crouch := 0.; var lean := 0.; var fresh := false; var cap := CapsuleShape3D.new(); var cs := CollisionShape3D.new(); var yy := 0.; var yv := 0.; var fall := 0.; var bodyyaw := 0.; var exposure := 1.; var expo := -1.; var fov := 74.; var fovk := 1.; var hint := ""; var near_ := {}; var health := 1.; var stamina := 1.; var floor_ := "wood"; var wait := []; var shotn := 0; var hurtt := 9.; var tilt := Vector3.ZERO; var tiltv := Vector3.ZERO; var threadt := 0.; var backt := 0.; var clash := 0.; var backd := Vector3.ZERO; var got := []; var hitdir := Vector3.ZERO; var god := false; var died: Callable
+const Scope := preload( "res://src/scope.gd" ); var scope := Scope.new(); var me := Fighter.new(); var pl: Node3D; var fx: Node3D; var shots: Node3D; var ears: Node3D; var doors: Node3D; var loose: Node3D; var cam: Camera3D
+var want := { move = Vector2.ZERO, look = Vector2.ZERO, aim = false, fire = false, sprint = false, crouch = false, lean = 0. }; var act := []   # orders for one time: reload, use, kick, swap
+var ty := 0.; var tp := 0.; var ay := 0.; var ap := 0.; var cy := 0.; var cp := 0.; var cyv := 0.; var cpv := 0.; var v := Vector3.ZERO; var low := 0.; var crouch := 0.; var lean := 0.; var fresh := false; var cap := CapsuleShape3D.new(); var cs := CollisionShape3D.new(); var yy := 0.; var yv := 0.; var fall := 0.; var bodyyaw := 0.; var exposure := 1.; var expo := -1.; var fov := 58.; var fovk := 1.; var hint := ""; var near_ := {}; var health := 1.; var stamina := 1.; var floor_ := "wood"; var wait := []; var shotn := 0; var hurtt := 9.; var tilt := Vector3.ZERO; var tiltv := Vector3.ZERO; var threadt := 0.; var backt := 0.; var clash := 0.; var backd := Vector3.ZERO; var got := []; var hitdir := Vector3.ZERO; var god := false; var died: Callable
 func setup( world: Node3D, place: Node3D, at: Vector3, yaw: float, weapons := [ "rifle", "pistol" ] ):
 	pl = place; collision_layer = 4; collision_mask = 1 | 8 | 64; cap.radius = .27; cap.height = 1.80; cs.shape = cap; cs.position.y = .90; add_child( cs ); floor_snap_length = .30; floor_max_angle = deg_to_rad( 50. ); position = at; ty = yaw; ay = yaw; cy = yaw; bodyyaw = yaw; yy = at.y; set_meta( "kind", "flesh" )
 	me.setup( "vigil", world, weapons, true ); me.light( pl.room_light() ); me.ground = ground_at; me.tell = told; cam = Camera3D.new(); cam.near = .025; cam.far = 2400.; cam.keep_aspect = Camera3D.KEEP_HEIGHT; world.add_child( cam ); cam.current = true
@@ -45,7 +45,6 @@ func _physics_process( dt: float ):
 	# ways of going: heavy to start, heavy to stop
 	var on := is_on_floor(); var mv: Vector2 = want.move.limit_length( 1. ); var spr: bool = want.sprint and mv.y > .5 and crouch < .3 and not me.busy() and stamina > .02 and not want.aim; crouch = move_toward( crouch, 1. if want.crouch or crouch > .05 and not want.crouch and test_move( transform, Vector3( 0, .5, 0 ) ) else 0., dt * 3.4 )
 	var sp := lerpf( 2.75, 1.35, crouch ); if want.aim: sp = minf( sp, 1.55 )
-	if me.shield_on: sp = minf( sp, 1.9 )
 	if spr: sp = 5.1
 	if mv.y < -.1: sp *= .72
 	elif absf( mv.x ) > .3 and not spr: sp *= .86
@@ -67,7 +66,7 @@ func _physics_process( dt: float ):
 	lean = move_toward( lean, want.lean, dt * 4.5 ); if absf( lean ) > .02: var e := cam.global_position; var hw := ray( position + Vector3( 0, h - .2, 0 ), position + Vector3( 0, h - .2, 0 ) + B * Vector3( -signf( lean ) * .50, 0, 0 ) ); if not hw.is_empty(): lean *= .6
 	# nothing goes into a wall: the weapon is drawn in when there is no room before it
 	var f := B * Vector3( 0, 0, 1 ); var o1 := Vector3( position.x, yy + h - .30, position.z ); var len_ := .98 if me.gun and me.gun.name == "rifle" else .72; var r1 := ray( o1, o1 + Basis( Vector3.UP, deg_to_rad( cy ) ) * Basis( Vector3( 1, 0, 0 ), deg_to_rad( cp ) ) * Vector3( -.08, 0, len_ ), 1 | 8 ); var gap: float = 1. if r1.is_empty() else r1.position.distance_to( o1 ) / len_; low = move_toward( low, clampf( ( .97 - gap ) * 2.6, 0., 1. ), dt * 5. )
-	me.pos = Vector3( position.x, yy, position.z ); me.yaw = cy; me.pitch = cp; me.ayaw = ay; me.apitch = ap; me.vel = Vector3( v.x, 0, v.z ); me.aiming = want.aim; me.sprint = spr; me.crouch = crouch; me.lean = lean; me.low = low; me.shield_on = want.shield; me.trigger = want.fire
+	me.pos = Vector3( position.x, yy, position.z ); me.yaw = cy; me.pitch = cp; me.ayaw = ay; me.apitch = ap; me.vel = Vector3( v.x, 0, v.z ); me.aiming = want.aim; me.sprint = spr; me.crouch = crouch; me.lean = lean; me.low = low; me.trigger = want.fire
 	if want.fire:
 		if not fresh or me.gun.K.auto:
 			var s := me.shoot()
@@ -77,7 +76,7 @@ func _physics_process( dt: float ):
 	else: fresh = false
 	ap += me.apitch - ap; ay += me.ayaw - ay; tp = clampf( tp + ( me.apitch - tp ) * ( 1. if want.fire else 0. ), -78., 72. ) if false else tp
 	me.update( dt ); tick_gun( dt ); a = Fighter.spring( tilt, tiltv, Vector3.ZERO, 15., .55, dt ); tilt = a[ 0 ]; tiltv = a[ 1 ]; hurtt += dt; if hurtt > 5.: health = move_toward( health, 1., dt * .22 )
-	var E := me.eye * Transform3D( Basis( Vector3.UP, PI ), Vector3.ZERO ); E.basis = E.basis * Basis.from_euler( tilt * .0045 ); cam.global_transform = E; cam.fov = lerpf( fov, fov * ( .72 if me.gun and me.gun.name == "rifle" else .84 ), smoothstep( 0., 1., me.aim ) ) + 3.5 * me.spr; look_for()
+	var E := me.eye * Transform3D( Basis( Vector3.UP, PI ), Vector3.ZERO ); E.basis = E.basis * Basis.from_euler( tilt * .0045 ); cam.global_transform = E; cam.fov = lerpf( fov, fov * ( .80 if me.gun and me.gun.name == "rifle" else .84 ), smoothstep( 0., 1., me.aim ) ) + 3.5 * me.spr; scope.step( me, dt ); look_for()
 func shot( s: Dictionary ):
 	shots.fire( cam.global_position.lerp( s.from, .0 ) + s.dir * .25 if me.aim > .8 and cam.global_position.distance_to( s.from ) > .2 and not ray( cam.global_position, s.from, 2 ).is_empty() else s.from, ( s.dir + Vector3( randf() - .5, randf() - .5, randf() - .5 ) * .0009 ).normalized(), me.gun.K, [ get_rid() ] ); fx.flash( s.T, s.from, me.gun.name, me.gun.hot ); shotn += 1; tp += .10 * me.gun.K.rise * ( 1. - .3 * crouch ) * -1.; ty += randf_range( -.10, .08 ) * me.gun.K.rise
 	ears.own( me.gun.name, -3. ); ears.own( "rifle_room", -9. if me.gun.name == "rifle" else -15., 1. if me.gun.name == "rifle" else 1.15 ); threadt = .5

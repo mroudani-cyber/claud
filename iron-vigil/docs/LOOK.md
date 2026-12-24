@@ -1,5 +1,5 @@
 # The look (24 Dec 2026, asked for by the player with 12 pictures)
-**The knight is gone.** The player is a soldier: Cmdr Tomas Rehn in modern kit. Callsign VIGIL (was KNIGHT). No helm, shield, plume, steel plates.
+Two outfits, the player swaps between them: the KNIGHT (etched and gilt plate, red scarf and plume, quilted coat, belt; no shield on the arm) and the SOLDIER (described below). First priority: the knight's details. Rifle: a true scope, 2x to 6x, with a live picture in the glass.
 What the pictures have in common, and what we therefore do:
 1. **Day.** Grey wet day in the city (1, 7, 8, 10), low sun in the woods (3, 11, 12), fire as the warm light (2, 3, 4). Mission 1 is a wet overcast morning, not a night.
 2. **First person:** left hand far out under the hand guard, forearm bare from the elbow, black or grey glove with sewn panels, a strap, a big watch. The gun takes the lower right third, close to the eye, out of focus at the stock, sharp at the sight.

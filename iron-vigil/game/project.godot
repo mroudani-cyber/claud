@@ -37,6 +37,7 @@ cut={ "type": "vec4", "value": Vector4(1, 1, 0, -100000) }
 wb={ "type": "vec3", "value": Vector3(0.81, 1.05, 1.82) }
 therm={ "type": "float", "value": 0.0 }
 power={ "type": "sampler2D", "value": "" }
+pip={ "type": "sampler2D", "value": "" }
 
 [threading]
 

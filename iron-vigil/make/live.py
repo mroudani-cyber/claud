@@ -41,23 +41,24 @@ def body_of( m, s, idx, js ):  # what the engine needs to know to move it
 def vigil():
 	bones = {}; idx = lambda n: bones.setdefault( n, len( bones ) ); gs = {}; js = {}; from folk import opened
 	for low, key in ( ( False, 'parts' ), ( True, 'far' ) ):
-		m, s, ( q, n, f, uv, w ) = build( low, True ); [ idx( b ) for b in m.names ]; P_, N_, F_, c = hand( 'half', 'm', 1.6, .06 ); jo, sg_ = joints( m, c ); [ idx( f'{ a }f{ i }{ j }' ) for a in 'lr' for i in range( 5 ) for j in range( 3 ) ]; gr = {}
+		m, s, ( q, n, f, uv, w, hq ) = build( low, True ); n = smooth( q, f ); [ idx( b ) for b in m.names ]; P_, N_, F_, c = hand( 'half', 'm', 1.6, .06 ); jo, sg_ = joints( m, c ); [ idx( f'{ a }f{ i }{ j }' ) for a in 'lr' for i in range( 5 ) for j in range( 3 ) ]; gr = {}
 		for p in s.parts:
 			b = np.full( len( p[ 'P' ] ), idx( p[ 'bone' ] ), float ); b2 = b * 0
-			if isinstance( p.get( 'W' ), tuple ): A, B, k = finger_skin( p[ 'W' ][ 1 ], p[ 'W' ][ 2 ], sg_ ); sd = p[ 'bone' ][ 0 ]; h = idx( sd + 'hand' ); o = idx( sd + 'f00' ); b = np.where( A < 0, h, o + A ).astype( float ); b2 = np.where( B < 0, h, o + B ) + np.clip( k, 0, .999 ) * ( A >= 0 )
-			elif p.get( 'W' ) == 'toe' or p[ 'name' ][ :4 ] == 'boot': sd = p[ 'bone' ][ 0 ]; z = m.J[ sd + 'toe' ][ 2 ]; k = np.clip( ( p[ 'P' ][ :, 2 ] - z + .035 ) / .055, 0, 1 ); b2 = idx( sd + 'toe' ) + k * .998
-			gr.setdefault( ( p[ 'mat' ], 7 if p[ 'mat' ] in ( 'plate', 'visorglass', 'visorline' ) else 0 ), [] ).append( [ p[ 'P' ], p[ 'N' ] if p[ 'N' ] is not None else smooth( p[ 'P' ], p[ 'F' ] ), p[ 'uv' ], p[ 'C' ], p[ 'F' ], b, b2, 1., p[ 'bone' ][ :2 ] == 'sw' ] )
-		o = np.argsort( -w, 1 )[ :, :2 ]; w1 = np.take_along_axis( w, o, 1 ); w1 = w1 / w1.sum( 1, keepdims=True ); mp = np.array( [ idx( b ) for b in m.names ] ); gr.setdefault( ( 'webbing', 0 ), [] ).append( [ q, n, uv, np.broadcast_to( ( .030, .030, .033 ), q.shape ), f, mp[ o[ :, 0 ] ].astype( float ), mp[ o[ :, 1 ] ] + np.clip( w1[ :, 1 ], 0, .5 ) * .998, 1., False ] )
+			if isinstance( p.get( 'W' ), tuple ) and p[ 'W' ][ 0 ] == 'pair': b = np.array( [ idx( x ) for x in p[ 'W' ][ 1 ] ], float ); b2 = np.array( [ idx( x ) for x in p[ 'W' ][ 2 ] ] ) + np.clip( p[ 'W' ][ 3 ], 0, .999 )
+			elif isinstance( p.get( 'W' ), tuple ): A, B, k = finger_skin( p[ 'W' ][ 1 ], p[ 'W' ][ 2 ], sg_ ); sd = p[ 'bone' ][ 0 ]; h = idx( sd + 'hand' ); o = idx( sd + 'f00' ); b = np.where( A < 0, h, o + A ).astype( float ); b2 = np.where( B < 0, h, o + B ) + np.clip( k, 0, .999 ) * ( A >= 0 )
+			elif isinstance( p.get( 'W' ), str ) and p[ 'W' ] == 'toe' or p[ 'name' ][ :4 ] == 'boot': sd = p[ 'bone' ][ 0 ]; z = m.J[ sd + 'toe' ][ 2 ]; k = np.clip( ( p[ 'P' ][ :, 2 ] - z + .035 ) / .055, 0, 1 ); b2 = idx( sd + 'toe' ) + k * .998
+			gr.setdefault( ( p[ 'mat' ], 7 if p[ 'mat' ] in ( 'plate', 'etched', 'visorglass', 'visorline' ) else 0 ), [] ).append( [ p[ 'P' ], p[ 'N' ] if p[ 'N' ] is not None else smooth( p[ 'P' ], p[ 'F' ] ), p[ 'uv' ], p[ 'C' ], p[ 'F' ], b, b2, 1., p[ 'bone' ][ :2 ] == 'sw' ] )
+		o = np.argsort( -w, 1 )[ :, :2 ]; w1 = np.take_along_axis( w, o, 1 ); w1 = w1 / w1.sum( 1, keepdims=True ); mp = np.array( [ idx( b ) for b in m.names ] ); gr.setdefault( ( 'cordura', 0 ), [] ).append( [ q, n, uv, np.asarray( COAT ) * ( .45 + .75 * hq )[ :, None ], f, mp[ o[ :, 0 ] ].astype( float ), mp[ o[ :, 1 ] ] + np.clip( w1[ :, 1 ], 0, .5 ) * .998, 1., False ] )
 		al = [ p for ps in gr.values() for p in ps ]; tr = np.concatenate( [ p[ 0 ][ p[ 4 ] ] for p in al if not p[ 8 ] ] )
 		for p in al: p[ 7 ] = 1. if p[ 8 ] else np.clip( opened( tr, p[ 0 ], p[ 1 ], 96, .22 ) * 1.06, 0, 1 )
 		gs[ key ] = gr
 		if not low: S, M0 = s, m
-	body_of( M0, S, idx, js ); js[ 'fingers' ] = jo; js[ 'restflex' ] = np.array( POSE[ 'half' ], float )[ :, :3 ].ravel().tolist(); js[ 'bones' ] = list( bones ); q = S.sh; T = 41; op = np.linspace( 0, 1, T ); E = { b: np.tile( np.eye( 4 ), ( T, 1, 1 ) ) for b in M0.names }; E = shield_bones( S, E, op ); js[ 'shield' ] = dict( { a: fl( q[ a ] ) for a in ( 'c', 'd', 'n', 'up' ) }, T=T, row=float( ROW ), off=[ [ fl( ( np.linalg.inv( upright( q, op[ t ] ) ) @ E[ f'sw{ i }' ][ t ] )[ :3, 3 ] ) for i in range( SWN ) ] for t in range( T ) ] ); write( 'vigil', gs, js )
+	body_of( M0, S, idx, js ); js[ 'fingers' ] = jo; js[ 'chains' ] = S.chains; js[ 'etch' ] = dict( tex='knight_b', size=float( S.sheet.size ) ); js[ 'restflex' ] = np.array( POSE[ 'half' ], float )[ :, :3 ].ravel().tolist(); js[ 'bones' ] = list( bones ); write( 'vigil', gs, js )
 def upright( q, o ): nn, u0 = q[ 'n' ], q[ 'up' ]; v = np.array( ( 0, 1., 0 ) ) - nn * nn[ 1 ]; v = norm( v ); an = np.arctan2( np.cross( u0, v ) @ nn, u0 @ v ) * min( 1, o * 2.2 ) * ( o > 0 ); Q = np.eye( 4 ); Q[ :3, :3 ] = Ro.from_rotvec( nn * an ).as_matrix(); Q[ :3, 3 ] = q[ 'c' ] - Q[ :3, :3 ] @ q[ 'c' ]; return Q
 def weapon( name ):
-	import gun; from folk import opened; from mats import M as MM; g = getattr( gun, name )(); bones = { 'gun': 0 }; idx = lambda n: bones.setdefault( n, len( bones ) ); gr = {}; js = {}; tr = np.concatenate( [ q[ 'P' ][ q[ 'F' ] ] for q in g.k.out if q[ 'dyn' ] not in ( 'shell', 'round', 'lens' ) ] )
+	import gun; from folk import opened; from mats import M as MM; g = getattr( gun, name )(); bones = { 'gun': 0 }; idx = lambda n: bones.setdefault( n, len( bones ) ); gr = {}; js = {}; tr = np.concatenate( [ q[ 'P' ][ q[ 'F' ] ] for q in g.k.out if q[ 'dyn' ] not in ( 'shell', 'round', 'lens' ) and q[ 'mat' ] not in ( 'lens', 'scope' ) ] )
 	for q in g.k.out:
-		F = q[ 'F' ]; P, N = q[ 'P' ].astype( float ), q[ 'N' ].astype( float ); mat = q[ 'mat' ]; e = np.clip( q[ 'C' ][ :, 3 ], 0, 1 ); o = 1. if q[ 'dyn' ] in ( 'shell', 'round', 'lens' ) else np.clip( opened( tr, P, N, 64, .05 ) * 1.05, 0, 1 )
+		F = q[ 'F' ]; P, N = q[ 'P' ].astype( float ), q[ 'N' ].astype( float ); mat = q[ 'mat' ]; e = np.clip( q[ 'C' ][ :, 3 ], 0, 1 ); o = 1. if q[ 'dyn' ] in ( 'shell', 'round', 'lens' ) or mat in ( 'lens', 'scope' ) else np.clip( opened( tr, P, N, 64, .05 ) * 1.05, 0, 1 )
 		gr.setdefault( ( mat, 7 ), [] ).append( [ P, N, q[ 'U' ], q[ 'C' ][ :, :3 ], F, idx( q[ 'dyn' ] ) + e * .45, np.zeros( len( P ) ), o ] )
 	js[ 'bones' ] = list( bones ); js[ 'at' ] = { a: fl( b ) for a, b in g.at.items() }; js[ 'pts' ] = { a: fl( b ) for a, b in g.pts.items() }; js[ 'gun' ] = True; write( name, dict( parts=gr ), js )
 def gaits():  # five measured ways of going, slow walk to sprint: pelvis, where each ankle is under its hip ( in leg lengths ), how the foot lies, when it is down -> game/folk/gait.json

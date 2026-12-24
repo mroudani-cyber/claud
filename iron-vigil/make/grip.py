@@ -60,7 +60,7 @@ def rifle_grips( sk, tr ):
 	R_, L_ = Hand( -1 ), Hand( 1 ); o = {}; a = rad( 20 )
 	def put( n, h, W, B, fx, sp=( 0, ) * 5 ): o[ n ] = dict( W=fl( W ), f=fl( B[ 1 ] ), p=fl( B[ 0 ] ), flex=fl( fx ), spread=fl( sp ) )
 	f = norm( np.array( ( -.34, -.40, .85 ) ) ); B = R_.base( f, ( .92, 0, .37 ) ); W = hang( R_, B, ( 9, 64, 34 ), ( -.004, -.0385, -.0665 ) ); W = settle( R_, sk, W, B, ( .75, 0, .66 ), .012 ); fx = close( R_, sk, W, B, start=[ 4, 6, 3 ] * 4 + [ 34, 8, 4 ], rate=( 1., 1., .8 ) ); t = on_trigger( R_, sk, W, B, fx, np.array( ( 0, -.036, .012 ) ), ( 0, ) * 5 ); print( 'trigger', t ); q = fx.copy(); q[ :3 ] = 10, 9, 5; put( 'hold', R_, W, B, q, ( 14, 0, 0, 0, 0 ) ); q = fx.copy(); q[ :3 ] = t[ 1 ]; put( 'fire', R_, W, B, q, ( t[ 2 ], 0, 0, 0, 0 ) )
-	f = norm( np.array( ( -.46, .12, .88 ) ) ); B = L_.base( f, ( -.30, .95, .05 ) ); W = np.array( ( .0, -.02, .262 ) ) - B[ 1 ] * .070 * L_.m.S - B[ 0 ] * .05; W = settle( L_, sk, W, B, B[ 0 ] ); fx = close( L_, sk, W, B ); put( 'fore', L_, W, B, fx )
+	f = norm( np.array( ( -.50, .30, .81 ) ) ); B = L_.base( f, ( -.38, .92, .0 ) ); W = np.array( ( .002, -.02, .258 ) ) - B[ 1 ] * .070 * L_.m.S - B[ 0 ] * .05; W = settle( L_, sk, W, B, B[ 0 ] ); fx = close( L_, sk, W, B ); put( 'fore', L_, W, B, fx )
 	f = norm( np.array( ( -.12, .30, .94 ) ) ); B = L_.base( f, ( -.96, .0, -.10 ) ); W = np.array( ( .010, -.135, .072 ) ) - B[ 1 ] * .075 * L_.m.S - B[ 0 ] * .05; W = settle( L_, sk, W, B, B[ 0 ] ); fx = close( L_, sk, W, B ); put( 'mag', L_, W, B, fx )
 	return o
 def pistol_grips( sk, tr ):
@@ -106,6 +106,6 @@ def show( name, g, grips, views, out, sets ):
 if __name__ == '__main__':
 	import gun
 	for n in [ x for x in sys.argv[ 1: ] if x != 'look' ]:
-		g = getattr( gun, n )(); tr = np.concatenate( [ q[ 'P' ][ q[ 'F' ] ] for q in g.k.out if q[ 'dyn' ] not in ( 'shell', 'round', 'lens' ) ] ).astype( float ); sk = Skin( tr ); o = dict( rifle=rifle_grips, pistol=pistol_grips )[ n ]( sk, tr ); J = f'{ G_ }/{ n }.json'; js = json.load( open( J ) ); js[ 'grips' ] = o; json.dump( js, open( J, 'w' ) )
+		g = getattr( gun, n )(); tr = np.concatenate( [ q[ 'P' ][ q[ 'F' ] ] for q in g.k.out if q[ 'dyn' ] not in ( 'shell', 'round', 'lens' ) and q[ 'mat' ] not in ( 'lens', 'scope' ) ] ).astype( float ); sk = Skin( tr ); o = dict( rifle=rifle_grips, pistol=pistol_grips )[ n ]( sk, tr ); J = f'{ G_ }/{ n }.json'; js = json.load( open( J ) ); js[ 'grips' ] = o; json.dump( js, open( J, 'w' ) )
 		for k, v in o.items(): print( n, k, [ round( x ) for x in v[ 'flex' ] ] )
 		if 'look' in sys.argv: V = [ ( ( -.45, .10, -.20 ), ( 0, -.05, .06 ), 34 ), ( ( .45, .10, -.05 ), ( 0, -.05, .08 ), 38 ), ( ( .05, .16, -.45 ), ( 0, -.05, .06 ), 34 ) ]; show( n, g, o, V, os.environ[ 'W' ] + f'/pic/grip_{ n }.png', [ ( 'fire', 'fore' ), ( 'hold', 'mag' ) ] )

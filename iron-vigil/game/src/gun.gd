@@ -5,7 +5,7 @@ const KINDS := {
 	rifle = { name = "VR-9", mass = 4.3, mag = 30, rpm = 780., v0 = 860., bullet = .0087, throw_ = .076, auto = true, kick = 1., rise = 1., drag = .0011, smoke = 1., caliber = .0068 },
 	pistol = { name = "V-17", mass = 1.0, mag = 17, rpm = 420., v0 = 360., bullet = .0080, throw_ = .040, auto = false, kick = .72, rise = 2.2, drag = .0034, smoke = .45, caliber = .009 } }
 var name: String; var q: Dictionary; var K: Dictionary; var node := Node3D.new(); var mi := MeshInstance3D.new(); var row := 0; var bones := {}; var at := {}; var pts := {}; var grips := {}; var room := {}
-var rounds := 0; var spare := 0; var bolt := 0.; var boltv := 0.; var cyc := -1.; var held := false; var trig := 0.; var magt := Transform3D(); var mag_on := true; var charge := 0.; var chamber := true; var cover := 0.; var shell := -1.; var shellp := Vector3.ZERO; var hot := 0.; var sel := 0.; var ejected := false
+var rounds := 0; var spare := 0; var bolt := 0.; var boltv := 0.; var cyc := -1.; var held := false; var trig := 0.; var magt := Transform3D(); var mag_on := true; var charge := 0.; var chamber := true; var cover := 0.; var shell := -1.; var shellp := Vector3.ZERO; var hot := 0.; var sel := 0.; var ejected := false; var zoomed := 0.
 func setup( n: String, parent: Node3D ):
 	name = n; q = Folk.person( n ); K = KINDS[ n ]; row = Body.line(); var i := 0
 	for b in q.bones: bones[ b ] = i; i += 1
@@ -35,4 +35,5 @@ func write():
 	var z := Vector3( 0, 0, 1 ); put( "gun", Transform3D() ); put( "bolt", Transform3D( Basis(), -z * bolt ) ); put( "slide", Transform3D( Basis(), -z * bolt ) ); put( "lens", Transform3D( Basis(), -z * bolt if name == "pistol" else Vector3() ) )
 	put( "barrel", Transform3D( Basis( Vector3( 1, 0, 0 ), deg_to_rad( minf( 1., bolt / .006 ) * -2.2 ) ), Vector3( 0, 0, -minf( bolt, .004 ) ) ) ); put( "charge", Transform3D( Basis(), -z * charge * K.throw_ ) ); var c: Vector3 = at.get( "cover", Vector3() ); var cb := Basis( z, deg_to_rad( 118. ) * cover ); put( "cover", Transform3D( cb, c - cb * c ) )
 	var t: Vector3 = at.trigger; var tb := Basis( Vector3( 1, 0, 0 ), deg_to_rad( trig * ( 13. ) ) ); put( "trigger", Transform3D( tb, t - tb * t ) ); var s: Vector3 = at.get( "selector", Vector3() ); var sb := Basis( Vector3( 1, 0, 0 ), sel ); put( "selector", Transform3D( sb, s - sb * s ) ); put( "mag", magt if mag_on else Transform3D( Basis.from_scale( Vector3.ZERO ), Vector3.ZERO ) )
+	if bones.has( "zoom" ): var zp: Vector3 = at.zoom; var zb := Basis( z, zoomed ); put( "zoom", Transform3D( zb, zp - zb * zp ) )
 	var none := Transform3D( Basis.from_scale( Vector3.ZERO ), Vector3.ZERO ); put( "round", Transform3D() if mag_on and rounds > 0 and bolt > .02 else none ); put( "shell", Transform3D( Basis(), -z * bolt ) if cyc >= 0. and not ejected else none )

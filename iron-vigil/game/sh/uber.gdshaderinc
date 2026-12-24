@@ -16,7 +16,7 @@ uniform float sheen = 0.;
 uniform float thru = 0.;
 uniform float bump = 1.;
 uniform float worn = 1.;
-uniform float skin_ = 0.;
+uniform float skin_ = 0.; uniform float etch_ = 1.;   // metres across the sheet of ornament ( in tr: relief, gold, black )
 global uniform float wet;     // how wet the open ground is, 0 .. 1
 global uniform float rain;    // drops falling now, 0 .. 1
 global uniform vec4 cut;      // a front of darkness: x, z of its way ; what lies behind w has no power ( y: how sharp )
@@ -163,9 +163,16 @@ void fragment() {
 #else
 	a = texture( ta, UV / m ); b = texture( tb, UV / m ); alb = a.rgb / mean * mul * tint; ro = clamp( b.b * rg.x + rg.y, .02, 1. ); nt.xy = ( b.rg * 2. - 1. ) * bump;
 #endif
+#ifdef KIND_ETCH
+	float bk_; { vec4 et = texture( tr, UV / etch_ ); vec2 er_ = et.rg * 2. - 1.; er_ *= step( .012, length( er_ ) ); bk_ = et.a; float hi_ = smoothstep( .35, .8, n3( vec3( UV * 60., 3. ) ) * .6 + n3( vec3( UV * 340., 9. ) ) * .5 ), gd = et.b * ( 1. - .75 * hi_ * smoothstep( .1, .5, length( er_ ) + .25 ) );
+	alb = mix( alb, vec3( .86, .60, .27 ) * ( .72 + .4 * a.g ), gd ); ro = mix( ro, .30 + ( ro - .35 ) * .5, gd ); alb *= mix( 1., .055, bk_ * ( 1. - gd * .7 ) ); ro = mix( ro, .72, bk_ * .8 ); nt.xy = nt.xy * ( 1. - .5 * gd ) + er_ * bump; nt.xy /= max( 1., length( nt.xy ) / .97 ); }
+#endif
 #if defined( LIVE ) && defined( GUN )
-	float wr_ = smoothstep( .55, .95, edge + ( n3( vec3( UV * 210., 1. ) ) - .5 ) * .75 + ( n3( vec3( UV * 33., 5. ) ) - .5 ) * .9 ) * worn; float mt_ = metal;
-	if( skin_ > .5 ) { mt_ = wr_ * .9; alb = mix( vec3( .050, .052, .056 ) * ( .45 + .55 * clamp( tint / .0115, 0., 3.4 ) ), vec3( .50, .50, .51 ), wr_ ); ro = mix( .30 + ro * .30, .30, wr_ ); }
+	// worn where hands and slings reach: along edges that stand out. How sharp an edge is: how fast the normal turns per metre
+	vec3 dN1 = dFdx( n0 ), dN2 = dFdy( n0 ); float bend = max( dot( dN1, dx ) / max( dot( dx, dx ), 1e-10 ), dot( dN2, dy ) / max( dot( dy, dy ), 1e-10 ) ), ed_ = smoothstep( 260., 1100., bend ) * smoothstep( .15, .6, COLOR.a );
+	float wr_ = smoothstep( .50, .95, ed_ * ( .80 + ( n3( vec3( UV * 210., 1. ) ) - .5 ) * .9 + ( n3( vec3( UV * 33., 5. ) ) - .5 ) * 1.1 ) ) * worn, oil_ = n3( vec3( UV * 26., 8. ) ) * .6 + n3( vec3( UV * 90., 3. ) ) * .4; float mt_ = metal;
+	{ vec2 u1 = vec2( UV.x * .92 + UV.y * .39, UV.y * .92 - UV.x * .39 ), u2 = vec2( UV.x * .77 - UV.y * .64, UV.y * .77 + UV.x * .64 ); float area_ = smoothstep( .50, .78, n3( vec3( UV * 24., 11. ) ) ); wr_ = max( wr_, area_ * .55 * max( smoothstep( .89, .95, n3( vec3( u1.x * 22., u1.y * 1500., 4. ) ) ), smoothstep( .90, .96, n3( vec3( u2.x * 1300., u2.y * 30., 7. ) ) ) ) * worn ); }   // scratches
+	if( skin_ > .5 ) { mt_ = wr_ * .9; alb = mix( vec3( .050, .052, .056 ) * ( .45 + .55 * clamp( tint / .0115, 0., 3.4 ) ), vec3( .50, .50, .51 ), wr_ ); ro = mix( .30 + ro * .30 - .10 * smoothstep( .45, .75, oil_ ), .30, wr_ ); alb += vec3( .020, .018, .015 ) * smoothstep( .55, .15, COLOR.a ) * smoothstep( .35, .7, oil_ ); }
 	else if( metal > .5 ) { alb = mix( alb, vec3( .52, .52, .53 ), wr_ * .8 ); ro = mix( ro, .28, wr_ ); } else if( rough < 0. ) alb = mix( alb, alb * 1.9 + .012, wr_ * .5 );
 #endif
 	nt.z = sqrt( max( 0., 1. - dot( nt.xy, nt.xy ) ) );
@@ -217,7 +224,7 @@ void fragment() {
 #endif
 	ALBEDO = alb; METALLIC = metal;
 #if defined( LIVE ) && defined( GUN )
-	METALLIC = mt_; if( skin_ > .5 ) sf0 = .05;
+	METALLIC = mt_; if( skin_ > .5 ) sf0 = .065;
 #endif
 	 ROUGHNESS = ro; SPECULAR = sqrt( sf0 / .16 ) * so * mix( 1., b.a, .5 ); NORMAL = N; AO = b.a; AO_LIGHT_AFFECT = .25;
 #if defined( LM ) || defined( VL ) || defined( PV )

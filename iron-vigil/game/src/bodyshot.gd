@@ -15,7 +15,10 @@ func _initialize():
 	me = Fighter.new(); var p := ( OS.get_environment( "AT" ) if OS.get_environment( "AT" ) != "" else "3.4,3.6,205" ).split_floats( "," ); me.setup( "vigil", pl, [ "rifle", "pistol" ], OS.get_environment( "OUT" ) == "" ); me.pos = Vector3( p[ 0 ], .012, p[ 1 ] ); me.yaw = p[ 2 ]; me.ayaw = p[ 2 ]; if stage: me.pos = Vector3( 0, 0, 0 ); me.yaw = 0.; me.ayaw = 0.; me.body.far( OS.get_environment( "FAR" ) != "" )
 	else: me.light( pl.room_light( room ) )
 	for o in OS.get_environment( "DO" ).split( ",", false ): var q := o.split( ":" ); orders.append( [ float( q[ 1 ] ), q[ 0 ], float( q[ 2 ] ) if q.size() > 2 else 0. ] )
+const Scope := preload( "res://src/scope.gd" ); var scope: Scope
+func N_() -> Transform3D: return me.body.node.global_transform * me.tg
 func tick( dt: float ):
+	Body.by_hand = true; Body.clock += dt
 	while not orders.is_empty() and T >= orders[ 0 ][ 0 ]:
 		var o: Array = orders.pop_front(); var x: float = o[ 2 ]
 		match o[ 1 ]:
@@ -33,7 +36,6 @@ func tick( dt: float ):
 			"lean": me.lean = x
 			"pitch": me.pitch = x; me.apitch = x
 			"low": me.low = x
-			"shield": me.shield_on = x > 0.
 			"turn": mode = "turn"
 	if auto: me.shoot()
 	if mode == "turn": me.yaw += 60. * dt; me.ayaw = me.yaw
@@ -48,6 +50,9 @@ func _process( _d ):
 	var u := Time.get_ticks_usec(); var n := 0
 	while T < shots[ i ][ 1 ]: tick( fixed ); n += 1
 	if n > 0: t0 = int( ( Time.get_ticks_usec() - u ) / 1000. / n )
+	if OS.get_environment( "OUT" ) == "":
+		if scope == null: scope = Scope.new(); scope.setup( pl, cam, env )
+		scope.step( me, .2 ); scope.step( me, .2 ); scope.vpo.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	Body.flush(); var c := me.pos + Vector3( 0, 1.05, 0 ); var B := Basis( Vector3.UP, deg_to_rad( me.yaw ) ); var f: String = shots[ i ][ 0 ]; cam.fov = 52.
 	match f:
 		"eye": cam.global_transform = me.eye * Transform3D( Basis( Vector3.UP, PI ), Vector3.ZERO ); cam.fov = lerpf( 60., 47., me.aim )
@@ -56,5 +61,8 @@ func _process( _d ):
 		"right": cam.look_at_from_position( c + B * Vector3( -2.3, .2, .6 ), c )
 		"back": cam.look_at_from_position( c + B * Vector3( .8, .6, -2.2 ), c )
 		"near": cam.look_at_from_position( c + B * Vector3( -.75, .72, .85 ), c + B * Vector3( -.05, .42, .3 ) )
+		"hr": var q := N_() * Vector3( 0, -.07, -.02 ); cam.look_at_from_position( q + B * Vector3( -.42, .10, .12 ), q ); cam.fov = 38.
+		"hl": var q := N_() * Vector3( 0, -.03, .24 ); cam.look_at_from_position( q + B * Vector3( .46, .10, .05 ), q ); cam.fov = 42.
+		"hu": var q := N_() * Vector3( 0, -.03, .12 ); cam.look_at_from_position( q + B * Vector3( .12, .62, -.25 ), q ); cam.fov = 46.
 		"nearl": cam.look_at_from_position( c + B * Vector3( .85, .62, .85 ), c + B * Vector3( -.02, .42, .3 ) )
 	env.tonemap_exposure = 1. if stage else pl.meter( cam.global_transform ) * 1.1; wait = ( 3 if stage else 10 ) if i == 0 else ( 1 if stage else 3 ); print( "at %.1f s" % ( Time.get_ticks_msec() / 1000. ) ); return false

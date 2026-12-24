@@ -10,7 +10,7 @@ static func shader( kind: String, smooth_: bool, lit: bool, rig := false, out :=
 		var s := Shader.new(); s.code = "shader_type spatial;\nrender_mode diffuse_lambert, specular_schlick_ggx, cull_disabled;\n#define FOLK\n%s#define KIND_%s\n%s%s#include \"res://sh/uber.gdshaderinc\"\n" % [ ( "#define RIG\n" if live == 0 else "#define RIG\n#define LIVE\n" if live == 1 else "#define RIG\n#define LIVE\n#define GUN\n" ) if rig else "#define HRIG\n" if hrig else "", kind.to_upper(), ( "#define PV\n#define OPENAIR\n" if out else "#define PV\n" ) if lit else "", "#define SMOOTH\n" if smooth_ else "" ]; s.set_meta( "smooth", smooth_ ); s.set_meta( "live", live ); shaders[ k ] = s
 	return shaders[ k ]
 const OUT := { street = [ Vector3( -60, -.05, -7.7 ), Vector3( 125, 17, 7.7 ) ], out = [ Vector3( -57, -.02, -27 ), Vector3( 0, 17, 27 ) ], bridge = [ Vector3( 60, -.05, -400 ), Vector3( 400, -1, 400 ) ] }
-const kinds := { face = "face", hair = "hair", eye = "eye", phonescreen = "glow", visorline = "glow" }
+const kinds := { face = "face", hair = "hair", eye = "eye", phonescreen = "glow", visorline = "glow", etched = "etch" }
 static func cut( b: PackedByteArray, r ) -> PackedByteArray: return b.slice( int( r[ 0 ] ), int( r[ 0 ] ) + int( r[ 1 ] ) )
 static func person( n: String ) -> Dictionary:
 	if have.has( n ): return have[ n ]
@@ -39,6 +39,7 @@ static func body( n: String, clip: String, light: Dictionary = {}, away := 0 ) -
 	me.custom_aabb = AABB( Vector3( c.lo[ 0 ], c.lo[ 1 ], c.lo[ 2 ] ), Vector3( c.hi[ 0 ] - c.lo[ 0 ], c.hi[ 1 ] - c.lo[ 1 ], c.hi[ 2 ] - c.lo[ 2 ] ) ); q.got[ key ] = me; return me
 static func stuff( q: Dictionary, p: Dictionary, c: Dictionary, vp: Texture2D, vn: Texture2D, light: Dictionary ) -> Material:
 	var g := ShaderMaterial.new(); var lit := not light.is_empty(); var m: String = p.mat; var rig := q.has( "rig" ); var live := 0 if not q.has( "live" ) else 2 if q.has( "gun" ) else 1
+	if m == "scope": g.shader = SCOPE; g.set_shader_parameter( "vp", vp ); return g
 	if m == "lens": g.shader = LENS; g.set_shader_parameter( "vp", vp ); return g
 	match m:
 		"face": g.shader = shader( "face", false, lit ); g.set_shader_parameter( "ta", q.facet ); g.set_shader_parameter( "tr", q.facer ); g.set_shader_parameter( "tb", pore ); g.set_shader_parameter( "f0", .028 )
@@ -49,7 +50,7 @@ static func stuff( q: Dictionary, p: Dictionary, c: Dictionary, vp: Texture2D, v
 		"visorline": g.shader = shader( "glow", true, lit, rig, false, false, live ); g.set_shader_parameter( "mul", Vector3( .55, .78, .95 ) ); g.set_shader_parameter( "tb", Place.sheet( "fine_b" ) ); g.set_shader_parameter( "rough", .3 )
 		"visorglass": g.shader = shader( "solid", true, lit, rig, false, false, live ); g.set_shader_parameter( "tb", Place.sheet( "fine_b" ) ); g.set_shader_parameter( "rough", .06 ); g.set_shader_parameter( "mul", Vector3( .006, .007, .009 ) ); g.set_shader_parameter( "f0", .06 )
 		_:
-			var s: Dictionary = Place.mats[ m ]; var sm := s.has( "rough" ); g.shader = shader( "solid", sm, lit, rig, false, false, live ); var white := m in [ "plate", "knit", "cotton", "cordura", "ripstop", "leather", "webbing", "rubber", "plastic", "metalgrey" ]
+			var s: Dictionary = Place.mats[ m ]; var sm := s.has( "rough" ); g.shader = shader( kinds.get( m, "solid" ), sm, lit, rig, false, false, live ); var white := m in [ "etched", "mail", "linen", "plate", "knit", "cotton", "cordura", "ripstop", "leather", "webbing", "rubber", "plastic", "metalgrey" ]
 			if sm: g.set_shader_parameter( "tb", Place.sheet( "fine_b" ) )
 			else: g.set_shader_parameter( "ta", Place.sheet( s.tex + "_a" ) ); g.set_shader_parameter( "tb", Place.sheet( s.tex + "_b" ) ); g.set_shader_parameter( "m", s.m )
 			if live == 2:
@@ -58,6 +59,7 @@ static func stuff( q: Dictionary, p: Dictionary, c: Dictionary, vp: Texture2D, v
 				if m == "metalgrey": g.set_shader_parameter( "skin_", 1. )   # a hard dark skin over aluminium: what is worn through shines
 			elif white: g.set_shader_parameter( "mean", Vector3( s.mean[ 0 ], s.mean[ 1 ], s.mean[ 2 ] ) )  # the colour is the thing's own
 			if s.has( "r" ): g.set_shader_parameter( "rg", Vector2( s.r[ 0 ], s.r[ 1 ] ) )
+			if m == "etched": g.set_shader_parameter( "tr", Place.sheet( q.etch.tex ) ); g.set_shader_parameter( "etch_", float( q.etch.size ) )
 			for k in [ "rough", "metal", "f0", "sheen" ]:
 				if s.has( k ): g.set_shader_parameter( k, float( s[ k ] ) )
 	if light.get( "id", "" ) in OUT:
@@ -72,7 +74,7 @@ static func stuff( q: Dictionary, p: Dictionary, c: Dictionary, vp: Texture2D, v
 		if light.has( "who" ): g.set_shader_parameter( "pr", light.who )
 	return g
 # ---- bodies and weapons moved by the engine ( body.gd, gun.gd ): the mesh is made once, a room only changes what its surfaces are lit by
-const LENS := preload( "res://fx/lens.gdshader" )
+const LENS := preload( "res://fx/lens.gdshader" ); const SCOPE := preload( "res://fx/scope.gdshader" )
 static func live_mesh( n: String, sheet_: Texture2D, away := 0 ) -> ArrayMesh:
 	var q := person( n ); q.clips.live.vp = sheet_; q.clips.live.vn = sheet_; return body( n, "live", {}, away )
 static func dress( mi: MeshInstance3D, n: String, light: Dictionary, away := 0 ):

@@ -33,13 +33,18 @@ func setup( n: String, parent: Node3D, first := false ):
 	rest = PackedFloat32Array( q.restflex )
 	for e in 2:
 		for k in 15: flex[ e ][ k ] = rest[ k ]
-	for x in q.extra: ex.append( [ int( bones[ x[ 0 ] ] ), v( x[ 1 ] ), q.names.find( x[ 2 ] ), q.names.find( x[ 3 ] ), float( x[ 4 ] ), x[ 5 ] == "lift" ] )
+	for x in q.extra: if bones.has( x[ 0 ] ): ex.append( [ int( bones[ x[ 0 ] ] ), v( x[ 1 ] ), q.names.find( x[ 2 ] ), q.names.find( x[ 3 ] ), float( x[ 4 ] ), x[ 5 ] == "lift" ] )
+	for c in q.get( "chains", [] ):
+		var c_ := { a = q.names.find( c.a ), b = int( bones[ c.name + "0" ] ), p = PackedVector3Array(), x = PackedVector3Array(), o = PackedVector3Array(), l = PackedFloat32Array(), stiff = float( c.stiff ), drag = float( c.drag ), r = float( c.r ) }
+		for p in c.p: c_.p.append( v( p ) )
+		for k in c_.p.size() - 1: c_.l.append( c_.p[ k ].distance_to( c_.p[ k + 1 ] ) )
+		chains.append( c_ )
 	if q.has( "shield" ): sh = { c = v( q.shield.c ), n = v( q.shield.n ), up = v( q.shield.up ), T = int( q.shield.T ), off = q.shield.off, b = int( bones[ "sw0" ] ) }
 	node = Node3D.new(); parent.add_child( node ); mi = MeshInstance3D.new(); mi.mesh = Folk.live_mesh( n, sheet ); mi.set_instance_shader_parameter( "row", row ); node.add_child( mi )
 	if first:  # he does not see his own head, but it throws its shadow
 		row2 = line(); shade = MeshInstance3D.new(); shade.mesh = Folk.live_mesh( n, sheet, 1 ); shade.set_instance_shader_parameter( "row", row2 ); shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; node.add_child( shade ); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for b in q.bones:
-			if b in [ "head", "neck" ] or b.begins_with( "nape" ) or b.begins_with( "neck" ): hidden.append( int( bones[ b ] ) )
+			if b in [ "head", "neck" ] or b.begins_with( "nape" ) or b.begins_with( "neck" ) or b.begins_with( "pl" ): hidden.append( int( bones[ b ] ) )
 func light( l: Dictionary ):
 	if room == l: return
 	room = l; Folk.dress( mi, name, l, away )
@@ -80,6 +85,7 @@ func write():
 		else: r = G[ a ] * part_turn( G[ a ].transposed() * G[ b ], f ); c = c.lerp( at( b, p ), f )
 		put( row, x[ 0 ], Transform3D( r, c - r * p ) )
 	if not sh.is_empty(): shield()
+	hang()
 	if row2 >= 0:
 		var o := row * W * 4; var n := int( bones.size() ) * 12
 		for i in n: data[ row2 * W * 4 + i ] = data[ o + i ]
@@ -87,6 +93,39 @@ func write():
 			for i in 12: data[ o + b * 12 + i ] = 0.
 			data[ o + b * 12 + 3 ] = root.x; data[ o + b * 12 + 7 ] = root.y; data[ o + b * 12 + 11 ] = root.z
 	fresh = true
+# ---- what hangs from him: scarf, plume, belt end, coat tails, cables. Chains of points with weight; they lag, swing, lie against the body, feel the wind
+var chains := []; var last_ := -1.; static var wind := Vector3( .5, 0., .3 ); static var clock := 0.; static var by_hand := false
+func hang():
+	if chains.is_empty(): return
+	var now := clock if by_hand else Time.get_ticks_usec() / 1e6; var dt := clampf( now - last_, 0., .05 ) if last_ >= 0. else 0.; last_ = now; var T := node.global_transform; var n := clampi( ceili( dt / .0085 ), 1, 5 ); var h := dt / n
+	# what they may not go into: trunk, thighs, head - as round bars in the world
+	var bars := [ [ T * at( PEL, J[ PEL ] + Vector3( 0, -.05, 0 ) ), T * at( CHE, J[ CHE ] + Vector3( 0, .16, 0 ) ), .165 ], [ T * at( L + THI, J[ L + THI ] ), T * at( L + THI, J[ L + SHA ] ), .105 ], [ T * at( R + THI, J[ R + THI ] ), T * at( R + THI, J[ R + SHA ] ), .105 ], [ T * at( HEA, J[ HEA ] + Vector3( 0, .06, -.01 ) ), T * at( HEA, J[ HEA ] + Vector3( 0, .10, .02 ) ), .135 ] ]
+	for c in chains:
+		var A := T.basis * G[ c.a ]; var np: int = c.p.size(); var p0: Vector3 = T * at( c.a, c.p[ 0 ] ); var x: PackedVector3Array = c.x; var o: PackedVector3Array = c.o
+		if x.size() != np or x[ 0 ].distance_to( p0 ) > 1.5:
+			x.resize( np ); o.resize( np )
+			for k in np: x[ k ] = T * at( c.a, c.p[ k ] ); o[ k ] = x[ k ]
+		var from := x[ 0 ]
+		for s in n:
+			var base := from.lerp( p0, float( s + 1 ) / n ); var keep: float = exp( -float( c.drag ) * h )
+			for k in range( 1, np ):
+				var gust: Vector3 = wind * ( .7 + .5 * sin( now * 2.1 + k * .7 + x[ k ].x ) ) * c.drag * .55; var vel: Vector3 = ( x[ k ] - o[ k ] ) * keep; o[ k ] = x[ k ]; x[ k ] += vel + ( Vector3( 0, -9.81, 0 ) + gust ) * h * h
+			x[ 0 ] = base
+			for it in 5:
+				for k in range( 1, np ):
+					var d := x[ k ] - x[ k - 1 ]; var l: float = c.l[ k - 1 ]; var want: Vector3 = ( A * ( c.p[ k ] - c.p[ k - 1 ] ) ) if k == 1 else ( x[ k - 1 ] - x[ k - 2 ] ).normalized() * l
+					if k > 1: want = want.lerp( A * ( c.p[ k ] - c.p[ k - 1 ] ), .5 )
+					d = d.lerp( want, minf( 1., float( c.stiff ) * ( 1.6 if k == 1 else .5 ) ) ); d = d.normalized() * l
+					if k == 1: x[ 1 ] = x[ 0 ] + d
+					else: var e := x[ k - 1 ] + d - x[ k ]; x[ k ] += e * .7; x[ k - 1 ] -= e * .3 if k > 1 else Vector3.ZERO
+				for k in range( 1, np ):
+					for b in bars:
+						var ab: Vector3 = b[ 1 ] - b[ 0 ]; var u := clampf( ( x[ k ] - b[ 0 ] ).dot( ab ) / ab.length_squared(), 0., 1. ); var q_: Vector3 = b[ 0 ] + ab * u; var w := x[ k ] - q_; var m: float = b[ 2 ] + c.r - w.length()
+						if m > 0. and w.length() > 1e-4 and not ( c.a == HEA and b[ 2 ] == .135 ): x[ k ] += w.normalized() * m; o[ k ] = o[ k ].lerp( x[ k ], .25 )
+			for k in range( 1, np ): x[ k ] = x[ k - 1 ] + ( x[ k ] - x[ k - 1 ] ).normalized() * c.l[ k - 1 ]
+		c.x = x; c.o = o; var I := T.affine_inverse()
+		for k in np - 1:
+			var r0: Vector3 = A * ( c.p[ k + 1 ] - c.p[ k ] ).normalized(); var r1 := ( x[ k + 1 ] - x[ k ] ).normalized(); var Q := Basis( Quaternion( r0, r1 ) ) if r0.dot( r1 ) > -.999 else Basis(); var M := I.basis * ( Q * A ); put( row, c.b + k, Transform3D( M, I * x[ k ] - M * c.p[ k ] ) )
 func shield():  # packed on the forearm .. a wall; it hangs in a bearing and rights itself
 	var A := skin( L + FOR ); var n: Vector3 = A.basis * sh.n; var u: Vector3 = A.basis * sh.up; var w := ( Vector3.UP - n * n.y ).normalized(); var an := atan2( u.cross( w ).dot( n ), u.dot( w ) ) * minf( 1., open * 2.2 ) if open > 0. else 0.; var Q := Basis( n.normalized(), an ); var c: Vector3 = A * sh.c; A = Transform3D( Q, c - Q * c ) * A; var t: float = open * ( float( sh.T ) - 1. ); var i := int( t ); var k: float = t - i; var o0: Array = sh.off[ i ]; var o1: Array = sh.off[ mini( i + 1, sh.T - 1 ) ]
 	if open < .35:   # folded it lies close along the outside of the arm, away from the eye

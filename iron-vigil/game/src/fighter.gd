@@ -4,7 +4,7 @@ extends RefCounted
 const Body := preload( "res://src/body.gd" ); const Gait := preload( "res://src/gait.gd" ); const Gun := preload( "res://src/gun.gd" )
 var body := Body.new(); var gait := Gait.new(); var gun: Gun; var guns := {}; var tell: Callable   # tell( what, data )
 var pos := Vector3.ZERO; var yaw := 0.; var pitch := 0.; var ayaw := 0.; var apitch := 0.; var vel := Vector3.ZERO; var ground := func( p: Vector3 ) -> float: return pos.y
-var aiming := false; var sprint := false; var crouch := 0.; var lean := 0.; var low := 0.; var trigger := false; var shield := 0.; var shield_on := false
+var aiming := false; var sprint := false; var crouch := 0.; var lean := 0.; var low := 0.; var trigger := false
 var aim := 0.; var spr := 0.; var lo := 0.; var t := 0.; var gp := Vector3( -.09, -.3, .1 ); var gpv := Vector3.ZERO; var gr := Vector3( 40, 0, 0 ); var grv := Vector3.ZERO; var sw := Vector3.ZERO; var swv := Vector3.ZERO; var sr := Vector3.ZERO; var srv := Vector3.ZERO; var rp := Vector3.ZERO; var rpv := Vector3.ZERO; var ra := Vector3.ZERO; var rav := Vector3.ZERO; var hb := Vector3.ZERO; var hbv := Vector3.ZERO; var cr := Vector3.ZERO; var crv := Vector3.ZERO
 var act := {}; var eye := Transform3D(); var tg := Transform3D(); var ly := 0.; var lp := 0.; var tr := 0.; var since := 9.; var burst := 0; var reset := true; var hurt := 0.; var seen := false; var eo := Vector3( 0, .077, .095 ); var eyeh := 1.695; var calm := 1.; var still := false; var tired := 0.; var lhand := Transform3D(); var use := {}
 func setup( who: String, parent: Node3D, weapons: Array, first := false ):
@@ -84,7 +84,7 @@ func shoot() -> Dictionary:  # -> where the bullet starts and which way, or noth
 func update( dt: float ):
 	t += dt; since += dt; if since > .28: burst = 0
 	if reset: ly = ayaw; lp = apitch
-	body.node.transform = Transform3D( Basis( Vector3.UP, deg_to_rad( yaw ) ), pos ); var N := body.node.transform; var lv := N.basis.transposed() * vel; aim = move_toward( aim, 1. if aiming and not sprint and lo < .5 and act.get( "n", "" ) != "swap" else 0., dt * 5.2 ); spr = move_toward( spr, 1. if sprint and not busy() else 0., dt * 4.6 ); lo = move_toward( lo, low, dt * 5. ); shield = move_toward( shield, 1. if shield_on else 0., dt * 1.8 )
+	body.node.transform = Transform3D( Basis( Vector3.UP, deg_to_rad( yaw ) ), pos ); var N := body.node.transform; var lv := N.basis.transposed() * vel; aim = move_toward( aim, 1. if aiming and not sprint and lo < .5 and act.get( "n", "" ) != "swap" else 0., dt * 5.2 ); spr = move_toward( spr, 1. if sprint and not busy() else 0., dt * 4.6 ); lo = move_toward( lo, low, dt * 5. );
 	var fy := body.J[ Body.L + Body.FOO ].y; var br := lerpf( .115, .085, spr ); var st := [ Transform3D( Basis( Vector3.UP, deg_to_rad( 9. ) ), Vector3( .118, fy, .115 + crouch * .12 ) ), Transform3D( Basis( Vector3.UP, deg_to_rad( -31. ) ), Vector3( -.128, fy, -.135 - crouch * .12 ) ) ]; var legl := body.J[ Body.L + Body.THI ].y - fy; gait.step( dt, lv, legl, N, st, ground )
 	if gait.landed > 0.: hbv.y -= gait.landed * .20; rpv.y -= gait.landed * .055; rav.x += gait.landed * 9. * ( 1. - .6 * aim ); rav.z += gait.landed * ( 7. if gait.side == 0 else -7. ); if tell.is_valid(): tell.call( "foot", { hard = gait.landed, e = gait.side } )
 	var a := spring( hb, hbv, Vector3.ZERO, 17., .62, dt ); hb = a[ 0 ]; hbv = a[ 1 ]; a = spring( cr, crv, Vector3.ZERO, 19., .5, dt ); cr = a[ 0 ]; crv = a[ 1 ]
@@ -99,14 +99,13 @@ func update( dt: float ):
 	var cam := Basis.from_euler( Vector3( deg_to_rad( pitch + cr.x * .5 + hurt * 2. ), deg_to_rad( cr.y * .35 ), deg_to_rad( lean * 5. + cr.z * .35 + tn.z * .16 * mv ) ), EULER_ORDER_YXZ ); eye = N * Transform3D( cam, E )
 	# legs
 	for e in 2: var f: Dictionary = gait.foot[ e ]; var fb: Basis = f.t.basis; var pole := fb.x.cross( Vector3.UP ).normalized() + Vector3( .22 if e == 0 else -.22, .15, 0 ) * lerpf( 1., .3, mv ); body.leg( e, f.t.origin, fb, pole, f.toe )
-	if gun != null: weapon( dt, E, lv, brth ); body.open = shield; body.write(); gun.write()
-	else: free_hands( dt, brth ); body.open = shield; body.write()
+	if gun != null: weapon( dt, E, lv, brth ); body.write(); gun.write()
+	else: free_hands( dt, brth ); body.write()
 	ly = ayaw; lp = apitch; reset = false
 func weapon( dt: float, E: Vector3, lv: Vector3, brth: float ):
-	var pist := gun.name == "pistol"; var hip := Vector3( -.112, -.182, .245 ) if not pist else Vector3( -.045, -.135, .43 ); var hr := Vector3( -1.2, 2.4, 3. ) if not pist else Vector3( 0, .8, 2. ); var ep: Vector3 = -gun.pts.eye if not pist else Vector3( 0, -.030, .43 ); var tp := hip.lerp( ep, ease_( aim ) ); var tq := hr * ( 1. - aim ); tp += Vector3( 0, .018, -.03 ) * crouch * ( 1. - aim ); tq.z += -7. * crouch * ( 1. - aim )
+	var pist := gun.name == "pistol"; var hip := ( Vector3( -.092, -.138, .275 ) if seen else Vector3( -.112, -.182, .245 ) ) if not pist else Vector3( -.045, -.135, .43 ); var hr := Vector3( -1.2, 2.4, 3. ) if not pist else Vector3( 0, .8, 2. ); var ep: Vector3 = -gun.pts.eye if not pist else Vector3( 0, -.030, .43 ); var tp := hip.lerp( ep, ease_( aim ) ); var tq := hr * ( 1. - aim ); tp += Vector3( 0, .018, -.03 ) * crouch * ( 1. - aim ); tq.z += -7. * crouch * ( 1. - aim )
 	if not seen: tp.y -= .13 * spr; tq.x += 22. * spr
 	tp = tp.lerp( Vector3( -.070, -.128, .285 ) if not pist else Vector3( -.09, -.165, .36 ), spr ); tq = tq.lerp( Vector3( -6, 44, 26 ) if not pist else Vector3( -34, 14, 6 ), spr ); tp = tp.lerp( Vector3( -.07, -.20, .10 ), lo ); tq = tq.lerp( Vector3( 38, 14, 6 ), lo )
-	if shield > 0.: tp = tp.lerp( Vector3( -.13, -.13, .22 ) if not pist else Vector3( -.11, -.11, .42 ), shield ); tq += Vector3( 0, 2, -6 ) * shield
 	if busy():
 		act.t += dt; tp += Fighter_track( act.t, act.get( "gp", [] ) ) * ( 1. - .35 * aim ); tq += Fighter_track( act.t, act.get( "gr", [] ) )
 		while act.i < act.ev.size() and act.t >= act.ev[ act.i ][ 0 ]: act.i += 1; event( act.ev[ act.i - 1 ][ 1 ] )
@@ -124,8 +123,7 @@ func weapon( dt: float, E: Vector3, lv: Vector3, brth: float ):
 	var lh: Array = grip( "fore" )
 	if busy() and act.has( "keys" ): lh = hand_track( act.t, act.keys )
 	elif not use.is_empty(): lh = use_hand( dt, lh )
-	if shield > .01: lh = mix( lh, [ E + Vector3( .02, -.20, .46 ), Vector3( -.93, .30, -.18 ), Vector3( .10, -.35, -.93 ), PackedFloat32Array( FIST ) ], ease_( shield * 1.6 ) )
-	body.flex[ 0 ] = lh[ 3 ]; var hbz := body.hand_basis( 0, lh[ 1 ], lh[ 2 ] ); body.arm( 0, lh[ 0 ], hbz, Vector3( .55, -1., .05 ).lerp( Vector3( .9, -.35, -.2 ), shield ) ); lhand = Transform3D( body.G[ Body.L + Body.HAN ], body.P[ Body.L + Body.HAN ] )
+	body.flex[ 0 ] = lh[ 3 ]; var hbz := body.hand_basis( 0, lh[ 1 ], lh[ 2 ] ); body.arm( 0, lh[ 0 ], hbz, Vector3( .95, -1., -.05 ) if seen else Vector3( .70, -1., .05 ) ); lhand = Transform3D( body.G[ Body.L + Body.HAN ], body.P[ Body.L + Body.HAN ] )
 	if busy() and act.get( "hold", false ): var gm: Dictionary = gun.grips.mag; var h0 := Transform3D( body.hand_basis( 0, gm.f, gm.p ), gm.w ); gun.magt = tg.affine_inverse() * lhand * h0.affine_inverse()
 	elif not busy(): gun.magt = Transform3D()
 	if busy() and act.t >= act.d: act = {}
