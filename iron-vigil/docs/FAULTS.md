@@ -30,3 +30,18 @@ Every room is looked at from two corners (`./tour.sh <out> 960 540`), every scen
 | Kitchen clock | Square paper behind it, showed 2:41 | fixed |
 | Soldiers | Both sides could stand with blocked barrels for ever; ran out of rounds | fixed: he looks for a place from which he can shoot |
 | Fallen soldiers | A limb may slide for some seconds before it rests (at most 9 s) | open, small |
+
+## Mission 2, "The Long Street"
+
+| Where | Fault | State |
+|---|---|---|
+| Side street | Closed by houses back to back; vehicles would have driven through a brick wall | fixed: street, gate house and yard are open |
+| Wet ground | White crumbs of snow | fixed: water lies by the real height of the ground, detail fades with distance |
+| Street mouth | Respawn in the open, shot again at once | fixed: behind cover, three seconds of mercy, damage softens after several deaths |
+| After many deaths | "Too many bodies" | fixed: fallen men out of sight are cleared |
+| Quay | White out: no light measured there | fixed: the last exposure is kept |
+| Bridge | People still on it when it is blown | fixed: she waits until it is empty |
+| People | Skin through collars and hoods | fixed: the skin gives way under the cloth, in every frame |
+| People | Rucksack straps in loops off the shoulders, a flap through the jacket | fixed: strap, sack and scarf ends lie on the cloth as it lies in every frame |
+| People | Clothes without seams | fixed: seams, hems, cuffs, cords |
+| Allies on the bridge | Wear the Knight's parade armour | open, with the soldiers' kits |
