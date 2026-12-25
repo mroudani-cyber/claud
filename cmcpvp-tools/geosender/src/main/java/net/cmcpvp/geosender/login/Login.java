@@ -258,6 +258,7 @@ public final class Login implements Listener {
     /** Locks the player the moment they join, before any other plugin can act for them. */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onJoinLock(PlayerJoinEvent e) {
+        if (net.cmcpvp.geosender.Bots.is(e.getPlayer())) return;
         Player p = e.getPlayer();
         State s = new State();
         s.deadline = System.currentTimeMillis() + secondsToLogin * 1000L;
@@ -361,6 +362,7 @@ public final class Login implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent e) {
+        if (net.cmcpvp.geosender.Bots.is(e.getPlayer())) return;
         Player p = e.getPlayer();
         letOutAt.remove(p.getUniqueId());
         State s = states.remove(p.getUniqueId());

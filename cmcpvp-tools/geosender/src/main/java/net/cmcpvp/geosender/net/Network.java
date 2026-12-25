@@ -351,6 +351,7 @@ public final class Network implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent e) {
+        if (net.cmcpvp.geosender.Bots.is(e.getPlayer())) return;
         Player p = e.getPlayer();
         Invite inv = expected.remove(p.getName().toLowerCase(Locale.ROOT));
         if (inv != null && System.currentTimeMillis() - inv.at() < 120_000) startWhenReady(p, inv, 0);
@@ -367,6 +368,7 @@ public final class Network implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
+        if (net.cmcpvp.geosender.Bots.is(e.getPlayer())) return;
         String id = e.getPlayer().getUniqueId().toString();
         lastPartner.remove(e.getPlayer().getUniqueId());
         outgoing.remove(e.getPlayer().getUniqueId());

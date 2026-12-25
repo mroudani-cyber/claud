@@ -318,6 +318,7 @@ public final class GeoSender extends JavaPlugin implements Listener {
     // ------------------------------------------------------------------ joining
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent e) {
+        if (net.cmcpvp.geosender.Bots.is(e.getPlayer())) return;
         Player p = e.getPlayer();
         if (p.isTransferred()) {
             // arrived from another region: check its ticket before doing anything else
@@ -370,6 +371,7 @@ public final class GeoSender extends JavaPlugin implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
+        if (net.cmcpvp.geosender.Bots.is(e.getPlayer())) return;
         // keep the player's own cooldown (they may come straight back); just drop expired entries
         long now = System.currentTimeMillis();
         graceUntil.values().removeIf(t -> t < now);
