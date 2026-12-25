@@ -10,9 +10,12 @@ def pcm(p):
     return np.load(c)
 def letters(s): return re.sub(r'[^a-z0-9]','',s.lower())
 def marks(raw,js):
+    cut=[];n=0
+    for part in raw.split('|'): cut.append(n);n+=len(letters(part))
+    return marks_at(raw,js,cut)
+def marks_at(raw,js,cut):
     """time (s) at which each '|' falls, by aligning the script's letters with Whisper's timed words"""
-    a='';cut=[]
-    for part in raw.split('|'): cut.append(len(a));a+=letters(part)
+    a=letters(raw)
     b='';T=[]
     for w in js['words']:
         l=letters(w['word']);n=max(1,len(l))
@@ -20,7 +23,7 @@ def marks(raw,js):
         b+=l
     M=[m for m in difflib.SequenceMatcher(None,a,b,autojunk=False).get_matching_blocks() if m.size>=3];X=[0];Y=[T[0]]
     for m in M:
-        for q in(0,m.size-1): X.append(m.a+q);Y.append(T[m.b+q])
+        for q in range(m.size): X.append(m.a+q);Y.append(T[m.b+q])
     X.append(len(a));Y.append(js['words'][-1]['end']);return [float(np.interp(c,X,np.maximum.accumulate(Y))) for c in cut]
 def quiet(x,t):
     """nearest silent spot just before a word start"""
@@ -42,6 +45,46 @@ def split(SH):
             u+=1;first=L/(len(x)+1) if k=='S' else min(3.4,L*.55);w=(L-first)/len(x);o.append([a,a+first,s,bi]);o+=[[a+first+i*w,a+first+(i+1)*w,q,bi] for i,q in enumerate(x)]
         else: o.append([a,e,s,bi])
     return o
+def speech(x):
+    """where somebody is actually talking: [(on, off)] in seconds"""
+    n=240;r=np.sqrt(np.add.reduceat(x*x,np.arange(0,len(x),n))/n+1e-12);r=np.convolve(r,np.ones(3)/3,'same');d=20*np.log10(r+1e-9);q=d>np.percentile(d,95)-35;i=np.flatnonzero(np.diff(np.r_[0,q.astype(int),0])).reshape(-1,2)*n/SR;o=[]
+    for a,b in i:
+        if o and a-o[-1][1]<.05: o[-1][1]=b
+        else: o.append([a,b])
+    return [(a,b) for a,b in o if b-a>.05]
+def seams(I,x,raw,js,end):
+    """every full stop and comma of the script is matched to a pause of the take, all at once; the cuts are the pauses that belong to '|'"""
+    G=[(b,a2) for (_,b),(a2,_) in zip(I,I[1:]) if a2-b>.045];vo=lambda t:sum(max(0,min(b,t)-a) for a,b in I);TV=vo(1e9);txt=raw;tot=max(1,len(letters(txt)));K=[]
+    for q in re.finditer(r"[.?!,]+(?=\s|$)|\|",txt):                                     # boundaries: (letters before, strong?, cut?)
+        n=len(letters(txt[:q.start()]));c=q.group()=='|'
+        if n>=tot: continue
+        if K and K[-1][0]==n: K[-1][2]|=c
+        else: K.append([n,0 if c else 2 if q.group()[0] in '.?!' else 1,c])
+    W=marks_at(txt,js,[k[0] for k in K]);E_=[TV*k[0]/tot for k in K];g=[(vo(a),(a+b)/2,b-a) for a,b in G];n,mm=len(K),len(g);D=np.full((n+1,mm+1),1e9);D[0,0]=0;B_={}
+    for a in range(n+1):
+        for b in range(mm+1):
+            if a and b:
+                k=K[a-1];v,t,d=g[b-1];w=W[a-1];dw=max(0,G[b-1][0]-w,w-G[b-1][1]);c=D[a-1,b-1]+.28*abs(v-E_[a-1])+1.3*min(dw,.9)-min(d,.55)*(1.9 if k[1]==2 else .9 if k[1] else .7)
+                if c<D[a,b]: D[a,b]=c;B_[a,b]=(a-1,b-1,1)
+            if a and D[a-1,b]+(k_:=(.75 if K[a-1][1]==2 else .05)+(.35 if K[a-1][2] else 0))<D[a,b]: D[a,b]=D[a-1,b]+k_;B_[a,b]=(a-1,b,0)
+            if b and D[a,b-1]+max(0,g[b-1][2]-.12)*1.3<D[a,b]: D[a,b]=D[a,b-1]+max(0,g[b-1][2]-.12)*1.3;B_[a,b]=(a,b-1,0)
+    a,b=n,mm;A={}
+    while (a,b)!=(0,0):
+        p=B_[a,b]
+        if p[2]: A[a-1]=b-1
+        a,b=p[0],p[1]
+    c=[0.]
+    for i,k in enumerate(K):
+        if k[2]: c.append(G[A[i]] if i in A else quiet(x,W[i]))
+    return c+[end]
+HOLD=.30
+def pause(p,nx,last,nb):
+    """how long to wait: by what was said and what comes next"""
+    e=p.rstrip()[-1:];w=len(nx.split()) if nx else 0;own=len(p.split())
+    if last: return .62 if re.match(r'(So|But|And|Then|Or|Now|That)\b',nb or '') else .82
+    if e in ',': return .17
+    if e not in '.?!': return .11
+    return .62 if e=='?' else .58 if w<=4 else .52 if own<=4 else .40
 def plan():
     from script import B
     t=.0;SH=[];VC=[];MU=[];wb=0;nb=[]
@@ -53,13 +96,15 @@ def plan():
             SH.append([t,t+d,sh[0],i]);t+=d;continue
         k=key(re.sub(r'\s+',' ',raw.replace('|',' ')).strip());x=pcm(VO/f'{k}.mp3');js=json.load(open(VO/f'{k}.json'));P=raw.split('|')
         assert len(P)==len(sh),(len(P),len(sh),raw[:60])
-        m=[quiet(x,q) if j else 0. for j,q in enumerate(marks(raw,js))];endv=min(len(x)/SR,js['words'][-1]['end']+.35);st=max(0,js['words'][0]['start']-.12);m[0]=st
-        for j in range(1,len(m)): m[j]=max(m[j],m[j-1]+.35)
-        E=m[1:]+[endv]
-        for j,(a,e) in enumerate(zip(m,E)):
-            VC.append((t,k,a,e));L=e-a;full=P[j].rstrip()[-1:] in '.?!';gap=(.34 if full and j<len(P)-1 else 0)
-            if j==len(P)-1: gap=.80
-            SH.append([t,t+L+gap,sh[j],i]);t+=L+gap
+        I=speech(x);m=marks(raw,js);C=seams(I,x,raw,js,len(x)/SR);hook=len(b)>3;nb=next((q[0] for q in B[i+1:i+2]),'')
+        for j in range(len(P)):
+            l=C[j][1] if isinstance(C[j],tuple) else C[j];h=C[j+1][0] if isinstance(C[j+1],tuple) else C[j+1];J=[(max(a,l),min(e,h)) for a,e in I if e>l+.02 and a<h-.02] or [(l,h)];t0=t;prev=None
+            for a,e in J:
+                if prev is not None: g=a-prev;t+=g if g<.24 else HOLD+.35*(min(g,.8)-.24)
+                a_,e_=max(0,a-.035),min(len(x)/SR,e+.085);VC.append((max(0,t-.035),k,a_,e_));t+=e-a;prev=e
+            last=j==len(P)-1;t+=(.95 if last else .46 if P[j].rstrip()[-1:] in '.?!' else .2) if hook else pause(P[j],None if last else P[j+1],last,nb)
+            sh[j].hook=hook;sh[j].say=P[j].strip();SH.append([t0-(.08 if j else 0),t,sh[j],i])
+            if j: SH[-2][1]=SH[-1][0]
     SH=split(SH);F=[];ctx=None
     kinds=['whip','push','ink','drop','whip','pull'];kc=0;prev=-1
     for n,(a,e,s,bi) in enumerate(SH):

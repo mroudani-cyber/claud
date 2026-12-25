@@ -2,8 +2,8 @@
 1  the picture comes apart: its figures become cut-outs and act out the sentence
 2  a match: the last heart keeps its place while the world changes behind it, then its pixels become the word"""
 import json,math,sys,time,cv2,numpy as np,os,subprocess
+WEXP=dict(night=1.5)
 from pathlib import Path
-from film import caption,WEXP                                                  # first: it sets up where the rest is found
 import r3d as R3,stage as ST,kit as K
 from kit import clamp,lerp,out,ss
 from actors import *                                                          # (textures)
@@ -11,8 +11,8 @@ E=lambda x:ss(clamp(x));A3=lambda *a:np.array(a,float);TAN=math.tan(R3.FOV/2);CU
 B=json.load(open(CUT/'box.json'));PX=1280
 def smooth(x,p=3): x=clamp(x);return x**p/(x**p+(1-x)**p+1e-9)
 class Proto:
-    def __init__(s,h=1080):
-        s.g=g=R3.GL(h*16//9,h);s.day=g.room('day');s.night=g.room('night');s.t={}
+    def __init__(s,h=1080,g=None):
+        s.sub=9;s.g=g=g or R3.GL(h*16//9,h);s.day=g.room('day');s.night=g.room('night');s.t={}
         for n in(*[f'h{i}' for i in range(6)],'dream','title','plate'):
             a=cv2.imread(str(CUT/f'{n}.png'),-1);a=a if a.shape[2]==4 else np.dstack([a,np.full(a.shape[:2],255,np.uint8)]);s.t[n]=ST.Tex(g,a);s.t[n].ar=a.shape[0]/a.shape[1]
         I=cv2.imread(str(K.DREAM/'assets/mc/gui/icons.png'),-1);z=I.shape[1]//256
@@ -72,10 +72,31 @@ class Proto:
         s.r=s.day if t<7.25 else s.night;e,p=s.cam(t,s.r);V=R3.look(e,p);e1,p1=s.cam(t+dt,s.r);m=s.r.meta;sk=m['sky'];fg=m.get('fog',(38,.85))
         sc=R3.Scene(s.r,(V,e),s.items(t),[1.,1.,1.],[1.,1.,1.],(tuple(sk[1]),75.*fg[0]/38,.62*fg[1]/.85),.70 if s.r is s.day else WEXP['night'],float(np.linalg.norm(e-s.r.o[0]))-.1,120.,0.,None);return R3.render(s.g,sc,R3.look(e1,p1))
     BUSY=((.36,1.35),(1.98,3.0),(4.15,6.95),(7.40,8.55))
+    def lin(s,t):
+        n=s.sub if any(a<=t<=b for a,b in s.BUSY) else 1;L=[s.one(min(t+.5*i/n/FPS,7.249) if t<7.25 else t+.5*i/n/FPS,1/FPS/n) for i in range(n)];return sum(L)/n
     def frame(s,t):
-        n=9 if any(a<=t<=b for a,b in s.BUSY) else 1;L=[s.one(min(t+.5*i/n/FPS,7.249) if t<7.25 else t+.5*i/n/FPS,1/FPS/n) for i in range(n)];b=R3.finish(sum(L)/n,int((t+T0)*FPS))
+        from film import caption
+        b=R3.finish(s.lin(t),int((t+T0)*FPS))
         if s.g.h==1080 and t<4.3: b=np.ascontiguousarray(b);caption(b,'Picture: DreamXD, YouTube',t+.3)
         return b
+class ManhuntScene:
+    """the same ten seconds inside the film: its clock is bent so that every move stays on its word"""
+    name='proto';th=()
+    KEY=(('one player',.28),('his friends',2.10),('one life',4.32),('no second',5.42),('he calls',7.28),('manhunt',8.0))
+    def __init__(s,g,q,VC,DF):
+        if not hasattr(g,'proto'): g.proto=Proto(g=g)
+        s.P=g.proto;s.q=q;s.a,s.e=q['a'],q['e'];s.seed=1;W_=[]
+        for t,k,a,e in VC:
+            if t<s.a-.3 or t>s.e: continue
+            js=json.load(open(DF.VO/f'{k}.json'));W_+=[(t+w['start']-a,w['word'].lower().strip('.,')) for w in js['words'] if a-.35<=w['start']<e-.1]
+        W_.sort();X=[s.a];Y=[0.]
+        for ph,y in s.KEY:
+            p=ph.split();h=[W_[i][0] for i in range(len(W_)) if [w for _,w in W_[i:i+len(p)]]==p and W_[i][0]>X[-1]-.2];assert h,(ph,W_);X.append(max(h[0],X[-1]+.05));Y.append(y)
+        s.X,s.Y=X+[X[-1]+2.2],Y+[10.2]
+    def loc(s,t): return float(np.interp(t,s.X,s.Y))+max(0,t-s.X[-1])
+    def frame(s,t,**k): return s.P.lin(s.loc(t))
+    def src(s,t): return ('Picture: DreamXD, YouTube',s.loc(t)+.3) if s.loc(t)<4.3 else ('',0)
+    def free(s): pass
 if __name__=='__main__':
     m=sys.argv[1]
     if m=='still':

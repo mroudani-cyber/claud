@@ -4,7 +4,10 @@ from shots import *
 W=Wall
 B=[]
 def b(t,*s): B.append((t,list(s)))
-def ch(n,title,mus): B.append(('',[X(n,title)],mus))
+def ch(n,title,mus,hook='',*s):
+    """every part opens like a film of its own: a few hard lines over close shots, a breath, then the title"""
+    if hook: B.append((hook,list(s),mus,'hook'))
+    B.append(('',[X(n,title)],mus))
 
 # ───────────── COLD OPEN
 B.append(('',[Black()],'open'))
@@ -23,7 +26,9 @@ b("It's also an argument. So we're going to have one. | The case against him, an
 B.append(('',[Title()],'title'))
 
 # ───────────── 1
-ch(1,'THE MASK','rise')
+ch(1,'THE MASK','rise',
+  "No face. | No name. | Just a smile. | And in a single year, twelve million people followed him.",
+  S('km1IlBAZJH0_2','in'),S('WJw_PtZpnnQ_2','left'),S('CtpdMkKvB6U_default','in'),S('Wt1J9FGGqOU_1','right'))
 b("To understand why any of this matters, you have to remember how fast it happened. | In July of 2019, a channel called Dream starts uploading regularly. No face. No real name. | Just a white blob with a smile.",
   W('dream'),P('yt_channel','top'),P('yt_channel','avatar'))
 b("His first big trick is a clever one. PewDiePie is playing Minecraft, and he won't share his world. | So Dream reverse-engineers it, and works out the secret number that generates the whole map. The seed. | Remember that word. Seeds come back.",
@@ -42,7 +47,9 @@ b("And in October of twenty twenty, one viewer looks at the screen, | and starts
   Y('OCTOBER 2020','Someone starts counting'),BARTER('one'))
 
 # ───────────── 2
-ch(2,'FORTY-TWO PEARLS','tension')
+ch(2,'FORTY-TWO PEARLS','tension',
+  "Six livestreams. | Forty-two pearls. | And two viewers, | who started counting.",
+  S('Wt1J9FGGqOU_2','in'),N(42,'successful pearl trades'),D('report',3,'The data were originally reported'),D('report',1,'Dream Investigation Results'))
 b("Before the pearls, thirty seconds on speedrunning. | The goal is to beat Minecraft as fast as possible, and to do that you need two things. | Ender pearls, and blaze rods. | You can't buy them. You can't aim for them. You have to get lucky.",
   D('report',3,'Speedrunning is a hobby'),ITEMS('goal'),ITEMS('two'),T('LUCK','is the whole game'))
 b("To get a pearl, you throw gold at a creature called a piglin, and it throws back something random. | Out of four hundred and twenty-three chances, twenty are pearls. | A little under five percent.",
@@ -83,7 +90,9 @@ b("Dream says he'll accept the decision. He does not say he cheated. | He'd alre
 b("And that could have been the end of it. | Except, about two months later, Dream finds out something. | And he keeps it to himself.",S('G3Yzk-3SZfs_1','in'),Y('FEBRUARY 2021','He finds out'),Black('…'))
 
 # ───────────── 3
-ch(3,'“ABOUT SPEEDRUNNING”','sad')
+ch(3,'“ABOUT SPEEDRUNNING”','sad',
+  "For five months, he said the numbers were wrong. | Then one day, he posted a link. | No video. No music. | Just a page of plain text.",
+  D('report',1,'Dream Investigation Results'),S('WJw_PtZpnnQ_3','left'),S('km1IlBAZJH0_3','right'),P('pastebin','title'))
 b("May thirtieth, twenty twenty-one. | Dream posts two words. About speedrunning. And a link to a page of plain text. | The page gets reported, and pulled down, and he deletes the tweet. | But people had already read it.",
   Y('MAY 30, 2021',''),TW('About speedrunning'),P('pastebin','title'),P('pcg_admit','title'))
 b("He had been using a disallowed modification. For about six of his livestreams. | The exact six.",
@@ -102,7 +111,9 @@ b("So keep score. | The charge was that the game was modified. That's now admitt
   SCORE(1),SCORE(2),SCORE(3),S('e7XVFBCM43Q_default','in'),T('HIS WORD','was no longer enough'))
 
 # ───────────── 4
-ch(4,'THE BOAT','chase')
+ch(4,'THE BOAT','chase',
+  "Five hunters. | One tower. | Nowhere left to run. | So he jumps.",
+  S('qvcnEsA2mL8_1','right'),S('qvcnEsA2mL8_3','in'),S('Wt1J9FGGqOU_3','left'),FALL('jump'))
 b("Rewind a few weeks, to April. The confession hasn't happened yet. | Dream uploads the video a lot of people still call his best. One runner, five hunters. | And about a quarter of an hour in, he's out of road.",
   Y('APRIL 23, 2021','Minecraft Speedrunner VS 5 Hunters'),P('yt_videos','grid'),S('qvcnEsA2mL8_3','in'))
 b("He's up on a tower. The hunters are closing in. | So he jumps. | And in the middle of the fall, he crafts a boat, and lands in it. | Zero damage.",
@@ -124,7 +135,9 @@ b("But those were the edited videos. Everyone knows they're edited. | The uncut 
   S('km1IlBAZJH0_1','in'),S('qvcnEsA2mL8_2','in'),HUD('clock'))
 
 # ───────────── 5
-ch(5,'THE CLOCK','mystery')
+ch(5,'THE CLOCK','mystery',
+  "Ten little drumsticks. | Twenty times a second. | For five years, it was on the screen the whole time. | And almost nobody thought to read it.",
+  S('qvcnEsA2mL8_2','hud'),S('LNsxw4VRTgQ_1','left'),S('LNsxw4VRTgQ_3','right'),S('LNsxw4VRTgQ_2','in'))
 b("This is the strangest piece of detective work I've ever seen in a video game. So let's take it slowly. | When you're hungry in Minecraft, your food bar jitters. Ten little drumsticks, twitching up and down. | It looks random. | It isn't.",
   HUD('wide'),HUD('jitter'),HUD('macro'),T('IT ISN’T.',''))
 b("Computers can't really do random. They fake it. You give them a starting number, and they give you a list that looks like chaos. | But give them the same starting number, and you get the same chaos. | Every time.",
@@ -148,7 +161,9 @@ b("Three days before that, a different investigator, masterwyatt, had come at it
   Y('OCTOBER 6, 2026','masterwyatt publishes'),P('yt_mw','title'),S('Q934KcLk9gM_default','in'),SEED())
 
 # ───────────── 6
-ch(6,'FORTY-SIX','clock')
+ch(6,'FORTY-SIX','clock',
+  "Three recordings. | Nearly seven hours. | All of them called uncut, or unedited. | So we counted the cuts.",
+  S('qvcnEsA2mL8_1','in'),S('WJw_PtZpnnQ_1','left'),S('LNsxw4VRTgQ_default','right'),P('jolt5h','chart'))
 b("Dart Spark's team counted the jumps. | Fourteen in the first recording. | Twenty-one in the second. | Eleven in the third. | Forty-six, in videos called uncut and unedited.",
   P('jolt','list'),CLOCK('5h'),CLOCK('5hfr'),CLOCK('4hf'),T('46','jumps',style='slam'))
 b("But we've already seen in this story what happens when people argue about math they haven't checked. | They publish their raw data. Every single twitch. | So we downloaded it, and wrote our own version of Minecraft's food bar from scratch.",
@@ -194,7 +209,9 @@ b("So, the total. Add up only the forward jumps. Take out that odd one. Take out
   CLOCK('all'),V('7 h','12+ h',sub=('what you were shown','what the clock says is missing')),S('Wt1J9FGGqOU_1','in'),T('WHAT’S THE REST?',''))
 
 # ───────────── 7
-ch(7,'THE DEFENCE','defence')
+ch(7,'THE DEFENCE','defence',
+  "He answered the same day. | He had an explanation. | And near the end of it, | one word that changed the argument.",
+  S('Wt1J9FGGqOU_1','in'),R('full'),S('qvcnEsA2mL8_3','right'),R('scroll'))
 b("Dream answered the same day. On Reddit, before bed. | And because the whole point of this film is to argue it fairly, we're going to go through all of it. | This is his real comment. His real words.",
   Y('OCTOBER 10, 2026','He replies'),V('THE CASE','THE DEFENCE',win=1),R('full'))
 b("First. He says he has a mod that takes screenshots when he triggers it, to mark moments for editing. | It hides the interface to get a clean picture. So the fog flickers, the text vanishes, and items jump. | It's usually set to go off as he closes his inventory. | Which would explain why that's where everything happens.",
@@ -222,7 +239,9 @@ b("Disguise. | Not trim. Not tidy up. | That's his word, for his own videos, in 
   T('DISGUISE',style='slam',sub=''),T('not “trim”','not “tidy up”'),R('disguise'),S('CtpdMkKvB6U_3','in'))
 
 # ───────────── 8
-ch(8,'WHAT A CLOCK CAN’T SEE','sad')
+ch(8,'WHAT A CLOCK CAN’T SEE','sad',
+  "A clock can tell you when. | It can't tell you why. | So before anyone decides, | here is everything we can't prove.",
+  S('qvcnEsA2mL8_2','hud'),S('LNsxw4VRTgQ_3','left'),S('WJw_PtZpnnQ_2','right'),S('Wt1J9FGGqOU_2','in'))
 b("Now, the most important part. What does this not prove? | It does not prove that Manhunt is scripted. | It doesn't prove the hunters were in on it. | It doesn't show us a single second of what was left out.",
   T('WHAT THIS DOESN’T PROVE',''),S('km1IlBAZJH0_2','in'),S('LNsxw4VRTgQ_1','in'),Black('?'))
 b("One of the public scanners says it best. | A jump in the chart is evidence to check by eye. Not proof by itself. | And that the clock in a modded game is honest too. It tells you when. It can't tell you why.",
@@ -243,7 +262,9 @@ b("And he's a person. He helped raise a hundred and forty thousand dollars for T
   N(140000,'raised for The Trevor Project, June 2021',fmt='${:,.0f}'),S('CtpdMkKvB6U_default','in'),S('CtpdMkKvB6U_1','in'),S('e7XVFBCM43Q_1','in'))
 
 # ───────────── 9
-ch(9,'THE SCORE','final')
+ch(9,'THE SCORE','final',
+  "One word in a title. | One number on a clock. | Five years of arguing. | Time to settle it.",
+  S('LNsxw4VRTgQ_default','in'),S('qvcnEsA2mL8_2','hud'),S('Wt1J9FGGqOU_1','right'),V('THE CASE','THE DEFENCE'))
 b("So here's where we land. | Was his game modified in twenty twenty? Yes. He says so himself. Whether he knew at the time is still disputed. | Were the uncut videos uncut? No. He says that himself, too.",
   SCORE(0),SCORE(4),SCORE(5))
 b("Were the cuts hidden from the viewer? By his own word, disguised. | Was the boat clutch a single, continuous take? The clock says no. His answer is the screenshot mod. | Is Manhunt scripted? | We don't know. And neither does anybody else who tells you they do.",

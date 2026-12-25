@@ -160,7 +160,7 @@ class V(Shot):
         c.drawLine(m+sk,-10,m-sk,H+10,paint(INK,e,w=6));dust(c,t,a=.6)
 class X(Shot):
     tr='flash'
-    def __init__(s,n,x): s.n,s.x=n,x;s.sfx='chapter';s.dur=5.2
+    def __init__(s,n,x): s.n,s.x=n,x;s.sfx='chapter';s.dur=4.6
     def draw(s,c,t,d):
         c.clear(0xFF050506);p=t/d;bg(c,'neutral',t,.8);k=1+.07*p;c.save();c.translate(W/2,H/2);c.scale(k,k)
         text(c,f'{s.n}',0,300,'big',900,GRN,.10*ease(seg(t,0,1)),.5);z=fit(s.x,'big',210,W*.82);X=-tw(s.x,'big',z)/2-0
@@ -202,7 +202,7 @@ class HUD(Shot):
                 q=f'mc/item/{n}.png' if n!='cobblestone' else 'mc/block/cobblestone.png';c.drawImageRect(tex(q),skia.Rect.MakeXYWH((-88+i*20)*k,-19*k,16*k,16*k),NEAR)
             for i in range(10): B(16,0,9,9,-91+i*8,-39);B(52,0,9,9,-91+i*8,-39)
             food(c,(91-81)*k,-39*k,k,16,offs(tick));q=ease(seg(p,.35,.7));R=skia.Rect.MakeXYWH(7*k,-42*k,87*k,15*k);c.drawRoundRect(R,10,10,paint(GRN,q,w=5));c.drawRoundRect(R,10,10,paint(GRN,q*.5,w=16,blur=14));c.restore();dust(c,t,a=.5)
-            text(c,'Interface rebuilt with the game’s own textures',84+18,1012,'sans',21,INK,.6*(1-q),tr=1);return
+            return
         draw(c,im,(-120+hx,-300+hy,W+240,H+500),blur=30,gain=0.3);dust(c,t)
         if m=='macro': k=lerp(19,31,ease(p));macro(c,t,k,W/2+hx+lerp(-60,90,p),H/2+hy,tick)
         elif m=='jitter': macro(c,t,18+2*p,W/2+hx,H/2+hy,fulltick(t,every=.34))
@@ -552,7 +552,7 @@ class TWO(Shot):
 class Credits(Shot):
     tr='fade'
     def __init__(s): s.dur=48;s.sfx=None
-    L=[('h','HE CALLED IT UNCUT. THE GAME KEPT A CLOCK.'),('',''),('h2','INVESTIGATIONS CREDITED'),('','Minecraft Speedrunning Team (Geosquare and others) · MinecrAvenger · danhem9'),('','Dart Spark, Fanda and team: “Dream’s ‘UNCUT’ Manhunts Are a Lie” · dartjs.com/joltcracker'),('','masterwyatt · scriptline · reefwon · Cheeseburger · Patches · Trash Bandit Files'),('','Stand-up Maths · Karl Jobst · Christopher Norton · repeater64'),('','Internet Anarchist: “The Never-Ending Downfall of Dream”'),('',''),('h2','DREAM’S SIDE, IN HIS OWN WORDS'),('','Statement of May 30, 2021, via PC Gamer and Happy Mag'),('','“The Truth” (2023), via Dexerto · “How Minecraft Manhunt is Made” (2026), via Dexerto'),('','Reddit reply of October 10, 2026 · WIRED interview (2023), via Patches'),('',''),('h2','DOCUMENTS'),('','Dream Investigation Results · Critique of Dream Investigation Results · Response to Critique'),('','Wikipedia · Guinness World Records · Know Your Meme'),('',''),('h2','OUR OWN WORK'),('','4,587 published readings recomputed · 4 billion runs simulated · 46 clock breaks found independently'),('','We checked the published data, not every frame of the original recordings.'),('',''),('h2','IMAGES'),('','Stills and thumbnails belong to their creators and are shown for commentary and criticism.'),('','Minecraft textures © Mojang Studios. Not an official Minecraft product.'),('',''),('h2','MUSIC'),('','Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0'),('','{MUSIC}'),('',''),('','Narrated with a synthetic voice.'),('','Dream has not been found by any court or by Mojang to have done anything unlawful.'),('','He was not contacted for this film. If something here is wrong, it will be corrected.')]
+    L=[('h','HE CALLED IT UNCUT. THE GAME KEPT A CLOCK.'),('',''),('h2','INVESTIGATIONS CREDITED'),('','Minecraft Speedrunning Team (Geosquare and others) · MinecrAvenger · danhem9'),('','Dart Spark, Fanda and team: “Dream’s ‘UNCUT’ Manhunts Are a Lie” · dartjs.com/joltcracker'),('','masterwyatt · scriptline · reefwon · Cheeseburger · Patches · Trash Bandit Files'),('','Stand-up Maths · Karl Jobst · Christopher Norton · repeater64'),('','Internet Anarchist: “The Never-Ending Downfall of Dream”'),('',''),('h2','DREAM’S SIDE, IN HIS OWN WORDS'),('','Statement of May 30, 2021, via PC Gamer and Happy Mag'),('','“The Truth” (2023), via Dexerto · “How Minecraft Manhunt is Made” (2026), via Dexerto'),('','Reddit reply of October 10, 2026 · WIRED interview (2023), via Patches'),('',''),('h2','DOCUMENTS'),('','Dream Investigation Results · Critique of Dream Investigation Results · Response to Critique'),('','Wikipedia · Guinness World Records · Know Your Meme'),('',''),('h2','OUR OWN WORK'),('','4,587 published readings recomputed · 4 billion runs simulated · 46 clock breaks found independently'),('','We checked the published data, not every frame of the original recordings.'),('',''),('h2','IMAGES'),('','Stills and thumbnails belong to their creators and are shown for commentary and criticism.'),('','Minecraft textures © Mojang Studios. Not an official Minecraft product.'),('',''),('h2','MUSIC'),('','Scott Buckley (www.scottbuckley.com.au) and Kevin MacLeod (incompetech.com). Released under CC BY 4.0'),('','{MUSIC}'),('',''),('','Narrated with a synthetic voice.'),('','Dream has not been found by any court or by Mojang to have done anything unlawful.'),('','He was not contacted for this film. If something here is wrong, it will be corrected.')]
     def draw(s,c,t,d):
         c.clear(0xFF050506);bg(c,'neutral',t,.5);hh=sum({'h':130,'h2':74}.get(k,50) for k,_ in s.L);y=H*.62-(t/(d-3.5))*(hh+H*.10)*1.0
         for k,x in s.L:

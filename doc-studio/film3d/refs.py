@@ -17,12 +17,14 @@ def put(S,mk):
     from cast import H_
     n={};todo=list(R)+list(CAST);out=[]
     for q in S:
-        o=q['o'];ty=type(o).__name__;tx=text(o);hit=None
+        o=q['o']
+        if getattr(o,'hook',0): out.append(q);continue
+        ty=type(o).__name__;tx=text(o);hit=None
         for r in [r for r in R+CAST if r[0]==ty and r[1] in tx]:
             c=n[r]=n.get(r,-1)+1
             if c==r[2] and hit is None: hit=r
         if not hit: out.append(q);continue
-        todo.remove(hit);s=mk(hit[4],'in') if len(hit)==5 else H_(*hit[4:]);s.seed=o.seed+5000;s.ctx=o.ctx
+        todo.remove(hit);s=mk(hit[4],'in') if len(hit)==5 else H_(*hit[4:]);s.seed=o.seed+5000;s.ctx=o.ctx;s.say=getattr(o,'say','') if hit[3]=='rep' else ''
         if hit[3]=='rep': out.append(dict(q,o=s));continue
         m=q['a']+(q['e']-q['a'])*.5
         if hit[3]=='first': out+=[dict(q,e=m,o=s),dict(q,a=m)];continue

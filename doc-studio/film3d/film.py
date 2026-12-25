@@ -3,7 +3,7 @@ import os;os.environ.setdefault("LP_NUM_THREADS","1");os.environ.setdefault("OPE
 import sys,math,time,json,subprocess,os,numpy as np,cv2
 from pathlib import Path
 from stage import *
-import actors as AC,cast as CA
+import actors as AC,cast as CA,trans as TR
 sys.path.insert(0,str(HERE.parent/'dream'));import importlib.util as iu
 _s=iu.spec_from_file_location('dfilm',HERE.parent/'dream/film.py');DF=iu.module_from_spec(_s);_s.loader.exec_module(DF)
 FPS=24;INTRO=15.4;_n=DF.split;DF.split=lambda SH:SH
@@ -36,11 +36,14 @@ def scenes():
     S,VC,MU,T=plan();o=[];used=[];i=0;r=np.random.default_rng(3)
     while i<len(S):
         b=S[i]['beat'];n=1
+        if getattr(S[i]['o'],'hook',0):                                    # the opening of a part: every line its own close shot
+            K_=kind(S[i]['o']);h=sum(1 for z in o if z.get('hook'));R='sea' if K_=='sea' else 'day' if K_ in('word','fall') else ['evidence','desk','study'][h%3] if K_ in('pic','food') else ['study','evidence'][h%2];o.append(dict(room=R,S=S[i:i+1],hook=1));used.append(R);i+=1;continue
         ks=[kind(S[i]['o'])];full='sea' if ks[0]=='sea' else None
-        while i+n<len(S) and S[i+n]['beat']==b and n<4 and not full: ks.append(kind(S[i+n]['o']));n+=1
+        while i+n<len(S) and S[i+n]['beat']==b and n<4 and not full and not getattr(S[i+n]['o'],'say','').startswith('One player tries'): ks.append(kind(S[i+n]['o']));n+=1
         if full:
             while i+n<len(S) and kind(S[i+n]['o'])=='sea' and S[i+n]['beat']==b: n+=1
             o.append(dict(room='sea' if (HERE/'assets/rooms/sea/room.json').exists() else AV[0],S=S[i:i+n]));i+=n;used.append('sea');continue
+        if getattr(S[i]['o'],'say','').startswith('One player tries'): o.append(dict(room='proto',S=S[i:i+3]));i+=3;used.append('proto');continue
         if ks[0]=='cast': o.append(dict(room='cast',S=S[i:i+1]));i+=1;used.append('cast');continue
         best=None
         for m in range(1,len(ks)+1):
@@ -55,16 +58,8 @@ def scenes():
         _,m,R=best;o.append(dict(room=R,S=S[i:i+m]));used.append(R);i+=m
     worlds(o);seen={}
     for k,q in enumerate(o): q['a']=q['S'][0]['a'];q['e']=q['S'][-1]['e'];q['seed']=k+1;q['n']=seen.get(q['room'],0);seen[q['room']]=q['n']+1
-    # how one room becomes the next
-    for k,q in enumerate(o):
-        if not k: q['tr']='out';continue
-        p=o[k-1];big=any(kind(x)=='chap' for x in(p['S'][-1]['o'],q['S'][0]['o']));lo=p['e']-p['a'];ln=q['e']-q['a']
-        tr= ['into','out','into','pass'][k%4]
-        wA,wB=p['room'] in OUT,q['room'] in OUT;tr='pass' if wA and wB else 'into' if wB else 'out' if wA else tr      # outdoors there are no doors: the way in and out is a picture in a room
-        if 'cast' in(p['room'],q['room']): tr='pass' if (p['room'] in OUT+('cast',) and q['room'] in OUT+('cast',)) else 'into' if q['room']=='cast' else 'out'
-        q['tr']=tr
+    TR.choose(o,kind,OUT+('cast',))
     return o,VC,MU,T
-DUR=dict(into=1.55,out=1.55,whip=.62,**{'pass':1.0})
 # light moods: key colour/level, second light, haze
 MOOD=[((1.,1.,1.),(1.,.95,.88)),((1.08,.95,.80),(.80,.85,1.)),((.90,.97,1.05),(1.1,1.02,.92)),((1.12,.90,.72),(.75,.80,.95)),((.92,1.,.93),(.95,1.02,.90))]
 BASE=dict(hall=(1.6,1.25,.0),cinema=(1.5,2.2,.0),stage=(2.6,.20,.55),split=(1.0,1.0,.16),klass=(1.25,1.3,.06),server=(1.6,1.2,.10),archive=(1.35,1.1,.22),study=(1.35,1.25,.0),evidence=(1.35,1.2,.0),desk=(1.2,1.3,.0),day=(1.,1.,.8),sea=(1.,1.,.75))
@@ -91,12 +86,31 @@ class Scene3:
         for i_,a_ in enumerate(s.th):
             b_=next((b for b in s.th[i_+1:] if b.st['ix']==a_.st['ix']),None)
             if b_ is not None: a_.off=b_.t0;b_.shared=1
+        if q.get('hook') and s.name!='sea':                                 # close, from the side, always moving
+            sg=1 if q['seed']%2 else -1
+            for T_ in s.th:
+                p=dict(T_.poses[-1 if type(T_.o).__name__ in('D','P','R') else 0]);wd=isinstance(T_,(Words3,Num3));dc=type(T_.o).__name__ in('D','P','R','V');p.update(fr=0,dist=p['dist']*(.92 if wd else 1.04 if dc else .66),yaw=sg*(16 if wd else 11 if dc else 24),pit=5,rate=-sg*4.5,push=.16,roll=-sg*1.6);T_.poses=[p]
         s.keys=[]
         for i,T_ in enumerate(s.th):
             end=s.th[i+1].t0 if i+1<len(s.th) else s.e
             for j,p in enumerate(T_.poses): t=T_.t0+p['fr']*(end-T_.t0);s.keys.append(dict(p,t=t,i=i,big=j==0))
         k=s.name;b0,b1,h=BASE[k];m=MOOD[(q['n']*2+q['seed'])%len(MOOD)] if k not in('split','klass','study','desk','evidence') else MOOD[0 if q['n']%2==0 else 1];s.g0=[b0*c for c in m[0]];s.g1=[b1*c for c in m[1]];sk=R.meta.get('sky');hz=np.float32(m[1])*np.float32([.20,.27,.40])*(.40 if k!='stage' else .16);s.fog=(tuple(map(float,hz)),{'hall':17.,'stage':26.,'archive':12.,'cinema':16.,'server':14.,'split':18.}.get(k,20.),h)
         if sk: s.g0=s.g1=[1.,1.,1.];fg=R.meta.get('fog',(38,.85));s.fog=(tuple(sk[1]),75.*fg[0]/38,.62*fg[1]/.85)
+        if s.name=='day': s.clearview()
+    def blocked(s,ks,t):
+        """how much of the picture is taken by something standing between the camera and the words"""
+        e,p,r=s.one(ks,t);e=s.keep(e);V=R3.look(e,p,math.radians(r));d=float(np.linalg.norm(p-e));R3.render(s.g,R3.Scene(s.room,(V,e),[],s.g0,s.g1,s.fog,1.,d,0.,0.,None));z=np.frombuffer(s.g.dt.read(),np.float32).reshape(s.g.h,s.g.w)[::-1];h,w=z.shape;z=z[int(h*.08):int(h*.66):4,int(w*.10):int(w*.90):4];n,f=s.g.near,s.g.far;return float((2*n*f/(f+n-(2*z-1)*(f-n))<d*.86).mean())
+    def clearview(s):
+        for i,T_ in enumerate(s.th):
+            K_=[k for k in s.keys if k['i']==i];end=s.th[i+1].t0 if i+1<len(s.th) else s.e
+            if not K_: continue
+            def score(m,q): return max(s.blocked(dict(k,yaw=k['yaw']*m,rate=k['rate']*m,dist=k['dist']*q),t) for k in K_ for t in(T_.t0,(T_.t0+end)/2,end))
+            best=None
+            for m,q in((1,1),(-1,1),(.3,1),(1,.88),(-1,.88),(.2,.88),(1.7,.9),(-1.7,.9),(0,.78)):
+                v=score(m,q)
+                if best is None or v<best[0]-.01: best=(v,m,q)
+                if v<.02: break
+            v,m,q=best;[k.update(yaw=k['yaw']*m,rate=k['rate']*m,dist=k['dist']*q) for k in K_];s.view_=(round(v,3),m,q)
     def next(s,k): s.cnt[k]=s.cnt.get(k,s.seed)+1;return s.cnt[k]
     def assign(s,ks):
         """walk forward through the room, taking the place that suits each thing"""
@@ -134,6 +148,10 @@ class Scene3:
     def door(s,which):
         """a print (or a screen) hanging near the first/last thing, just off the camera's way: the next room plays inside it"""
         if which in s.doors: return s.doors[which]
+        if which==0 and s.q['tr'] in('pull','match') and s.name!='sea':     # the thing itself, filling the frame
+            T_=s.th[0];P_,N_,w_,h_=T_.rect();w=min(w_,h_*16/9)*.90;p=P_
+            if s.q['tr']=='match': w=w_*.44;p=P_+T_.X*w_*.147-T_.Y*h_*.332      # the hunger bar, where the intro left it
+            d=dict(p=p,n=N_,x=T_.X,y=T_.Y,w=w,h=w*9/16);d['d']=w/2/TAN;d['e']=p+N_*d['d'];s.doors[0]=d;return d
         if s.name=='sea': d=s.sea.door(which)
         else:
             T_=s.th[which];st=T_.st;W_=st['w'];k=st['kind'];X,Y,N=T_.X,T_.Y,T_.N;sg=1 if (s.seed+(which==0))%2 else -1;w=clamp(W_*.40,.42,4.2);ps=T_.poses[-1 if which else 0];c=ps['p'];wo=isinstance(T_,(Words3,Num3,Food3)) and k not in('light','chalk','screen')
@@ -145,7 +163,7 @@ class Scene3:
             if k!='flat': p[2]=max(p[2],s.room.zf+w*.30+.25)
             y=Y if k=='flat' else A3(0,0,1);x=np.cross(y,n);x/=np.linalg.norm(x);d=dict(p=p,n=n,x=x,y=y,w=w)
         d['h']=d['w']*9/16;d['d']=d['w']/2/TAN;d['e']=d['p']+d['n']*d['d'];s.doors[which]=d;return d
-    def view(s,t,intro=0.,outro=0.,whip=0.):
+    def view(s,t,intro=0.,outro=0.,whip=0.,tilt=0.):
         """intro 1→0: backing out of the door; outro 0→1: flying in"""
         if s.name=='sea': e,p,r=s.sea.cam(t)
         else: e,p,r=s.cam(t)
@@ -156,6 +174,7 @@ class Scene3:
                 side=np.cross(f0,A3(0,0,1));side=side/max(1e-3,np.linalg.norm(side));sg=-1 if np.dot(side,D['p']-e)>0 else 1
                 e2=e+(D['e']-e)*w+side*sg*sw*.05*tr+A3(0,0,1)*sw*.03*tr;aim2=D['p']-e2;aim2/=max(1e-6,np.linalg.norm(aim2));f=f0*(1-lk)+aim2*lk;q=ss((w-.55)/.45);f=f*(1-q)+f1*q;f/=np.linalg.norm(f);up=up*(1-q)+D['y']*q;r=r*(1-w)+sg*1.5*sw;e=e2;p=e+f*(d0*(1-lk)+max(D['d'],np.linalg.norm(D['p']-e))*lk)
         if whip: p=e+yaw(p-e,whip)
+        if tilt: f=p-e;h=math.hypot(f[0],f[1]);L_=math.hypot(h,f[2]);a=min(1.35,math.atan2(f[2],h)+math.radians(tilt));p=e+A3(f[0]/h*math.cos(a),f[1]/h*math.cos(a),math.sin(a))*L_
         return R3.look(e,p,math.radians(r),up),e,float(np.linalg.norm(p-e))
     def leaf(s,win,i):
         D=s.door(i);b=.035 if s.seed%3 else .012;w,h=D['w'],D['h'];fr=s.white if s.seed%3 else s.black;st=s.th[i].st if s.name!='sea' else None
@@ -187,11 +206,11 @@ class Scene3:
         for T_ in s.th:
             if t>T_.t0-(1.3 if not getattr(T_,'shared',0) else 0) and not(t>s.e+1.2) and t<getattr(T_,'off',1e9): I+=s.leave(T_,T_.items(t),t)
         return I
-    def frame(s,t,win=None,wina=1.,wini=-1,**kw):
+    def frame(s,t,win=None,wina=1.,wini=-1,extra=None,**kw):
         """win = the picture of another scene, shown through the last (or first) thing of this one"""
-        dt=1/FPS;V,e,f=s.view(t,**{k:v(t) for k,v in kw.items()});V1,_,_=s.view(t+dt,**{k:v(t+dt) for k,v in kw.items()})
+        dt=getattr(s,'dt',1/FPS);V,e,f=s.view(t,**{k:v(t) for k,v in kw.items()});V1,_,_=s.view(t+dt,**{k:v(t+dt) for k,v in kw.items()})
         if s.name=='sea': return s.sea.frame(t,V,e,f,V1)
-        I=s.items(t)
+        I=s.items(t) if extra is None else extra(t)
         if win is not None: I+=s.leaf(win,wini)
         ac=[a for T_ in s.th for a in(T_.actors(t) if hasattr(T_,'actors') and t>T_.t0-.28 else [])]
         sc=R3.Scene(s.room,(V,e),I,s.g0,s.g1,s.fog,WEXP.get(s.wild) or EXPO.get(s.name,1.6),f,150. if s.name=='day' else 30. if s.name=='cinema' else 9.,0.,AC.drawer(ac) if ac else None);return R3.render(s.g,sc,V1)
@@ -236,44 +255,41 @@ PH=.70
 class Film:
     def __init__(s,h=1080):
         s.Q,s.VC,s.MU,s.T=scenes();CA.DF=DF;CA.prepare(s.Q,s.VC);s.h=h;s.g=R3.GL(h*16//9,h);s.S={};s.win=s.g.x.texture((s.g.w,s.g.h),4,dtype='f2');s.win.filter=(R3.mg.LINEAR,R3.mg.LINEAR)
-    def dur(s,k): return min(DUR[s.Q[k]['tr']],.55*(s.Q[k]['e']-s.Q[k]['a']),.55*(s.Q[k-1]['e']-s.Q[k-1]['a']))
     def sc(s,i):
         if i not in s.S:
             for k in [k for k in s.S if abs(k-i)>1]: s.S.pop(k).free()
-            s.S[i]=(CA.CastScene if s.Q[i]['room']=='cast' else Scene3)(s.g,s.Q[i])
+            if s.Q[i]['room']=='proto': import proto as PT;s.S[i]=PT.ManhuntScene(s.g,s.Q[i],s.VC,DF);s.S[i].P.sub=s.sub
+            else: s.S[i]=(CA.CastScene if s.Q[i]['room']=='cast' else Scene3)(s.g,s.Q[i])
         return s.S[i]
-    def tow(s,a): s.win.write(np.ascontiguousarray(np.dstack([a,np.ones(a.shape[:2],np.float32)]).astype(np.float16)).tobytes());s.win.build_mipmaps();s.win.filter=(R3.mg.LINEAR_MIPMAP_LINEAR,R3.mg.LINEAR);s.win.anisotropy=4.;return s.win
-    def intro(s):
-        """the intro's last frame, back to linear light: the film pulls out of it"""
-        if not hasattr(s,'intro_'):
-            b=cv2.imread(str(HERE.parent/'intro/out/fin/0368.jpg'));b=cv2.resize(b,(s.g.w,s.g.h),interpolation=cv2.INTER_AREA);v,_=R3._fin(s.g.w,s.g.h);l=np.interp(b.astype(np.float32)/255,R3.CUR,(R3.X_**2.2)*8);s.intro_=(l[...,::-1]/v).astype(np.float32)
-        return s.intro_
+    sub=9
     def lin(s,t):
-        if t<INTRO+1.25: q=lambda x:clamp((x-INTRO)/1.25);s.tow(s.intro());return s.sc(0).frame(t,win=s.win,wini=0,intro=lambda x:1-E(q(x),1.7,2.6)),0
-        i=next((k for k,q in enumerate(s.Q) if q['a']<=t<q['e']),len(s.Q)-1);j=None
+        """one scene, or two on either side of a cut: see trans.py"""
+        i=next((k for k,q in enumerate(s.Q) if q['a']<=t<q['e']),len(s.Q)-1)
         for k in(i,i+1):
-            if 0<k<len(s.Q):
-                D=s.dur(k);c=s.Q[k]['a']
-                if c-D*PH<=t<c+D*(1-PH): j=k
-        if j is None: return s.sc(i).frame(t),i
-        tr=s.Q[j]['tr'];D=s.dur(j);c=s.Q[j]['a'];p=lambda x:clamp((x-(c-D*PH))/D);A,B=s.sc(j-1),s.sc(j);q=p(t)
-        tow=s.tow
-        if tr=='into':
-            b=B.frame(t)
-            if q>=1: return b,j
-            return A.frame(t,win=tow(b),wini=-1,outro=lambda x:E(p(x),2.6,1.7)),j-1
-        if tr=='out':
-            a=A.frame(t)
-            if q<=0: return a,j-1
-            return B.frame(t,win=tow(a),wini=0,intro=lambda x:1-E(p(x),1.7,2.6)),j
-        if tr=='whip':
-            f=lambda x:75*(2*p(x))**2.4 if p(x)<.5 else -75*(2*(1-p(x)))**2.8
-            return ((A if q<.5 else B).frame(t,whip=(lambda x:f(x) if (p(x)<.5)==(q<.5) else (120 if q<.5 else 0)))),(j-1 if q<.5 else j)
-        if tr=='pass':                                                    # something large and dark goes by, close to the lens
-            sg=1 if j%2 else -1;a=A.frame(t,whip=lambda x:sg*6*p(x)**2);b=B.frame(t,whip=lambda x:-sg*6*(1-p(x))**2);h,w=a.shape[:2];x=(np.arange(w,dtype=np.float32)/w-.5)*sg;c0=lerp(1.35,-1.35,q);u=x-c0;hw=.62;m=np.clip((hw-np.abs(u))/.22,0,1);m=m*m*(3-2*m);sd=(u>0).astype(np.float32);o=np.where(sd[None,:,None]>0,b,a);tone=np.float32([.010,.011,.014])*(1+.6*np.sin(u*30)[:,None]*.3);return o*(1-m[None,:,None])+tone[None]*m[None,:,None],(j-1 if q<.5 else j)
+            if k>=len(s.Q): continue
+            q=s.Q[k];tr=q['tr'];c=q['a'];a0,a1=c-TR.PRE[tr],c+TR.POST[tr]
+            if tr!='cut' and a0<=t<a1 and (k or t>=c):
+                n=s.sub if tr in('turn','drop','tilt') else 1;L=[s.mid(k,tr,t+j/n/FPS*.6,c,n) for j in range(n)];return sum(L)/n,(k if t>=(a0 if tr in('turn','drop') else c) else k-1)
+        return s.sc(i).frame(t),i
+    def mid(s,k,tr,t,c,n):
+        B=s.sc(k);u=t-c;B.dt=1/FPS/n
+        if tr=='match': return B.frame(t,win=None,intro=lambda x:1-TR.E((x-c-.18)/1.7,1.9,2.6))
+        if tr=='pull': return B.frame(t,intro=lambda x:1-TR.E((x-c-.12)/1.6,1.8,2.7))
+        A=s.sc(k-1);A.dt=B.dt
+        if tr=='black': return A.frame(t)*(1-ss(clamp((u+.34)/.32))) if u<0 else B.frame(t)*ss(clamp((u-.04)/.38))
+        if tr=='tilt':
+            f=lambda x:58*TR.E((x-c+.50)/.62,2.4,1.2) if x<c+.06 else 58*(1-TR.E((x-c-.0)/.70,1.0,2.6))
+            m=ss(clamp((u+.06)/.12));g=lambda x:58*TR.E((x-c+.50)/.56,2.6,1.);h=lambda x:58*(1-TR.E((x-c+.06)/.76,1.4,2.6))
+            return A.frame(t,tilt=g) if m<=0 else B.frame(t,tilt=h) if m>=1 else A.frame(t,tilt=g)*(1-m)+B.frame(t,tilt=h)*m
+        ky=(k,tr);C=s.carry if getattr(s,'cky',None)==ky else TR.Carry(A,B,c-TR.PRE[tr]);s.cky,s.carry=ky,C;v=(t-c+TR.PRE[tr])/(TR.PRE[tr]+TR.POST[tr])
+        rest=lambda:[q for T_ in B.th[1:] if t>T_.t0-1.3 and not getattr(T_,'shared',0) for q in T_.items(t)]
+        if tr=='turn': return B.frame(t,extra=lambda x:rest()+C.turn(t,v))
+        own=isinstance(B.th[0],(Words3,Num3,Rain3,Cloud3,Food3)) or B.th[0].st['kind']=='screen'
+        return B.frame(t,extra=lambda x:rest()+(B.th[0].items(t) if own else C.rise(t,(t-c+.10)/.62))+C.drop(t,(t-c+.20)/.62))
     def frame(s,t):
-        a,i=s.lin(t);b=R3.finish(a,int(t*FPS));x,u=s.sc(i).src(t);full=s.g.h==1080
-        if full: caption(b,x,u)
+        a,i=s.lin(t);b=R3.finish(a,int(t*FPS));x,u=s.sc(i).src(t)
+        if s.g.h==1080: caption(b,x,u)
+        elif os.environ.get('PREVIEW'): b=np.ascontiguousarray(cv2.resize(b,(1920,1080),interpolation=cv2.INTER_CUBIC));caption(b,x,u);b=cv2.resize(b,(1280,720),interpolation=cv2.INTER_AREA)
         return b
 if __name__=='__main__':
     m=sys.argv[1]
@@ -284,13 +300,13 @@ if __name__=='__main__':
         F=Film(540)
         for t in map(float,sys.argv[3:]): t0=time.time();b=F.frame(t);cv2.imwrite(f'{sys.argv[2]}_{t:07.2f}.jpg',b,[1,92]);print(t,round(time.time()-t0,2),F.Q[next((k for k,q in enumerate(F.Q) if q['a']<=t<q['e']),0)]['room'],flush=True)
     if m=='work':                                                          # work DIR first last : takes free chunks until none is left; any number of workers
-        F=Film();D=Path(sys.argv[2]);D.mkdir(parents=True,exist_ok=True);L=int(sys.argv[5]) if len(sys.argv)>5 else 120
+        PV=os.environ.get('PREVIEW');F=Film(540 if PV else 1080);F.sub=4 if PV else 9;D=Path(sys.argv[2]);D.mkdir(parents=True,exist_ok=True);L=int(sys.argv[5]) if len(sys.argv)>5 else 120
         for a in range(int(sys.argv[3]),int(sys.argv[4]),L):
             b=min(a+L,int(sys.argv[4]),int(F.T*FPS));p=D/f'{a:06d}.mp4';lk=D/f'{a:06d}.lock'
             if b<=a or p.exists(): continue
             try: os.close(os.open(lk,os.O_CREAT|os.O_EXCL))
             except FileExistsError: continue
-            t0=time.time();e=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','bgr24','-s','1920x1080','-r',str(FPS),'-i','-','-c:v','libx264','-preset','veryfast','-crf','17','-g','48','-threads','1','-vf','scale=out_color_matrix=bt709:out_range=tv','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709',str(p)+'.tmp.mp4'],stdin=subprocess.PIPE)
+            t0=time.time();e=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','bgr24','-s','1280x720' if PV else '1920x1080','-r',str(FPS),'-i','-','-c:v','libx264','-preset','veryfast','-crf','20' if PV else '17','-g','48','-threads','1','-vf','scale=out_color_matrix=bt709:out_range=tv','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709',str(p)+'.tmp.mp4'],stdin=subprocess.PIPE)
             try:
                 for f in range(a,b): e.stdin.write(F.frame(f/FPS).tobytes())
             except Exception as x: import traceback;print('FAILED',a,f,flush=True);traceback.print_exc();e.kill();lk.unlink();continue

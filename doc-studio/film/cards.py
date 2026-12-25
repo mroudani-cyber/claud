@@ -173,7 +173,6 @@ class Photo(Card):
         elif s.v==3: tapebit(c,-790,-450,-42);tapebit(c,790,-450,42)
         else: tapebit(c,s.r.uniform(-300,300),-484,s.r.uniform(-5,5))
     def live(s,c,t,d):
-        if s.v==3 and t<1.1: c.drawRect(R_(-800,-450,1600,900),paint(0xFFE9E4DA,.80*(1-out((t+.15)/1.2,2))))
         if s.hud: c.save();c.translate((.553-.5)*1600,(.936-.5)*900);trace(c,ring(182,54,s.sd),out((t-d*.42)/.5),0xFFE8291C,6.5,a=.95);c.restore()
 class Grid(Card):
     def setup(s):
