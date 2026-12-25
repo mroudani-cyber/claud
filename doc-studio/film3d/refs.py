@@ -10,9 +10,8 @@ R=[('D','Contents',0,'rep','gMYw9LcLCb4_1'),('BARTER','explain',0,'half','gMYw9L
 ('P','dex_pay',0,'half','y9TgiCIw9lQ_3'),('HUD','wide',1,'half','4suO--caPRQ_2'),('T','46',0,'rep','hgXOkCjGBf4_1'),
 ('T','NOT ANNOUNCED',0,'rep','4suO--caPRQ_default'),('T','WHAT’S THE REST',0,'rep','hgXOkCjGBf4_2'),('V','THE CLAIM',0,'rep','h1t5c2UGWec_default'),
 ('S','km1IlBAZJH0_2',1,'rep','y9TgiCIw9lQ_default'),('P','anarchist',0,'rep','Nc8a3W5crJg_3'),('N','4587',0,'half','B3AUMY5IVLo_1')]
-# the actors: (shot type, text, which one, 'rep' | 'first' = first half of it, host/hands, where, item, gestures)
-CAST=[('HUD','clock',0,'rep','hands','night','clock',''),('V','THE CASE',0,'rep','host','cork','','open one'),('W','dream',0,'first','host','desk','','open chop'),
-('D','Speedrunning is a hobby',0,'rep','host','night','','one open'),('ITEMS','two',0,'rep','hands','nether','two',''),('ITEMS','blaze',0,'rep','hands','nether','rod',''),('D','Raw Data',0,'first','host','desk2','','self_ open chop')]
+# the actors: (shot type, text, which one, 'rep' | 'first' = first half of it, mc = the player whole or his hands, where, item, gestures)
+CAST=[('HUD','clock',0,'rep','mc','night','clock',''),('ITEMS','two',0,'rep','mc','nether','two',''),('T','THE BOAT CLUTCH',0,'rep','mc','snow','boat','')]   # three times in the whole film, never more
 def text(o): return ' '.join(str(v) for k,v in vars(o).items() if k not in('ctx','sfx','seed','sub','src','look') and isinstance(v,(str,int,float)))
 def put(S,mk):
     from cast import H_

@@ -141,8 +141,7 @@ class Versus(Card):
         for q,x in enumerate((-470,470)):
             b=s.o.sub[q];b and tx(c,b,x,270,'italic',74,0xFF1F1B18,.5,out((t-.25-.25*q)/.4),rot=[-1.6,1.4][q],fit=740)
         w=s.o.win
-        if w is None: tx(c,'vs' if not any(ch.isdigit() for ch in s.o.a) else '→'.replace('→','>'),0,40,'italic',170,0xFFFFFFFF,.5,out(t/.4))
-        else:
+        if w is not None:
             q=out((t-.45)/.5);X=470 if w else -470;c.drawRect(R_(-X-480,-450,960,900),paint(0xFF000000,.42*q));trace(c,ring(900,560,s.sd),q,0xFFFFE9A8,15,a=.95) if 0 else None
             c.save();c.translate(X,10);trace(c,ring(860,520,s.sd),q,0xFFC9281D,13,a=.95);c.restore()
 # ───────────── pictures
@@ -214,7 +213,7 @@ class _P:
     def __enter__(s): z=1500/max(300,1500+s.p[2]);s.c.save();s.c.translate(W/2+s.p[0]*z,H/2+s.p[1]*z);s.c.scale(z,z);return s.c
     def __exit__(s,*a): s.c.restore()
 _gt=G.text;_cr=['']
-def _text(c,s,x,y,n='sans',z=40,col=None,a=1.,al=0,tr=0,sh=0,p=None): _gt(c,s,x,y,n,z,O.INK if col is None else col,a,al,tr,0,p)
+def _text(c,s,x,y,n='sans',z=40,col=None,a=1.,al=0,tr=0,sh=0,p=None): _gt(c,s,x,y,n,z,O.INK if col is None or plain(col)!=col else col,a,al,tr,0,p)
 O.text=_text;O.dust=O.shade=O.under=lambda *a,**k:None;O.bg=lambda *a,**k:None;O.plane=_P;O.handheld=lambda *a,**k:(0,0);O.credit=lambda c,s,t,a=1.:_cr.__setitem__(0,s)
 class Ink(Card):
     sheet='graph';theme=LIGHT;clip=None;z0=.94;tail=0
@@ -260,7 +259,7 @@ class Printout(Ink):
             q=l[:max(0,n)];n-=len(l)+1
             if q.strip():
                 com=q.startswith('#');h=q.find('#') if not com else -1;y=-250+i*100;a=q if h<0 else q[:h];x=-880;tx(c,a,x,y,'typed' if com else 'code',60 if com else 54,0xFF6a645b if com else INK_)
-                if h>0: tx(c,q[h:],x+ft('code',54).getlength(q[:h]),y,'code',54,GRN_)
+                if h>0: tx(c,q[h:],x+ft('code',54).getlength(q[:h]),y,'code',54,0xFF6a645b)
 # ───────────── the food bar
 class Food(Card):
     """ten drumsticks, cut out and laid in a row.  they twitch exactly the way the game twitches them"""

@@ -2,7 +2,7 @@
 import sys,json
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).parent))
-import host as K,hands as N,numpy as np,bpy
+import tools as K,hands as N,numpy as np,bpy
 from mathutils.bvhtree import BVHTree
 S=K.S
 def tri(o,dg,world=False):
@@ -31,9 +31,8 @@ def static(objs,dg,ao=True):
         A=out[inv.ravel()]
     return dict(p=v[0],n=v[1],u=v[2],m=v[3],o=v[4],ao=A),[matinfo(m) for m in mats]
 def run(J):
-    host=J['kind']=='host';S.reset();out=Path(J['out']);n=J['n']
-    if host: h=K.Host((0,0,0));go=lambda i:h.pose(K.act(J['drive'],i))
-    else: q=dict(N.SHOTS[J['item']]);q['n']=n;Jt,I=N.build(q,J.get('top','dark_oak_planks'));go=lambda i:N.pose(Jt,I,q,i-J.get('lag',0));N.lights()
+    host=False;S.reset();out=Path(J['out']);n=J['n']
+    q=dict(N.SHOTS[J['item']]);q['n']=n;Jt,I=N.build(q,J.get('top','dark_oak_planks'));go=lambda i:N.pose(Jt,I,q,i-J.get('lag',0));N.lights()
     go(0);bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get();ob=[o for o in bpy.data.objects if o.type in('MESH','CURVE')];dy=[o for o in ob if o.name.startswith(DY)];st=[o for o in ob if o not in dy]
     c=Path(J['cache'])/'host.npz'
     if host and c.exists(): z=np.load(c,allow_pickle=True);s={k:z[k] for k in('p','n','u','m','o','ao')};mats=json.loads(str(z['mats']))

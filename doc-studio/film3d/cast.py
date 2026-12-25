@@ -1,9 +1,10 @@
-"""the actors in the baked rooms: the narrator (speaks with the voice) and Dream's hands (take something, hold it up)."""
+"""Dream's hands in the baked rooms: they take something and hold it up."""
 import json,math,sys,subprocess,hashlib,numpy as np,cv2
 from pathlib import Path
 import r3d as R3
 from kit import clamp,lerp,out
 H=Path(__file__).parent;OUT=H/'out/cast';VO=H.parent/'dream/assets/vo';FPS=24;PRE,POST=1.25,.6;BV='/tmp/claude-0/s/926879003119/scratchpad/bv/bin/python'
+ACT=dict(talk=(0,0),walk=(0,1.25),run=(0,-4.2))                         # metres a second, along y
 class H_:
     """a shot with an actor. kind: host | hands"""
     def __init__(s,kind,place,item='',gest=''): s.kind,s.place,s.item,s.gest,s.mv=kind,place,item,gest,'';s.sfx=''
@@ -49,8 +50,8 @@ def jobs(Q,VC):
     for q in Q:
         if q['room']!='cast': continue
         x=q['S'][0];o=x['o'];a=x['a']-PRE;n=int(math.ceil((x['e']-x['a']+PRE+POST)*FPS))+2;d=dict(kind=o.kind,n=n,item=o.item,cache=str(OUT),lag=int(PRE*FPS*.55),top=dict(nether='nether_bricks',snow='spruce_planks',desert='acacia_planks').get(o.place,'dark_oak_planks'))
-        if o.kind=='host': d['drive']=drive(VC,a,n,int(x['a']*7)%997,o.gest)
-        k=hashlib.md5((json.dumps(d,sort_keys=True)+''.join((H.parent/'cine'/f).read_text() for f in('host.py','hands.py','export.py'))).encode()).hexdigest()[:12];d['id']=k;d['out']=str(OUT/f'{k}.npz');q['cast']=k;J.append(d)
+        if o.kind=='host' or o.item in ACT: d['drive']=drive(VC,a,n,int(x['a']*7)%997,o.gest)
+        k=hashlib.md5((json.dumps(d,sort_keys=True)+''.join((H.parent/'cine'/f).read_text() for f in('tools.py','hands.py','export.py'))).encode()).hexdigest()[:12];d['id']=k;d['out']=str(OUT/f'{k}.npz');q['cast']=k;J.append(d)
     return J
 def prepare(Q,VC):
     OUT.mkdir(parents=True,exist_ok=True);J=[j for j in jobs(Q,VC)];M=[j for j in J if not Path(j['out']).exists()]
@@ -101,7 +102,7 @@ class Actor:
         return v,rg
     def draw(s,sc,M,eye,f,P0):
         """P0: at, yaw, k, lights"""
-        g=s.g;x=g.x;mg=R3.mg;at=np.float32(P0['at']);v,rg=s.verts(f,at,P0.get('yaw',0.),P0.get('k',1.));b=x.buffer(v.tobytes());kp=at+np.float32(P0['key'][0]);c=at+np.float32([0,-.25,.45]);L=R3.persp(math.radians(P0.get('sf',50)),1.,.4,5.)@R3.look(kp,c)
+        g=s.g;x=g.x;mg=R3.mg;at=np.float32(P0['at']);v,rg=s.verts(f,at,P0.get('yaw',0.),P0.get('k',1.));b=x.buffer(v.tobytes());kp=at+np.float32(P0['key'][0]);c=at+np.float32([0,-.25,P0.get('cz',.45)]);L=R3.persp(math.radians(P0.get('sf',50)),1.,.4,7.)@R3.look(kp,c)
         va=x.vertex_array(g.shp,[(b,'3f 36x','p')]);g.shf.use();g.shf.clear(depth=1.);x.enable(mg.DEPTH_TEST);g.shp['M']=tuple(L.T.ravel());va.render();va.release();g.fb.use()
         C=g.cast;S=lambda k,q:C.__setitem__(k,q) if k in C else None;S('M',tuple(M.T.ravel()));S('L',tuple(L.T.ravel()));S('eye',tuple(map(float,eye)));ex=sc.expo;kc=np.float32(P0['key'][1])*P0['key'][2]*2.2/ex;rc=np.float32(P0['rim'][1])*P0['rim'][2]*2.2/ex
         S('kp',tuple(map(float,kp)));S('kc',tuple(map(float,kc)));S('rp',tuple(map(float,at+np.float32(P0['rim'][0]))));S('rc',tuple(map(float,rc)));S('fp',tuple(map(float,at+np.float32([-P0['key'][0][0]*.9,-1.6,.8]))));S('fc',tuple(map(float,kc*np.float32([.75,.9,1.1])*.16)));S('fogc',tuple(sc.fog[0]));S('fogd',sc.fog[1]);S('fogk',sc.fog[2]);S('expo',ex);S('amb',P0['amb'])
@@ -114,17 +115,29 @@ class CastScene:
     name='cast'
     def __init__(s,g,q):
         s.g,s.q=g,q;x=q['S'][0];s.o=o=x['o'];s.a,s.e=q['a'],q['e'];s.P=dict(PL[o.place]);s.room=g.room(s.P['room']);s.A=Actor(g,q['cast']);s.fr=lambda t:(t-s.a+PRE)*FPS;at=np.array(s.P['at'],float);s.sd=-1 if q['seed']%2 else 1
-        if s.room.hm is not None: at[2]+=s.room.ground(at[0],at[1])+(0 if o.kind=='host' else .15)
-        elif o.kind=='hands': at=at+np.array([0,-.1,.35])
-        s.P['at']=at;s.P['yaw']=math.radians(s.sd*8) if o.kind=='host' else 0.;sk=s.room.meta.get('sky');s.fog=(tuple(sk[1]),75.,.5) if sk else ((.01,.012,.015),20.,.0)
+        s.act=o.item in ACT
+        if s.act:
+            if s.room.hm is None: at[2]=0.
+            s.P['key']=((-1.3,-1.5,2.5),)+tuple(s.P['key'][1:]);s.P['key']=(s.P['key'][0],s.P['key'][1],s.P['key'][2]*1.7);s.P['rim']=((1.1,1.1,2.2),s.P['rim'][1],s.P['rim'][2]*1.5);s.P['sf']=62;s.P['cz']=.95
+            if o.item=='run': at[1]=16.+4.2*(s.e-s.a)*.5
+        elif s.room.hm is not None: at[2]+=s.room.ground(at[0],at[1])+(0 if o.kind=='host' else .15)
+        elif o.kind!='host': at=at+np.array([0,-.1,.35])
+        s.at0=at.copy();s.P['at']=at;s.P['yaw']=math.radians(s.sd*8) if o.kind=='host' else 0.;sk=s.room.meta.get('sky');s.fog=(tuple(sk[1]),75.,.5) if sk else ((.01,.012,.015),20.,.0)
+    def pos(s,t):
+        if not s.act: return s.at0
+        a=s.at0.copy();a[1]+=ACT[s.o.item][1]*(t-s.a);g=(lambda y:s.room.ground(a[0],y)) if s.room.hm is not None else None
+        if g: a[2]=np.mean([g(a[1]+q) for q in np.linspace(-.6,.6,13)])
+        return a
     def view(s,t,whip=None):
-        at=s.P['at'];u=clamp((t-s.a+PRE)/(s.e-s.a+PRE+POST));sg=s.sd
+        at=s.pos(t);u=clamp((t-s.a+PRE)/(s.e-s.a+PRE+POST));sg=s.sd
         if s.o.kind=='host': d=1.36-.10*u;an=math.radians(sg*(13-4*u));e=at+np.array([math.sin(an)*d,-math.cos(an)*d,.72]);p=at+np.array([sg*.05,0,.575])
         else: c=s.A.z['cam'][int(clamp(s.fr(t),0,len(s.A.z['cam'])-1))];fq=clamp(s.fr(t),0,len(s.A.z['cam'])-1.001);i=int(fq);c=s.A.z['cam'][i]*(1-fq+i)+s.A.z['cam'][min(i+1,len(s.A.z['cam'])-1)]*(fq-i);D=1.75;p=at+c[:3]+c[3:]*D;e=p-c[3:]*D*.86
         if whip: q=math.radians(whip(t));v=p-e;p=e+np.array([v[0]*math.cos(q)-v[1]*math.sin(q),v[0]*math.sin(q)+v[1]*math.cos(q),v[2]])
-        return R3.look(e,p),e,float(np.linalg.norm(at+np.array([0,-.12 if s.o.kind=='host' else -.55,.7 if s.o.kind=='host' else .45])-e))
+        return R3.look(e,p),e,float(np.linalg.norm(at+np.array([0,-.12 if s.o.kind=='host' or s.act else -.55,1.5 if s.act else .7 if s.o.kind=='host' else .45])-e))
     def frame(s,t,win=None,wina=1.,wini=-1,**kw):
-        w=kw.get('whip');V,e,f=s.view(t,w);V1,_,_=s.view(t+1/FPS,w);act=lambda g,sc,M,eye,mir:s.A.draw(sc,M,eye,s.fr(t),s.P);sk=s.room.meta.get('sky');g1=[1.,1.,1.] if sk else [1.35*.8,1.25*.8,1.2*.8]
-        return R3.render(s.g,R3.Scene(s.room,(V,e),[],g1,g1,s.fog,s.P['expo'],f,14.,0.,act),V1)
+        w=kw.get('whip');s.P['at']=s.pos(t);V,e,f=s.view(t,w);V1,_,_=s.view(t+1/FPS,w);act=lambda g,sc,M,eye,mir:s.A.draw(sc,M,eye,s.fr(t),s.P);sk=s.room.meta.get('sky');g1=[1.,1.,1.] if sk else [1.35*.8,1.25*.8,1.2*.8]
+        return R3.render(s.g,R3.Scene(s.room,(V,e),s.shadow(s.P['at']) if s.act else [],g1,g1,s.fog,s.P['expo'],f,14.,0.,act),V1)
+    def shadow(s,at):
+        import stage as ST;return [dict(tex=ST.shade(s.g).t,o=at+np.array([.05,.10,.02]),x=np.array([.62,0,0]),y=np.array([0,.55,0]),kind=3,a=.62,dw=0,pr=0.)]
     def src(s,t): return '',0
     def free(s): pass

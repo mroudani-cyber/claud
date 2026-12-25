@@ -3,7 +3,7 @@ bv/bin/python hands.py out_dir SHOT first last | still SHOT frame out.png"""
 import sys,math,os
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).parent))
-from host import *
+from tools import *
 from sets import player,item,B
 PX=S.PX
 # what is taken: (item, how big, how it lies, how it is held)

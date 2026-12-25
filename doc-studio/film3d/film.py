@@ -68,8 +68,8 @@ DUR=dict(into=1.55,out=1.55,whip=.62,**{'pass':1.0})
 # light moods: key colour/level, second light, haze
 MOOD=[((1.,1.,1.),(1.,.95,.88)),((1.08,.95,.80),(.80,.85,1.)),((.90,.97,1.05),(1.1,1.02,.92)),((1.12,.90,.72),(.75,.80,.95)),((.92,1.,.93),(.95,1.02,.90))]
 BASE=dict(hall=(1.6,1.25,.0),cinema=(1.5,2.2,.0),stage=(2.6,.20,.55),split=(1.0,1.0,.16),klass=(1.25,1.3,.06),server=(1.6,1.2,.10),archive=(1.35,1.1,.22),study=(1.35,1.25,.0),evidence=(1.35,1.2,.0),desk=(1.2,1.3,.0),day=(1.,1.,.8),sea=(1.,1.,.75))
-EXPO=dict(hall=2.1,cinema=1.9,stage=1.6,split=1.6,klass=1.6,server=1.8,day=.84,archive=1.9,study=1.05,evidence=1.3,desk=1.6)
-WEXP=dict(desert=.74,snow=.70,mesa=.86,nether=1.0,theend=1.25,night=1.5)
+EXPO=dict(hall=2.1,cinema=1.9,stage=1.6,split=1.6,klass=1.6,server=1.8,day=.70,archive=1.9,study=1.05,evidence=1.3,desk=1.6)
+WEXP=dict(desert=.74,snow=.70,mesa=.74,nether=.90,theend=1.25,night=1.5)
 def _tone(g,c):
     k=('tone',c)
     if not hasattr(g,'tones'): g.tones={}
@@ -78,7 +78,7 @@ def _tone(g,c):
 LIM=dict(hall=((-2.45,-1.8,.35),(2.45,46,3.6)),archive=((-1.75,-4.5,.4),(1.75,19.4,3.4)),server=((-2.1,-5.5,.4),(2.1,11.2,3.3)),klass=((-4.6,-4.6,.5),(4.6,4.8,3.3)),cinema=((-6.9,-7.5,1.05),(6.9,12.4,6.)),split=((-11,-8,.4),(11,14.5,8.4)),stage=((-20,-9,.35),(20,50,12)),study=((-3,-2.8,.80),(3,1.55,3.1)),evidence=((-3.6,-4,.5),(2.4,.0,3.)),desk=((-2,-3,.80),(2,.55,2.6)))
 class Scene3:
     def __init__(s,g,q,trn=None):
-        s.g=g;s.q=q;s.doors={};s.white=_tone(g,(236,240,242));s.black=_tone(g,(20,18,17));s.room=R=g.room(q['room']);s.name='day' if q['room'] in R3.WILD else q['room'];s.wild=q['room'];s.ink=0xFF141C26 if q['room']=='snow' else 0xFFF6F1E6;s.bk=1.08/(WEXP.get(s.wild) or EXPO['day']);s.seed=q['seed'];s.cnt={};s.a,s.e=q['a'],q['e'];s.zf=R.zf if s.name in('day','hall','stage','split','server','cinema') else 0.;s.floor=s.name in('day','hall','stage','split','cinema','server','archive','klass');s.ceil=dict(hall=3.8,stage=9.,split=8.8,klass=3.6,server=3.65,archive=3.7,cinema=6.5).get(s.name,3.4);s.th=[]
+        s.g=g;s.q=q;s.doors={};s.white=_tone(g,(236,240,242));s.black=_tone(g,(20,18,17));s.room=R=g.room(q['room']);s.name='day' if q['room'] in R3.WILD else q['room'];s.wild=q['room'];s.ink=0xFF141C26 if q['room'] in('snow','desert') else 0xFFF6F1E6;s.bk=1.08/(WEXP.get(s.wild) or EXPO['day']);s.seed=q['seed'];s.cnt={};s.a,s.e=q['a'],q['e'];s.zf=R.zf if s.name in('day','hall','stage','split','server','cinema') else 0.;s.floor=s.name in('day','hall','stage','split','cinema','server','archive','klass');s.ceil=dict(hall=3.8,stage=9.,split=8.8,klass=3.6,server=3.65,archive=3.7,cinema=6.5).get(s.name,3.4);s.th=[]
         if s.name=='sea': s.sea=AC.Sea(s);s.next_=trn;return
         st=s.assign([kind(x['o']) for x in q['S']])
         for i,(x,k) in enumerate(zip(q['S'],st)):
@@ -174,10 +174,18 @@ class Scene3:
             for dx,k in((-.30,.9),(.32,.7)): I.append(dict(tex=g.beam.t,o=A3(p[0],p[1],(top+zf)/2)+T_.X*dx*W_,x=T_.X*W_*.62,y=A3(0,0,(top-zf)/2),kind=1,gain=.15*k,a=u,dw=0,nomirror=True))
             I.append(dict(tex=g.pool.t,o=A3(T_.P[0],T_.P[1],zf+.006),x=T_.X*W_*.95,y=T_.N*-W_*.62,kind=1,gain=.13,a=u,dw=0,nomirror=True))
         return I
+    def leave(s,T_,I,t):
+        """words step aside before the camera reaches the next thing"""
+        i=s.th.index(T_)
+        if i+1<len(s.th) and isinstance(T_,(Words3,Num3,Food3)):
+            k=1-ss((t-s.th[i+1].t0+.55)/.35)
+            if k<=0: return []
+            for q in I: q['a']=q.get('a',1.)*k
+        return I
     def items(s,t):
         I=s.beams(t) if s.name=='stage' else []
         for T_ in s.th:
-            if t>T_.t0-(1.3 if not getattr(T_,'shared',0) else 0) and not(t>s.e+1.2) and t<getattr(T_,'off',1e9): I+=T_.items(t)
+            if t>T_.t0-(1.3 if not getattr(T_,'shared',0) else 0) and not(t>s.e+1.2) and t<getattr(T_,'off',1e9): I+=s.leave(T_,T_.items(t),t)
         return I
     def frame(s,t,win=None,wina=1.,wini=-1,**kw):
         """win = the picture of another scene, shown through the last (or first) thing of this one"""
@@ -185,7 +193,7 @@ class Scene3:
         if s.name=='sea': return s.sea.frame(t,V,e,f,V1)
         I=s.items(t)
         if win is not None: I+=s.leaf(win,wini)
-        ac=[a for T_ in s.th for a in(T_.actors(t) if hasattr(T_,'actors') and t>T_.t0-.6 else [])]
+        ac=[a for T_ in s.th for a in(T_.actors(t) if hasattr(T_,'actors') and t>T_.t0-.28 else [])]
         sc=R3.Scene(s.room,(V,e),I,s.g0,s.g1,s.fog,WEXP.get(s.wild) or EXPO.get(s.name,1.6),f,150. if s.name=='day' else 30. if s.name=='cinema' else 9.,0.,AC.drawer(ac) if ac else None);return R3.render(s.g,sc,V1)
     def src(s,t):
         for T_ in reversed(s.th):

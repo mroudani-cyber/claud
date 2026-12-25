@@ -224,7 +224,13 @@ class Ty:
 @functools.lru_cache(500)
 def line_img(txt,style,size,col,track=0.,worn=0):
     a,ox,oy,ad=word(txt,style,size,track);a=a*np.clip(1.2-.9*np.clip(noise(*a.shape,len(txt),9,5,.6)-.5,0,1)*2,.5,1) if worn else a;return toimg(solid(a,col),False),ox,oy,ad,a.shape
+def plain(col):
+    """words have one colour in this film: anything tinted becomes ink or paper white"""
+    r,g,b=(col>>16)&255,(col>>8)&255,col&255
+    if max(r,g,b)-min(r,g,b)<70: return col
+    return (col&0xFF000000)|(0xF6F3EC if .3*r+.59*g+.11*b>118 else 0x1A181B)
 def tx(c,txt,x,y,style='typed',size=48,col=0xFF17151A,al=0,a=1.,track=0.,mode=None,worn=0,rot=0,fit=0):
+    col=plain(col)
     if fit: size=min(size,int(size*fit/max(1,word(txt,style,int(size),track)[3])))
     im,ox,oy,ad,sh=line_img(txt,style,int(size),col,track,worn);p=skia.Paint(Alphaf=clamp(a));(mode or (col&255)<110 and MULT) and p.setBlendMode(mode or MULT);c.save();c.translate(x,y);rot and c.rotate(rot);c.drawImageRect(im,skia.Rect.MakeXYWH(-ad*al+ox,oy,sh[1],sh[0]),SMP,p);c.restore();return ad
 def wrap(txt,style,size,w):
