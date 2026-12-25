@@ -429,7 +429,7 @@ class SEED(Shot):
                 if g<=0: continue
                 X,Z=x*ca+z*sa,-x*sa+z*ca;wt=h<0;tp='mc/block/sand.png' if h<=0 else 'mc/block/grass_block_top.png';sd='mc/block/sand.png' if h<=0 else 'mc/block/grass_block_side.png'
                 gt=(tp,0,0,16,16,(.55,.95,.38)) if h>0 else (tp,);f={q:(sd,) for q in'nsew'};f['u']=gt;f['d']=(sd,);C+=box_faces((X*k,170-h*k*.5+(1-g)*300,Z*k),(k,k,k),f,(0,-a,0))
-        draw_faces(c,cam,C);sd='−4172144997902289642';q=int(seg(t,.1,1.1)*len(sd));c.drawRect(skia.Rect.MakeXYWH(0,40,W,210),skia.Paint(Shader=skia.GradientShader.MakeLinear([(0,40),(0,250)],[0xCC000000,0])));text(c,'seed: '+sd[:q],W/2,150,'mono',74,GRN,1,.5,sh=12);text(c,'one number  →  one entire world',W/2,212,'sans',34,INK,out(seg(t,1.2,1.8)),.5,sh=8);dust(c,t,a=.5)
+        draw_faces(c,cam,C);sd='1234567890';q=int(seg(t,.1,1.1)*len(sd));c.drawRect(skia.Rect.MakeXYWH(-90,-90,W+180,340),skia.Paint(Shader=skia.GradientShader.MakeLinear([(0,60),(0,250)],[0xCC000000,0])));text(c,'seed: '+sd[:q],W/2,150,'mono',74,GRN,1,.5,sh=12);text(c,'one number  →  one entire world',W/2,212,'sans',34,INK,out(seg(t,1.2,1.8)),.5,sh=8);text(c,'Illustration: example seed and terrain',102,1012,'sans',21,INK,.8,tr=1,sh=5);c.drawRect(skia.Rect.MakeXYWH(84,993,4,22),paint(AMB));dust(c,t,a=.5)
 class TW(Shot):
     look='cold'
     def __init__(s,x): s.x=x;s.sfx='type'

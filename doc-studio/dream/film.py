@@ -81,7 +81,7 @@ class Renderer:
         import gfx,skia,shots;s.g,s.k=gfx,skia;s.F,_,_,s.T=plan();s.buf=[np.zeros((1080,1920,4),np.uint8) for _ in range(2)];s.sf=[skia.Surface.MakeRasterDirect(skia.ImageInfo.Make(1920,1080,skia.kBGRA_8888_ColorType,skia.kPremul_AlphaType),b) for b in s.buf]
         used=getattr(__import__('mix'),'music_names',lambda:'')();[setattr(f['s'],'music',used) for f in s.F if type(f['s']).__name__=='Credits'];s.n=int(s.T*FPS)
     def punch(s,t,d,k):
-        if k in('Credits','Title','X','Black','V','SCORE','TWO') or d<5: return 1
+        if k in('Credits','Title','X','Black','V','SCORE','TWO','FRAMES','STREAMS') or d<5: return 1
         E=s.g.ease;m=d/3 if d>8 else d*.52;z=1+.07*E((t-m)/.34);return z-.07*E((t-2*m)/.34) if d>8 else z
     def shot(s,i,f,b):
         q=s.F[i];tl=TL.get(q['tr'],0)//2;nx=TL.get(s.F[i+1]['tr'],0)-TL.get(s.F[i+1]['tr'],0)//2 if i+1<len(s.F) else 0
