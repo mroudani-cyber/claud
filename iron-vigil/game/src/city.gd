@@ -10,7 +10,7 @@ static func noise() -> ImageTexture3D:
 	for z in n: im.append( Image.create_from_data( n, n, false, Image.FORMAT_RGBA8, f.slice( z * n * n * 4, ( z + 1 ) * n * n * 4 ) ) )
 	var x := ImageTexture3D.new(); x.create( Image.FORMAT_RGBA8, n, n, n, false, im ); return x
 func setup( env: Environment, quick := false ):
-	pl = Place.new(); add_child( pl ); pl.position = AT; pl.build( "varen" )
+	pl = Place.new(); add_child( pl ); pl.position = AT; pl.lattice = false; pl.build( "varen" )
 	for m in pl.rooms.get( "f14", [] ): m.visible = false   # painted windows for when nobody goes in
 	var keep: Dictionary = pl.rooms; var col: Array = pl.js.col; pl.rooms = { r14 = keep.get( "r14", [] ) }; Solid.build( pl ); pl.rooms = keep
 	var st: StaticBody3D = pl.get_meta( "floor" ); st.collision_layer = 3; st.set_meta( "kind", "metal" )   # the parked cars

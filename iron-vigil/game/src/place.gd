@@ -3,7 +3,7 @@ extends Node3D
 static var mats: Dictionary = {}
 static var shaders: Dictionary = {}
 static var tex: Dictionary = {}
-var js: Dictionary; var b: PackedByteArray; var lc: Texture2DArray; var ld: Texture2DArray; var grids := {}; var rooms := {}; var doors: Array[Node3D] = []; var lamps: Array = []; var cache := {}; var own := {}; var caught: Array[ReflectionProbe] = []; var lods := {}; var all := {}; var lampon := {}; var hold := {}; var skins: Array[MeshInstance3D] = []
+var lattice := true; var js: Dictionary; var b: PackedByteArray; var lc: Texture2DArray; var ld: Texture2DArray; var grids := {}; var rooms := {}; var doors: Array[Node3D] = []; var lamps: Array = []; var cache := {}; var own := {}; var caught: Array[ReflectionProbe] = []; var lods := {}; var all := {}; var lampon := {}; var hold := {}; var skins: Array[MeshInstance3D] = []
 static func sheet( n: String ) -> Texture2D:
 	if not tex.has( n ):
 		var f := "res://tex/c/%s.res" % n; tex[ n ] = ImageTexture.create_from_image( load( f ) ) if ResourceLoader.exists( f ) else null
@@ -62,7 +62,7 @@ func build( n: String ) -> Node3D:
 			var x := ImageTexture3D.new(); x.create( Image.FORMAT_RGBAH, int( g.n[ 0 ] ), int( g.n[ 1 ] ), int( g.n[ 2 ] ), false, im ); q.t.append( x )
 		grids[ g.room ] = q
 	fuse( 0, 1. )
-	if FileAccess.file_exists( "res://world/%s.air" % n ):  # one lattice for the whole place: for whatever moves
+	if lattice and FileAccess.file_exists( "res://world/%s.air" % n ):  # one lattice for the whole place: for whatever moves
 		var ah: Dictionary = JSON.parse_string( FileAccess.get_file_as_string( "res://world/%s.air.json" % n ) ); var d := FileAccess.get_file_as_bytes( "res://world/%s.air" % n ); var nx := int( ah.n[ 0 ] ); var ny := int( ah.n[ 1 ] ); var nz := int( ah.n[ 2 ] ); all = { id = "all", lo = v3( ah.lo ), hi = v3( ah.hi ), n = v3( ah.n ), t = [], names = ah.rooms }; var o := 0
 		for i in 4:
 			var im: Array[Image] = []; var z_ := nx * ny * ( 8 if i < 3 else 1 ); var fm := Image.FORMAT_RGBAH if i < 3 else Image.FORMAT_R8

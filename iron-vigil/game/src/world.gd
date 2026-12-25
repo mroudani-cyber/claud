@@ -62,7 +62,7 @@ func find_vents():  # windows that stand open: the wind comes in there
 	for t in pl.js.marks: if t.kind == "pane" and t.get( "door" ) == null and absf( float( t.z[ 0 ] ) ) > .2 and absf( float( t.z[ 2 ] ) ) > .2: vents.append( { p = pl.v3( t.pos ), room = t.room } )
 func wind( p: Vector3 ) -> Vector3:  # metres a second at a place: gusts through the open windows, dying down with the distance, nothing behind walls
 	var o := Vector3.ZERO; var g := .55 + .45 * sin( T * .43 ) + .35 * sin( T * 1.17 + 1.3 ) + .22 * sin( T * 2.9 + 4. ); if g < .05: g = .05
-	for q in vents: if pl.where( p ) == q.room: var r: Vector3 = p - q.p; o += Vector3( .25 * sin( T * .7 + p.x ), 0, 1. ) * 2.6 * g / ( 1. + r.length_squared() * .55 )
+	for q in vents: if pl.where( p ) == q.room: var r: Vector3 = p - q.p; o += Vector3( .25 * sin( T * .7 + p.x ), 0, 1. ) * 1.25 * g / ( 1. + r.length_squared() * .55 )
 	return o
 var seen := {}; var seent := 0.; var born := Engine.get_frames_drawn()
 func portals():  # what lies behind shut doors is not drawn: his room, the ones next to it, and further on only through what stands open or is of glass
