@@ -8,7 +8,7 @@ func _process( dt: float ) -> bool:
 	if n == 2:
 		t0 = Time.get_ticks_msec(); w = World.new(); get_root().add_child( w ); w.setup( "salt14", Mission.START, 0. ); var F := {}
 		for f in [ "InterDisplay-Thin", "InterDisplay-Light", "Inter-Regular", "Inter-Medium", "Inter-SemiBold" ]: F[ f.get_slice( "-", 1 ) ] = load( "res://type/%s.otf" % f )
-		var hud := Control.new(); hud.size = Vector2( 1280, 720 ); get_root().add_child( hud ); ms = Mission.new(); get_root().add_child( ms ); ms.setup( w, hud, F ); ms.pace = .12; ms.ended = func(): ends = true
+		var hud := Control.new(); hud.size = get_root().get_visible_rect().size; get_root().add_child( hud ); ms = Mission.new(); get_root().add_child( ms ); ms.setup( w, hud, F ); ms.pace = .12; ms.ended = func(): ends = true
 		ms.run(); print( "ready %.1f s" % ( ( Time.get_ticks_msec() - t0 ) / 1000. ) )
 	if n < 4: return false
 	T += dt; var m = w.me

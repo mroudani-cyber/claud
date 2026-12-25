@@ -147,7 +147,7 @@ func shelling( spots: Array ):  # one after the other, never without a warning: 
 func onride() -> bool: return me.ride != null
 var from := 0   # where the story is taken up again
 func skip():  # the earlier stretches are behind him: the truck is gone, the machine stands by him
-	beat = from; marked = true
+	beat = from; marked = true; if from < 3: flow_n = 900
 	for o in ones: o.queue_free()
 	ones.clear(); lorry.position = Vector3( 231, 0, -4.6 ); bike.carried = false; bike.stand = 0.; bike.solid.collision_layer = 3; bike.u = 0.; me.uses[ 0 ].on = true; for g in me.me.guns.values(): g.spare = int( g.K.mag ) * 6
 	var q: Array = { 1: [ Vector3( 44, 0, 1.6 ), -90. ], 2: [ Vector3( -4., 0, -8. ), -60. ], 3: [ Vector3( 8., 0, -1. ), 90. ] }[ from ]; save( q[ 0 ], q[ 1 ] ); me.position = cp; me.yy = 0.; for x in [ "ty", "ay", "cy" ]: me.set( x, cpyaw )
@@ -178,17 +178,22 @@ func run():
 	await say( "r22" ); beat = 4; for f in wave: if not f.dead: f.goto( Vector3( 40, 0, 5.6 ) )
 	save( Vector3( 88., .0, -1. ), 90. ); aim_( "Get over the bridge", Vector3( 222, 1.4, 0 ) ); say( "k30" ); a.d.go( PackedVector3Array( [ Vector3( 60, 0, 0 ), Vector3( 122, 0, 0 ), Vector3( 150, 0, 0 ) ] ), 6.5 ); b.d.go( PackedVector3Array( [ Vector3( -4, 0, 1 ), Vector3( 60, 0, 0 ), Vector3( 104, 0, 0 ) ] ), 5.5 ); chase()
 	await until( func(): return me.position.x > 214. ); beat = 5; target = Vector3.INF; goal.text = ""; me.health = 1.; await wait( 1.2 ); await say( "r23", friends[ 0 ].f.pos + Vector3( 0, 1.7, 0 ) ); aim_( "Look back", Vector3( 180, 2, 0 ) ); var t1 := T; await until( func(): return me.cam.global_position.direction_to( Vector3( 180, 2, 0 ) ).dot( -me.cam.global_basis.z ) > .8 or T - t1 > 8. )
-	target = Vector3.INF; goal.text = ""; await say( "k31" ); await blow(); await wait( 5. ); me.god = true
+	target = Vector3.INF; goal.text = ""; await empty_bridge(); await say( "k31" ); await blow(); await wait( 5. ); me.god = true
 	await lines_( [ "q28", "k32", "q29", "k33", "q30" ], .7 ); over = true; me.want.move = Vector2.ZERO; var s := create_tween(); s.tween_property( veil, "color:a", 1., 2.6 ); await wait( 3. ); await title( "IRON VIGIL", "Next: House Rules", 5. ); if ended.is_valid(): ended.call()
 func push_(): for f in wave: f.known( me.position ); f.goto( Vector3( f.position.x + 20., 0, f.position.z ), true )
 func chase():  # shells fall behind him, never on him
 	while beat == 4 and not over:
 		await wait( 3.6 ); if beat != 4 or dying: continue
 		var q: Dictionary = tanks[ 0 ]; var x := me.position.x - randf_range( 15., 24. ); q.aim = Vector3( x, .1, randf_range( -3.5, 3.5 ) ) if randf() < .5 or x > 118. else Vector3( x, randf_range( 5., 10. ), 7.7 * signf( randf() - .5 ) ); var t0 := T; await until( func(): return q.ready or T - t0 > 4. ); if x - q.d.position.x > 14. and beat == 4 and not dying: shoot_( q, 1.1 )
+func empty_bridge():  # nobody is on it when it goes
+	flow_n = 0; var on := func( q ) -> bool: return not q.gone and q.p.x > 140. and q.p.x < 204.
+	for q in crowd.all: if q.p.x <= 140.: q.gone = true
+	var t2 := T; await until( func(): return T - t2 > 26. or not crowd.all.any( on ) )
+	for q in crowd.all: if q.p.x < 204.: q.gone = true
 func blow():
 	for q in tanks: q.d.stop(); q.aim = Vector3( 210, 1, 0 )
 	for i in 7: blasts.boom( Vector3( 168. + i * 4.4, -.4, ( -6.5 if i % 2 else 6.5 ) ), Vector3( 0, 1, 0 ), 1.8, "stone", false ); await wait( .11 )
-	RenderingServer.global_shader_parameter_set( "gap", Vector4( 166., 197., 1., 0. ) ); open_gap(); for i in 5: blasts.fire( Vector3( 168. + i * 6.6, -9., randf_range( -5., 5. ) ), 5.5, 0., 34., 9. + i * 1.5, Vector2( -12, 5 ), 1.3, null, .16 )
+	RenderingServer.global_shader_parameter_set( "gap", Vector4( 166., 197., 1., 0. ) ); open_gap(); for i in 5: blasts.fire( Vector3( 168. + i * 6.6, -9., randf_range( -5., 5. ) ), 5.5, 0., 34., 9. + i * 1.5, Vector2( -12, 5 ), 1.8, null, .06 )
 	var box := StaticBody3D.new(); box.collision_layer = 1; box.collision_mask = 0; var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = Vector3( .6, 3., 17. ); c.shape = b; box.add_child( c ); w.add_child( box ); box.position = Vector3( 199.4, 1.4, 0 ); blasts.fire( Vector3( 164.6, .2, -4. ), .9, 1.6, 22., 1e9, Vector2( -8, 3 ), 1. )
 func open_gap():  # what fell: slabs of the road that turn over on their way down, and the torn ends of the deck
 	var m: Material = w.pl.stuff( "granite" if w.pl.mats.has( "granite" ) else "setts", "PV", "bridge" ); var rough := FastNoiseLite.new(); rough.frequency = .9

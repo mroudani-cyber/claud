@@ -150,10 +150,12 @@ func level( p: Vector3 ) -> float:  # light falling in at a point, in 100 lux : 
 	e *= PI
 	for l in js.lights: if l.kind == "key" and l.room == here and l.lumen > .05: e += l.lumen / 100. / ( 4 * PI ) / maxf( 1.2, v3( l.pos ).distance_squared_to( p ) ) * .5
 	return e
+var metered := 8.
 func meter( c: Transform3D ) -> float:  # exposure: mean of what lies ahead; dark places stay darker than bright ones, as they do for the eye
 	var s := 0.; var w := 0.
 	for t in [ [ 0., 1. ], [ 1., 1.5 ], [ 2., 1.5 ], [ 3., 1. ] ]: var e := level( c.origin - c.basis.z * t[ 0 ] ); if e > 0.: s += log( maxf( e, 1e-4 ) ) * t[ 1 ]; w += t[ 1 ]
-	return 1.25 * pow( exp( s / maxf( w, .01 ) ) + .004, -.80 ) if w > 0. else 8.
+	if w <= 0.: return metered   # between two measured places: as it was a step ago
+	metered = 1.25 * pow( exp( s / maxf( w, .01 ) ) + .004, -.80 ); return metered
 static func soul( n: Node ):  # people come and go: they are not in the caught pictures of the rooms
 	if n is VisualInstance3D and not n is Light3D: n.layers = SOUL
 	for c in n.get_children(): soul( c )
