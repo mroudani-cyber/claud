@@ -69,7 +69,7 @@ b("Their last line isn't really about math. | The only sensible conclusion, they
 b("We didn't want to just take their word for it. The raw data is in the back of the report. Every trade, run by run. | So we typed it in, and recalculated the pearls from zero. | One in a hundred and seventy-nine billion. They got a hundred and seventy-seven. | Rounding.",
   D('report',24,'Raw Data'),CODE('odds'),N(179000000000,'one in… (our recalculation, pearls only)'),V('177 billion','179 billion',sub=('the moderators','our recalculation')))
 b("Then we did it the dumb way. | We built a fair piglin, and let it play out Dream's exact two hundred and sixty-two trades. | Four billion times.",
-  T('THE DUMB WAY','brute force'),BARTER('many'),N(4000000000,'simulated Dreams'))
+  T('THE DUMB WAY','brute force'),BARTER('fair'),N(4000000000,'simulated Dreams'))
 b("Four billion fair Dreams. | The luckiest one got forty. | Not one of them reached forty-two.",HIST('build'),HIST('best'),HIST('gap'))
 b("Or look at it another way. Forget luck, and ask what the game was actually doing. | The pearl rate is supposed to be under five percent. On those streams, it was sixteen. | Blaze rods should be fifty percent. His came in at sixty-nine. | Those don't look like good days. They look like settings.",
   BARTER('one'),V('4.7%','16%',sub=('what the game should do','what it did for Dream')),V('50%','69%',sub=('fair blaze rods','his blaze rods')),T('SETTINGS','not luck'))

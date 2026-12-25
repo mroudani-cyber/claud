@@ -16,16 +16,14 @@ def proj(M,q,b):
 SCR=np.float32([(0,0),(1920,0),(1920,1080),(0,1080)]);ar=lambda p:abs(cv2.contourArea(p));ix=lambda a,b:cv2.intersectConvexConvex(cv2.convexHull(a),cv2.convexHull(b))[0]
 def add(kind,s,i,t,v): H[(kind,i)].append((t,v))
 for i,q in enumerate(F.Q):
-    if q['e']<A or q['a']>=B or q['room'] in('cast','sea'): continue
-    s=F.sc(i);D0=F.dur(i) if i and q['tr'] in('into','out') else 0;nx=F.Q[i+1] if i+1<len(F.Q) else None;D1=F.dur(i+1) if nx and nx['tr'] in('into','out') else 0
+    if q['e']<A or q['a']>=B or q['room'] in('cast','sea','proto'): continue
+    s=F.sc(i);nx=F.Q[i+1] if i+1<len(F.Q) else None
     for t in np.arange(q['a']+.05,q['e'],dt):
         kw={};lf=None;w0=w1=0
-        if D0 and q['tr']=='out': p=film.clamp((t-(q['a']-D0*film.PH))/D0);w0=1-film.E(p,1.7,2.6)
-        if D1 and nx['tr']=='into': p=film.clamp((t-(nx['a']-D1*film.PH))/D1);w1=film.E(p,2.6,1.7)
+        if q['tr'] in('pull','match') and t<q['a']+1.75: w0=1-film.TR.E((t-q['a']-.15)/1.65,1.85,2.7)
+        if q['tr'] in('turn','drop') and t<q['a']+film.TR.POST[q['tr']] or nx and t>nx['a']-film.TR.PRE[nx['tr']]: continue
         if max(w0,w1)>.30: continue
         V,e,f=s.view(t,intro=w0,outro=w1);M=P@V;I=s.items(t);n=len(I)
-        if w0>0: I=I+s.leaf(s.white,0)
-        if w1>0: I=I+s.leaf(s.white,-1)
         X=[];C=[]
         for k,z in enumerate(I):
             if z.get('a',1.)<.5 or z.get('mul')==(0,0,0): continue

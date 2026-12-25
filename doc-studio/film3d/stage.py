@@ -217,15 +217,18 @@ class Food3(Thing):
 class Rain3(Thing):
     cont=True
     def setup(s):
-        im=lambda n,z=512:cv2.resize((lambda a:a if a.shape[2]==4 else cv2.cvtColor(a,cv2.COLOR_BGR2BGRA))(cv2.imread(str(K.DREAM/f'assets/mc/item/{n}.png'),-1))[:16,:16],(z,z),interpolation=cv2.INTER_NEAREST);s.many=getattr(s.o,'m','')=='many';k=type(s.o).__name__;s.k=k;W_=s.st['w'];s.lift=0
+        im=lambda n,z=512:cv2.resize((lambda a:a if a.shape[2]==4 else cv2.cvtColor(a,cv2.COLOR_BGR2BGRA))(cv2.imread(str(K.DREAM/f'assets/mc/item/{n}.png'),-1))[:16,:16],(z,z),interpolation=cv2.INTER_NEAREST);s.many=getattr(s.o,'m','') in('many','fair');k=type(s.o).__name__;s.k=k;W_=s.st['w'];s.lift=0
         s.im={n:s.T(im(n)) for n in('ender_pearl','string','leather','iron_nugget','quartz','fire_charge','gold_ingot','blaze_rod','ender_eye')}
         if k=='ITEMS':
             s.L=dict(goal=['ender_eye'],two=['ender_pearl','blaze_rod'],blaze=['blaze_rod'])[s.o.m];s.lab=[]
             for n in s.L: a,_,_,_=K.word({'ender_eye':'eyes of ender open the final door','ender_pearl':'ENDER PEARL','blaze_rod':'BLAZE ROD'}[n],'mc',150);s.lab.append((s.T(K.solid(a,0xFFF6F1E6)),a.shape[1],a.shape[0]))
             s.pose(0,0,-.04*W_,W_*(1.1 if len(s.L)>1 else .92),10,3,-1.3);return
         q=np.random.default_rng(5);s.pearl=set(q.choice(262,42,replace=False).tolist());s.P_=[(q.uniform(-1.1,1.1),q.uniform(-1.4,.9),q.uniform(0,1),q.uniform(0,6.3),q.uniform(.8,1.5)) for _ in range(262)]
-        if s.many: s.pose(0,0,.05*W_,W_*1.30,8,4,-1.3,.08)
+        if s.many: s.fair=s.o.m=='fair';s.pose(0,0,0,W_*1.12,5,2,-.6)
         else: s.pose(0,0,0,W_*1.12,-9,2,1.3)
+    def run(s,n):
+        r=np.random.default_rng(900+n);k=int(r.binomial(262,20/423)) if s.fair else 42
+        return (s.pearl if not s.fair else set(r.choice(262,k,replace=False).tolist()),r.integers(0,5,262))
     def spin(s,q,a): q['x']=yaw(q['x'],math.degrees(a));return q
     def items(s,t):
         t-=s.t0;I=[];W_=s.st['w'];nm=['string','leather','iron_nugget','quartz','fire_charge']
@@ -237,13 +240,13 @@ class Rain3(Thing):
                 tx,w,h=s.lab[i];q=out((t-.3-i*.4)/.4);k=min(W_*.42/w,W_*.075/h);q>0 and I.append(s.quad(tx,x,-W_*.16,w*k,h*k,.04,kind=0,gain=.4,back=1.,a=q,pr=.05))
             return I
         if s.many:
-            H0=s.sc.ceil;T=max(1.2,s.d*.8)
-            for i,(x,z,d,a,v) in enumerate(s.P_):
-                u=t-(d*T-.5)
-                if u<0: continue
-                y=H0*1.05-1.9*v*u-1.1*u*u;g=s.sc.zf+.09;b=y-g
-                if b<0: ub=(u-(-1.9*v+math.sqrt((1.9*v)**2+4.4*(H0*1.05-g)))/2.2);y=g+max(0,.55*v*ub-1.6*ub*ub) if ub<.35*v else g
-                p='ender_pearl' if i in s.pearl else nm[i%5];sz=.17*(1 if W_<4.5 else 1.5);q=s.quad(s.im[p],x*W_*.75,0,sz,sz,z*W_*.6,kind=0,gain=1.1,back=.22 if i in s.pearl else .05);q['o'][2]=y;q['y']=A3(0,0,sz/2);I.append(s.spin(q,a+t*2.2*v if y>g+.01 else a))
+            # all 262 trades at once, one square each. 'fair': an honest piglin plays them again and again (pearls really drawn at 20 in 423)
+            C_,R_=22,12;c=W_*.0415;u=t+.1;T1=min(1.7,s.d*.45);n=0 if u<T1 or not s.fair else 1+int((u-T1)/.62);v=u if n==0 else (u-T1)%.62;w=s.run(n)
+            for i in range(262):
+                x,y=i%C_,i//C_;q=out((u-T1*.8*i/262)/.22) if n==0 else 1.
+                if q<=0: continue
+                pe=i in w[0];k=1.14 if pe else .80;f=1. if n==0 else out((v-.004*(x+y))/.12)
+                I.append(s.quad(s.im['ender_pearl' if pe else nm[w[1][i]]],(x-(C_-1)/2)*c,s.lift+((R_-1)/2-y)*c+(1-q)*c,c*k*(.55+.45*f),c*k*(.55+.45*f),.03 if pe else 0,kind=0,gain=1.25 if pe else .8,back=.30 if pe else .02,a=q,mul=(1,1,1) if pe else (.50,.50,.50)))
             return I
         ph=max(0,t)%2.2;seq=['string','iron_nugget','ender_pearl','fire_charge','leather','quartz'];n=int(max(0,t)/2.2)%6
         for g_,(a,b,i) in enumerate(((0,.85,'gold_ingot'),(1.,1.95,seq[(n+2)%6]))):

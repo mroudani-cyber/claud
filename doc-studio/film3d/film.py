@@ -64,7 +64,7 @@ def scenes():
 MOOD=[((1.,1.,1.),(1.,.95,.88)),((1.08,.95,.80),(.80,.85,1.)),((.90,.97,1.05),(1.1,1.02,.92)),((1.12,.90,.72),(.75,.80,.95)),((.92,1.,.93),(.95,1.02,.90))]
 BASE=dict(hall=(1.6,1.25,.0),cinema=(1.5,2.2,.0),stage=(2.6,.20,.55),split=(1.0,1.0,.16),klass=(1.25,1.3,.06),server=(1.6,1.2,.10),archive=(1.35,1.1,.22),study=(1.35,1.25,.0),evidence=(1.35,1.2,.0),desk=(1.2,1.3,.0),day=(1.,1.,.8),sea=(1.,1.,.75))
 EXPO=dict(hall=2.1,cinema=1.9,stage=1.6,split=1.6,klass=1.6,server=1.8,day=.70,archive=1.9,study=1.05,evidence=1.3,desk=1.6)
-WEXP=dict(desert=.74,snow=.70,mesa=.74,nether=.90,theend=1.25,night=1.5)
+WEXP=dict(desert=.74,snow=.70,mesa=.74,nether=.90,theend=.80,night=1.5)
 def _tone(g,c):
     k=('tone',c)
     if not hasattr(g,'tones'): g.tones={}
@@ -138,6 +138,9 @@ class Scene3:
             w=E(u);wp=E(clamp(u*1.12),2.,2.6);e2,p2,r2=s.one(b,t);e0=e;e=e+(e2-e)*w;p=p+(p2-p)*wp;r=r+(r2-r)*w
             if b['big'] and w<1:                                         # swing wide: never a straight line between two things
                 c=A3(*rm_['center']);mid=(a['p']+b['p'])/2;v=(a['n']+b['n'])*.5+1e-3;v=v/np.linalg.norm(v);e=e+v*math.sin(math.pi*w)*.12*min(ln,3)*.5*(a['dist']+b['dist'])*.5;r=r+math.sin(math.pi*w)*(.8 if np.dot(np.cross(v,[0,0,1.]),b['p']-a['p'])>0 else -.8)
+            if b['big'] and w<1:                                         # and never nearer to the next thing than where the camera will rest
+                v=e-b['p'];m=float(np.linalg.norm(v));R=float(np.linalg.norm(e2-b['p']))
+                if m<R: v=v+b['n']*(R-m)*.6;e=b['p']+v/np.linalg.norm(v)*(R+(m-R)*.08)
         return s.keep(e),p,r
     def keep(s,e):
         """stay inside the walls"""
@@ -203,8 +206,11 @@ class Scene3:
         return I
     def items(s,t):
         I=s.beams(t) if s.name=='stage' else []
-        for T_ in s.th:
-            if t>T_.t0-(1.3 if not getattr(T_,'shared',0) else 0) and not(t>s.e+1.2) and t<getattr(T_,'off',1e9): I+=s.leave(T_,T_.items(t),t)
+        for n,T_ in enumerate(s.th):
+            if t>T_.t0-(1.3 if not getattr(T_,'shared',0) else 0) and not(t>s.e+1.2) and t<getattr(T_,'off',1e9):
+                L=s.leave(T_,T_.items(t),t)
+                if s.name=='day' and isinstance(T_,(Words3,Num3)) and t<(s.th[n+1].t0-.5 if n+1<len(s.th) else 1e9): [q.__setitem__('nz',1) for q in L]      # no plant in front of a word while it is being read
+                I+=L
         return I
     def frame(s,t,win=None,wina=1.,wini=-1,extra=None,**kw):
         """win = the picture of another scene, shown through the last (or first) thing of this one"""

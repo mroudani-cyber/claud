@@ -77,7 +77,8 @@ jolt-scan project notes: https://github.com/KillerKingSolo/jolt-scan
 PC Gamer · Dexerto · Happy Mag · Screen Rant · Wikipedia · Guinness World Records
 
 MUSIC
-{music_names()} by Kevin MacLeod (incompetech.com)
+“Signal to Noise”, “Emergent”, “Vanguard”, “Discovery”, “Catalyst”, “Convergence”, “The Vision”, “Nightfall”, “Tears in Rain”, “Machina”, “Resonance”, “Intervention”, “The Long Dark”, “I Walk with Ghosts”, “Phase Shift”, “Simulacra”, “Computations”, “Passage of Time”, “Decoherence”, “Aphelion” by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au
+“The Complex” by Kevin MacLeod (incompetech.com)
 Licensed under Creative Commons: By Attribution 4.0 https://creativecommons.org/licenses/by/4.0/
 
 Narrated with a synthetic voice. Not an official Minecraft product; not approved by or associated with Mojang or Microsoft.

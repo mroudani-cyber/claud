@@ -122,7 +122,7 @@ def draw(g,sc,M,eye,mirror,back=None):
     if mirror: x.enable_direct(0x3000)
     for i,a,n in r.R:
         m=r.mats[i]
-        if (mirror and i in r.wet) or 'lens' in m['name'] or m['name'].lower().endswith('_glass'): continue
+        if (mirror and i in r.wet) or 'lens' in m['name'] or m['name'].lower().endswith('_glass') or 'dead_bush' in m['name']: continue        # (dry bushes stood in front of the captions)
         t=r.T.get(m.get('k')) if m.get('tex') else None;(t or g.white).use(0);f(P,'hasT',int(t is not None));f(P,'cut',int(m['alpha'] or m['name'].startswith('oak_leaves')));f(P,'tint',tuple(m['tint'][:3]));f(P,'emit',tuple(m['emit']));f(P,'scale',tuple(m['scale'][:2]));f(P,'rough',m['rough']);f(P,'amin',m.get('amin',0.));f(P,'metal',m['metal']);f(P,'wet',(sc.wet if i in r.wet and not mirror and m['rough']<.5 else 0.));r.va.render(mg.TRIANGLES,vertices=n,first=a)
     if sc.actors: sc.actors(g,sc,M,eye,mirror)
     if sc.items:
@@ -149,7 +149,12 @@ def render(g,sc,cam1=None,shutter=.5,flt=True):
         g.fl.use();L=g.L;f(L,'C',0);f(L,'D',1);f(L,'focus',max(.05,sc.focus));f(L,'ap',sc.ap*g.h/1080*.5);f(L,'near',g.near);f(L,'far',g.far);f(L,'mx',15.*g.h/1080);f(L,'px',(2/g.w,2/g.h));g.vl.render(mg.TRIANGLE_STRIP)
     else: g.fl.use();g.fl.clear(0,0,0,0)
     g.fo.use();B=g.B;g.lt.use(2);f(B,'C',0);f(B,'D',1);f(B,'S',2);Q=(P@(cam1 if cam1 is not None else V))@np.linalg.inv(M);f(B,'Q',tuple(Q.T.ravel()));f(B,'n',22.);f(B,'amt',shutter);f(B,'res',(float(g.w),float(g.h)));g.vb.render(mg.TRIANGLE_STRIP)
-    return np.frombuffer(g.fo.read(components=4,dtype='f2'),np.float16).reshape(g.h,g.w,4)[::-1,:,:3].astype(np.float32)
+    a=np.frombuffer(g.fo.read(components=4,dtype='f2'),np.float16).reshape(g.h,g.w,4)[::-1,:,:3].astype(np.float32)
+    for k in range(1,40):                                                  # a stray undefined pixel takes the colour of the one above it
+        m=~np.isfinite(a)
+        if not m.any(): break
+        a[m]=np.roll(a,1 if k<20 else -1,0)[m]
+    return a if k<39 else np.nan_to_num(a,posinf=8.,neginf=0.)
 # ───────────── film
 @functools.lru_cache(None)
 def _fin(w,h):
