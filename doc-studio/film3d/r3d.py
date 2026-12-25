@@ -134,7 +134,7 @@ def draw(g,sc,M,eye,mirror,back=None):
             if st: i,j,n=st['cell'];e=.03/n;ce=(i/n+e,1-0-(j/n+e) if 0 else j/n+e,1/n-2*e,1/n-2*e)
             f(Q,'cell',(ce[0],1-ce[1],ce[2],-ce[3]));f(Q,'kind',k);f(Q,'o',tuple(map(float,q['o'])));f(Q,'x',tuple(map(float,q['x'])));f(Q,'y',tuple(map(float,q['y'])));f(Q,'uv',tuple(q.get('uv',(0,0,1,1))));f(Q,'alpha',float(q.get('a',1.)));f(Q,'gain',float(q.get('gain',1.)));f(Q,'back',float(q.get('back',0.)));f(Q,'mul',tuple(q.get('mul',(1,1,1))))
             x.blend_equation=mg.FUNC_ADD;x.blend_func=(mg.DST_COLOR,mg.ONE_MINUS_SRC_ALPHA) if k==5 else (mg.ONE,mg.ONE_MINUS_SRC_ALPHA)
-            tw=q.get('dw',1);fb_=g.fm if mirror else g.fb;fb_.depth_mask=bool(tw);q['tex'].use(0);g.vq.render(mg.TRIANGLE_STRIP);fb_.depth_mask=True
+            tw=q.get('dw',1);fb_=g.fm if mirror else g.fb;fb_.depth_mask=bool(tw);x.depth_func='1' if q.get('nz') else '<=';q['tex'].use(0);g.vq.render(mg.TRIANGLE_STRIP);fb_.depth_mask=True;x.depth_func='<='
     if mirror: x.disable_direct(0x3000)
 def render(g,sc,cam1=None,shutter=.5,flt=True):
     """→ float32 rgb, linear, h×w×3.  cam = (view matrix, eye)"""
