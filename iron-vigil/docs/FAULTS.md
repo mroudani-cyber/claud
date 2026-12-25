@@ -15,7 +15,13 @@ Every room is looked at from two corners (`./tour.sh <out> 960 540`), every scen
 | Bedroom, child's room, small room | Bare walls | pictures, chest, baskets, ball |
 | Mission end | Cloud too small and hidden behind the houses | fixed: true size, marched through |
 | Enemies | Wore the Knight's goggles | fixed |
-| Baths | Mirror and taps black | open |
+| Everywhere | Mirrors, chrome and glazed tiles black: the engine fades a room's reflection over a whole metre before the wall (`blend_distance`) | fixed: 5 cm |
+| Kitchens, doors | Cloudy patches in the shine of paint and steel: roughness varied by 9 %, the highlight goes with its 4th power | fixed: 2 % |
+| Ceilings | Scribbled cracks | fixed |
+| Roof | Stairhead without a front wall, chimney bricks upright, thick black seams | fixed |
+| Living rooms | Curtain blew through the armchair | fixed: stops at what stands before it, a real draught |
+| Title screen | Camera never set up, restart after the end broken | fixed |
+| Export | Second file missing from the installer; 1.3 GB of unused street air in memory | fixed |
 | Beds | Hem of the blankets is jagged | open |
 | Brandt | Hair like a cap | open, with the new heads |
 | Enemies | Wear the Knight's armour, painted | open: own dark kit |
