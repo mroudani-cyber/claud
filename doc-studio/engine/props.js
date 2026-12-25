@@ -165,7 +165,8 @@ export const bw = (src, contrast = 1.25) => canvas(src.width, src.height, (g) =>
 
 /* ---------- type ---------- */
 // Crops to the words, returns a layer whose height in world units matches `h` per line.
-export function text(str, { font = FONT.title(200), h = 1, color = '#fff', stretch = 'normal', track = -.01, align = 'center', glow = null, box = null, pad = .35, lh = 1.02, under = null, ...opt } = {}) {
+export function text(str, { font = FONT.title(200), h = 1, color = '#fff', stretch = 'normal', track = -.01, align = 'center', glow = null, box = null, pad = .35, lh = 1.02, under = null, maxW = 0, ...opt } = {}) {
+  if (!str) str = ' ';
   const lines = str.split('\n'), px = +font.match(/(\d+)px/)[1];
   const set = (g) => { g.font = font; g.fontStretch = stretch; g.letterSpacing = `${track * px}px`; g.textBaseline = 'alphabetic'; };
   const probe = canvas(8, 8).getContext('2d'); set(probe);
@@ -180,6 +181,7 @@ export function text(str, { font = FONT.title(200), h = 1, color = '#fff', stret
     lines.forEach((l, i) => g.fillText(l, x, P + px * (.75 + i * lh)));
     if (under) { g.shadowBlur = 0; g.fillStyle = under; g.fillRect(P, H - P - px * .07, tw, px * .06); }
   });
+  if (maxW && W / px * h > maxW) h = maxW * px / W; // long words shrink to fit the set
   const m = layer(c, W / px * h, H / px * h, { emissive: 1, ...opt }); m.w = W / px * h; m.h = H / px * h; m.pad = P / px * h; return m;
 }
 
@@ -191,7 +193,7 @@ export function words(str, o = {}) {
     m.position.x = x + vis / 2; x += vis + h * (o.space ?? .24); g.words.push(m); g.add(m);
   }
   x -= h * (o.space ?? .24); for (const m of g.words) { m.position.x -= x / 2; m.x0 = m.position.x; }
-  g.w = x;
+  g.w = x; if (o.maxW && x > o.maxW) g.scale.setScalar(o.maxW / x);
   g.play = (t, at, ease, stagger = .09, dur = .55, out = 1e9) => g.words.forEach((m, i) => {
     const u = ease(clamp((t - at - i * stagger) / dur)), v = clamp((t - out - i * .03) / .25);
     m.position.y = (u - 1) * h * .35; m.position.z = (1 - u) * h * .9; m.set(clamp(u * 1.4) * (1 - v));

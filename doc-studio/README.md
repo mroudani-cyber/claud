@@ -22,3 +22,7 @@ A stopped render resumes where it left off; delete `out/<film>/frames` or pass `
 The editing rules live in `.claude/skills/documentary-editor/SKILL.md`.
 
 Reel sources: Minecraft 350 million copies (Guinness World Records, citing Mojang, 2025); D-Day 156,000 troops including airborne (Council on Foreign Relations: 156,115); population milestones (United Nations). Coastlines: Natural Earth. The creator, post and newspaper are fictional.
+
+## Web studio
+
+`node web/build.mjs` collects a browser version into `out/web`: play, scrub, edit the on-screen words, add a voice-over, export MP4 or audio. It renders on the viewer's graphics card, so it is far faster than the command line on a machine without one. Host the folder with any static server.

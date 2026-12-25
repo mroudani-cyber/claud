@@ -16,6 +16,8 @@ Read `films/reel/film.js` before building: it holds one working example of every
 5. **Look at the stills.** Fix framing, overlaps, readability. Check the middle of every transition and the first and last frame of each scene.
 6. **Render** `node render.js <name>` in the background, then check frames from the finished MP4 and its loudness. Send the MP4.
 
+**Fast path:** the web studio (`node web/build.mjs`, publish `out/web`) renders on the user's own graphics card. In the cloud, send a `--preview` (720p, ~8 min per 50 s) before a full 1080p render. Audio is always mixed separately in seconds and merged at the end.
+
 First run: `cd doc-studio && npm install`.
 
 ## Structure

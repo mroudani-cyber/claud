@@ -77,10 +77,7 @@ export class Studio {
     this.r.shadowMap.enabled = true;
     this.r.shadowMap.type = THREE.PCFSoftShadowMap;
     this.r.shadowMap.autoUpdate = false;
-    const rt = (ww, hh, depth) => new THREE.WebGLRenderTarget(Math.round(ww), Math.round(hh), { type: THREE.HalfFloatType, depthBuffer: depth, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter });
-    this.rt = rt;
-    this.A = rt(w, h, true); this.B = rt(w, h, true); this.acc = rt(w, h, false);
-    this.g = [rt(w / 4, h / 4), rt(w / 4, h / 4), rt(w / 16, h / 16), rt(w / 16, h / 16), rt(w / 4, h / 4), rt(w / 4, h / 4)];
+    this.targets();
     this.cam = new THREE.PerspectiveCamera(30, w / h, 0.05, 600);
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
     this.quad.frustumCulled = false;
@@ -90,6 +87,19 @@ export class Studio {
     this.mComp = mat(COMPOSITE, { A: null, B: null, p: 0, w: 1, kind: 0, c: new THREE.Vector2(.5, .5) }, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true });
     this.mBlur = mat(BLUR, { T: null, d: new THREE.Vector2(), cut: 0 });
     this.mFin = mat(FINISH, { T: null, G1: null, G2: null, M: null, seed: 0, fringe: 0, vig: 0, grain: 0, mist: 0, glow: 0, flick: 1, fade: 1, sat: 1, shadowTint: new THREE.Vector3(), lightTint: new THREE.Vector3() });
+  }
+
+  targets() {
+    const { w, h } = this;
+    const rt = (ww, hh, depth) => new THREE.WebGLRenderTarget(Math.round(ww), Math.round(hh), { type: THREE.HalfFloatType, depthBuffer: depth, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter });
+    this.rt = rt;
+    this.A = rt(w, h, true); this.B = rt(w, h, true); this.acc = rt(w, h, false);
+    this.g = [rt(w / 4, h / 4), rt(w / 4, h / 4), rt(w / 16, h / 16), rt(w / 16, h / 16), rt(w / 4, h / 4), rt(w / 4, h / 4)];
+  }
+
+  resize(w, h) {
+    [this.A, this.B, this.acc, ...this.g].forEach((t) => t.dispose());
+    Object.assign(this, { w, h }); this.r.setSize(w, h, false); this.targets();
   }
 
   draw(mat, target, clear = true) {
@@ -209,4 +219,8 @@ export function makeFilm({ shots, duration, fadeIn = .6, fadeOut = .8 }) {
     },
     fade: (t) => Math.min(1, t / fadeIn, Math.max(0, (duration - t) / fadeOut)),
   };
+}
+
+export function disposeFilm(film) {
+  for (const { shot } of film.list) shot.scene.traverse((o) => { o.geometry?.dispose(); o.shadow?.map?.dispose(); const m = o.material; if (!m) return; m.map?.dispose?.(); m.uniforms?.map?.value?.dispose?.(); m.dispose(); });
 }

@@ -41,7 +41,7 @@ function reverb(x, seed) {
   return y;
 }
 
-export function mix(cues, duration, { target = .89 } = {}) {
+export function mixTracks(cues, duration, { target = .89 } = {}) {
   const N = Math.ceil(duration * SR), L = new Float32Array(N), R = new Float32Array(N), wl = new Float32Array(N), wr = new Float32Array(N), duck = new Float32Array(N).fill(1);
   const bed = new Set(['drone', 'pad', 'wind', 'rumble']);
   for (const [t, name] of cues) if (name === 'hit') for (let i = 0, a = Math.floor(t * SR); i < SR * .7 && a + i < N; i++) duck[a + i] = Math.min(duck[a + i], .35 + .65 * (i / (SR * .7)));
@@ -51,8 +51,25 @@ export function mix(cues, duration, { target = .89 } = {}) {
   });
   const rl = reverb(wl, 0), rr = reverb(wr, 23); let pk = 0;
   for (let i = 0; i < N; i++) { const f = Math.min(1, (N - i) / SR); L[i] = Math.tanh((L[i] + rl[i] * .7) * 1.15) * f; R[i] = Math.tanh((R[i] + rr[i] * .7) * 1.15) * f; pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i])); }
-  const b = Buffer.alloc(44 + N * 4), k = target / (pk || 1) * 32767;
-  b.write('RIFF', 0); b.writeUInt32LE(36 + N * 4, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(2, 22); b.writeUInt32LE(SR, 24); b.writeUInt32LE(SR * 4, 28); b.writeUInt16LE(4, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(N * 4, 40);
-  for (let i = 0; i < N; i++) { b.writeInt16LE(Math.round(L[i] * k), 44 + i * 4); b.writeInt16LE(Math.round(R[i] * k), 46 + i * 4); }
-  return b;
+  const k = target / (pk || 1); for (let i = 0; i < N; i++) { L[i] *= k; R[i] *= k; }
+  return [L, R];
 }
+
+// Lay a voice-over (or music) on the effects; the effects dip while it speaks.
+export function addVoice([L, R], [vl, vr], { fx = 1, voice = 1, dip = .38 } = {}) {
+  const A = new Float32Array(L.length), B = new Float32Array(L.length); let e = 0;
+  for (let i = 0; i < L.length; i++) {
+    const a = (vl?.[i] || 0) * voice, b = (vr?.[i] || 0) * voice, v = Math.max(Math.abs(a), Math.abs(b)) > .012 ? 1 : 0;
+    e += (v - e) * (v ? 1 / 1500 : 1 / 16000); const g = fx * (1 - (1 - dip) * e), soft = (x) => (Math.abs(x) < .8 ? x : Math.sign(x) * (.8 + .19 * Math.tanh((Math.abs(x) - .8) / .19)));
+    A[i] = soft(L[i] * g + a); B[i] = soft(R[i] * g + b);
+  }
+  return [A, B];
+}
+
+export function wav([L, R]) {
+  const N = L.length, d = new DataView(new ArrayBuffer(44 + N * 4)), s = (o, t) => [...t].forEach((c, i) => d.setUint8(o + i, c.charCodeAt(0)));
+  s(0, 'RIFF'); d.setUint32(4, 36 + N * 4, true); s(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 2, true); d.setUint32(24, SR, true); d.setUint32(28, SR * 4, true); d.setUint16(32, 4, true); d.setUint16(34, 16, true); s(36, 'data'); d.setUint32(40, N * 4, true);
+  for (let i = 0; i < N; i++) { d.setInt16(44 + i * 4, L[i] * 32767, true); d.setInt16(46 + i * 4, R[i] * 32767, true); }
+  return new Uint8Array(d.buffer);
+}
+export const mix = (...a) => wav(mixTracks(...a));

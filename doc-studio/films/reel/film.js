@@ -7,6 +7,14 @@ import { S, DURATION } from './timeline.js';
 const { FONT, RED, canvas, texture, layer, card, text, words, stroke } = P;
 const scene = (...o) => { const s = new THREE.Scene(); s.add(...o); return s; };
 
+// Every word a person may want to change. '*' in front of a word makes it red.
+export const WORDS = {
+  headline: 'NOBODY NOTICED', deck: 'It was in the photograph the whole time', hook: 'Every story starts with *one *detail',
+  name: 'Example Creator', handle: '@example_creator', post: 'I never deleted anything.', verdict: 'GONE IN 7 MINUTES', tag: 'FICTIONAL EXAMPLE',
+  date: '6 JUNE 1944', big: '156,000 TROOPS', small: 'BY SEA AND AIR, IN ONE DAY', closing: "What's the *story?",
+};
+let T = WORDS;
+
 /* 1. COLD OPEN: a front page, one overlooked figure ------------------------ */
 function open() {
   const street = canvas(1500, 960, (g, w, h) => {
@@ -19,10 +27,10 @@ function open() {
   const ht = P.halftone(street, 8);
   const page = canvas(2400, 3120, (g, w, h) => {
     P.paper(g, w, h, 21, '#ddd2b8'); g.fillStyle = P.INK; g.textAlign = 'center';
-    g.font = FONT.news(150); g.fillText('The Daily Record', w / 2, 230); g.fillRect(120, 285, w - 240, 5); g.fillRect(120, 296, w - 240, 2);
+    g.font = FONT.news(150); g.fillText('The Daily Story', w / 2, 230); g.fillRect(120, 285, w - 240, 5); g.fillRect(120, 296, w - 240, 2);
     g.font = FONT.news(38, 400); g.textAlign = 'left'; g.fillText('No. 14,206', 130, 348); g.textAlign = 'center'; g.fillText('MORNING EDITION', w / 2, 348); g.textAlign = 'right'; g.fillText('TWO PENCE', w - 130, 348); g.fillRect(120, 372, w - 240, 3);
-    g.textAlign = 'center'; g.font = FONT.news(296); g.letterSpacing = '-6px'; g.fillText('NOBODY NOTICED', w / 2, 660, w - 250); g.letterSpacing = '0px';
-    g.font = 'italic ' + FONT.news(76, 400); g.fillText('It was in the photograph the whole time', w / 2, 790);
+    g.textAlign = 'center'; g.font = FONT.news(296); g.letterSpacing = '-6px'; g.fillText(T.headline, w / 2, 660, w - 250); g.letterSpacing = '0px';
+    g.font = 'italic ' + FONT.news(76, 400); g.fillText(T.deck, w / 2, 790, w - 300);
     g.drawImage(ht, 450, 880); g.strokeStyle = P.INK; g.lineWidth = 3; g.strokeRect(450, 880, 1500, 960);
     P.columns(g, 130, 885, 280, 950, 1, 3, 25); P.columns(g, 1990, 885, 280, 950, 1, 4, 25); P.columns(g, 130, 1930, w - 260, 1100, 5, 5, 25);
     P.blotch(g, w, h, 6, 77, '#5a3a12', .22, .2);
@@ -31,7 +39,7 @@ function open() {
   const desk = layer(texture(P.wood()), 34, 34, { reach: 10, ambient: .1 }).at(0, 1, -.5);
   const news = card(page, 10, 13, { lift: .3, reach: 9, ambient: .16, key: [-4, 7, 8] });
   const ring = stroke(Array.from({ length: 40 }, (_, i) => { const a = 1.2 - i / 39 * 6.9, k = 1 + i * .0026; return [fx + Math.cos(a) * .92 * k, fy + .12 + Math.sin(a) * 1.02 * k, .02]; }), .075, { opt: { ambient: .5, reach: 16 } });
-  const line = words('Every story starts with *one *detail', { h: .40, font: FONT.title(200, 800), color: '#fff', hot: '#ff3b3b', emissive: 1.25 }); line.position.set(.35, 3.05, 1.7);
+  const line = words(T.hook, { h: .40, maxW: 7, font: FONT.title(200, 800), color: '#fff', hot: '#ff3b3b', emissive: 1.25 }); line.position.set(.35, 3.05, 1.7);
   const bar = layer(canvas(8, 8, (g) => { const q = g.createLinearGradient(0, 0, 0, 8); q.addColorStop(0, '#0000'); q.addColorStop(.5, '#000d'); q.addColorStop(1, '#0000'); g.fillStyle = q; g.fillRect(0, 0, 8, 8); }), 16, 2.0).at(.35, 3.05, 1.5);
   bar.position.z = 1.5;
   const motes = P.dust(46, [[-6, 6], [-3, 7], [.6, 7]], 2, .045);
@@ -52,8 +60,8 @@ function avatar(g, x, y, r) { g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.c
 function expose() {
   const post = canvas(1800, 1150, (g, w, h) => {
     g.fillStyle = ui.bg; g.beginPath(); g.roundRect(0, 0, w, h, 60); g.fill(); g.strokeStyle = ui.line; g.lineWidth = 5; g.stroke(); avatar(g, 190, 190, 95);
-    g.fillStyle = '#fff'; g.font = FONT.title(74, 800); g.fillText('Example Creator', 330, 180); g.fillStyle = ui.dim; g.font = FONT.title(56, 500); g.fillText('@example_creator', 330, 256);
-    g.fillStyle = '#fff'; g.font = FONT.title(104, 700); g.letterSpacing = '-2px'; g.fillText('For the record:', 110, 470); g.fillText('I never deleted anything.', 110, 610); g.letterSpacing = '0px';
+    g.fillStyle = '#fff'; g.font = FONT.title(74, 800); g.fillText(T.name, 330, 180, 1300); g.fillStyle = ui.dim; g.font = FONT.title(56, 500); g.fillText(T.handle, 330, 256, 1300);
+    g.fillStyle = '#fff'; g.font = FONT.title(104, 700); g.letterSpacing = '-2px'; g.fillText('For the record:', 110, 470); g.fillText(T.post, 110, 610, 1260); g.letterSpacing = '0px';
     g.fillStyle = ui.dim; g.font = FONT.title(60, 500); g.fillText('3:12 AM  ·  14 March', 110, 790); g.fillStyle = ui.line; g.fillRect(110, 850, w - 220, 4);
     g.fillStyle = '#fff'; g.font = FONT.title(60, 800); g.fillText('41.2K', 110, 985); g.fillText('9,877', 640, 985); g.fillText('2.1M', 1150, 985); g.fillStyle = ui.dim; g.font = FONT.title(60, 500); g.fillText('likes', 300, 985); g.fillText('replies', 830, 985); g.fillText('views', 1310, 985);
   });
@@ -76,16 +84,16 @@ function expose() {
   const sag = (a, b) => [a, a.map((v, i) => (v + b[i]) / 2 - (i === 1 ? .45 : 0) + (i === 2 ? .15 : 0)), b];
   const s1 = stroke(sag(A, B), .055, { opt: { reach: 14, ambient: .4 } }), s2 = stroke(sag(B, C), .055, { opt: { reach: 14, ambient: .4, key: [5, 5, 7] } });
   // Highlighter: the same words again, dark on yellow, wiped in from the left.
-  const hl = layer(canvas(1400, 170, (g, w, h) => { const r = rng(5); g.fillStyle = '#ffd52e'; g.beginPath(); g.moveTo(8, 14); for (let x = 0; x <= w; x += 70) g.lineTo(x, 8 + r() * 10); for (let x = w; x >= 0; x -= 70) g.lineTo(x, h - 8 - r() * 10); g.closePath(); g.fill(); g.fillStyle = '#14120c'; g.font = FONT.title(104, 700); g.letterSpacing = '-2px'; g.fillText('I never deleted anything.', 40, 120); }), 5.6, .68, { emissive: .66 });
+  const hl = layer(canvas(1400, 170, (g, w, h) => { const r = rng(5); g.fillStyle = '#ffd52e'; g.beginPath(); g.moveTo(8, 14); for (let x = 0; x <= w; x += 70) g.lineTo(x, 8 + r() * 10); for (let x = w; x >= 0; x -= 70) g.lineTo(x, h - 8 - r() * 10); g.closePath(); g.fill(); g.fillStyle = '#14120c'; g.font = FONT.title(104, 700); g.letterSpacing = '-2px'; g.fillText(T.post, 40, 120, 1260); }), 5.6, .68, { emissive: .66 });
   const ring = stroke(Array.from({ length: 40 }, (_, i) => { const a = 2.6 - i / 39 * 6.8; return [-2.47 + Math.cos(a) * .80, -.20 + Math.sin(a) * (.33 + i * .001), 1.05]; }), .06, { color: '#ff2f3a', opt: { emissive: 1.4 } });
   c2.add(hl.at(-3.6 + .28 + 2.8, (575 - 575) / 250, .03));
   const cut = layer(canvas(1200, 1200, (g) => P.person(g, 600, 620, 820, { skin: '#17181d', rim: '#ff8468' })), 4.9, 4.9, { emissive: 1 }).at(-7.2, .45, .9);
-  const red = text('GONE IN 7 MINUTES', { h: .62, font: FONT.title(200, 900), color: '#ff3338', glow: '#ff0010', box: 'rgba(22,2,4,.93)', emissive: 1.3 });
+  const red = text(T.verdict, { h: .62, maxW: 8.6, font: FONT.title(200, 900), color: '#ff3338', glow: '#ff0010', box: 'rgba(22,2,4,.93)', emissive: 1.3 });
   const halo = P.glowSprite(13, '#ff1a24', .16);
   const motes = P.dust(40, [[-11, 13], [-3, 5], [2, 9]], 5, .05, '#ffd9d0', .5);
   const sc = scene(wall, c1, ...bits, s1, s2, c2, ring, c3, cut, halo, red, motes, ...near, pin(...A), pin(...B), pin(...C), new THREE.HemisphereLight('#ffe8d8', '#201010', 2.4));
   red.position.z = 1.75; halo.position.z = 1.3; motes.update(0);
-  const src = P.lensLabel(sc, 'FICTIONAL EXAMPLE'); P.stackByDepth(sc);
+  const src = P.lensLabel(sc, T.tag || ' '); P.stackByDepth(sc);
   return {
     look: 'crime', scene: sc,
     camera: rig({ pos: [-7.7, .5, 10.5], rot: [0, 3, 0], mm: 24, focus: 10.2, blur: .11 }, [
@@ -168,7 +176,7 @@ function game(studio) {
 function war(studio, data) {
   const W = 4096, HH = 3072, U = 102.4, lon0 = -5.0, k = 500, my = (la) => Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360)) * 180 / Math.PI, top = my(51.95);
   const px = (lo, la) => [(lo - lon0) * k, (top - my(la)) * k], geoP = (lo, la, y = .3) => { const [a, b] = px(lo, la); return [(a - W / 2) / U, y, (b - HH / 2) / U]; };
-  const land = feature(data.land, data.land.objects.land), path = new Path2D();
+  const land = data.land.type === 'Topology' ? feature(data.land, data.land.objects.land) : data.land, path = new Path2D();
   for (const f of land.features || [land]) for (const poly of f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates) for (const ring of poly) { if (!ring.some(([lo, la]) => lo > -12 && lo < 10 && la > 45 && la < 56)) continue; ring.forEach(([lo, la], i) => { const [x, y] = px(lo, Math.min(la, 84)); i ? path.lineTo(x, y) : path.moveTo(x, y); }); path.closePath(); }
   const sea = canvas(W, HH, (g) => {
     P.paper(g, W, HH, 61, '#6f8288'); g.globalCompositeOperation = 'multiply'; g.globalAlpha = .5; g.fillStyle = '#5c7580'; g.fillRect(0, 0, W, HH); g.globalCompositeOperation = 'source-over';
@@ -192,8 +200,8 @@ function war(studio, data) {
   const feed = [[-4.14, 50.33, -2.6, 50.05], [-2.45, 50.58, -1.8, 50.42], [-1.35, 50.75, -1.1, 50.6], [-.25, 50.80, -.5, 50.55]].map(([a, b, c, d]) => stroke([geoP(a, b, .24), geoP(c, d, .24), geoP(...Z, .24)], .13, { flat: true, dash: .34, color: '#b3202a', opt }));
   const run = beaches.map(([, lo, la], i) => stroke([geoP(...Z, .25), geoP(lerp(Z[0], lo, .5) + (i - 2) * .06, 49.85, .25), geoP(lo, la + .03, .25)], .17, { flat: true, color: RED, opt }));
   const flags = beaches.map(([n, lo, la], i) => { const g = new THREE.Group(), y = 1.1 + (i % 2 ? .75 : 0), t = text(n, { h: .34, font: FONT.title(200, 900), box: '#c01822', emissive: .95, pad: .4 }); const s = layer(canvas(4, 4, (c) => { c.fillStyle = '#e9e2d2'; c.fillRect(0, 0, 4, 4); }), .035, y, { emissive: .8 }).at(0, y / 2, 0); t.position.y = y; const sh = P.shadow(.9, .3, 1, .6).at(.25, .02, .1, -Math.PI / 2); g.add(sh, s, t); const p = geoP(lo, la - .01, .18); g.position.set(...p); return g; });
-  const date = text('6 JUNE 1944', { h: 1.25, font: FONT.news(220), color: '#fff6e2', emissive: 1.15 }), [zx, , zz] = geoP(-1.35, 50.36);
-  const big = text('156,000 TROOPS', { h: 1.3, font: FONT.title(220, 900), color: '#fff', emissive: 1.3 }), small = text('BY SEA AND AIR, IN ONE DAY', { h: .52, font: FONT.title(200, 700), track: .1, color: '#ffd7c4', emissive: 1.2 });
+  const date = text(T.date, { h: 1.25, maxW: 8.8, font: FONT.news(220), color: '#fff6e2', emissive: 1.15 }), [zx, , zz] = geoP(-1.35, 50.36);
+  const big = text(T.big, { h: 1.3, maxW: 12, font: FONT.title(220, 900), color: '#fff', emissive: 1.3 }), small = text(T.small, { h: .52, maxW: 11, font: FONT.title(200, 700), track: .1, color: '#ffd7c4', emissive: 1.2 });
   const nor = geoP(-.7, 49.35), smoke = Array.from({ length: 12 }, (_, i) => { const r = rng(90 + i); return Object.assign(layer(canvas(256, 256, (g) => { for (let j = 0; j < 26; j++) { const x = 128 + (r() - .5) * 110, y = 128 + (r() - .5) * 90, s = 20 + r() * 46, q = g.createRadialGradient(x, y, 0, x, y, s); q.addColorStop(0, 'rgba(150,140,128,.11)'); q.addColorStop(1, 'transparent'); g.fillStyle = q; g.fillRect(0, 0, 256, 256); } }), 7, 4.5, { ambient: .5, reach: 26, key: [2, 14, 12] }), { userData: { x: nor[0] - 8 + r() * 16, y: 1 + r() * 2, z: nor[2] - 3 + r() * 9, v: .15 + r() * .3 } }); });
   const motes = P.dust(50, [[-8, 12], [.6, 7], [-6, 14]], 14, .06, '#ffe2b8', .5);
   const sc = scene(desk, ...L, ...feed, ...run, ...flags, date, big, small, ...smoke, motes), src = P.lensLabel(sc, 'TROOP TOTAL: COUNCIL ON FOREIGN RELATIONS');
@@ -263,7 +271,7 @@ function wall(stills) {
   const floor = layer(canvas(64, 64, (g) => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#1a1d26'); q.addColorStop(1, '#050507'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }), 130, 60, { emissive: .5 }).at(0, -12, 20, -Math.PI / 2);
   const back = layer(texture(canvas(1024, 512, (g, w, h) => { g.fillStyle = '#1b1e26'; g.fillRect(0, 0, w, h); P.blotch(g, w, h, 30, 9, '#000', .5); P.speckle(g, w, h, 20000, 3, '#556', .25); })), 130, 70, { reach: 40, ambient: .12, key: [0, 10, 26] }).at(0, 6, -2);
   const dim = layer(canvas(64, 64, (g) => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#000e'); q.addColorStop(.6, '#000b'); q.addColorStop(1, '#0000'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }), 62, 24, {});
-  const q = words("What's the *story?", { h: 4.0, font: FONT.title(260, 900), color: '#fff', hot: '#ff3540', emissive: 1.35 });
+  const q = words(T.closing, { h: 4.0, maxW: 30, font: FONT.title(260, 900), color: '#fff', hot: '#ff3540', emissive: 1.35 });
   const motes = P.dust(60, [[-22, 22], [-6, 16], [6, 44]], 31, .12, '#cdd8ff', .5);
   return {
     look: 'clean', scene: P.stackByDepth((dim.at(0, 3, 10.5), q.position.set(0, 2.9, 12), motes.update(0), scene(back, floor, ...rest, main, dim, q, motes))), bg: 0x030304,
@@ -275,9 +283,10 @@ function wall(stills) {
   };
 }
 
-export async function build(studio, { noWall = false } = {}) {
-  const data = { land: await (await fetch('/node_modules/world-atlas/land-10m.json')).json() };
-  const a = open(), b = expose(), c = game(studio), d = war(studio, data), e = society();
+export async function build(studio, { noWall = false, land = '/node_modules/world-atlas/land-10m.json', text: own = {}, step = async () => {} } = {}) {
+  T = { ...WORDS, ...own };
+  const data = { land: await (await fetch(land)).json() };
+  await step(.1); const a = open(); await step(.25); const b = expose(); await step(.4); const c = game(studio); await step(.6); const d = war(studio, data); await step(.8); const e = society(); await step(.88);
   const shots = [
     { shot: a, start: S.open },
     { shot: b, start: S.expose, transition: { kind: 'push', dur: .7 } },
