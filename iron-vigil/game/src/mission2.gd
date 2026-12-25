@@ -145,18 +145,32 @@ func shelling( spots: Array ):  # one after the other, never without a warning: 
 		shoot_( q ); await wait( 5.2 )
 # ---- the story
 func onride() -> bool: return me.ride != null
+var from := 0   # where the story is taken up again
+func skip():  # the earlier stretches are behind him: the truck is gone, the machine stands by him
+	beat = from; marked = true
+	for o in ones: o.queue_free()
+	ones.clear(); lorry.position = Vector3( 231, 0, -4.6 ); bike.carried = false; bike.stand = 0.; bike.solid.collision_layer = 3; bike.u = 0.; me.uses[ 0 ].on = true; for g in me.me.guns.values(): g.spare = int( g.K.mag ) * 6
+	var q: Array = { 1: [ Vector3( 44, 0, 1.6 ), -90. ], 2: [ Vector3( -4., 0, -8. ), -60. ], 3: [ Vector3( 8., 0, -1. ), 90. ] }[ from ]; save( q[ 0 ], q[ 1 ] ); me.position = cp; me.yy = 0.; for x in [ "ty", "ay", "cy" ]: me.set( x, cpyaw )
+	bike.position = Vector3( cp.x + 1.4, 0, cp.z - 2.2 ); bike.yaw = cpyaw; await wait( .5 ); create_tween().tween_property( veil, "color:a", 0., 1.2 )
 func run():
-	beat = 0; me.position = FROM; me.yy = FROM.y; for x in [ "ty", "ay", "cy" ]: me.set( x, FACE )
-	await wait( .6 ); title( "THE LONG STREET", "Varenholm, Salt Street     3 November 2030, 08:21", 4.2 ); await wait( 1.2 ); var s := create_tween(); s.tween_property( veil, "color:a", 0., 3.2 ); save( FROM, FACE ); flow_n = 1200; await wait( 3.0 )
-	for g in me.me.guns.values(): g.spare = int( g.K.mag ) * 6
-	await lines_( [ "q20", "k20", "q21", "k21", "q22", "k22" ], .3 ); deliver(); await say( "q23" ); aim_( "The green truck", lorry.position ); while not marked: if lorry != null: target = lorry.position + Vector3( 0, 3.9, 0 ); await tick
-	var talked := false; var words := func(): var o: Vector3 = oskar.position + Vector3( 0, 1.6, 0 ); var i: Vector3 = ida.position + Vector3( 0, 1.5, 0 ); await lines_( [ [ "o02", o ], "k23", [ "i02", i ], [ "o03", o ], "k24", [ "i03", i ] ], .3 )
-	await until( func(): return me.position.distance_to( bike.position ) < 5. or onride() ); if not onride(): await words.call()
-	aim_( "Get on", bike.position + Vector3( 0, 1., 0 ) ); await until( onride ); beat = 1; bikecp = Vector3.INF; aim_( "Ride to the square", Vector3( -4, 1.2, 0 ) ); lines_( [ "q24", "k25" ] ); halb = true
-	men( [ [ Vector3( -14.5, .02, -5.6 ), 70. ], [ Vector3( -19., .02, 3.4 ), 95. ], [ Vector3( -8.5, .02, -12.4 ), 40. ], [ Vector3( -31.6, .02, -3.4 ), 85. ], [ Vector3( -9.4, .02, 13.6 ), 140. ], [ Vector3( -26., .02, 12. ), 100. ] ] ); await until( func(): return me.position.x < 30. ); save( Vector3( 24.9, .0, -4.1 ), -90. ); bikecp = Vector3( 23.4, 0, .6 ); bikeyaw = -90.; pack()
-	await until( down ); halb = false; await wait( .9 ); await say( "k26" ); beat = 2; spec = []; save( Vector3( -4., .0, -8. ), -60. ); bikecp = Vector3( -1.5, 0, -3. ); aim_( "Gun truck from the north side", Vector3( -30, 2, 28 ) ); enter(); await lines_( [ "q25", "k27" ], .2 )
-	await until( func(): return raider.path.is_empty() or gunfoe != null and gunfoe.dead ); var out_ := [ [ Vector3( -23.6, .02, 14.2 ), 130. ], [ Vector3( -20.4, .02, 14.8 ), 120. ] ]; for q in out_: var f = w.foe( q[ 0 ], q[ 1 ] ); wave.append( f ); f.far_see = 62.; f.known( me.position )
-	spec = out_; target = Vector3.INF; await until( down ); with_gun = false; raider.off = true; blasts.fire( Vector3( 0, 1.1, 1.6 ), .8, 1.5, 22., 1e9, Vector2( -7, 2 ), 1.1, raider ); await wait( 1.2 ); await say( "q26" )
+	if from == 0:
+		beat = 0; me.position = FROM; me.yy = FROM.y; for x in [ "ty", "ay", "cy" ]: me.set( x, FACE )
+		await wait( .6 ); title( "THE LONG STREET", "Varenholm, Salt Street     3 November 2030, 08:21", 4.2 ); await wait( 1.2 ); var s := create_tween(); s.tween_property( veil, "color:a", 0., 3.2 ); save( FROM, FACE ); flow_n = 1200; await wait( 3.0 )
+		for g in me.me.guns.values(): g.spare = int( g.K.mag ) * 6
+		await lines_( [ "q20", "k20", "q21", "k21", "q22", "k22" ], .3 ); deliver(); await say( "q23" ); aim_( "The green truck", lorry.position ); while not marked: if lorry != null: target = lorry.position + Vector3( 0, 3.9, 0 ); await tick
+		var talked := false; var words := func(): var o: Vector3 = oskar.position + Vector3( 0, 1.6, 0 ); var i: Vector3 = ida.position + Vector3( 0, 1.5, 0 ); await lines_( [ [ "o02", o ], "k23", [ "i02", i ], [ "o03", o ], "k24", [ "i03", i ] ], .3 )
+		await until( func(): return me.position.distance_to( bike.position ) < 5. or onride() ); if not onride(): await words.call()
+	else: await skip()
+	if from < 2:
+		aim_( "Get on", bike.position + Vector3( 0, 1., 0 ) ); await until( onride );
+		beat = 1; bikecp = Vector3.INF; aim_( "Ride to the square", Vector3( -4, 1.2, 0 ) ); lines_( [ "q24", "k25" ] ); halb = true
+		men( [ [ Vector3( -14.5, .02, -5.6 ), 70. ], [ Vector3( -19., .02, 3.4 ), 95. ], [ Vector3( -8.5, .02, -12.4 ), 40. ], [ Vector3( -31.6, .02, -3.4 ), 85. ], [ Vector3( -9.4, .02, 13.6 ), 140. ], [ Vector3( -26., .02, 12. ), 100. ] ] ); await until( func(): return me.position.x < 30. ); save( Vector3( 24.9, .0, -4.1 ), -90. ); bikecp = Vector3( 23.4, 0, .6 ); bikeyaw = -90.
+		if from == 0: pack()
+		await until( down ); halb = false; await wait( .9 ); await say( "k26" );
+	if from < 3:
+		beat = 2; spec = []; save( Vector3( -4., .0, -8. ), -60. ); bikecp = Vector3( -1.5, 0, -3. ); aim_( "Gun truck from the north side", Vector3( -30, 2, 28 ) ); enter(); await lines_( [ "q25", "k27" ], .2 )
+		await until( func(): return raider.path.is_empty() or gunfoe != null and gunfoe.dead ); var out_ := [ [ Vector3( -23.6, .02, 14.2 ), 130. ], [ Vector3( -20.4, .02, 14.8 ), 120. ] ]; for q in out_: var f = w.foe( q[ 0 ], q[ 1 ] ); wave.append( f ); f.far_see = 62.; f.known( me.position )
+		spec = out_; target = Vector3.INF; await until( down ); with_gun = false; raider.off = true; blasts.fire( Vector3( 0, 1.1, 1.6 ), .8, 1.5, 22., 1e9, Vector2( -7, 2 ), 1.1, raider ); await wait( 1.2 ); await say( "q26" )
 	beat = 3; spec = []; save( Vector3( 8., .0, -1. ), 90. ); bikecp = Vector3( 10., 0, 1. ); aim_( "Back down the street. Hold it for four minutes", Vector3( 79, 1.2, 0 ) ); lines_( [ "r20", "k28" ] ); await until( func(): return me.position.x > 70. ); save( Vector3( 82., .0, -1.6 ), -90. ); bikecp = Vector3( 86., 0, 1.4 ); bikeyaw = 90.; flow_n = 0; target = Vector3.INF; goal.text = "Hold the street"; goalt = 0.
 	var a := tank( Vector3( -32, 0, 73 ), 180. ); a.d.go( PackedVector3Array( [ Vector3( -32, 0, 56 ), Vector3( -31, 0, 26 ), Vector3( -26, 0, 9 ), Vector3( -11, 0, 1.5 ), Vector3( 3, 0, 0 ) ] ), 6. ); var b := tank( Vector3( -32, 0, 84 ), 180. ); act_( 7., func( t: float ): if t > 6.9 and b.d.path.is_empty(): b.d.go( PackedVector3Array( [ Vector3( -32, 0, 56 ), Vector3( -31, 0, 28 ), Vector3( -28, 0, 14 ), Vector3( -19, 0, 4.2 ) ] ), 6. ) )
 	men( [ [ Vector3( 33., .02, -5.6 ), 90. ], [ Vector3( 30., .02, 5.7 ), 90. ], [ Vector3( 26., .02, -5.9 ), 90. ], [ Vector3( 22., .02, 6. ), 90. ] ] ); push_(); await lines_( [ "q27", "k29" ], .2 ); var t0 := T; await until( func(): return down() or T - t0 > 70. * pace )
@@ -165,7 +179,7 @@ func run():
 	save( Vector3( 88., .0, -1. ), 90. ); aim_( "Get over the bridge", Vector3( 222, 1.4, 0 ) ); say( "k30" ); a.d.go( PackedVector3Array( [ Vector3( 60, 0, 0 ), Vector3( 122, 0, 0 ), Vector3( 150, 0, 0 ) ] ), 6.5 ); b.d.go( PackedVector3Array( [ Vector3( -4, 0, 1 ), Vector3( 60, 0, 0 ), Vector3( 104, 0, 0 ) ] ), 5.5 ); chase()
 	await until( func(): return me.position.x > 214. ); beat = 5; target = Vector3.INF; goal.text = ""; me.health = 1.; await wait( 1.2 ); await say( "r23", friends[ 0 ].f.pos + Vector3( 0, 1.7, 0 ) ); aim_( "Look back", Vector3( 180, 2, 0 ) ); var t1 := T; await until( func(): return me.cam.global_position.direction_to( Vector3( 180, 2, 0 ) ).dot( -me.cam.global_basis.z ) > .8 or T - t1 > 8. )
 	target = Vector3.INF; goal.text = ""; await say( "k31" ); await blow(); await wait( 5. ); me.god = true
-	await lines_( [ "q28", "k32", "q29", "k33", "q30" ], .7 ); over = true; me.want.move = Vector2.ZERO; s = create_tween(); s.tween_property( veil, "color:a", 1., 2.6 ); await wait( 3. ); await title( "IRON VIGIL", "Next: House Rules", 5. ); if ended.is_valid(): ended.call()
+	await lines_( [ "q28", "k32", "q29", "k33", "q30" ], .7 ); over = true; me.want.move = Vector2.ZERO; var s := create_tween(); s.tween_property( veil, "color:a", 1., 2.6 ); await wait( 3. ); await title( "IRON VIGIL", "Next: House Rules", 5. ); if ended.is_valid(): ended.call()
 func push_(): for f in wave: f.known( me.position ); f.goto( Vector3( f.position.x + 20., 0, f.position.z ), true )
 func chase():  # shells fall behind him, never on him
 	while beat == 4 and not over:

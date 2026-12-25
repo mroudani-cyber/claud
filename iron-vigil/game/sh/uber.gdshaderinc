@@ -17,6 +17,7 @@ uniform float thru = 0.;
 uniform float bump = 1.;
 uniform float worn = 1.;
 uniform float skin_ = 0.; uniform float etch_ = 1.;   // metres across the sheet of ornament ( in tr: relief, gold, black )
+global uniform vec3 town;      // where the town's own corner lies
 global uniform float wet;     // how wet the open ground is, 0 .. 1
 global uniform float rain;    // drops falling now, 0 .. 1
 global uniform vec4 cut;      // a front of darkness: x, z of its way ; what lies behind w has no power ( y: how sharp )
@@ -62,9 +63,9 @@ float h31( vec3 p ) { p = fract( p * .1031 ); p += dot( p, p.zyx + 31.32 ); retu
 float n3( vec3 p ) { vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3. - 2. * f ); return mix( mix( mix( h31( i ), h31( i + vec3( 1, 0, 0 ) ), f.x ), mix( h31( i + vec3( 0, 1, 0 ) ), h31( i + vec3( 1, 1, 0 ) ), f.x ), f.y ), mix( mix( h31( i + vec3( 0, 0, 1 ) ), h31( i + vec3( 1, 0, 1 ) ), f.x ), mix( h31( i + vec3( 0, 1, 1 ) ), h31( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }
 vec2 drops( vec2 p ) {  // rings of rain on still water : slope
 	vec2 s = vec2( 0. ); for( int i = 0; i < 3; i++ ) { vec2 q = p * ( 3.1 + float( i ) * .9 ) + float( i ) * 7.3, c = floor( q ); float h = h31( vec3( c, float( i ) ) ), t = now * ( .9 + .5 * h ) + h * 17., k = floor( t ); vec2 o = vec2( h31( vec3( c, k + 3.1 ) ), h31( vec3( c, k + 9.7 ) ) ) * .7 + .15, d = fract( q ) - o; float r = length( d ), f = fract( t ), w = ( r - f * .42 ) * 46.; s += d / max( r, .02 ) * sin( w ) * exp( -w * w * .09 ) * ( 1. - f ) * smoothstep( .5, .32, max( abs( fract( q.x ) - .5 ), abs( fract( q.y ) - .5 ) ) ) * step( h31( vec3( c, k ) ), rain ); } return s; }
+uniform vec3 blo = vec3( -60., -.05, -7.7 ); uniform vec3 bhi = vec3( 300., 17., 7.7 );
 #ifdef OPENAIR
 // what stands around a person in the open, for things that mirror: wet ground, house fronts with their windows, the lit clouds, the lamps. Nothing is drawn twice, it is worked out from the light that lies there
-uniform vec3 blo = vec3( -60., -.05, -7.7 ); uniform vec3 bhi = vec3( 300., 17., 7.7 );
 vec3 lies( vec3 p, vec3 n, float pw ) { vec3 q = clamp( ( p - plo ) / ( phi - plo ), 0., 1. ) * ( pn - 1. ) / pn + .5 / pn; vec4 a0 = texture( p0, q ), a1 = texture( p1, q ), a2 = texture( p2, q ); return ( a0.rgb * flash.rgb + ( a1.rgb + a2.rgb ) * pw ) * geo( vec3( a0.a, a1.a, a2.a ), n ); }
 vec3 around( vec3 p, vec3 d, float ro, float pw, vec3 lit ) {
 	float s = .015 + ro * .9; vec3 iv = 1. / ( abs( d ) + 1e-4 ); float tx = ( d.x > 0. ? bhi.x - p.x : p.x - blo.x ) * iv.x, tz = ( d.z > 0. ? bhi.z - p.z : p.z - blo.z ) * iv.z, tw = max( .2, min( tx, tz ) ), tg = max( .02, p.y - blo.y ) / max( -d.y, 1e-3 );
@@ -223,8 +224,8 @@ void fragment() {
 #ifndef SMOOTH
 		hi = a.a;
 #endif
-		float w1 = vis * mix( .45 + .45 * smoothstep( .35, .75, n3( wp * vec3( 1.7, .35, 1.7 ) ) ), 1., up ), por = smoothstep( .25, .75, ro ) * ( 1. - metal ), big = n3( vec3( wp.xz * .23, 3. ) ) * .62 + n3( vec3( wp.xz * .81, 7. ) ) * .38, pud = smoothstep( .985, 1., wn0.y ) * smoothstep( .0, .10, big * 1.05 + ( 1. - hi ) * .30 - .74 + .20 * wet ) * vis;
-		alb *= mix( vec3( 1. ), mix( vec3( .52 ), alb * .5 + .36, .3 ), w1 * por ); ro = mix( ro, mix( .34, .14, up ) + ro * .12, w1 * .92 ); alb *= mix( 1., .62, pud ); ro = mix( ro, .025, pud ); sf0 = mix( sf0, .021, pud ); vec3 wnn = wn; vec2 dr = up > .8 && length( VERTEX ) < 34. ? drops( wp.xz ) * .16 : vec2( 0. ); wnn = normalize( mix( wnn, wn0, pud * .97 ) + vec3( dr.x, 0., dr.y ) * pud ); N = normalize( mat3( VIEW_MATRIX ) * wnn ); ndv = clamp( dot( N, VIEW ), 0., 1. );
+		float w1 = vis * mix( .45 + .45 * smoothstep( .35, .75, n3( wp * vec3( 1.7, .35, 1.7 ) ) ), 1., up ), por = smoothstep( .25, .75, ro ) * ( 1. - metal ), big = n3( vec3( wp.xz * .23, 3. ) ) * .62 + n3( vec3( wp.xz * .81, 7. ) ) * .38, fw_ = length( fwidth( wp.xz ) ), low_ = wp.y - town.y - ( abs( wp.z - town.z ) < 4.62 && wp.x > town.x && wp.x < town.x + 118. ? -.088 : -.029 ), deep = ( big - .5 ) * .085 - ( abs( low_ ) < .3 ? low_ : .012 ) - ( mix( hi, .5, smoothstep( .006, .03, fw_ ) ) - .5 ) * .014, ed_ = .004 + .03 * fw_, pud = smoothstep( .985, 1., wn0.y ) * smoothstep( -ed_, ed_, deep ) * smoothstep( .3, .8, wet ) * vis;
+		alb *= mix( vec3( 1. ), mix( vec3( .52 ), alb * .5 + .36, .3 ), w1 * por ); ro = mix( ro, mix( .34, .14, up ) + ro * .12, w1 * .92 ); alb *= mix( 1., .62, pud ); ro = mix( ro, .025 + .05 * smoothstep( .004, .016, fw_ ), pud ); sf0 = mix( sf0, .021, pud ); vec3 wnn = wn; vec2 dr = up > .8 && length( VERTEX ) < 34. && fw_ < .016 ? drops( wp.xz ) * .16 * smoothstep( .016, .004, fw_ ) : vec2( 0. ); wnn = normalize( mix( wnn, wn0, pud * .97 ) + vec3( dr.x, 0., dr.y ) * pud ); N = normalize( mat3( VIEW_MATRIX ) * wnn ); ndv = clamp( dot( N, VIEW ), 0., 1. );
 	}
 #endif
 	alb += sheen * ( 1. - alb ) * pow( 1. - ndv, 4. );

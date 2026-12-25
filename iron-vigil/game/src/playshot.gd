@@ -31,7 +31,7 @@ func people():
 	if OS.has_environment( "MIS" ):   # the first mission with its people: MIS="x,y,z,yaw;..." soldiers, SAY=a line under the picture
 		var F := {}
 		for n in [ "InterDisplay-Thin", "InterDisplay-Light", "Inter-Regular", "Inter-Medium", "Inter-SemiBold" ]: F[ n.get_slice( "-", 1 ) ] = load( "res://type/%s.otf" % n )
-		var cl2 := CanvasLayer.new(); get_root().add_child( cl2 ); var hud := Control.new(); hud.set_anchors_preset( Control.PRESET_FULL_RECT ); cl2.add_child( hud ); ms = load( "res://src/mission1.gd" ).new(); get_root().add_child( ms ); ms.setup( w, hud, F ); ms.veil.color.a = 0.
+		var cl2 := CanvasLayer.new(); get_root().add_child( cl2 ); var hud := Control.new(); hud.set_anchors_and_offsets_preset( Control.PRESET_FULL_RECT ); cl2.add_child( hud ); ms = load( "res://src/mission1.gd" ).new(); get_root().add_child( ms ); ms.setup( w, hud, F ); ms.veil.color.a = 0.
 		for q in OS.get_environment( "MIS" ).split( ";", false ): var v := q.split_floats( "," ); if v.size() > 3: w.foe( Vector3( v[ 0 ], v[ 1 ], v[ 2 ] ), v[ 3 ] )
 		if OS.has_environment( "SAY" ): var L: Dictionary = ms.lines[ OS.get_environment( "SAY" ) ]; ms.subs.text = "%s:  %s" % [ L.who, L.say ]
 		if OS.has_environment( "OPEN" ): for i_ in OS.get_environment( "OPEN" ).split_floats( "," ): for q in w.doors.all: if w.doors.all.find( q ) == int( i_ ): q.lock = false; q.hold = false; w.doors.use( q )
@@ -50,7 +50,7 @@ func _process( _d ) -> bool:
 	if wait == 0: w._process( 1. if i > 0 else 9. ); if i == 0: w.exp_ = w.pl.meter( w.me.cam.global_transform ) * 1.1; w.env.tonemap_exposure = w.exp_
 	if wait == 0 and w.nvg:
 		w.nvs = 1.; w.me.me.body.nv = 1.; w.env.tonemap_exposure = w.exp_ * World.gain( w.exp_ )
-		if ov == null: var cl := CanvasLayer.new(); get_root().add_child( cl ); ov = ColorRect.new(); ov.set_anchors_preset( Control.PRESET_FULL_RECT ); var om := ShaderMaterial.new(); om.shader = load( "res://fx/nvg.gdshader" ); ov.material = om; cl.add_child( ov )
+		if ov == null: var cl := CanvasLayer.new(); get_root().add_child( cl ); ov = ColorRect.new(); ov.set_anchors_and_offsets_preset( Control.PRESET_FULL_RECT ); var om := ShaderMaterial.new(); om.shader = load( "res://fx/nvg.gdshader" ); ov.material = om; cl.add_child( ov )
 	if ov: Main.goggled( ov, ov.material, w )
 	wait += 1
 	if wait > ( 18 if i == 0 else 2 ): get_root().get_texture().get_image().save_png( "%s_%d.png" % [ out, i ] ); print( "shot %d t %.2f at %.1f s, pos %s room %s hint %s, exposure %.2f, %d puffs, %d chips, %d holes" % [ i, T, Time.get_ticks_msec() / 1000., w.me.position, w.pl.where( w.me.position ), w.me.near_.get( "say", "" ), w.exp_, w.fx.puffs.size(), w.fx.chips.size(), w.fx.nh ] ); i += 1; wait = -1

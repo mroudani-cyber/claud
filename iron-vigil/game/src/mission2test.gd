@@ -9,6 +9,7 @@ func _process( dt: float ) -> bool:
 		t0 = Time.get_ticks_msec(); w = World.new(); get_root().add_child( w ); w.setup( "varen", Mission.FROM, Mission.FACE ); print( "place %.1f s" % ( ( Time.get_ticks_msec() - t0 ) / 1000. ) ); var F := {}
 		for f in [ "InterDisplay-Thin", "InterDisplay-Light", "Inter-Regular", "Inter-Medium", "Inter-SemiBold" ]: F[ f.get_slice( "-", 1 ) ] = load( "res://type/%s.otf" % f )
 		var hud := Control.new(); hud.size = Vector2( 1280, 720 ); get_root().add_child( hud ); ms = Mission.new(); get_root().add_child( ms ); ms.setup( w, hud, F ); ms.pace = .12; ms.ended = func(): ends = true
+		if OS.has_environment( "FROM" ): ms.from = int( OS.get_environment( "FROM" ) )
 		ms.run(); print( "ready %.1f s" % ( ( Time.get_ticks_msec() - t0 ) / 1000. ) ); t0 = Time.get_ticks_msec()
 	if n < 4: return false
 	T += dt; var m = w.me
@@ -38,8 +39,8 @@ func play( dt: float, m ):
 	if m.me.gun.rounds < 12 and m.me.gun.spare > 0 and fmod( T, .5 ) < dt: m.act.append( "reload" )
 	if ms.beat == 5: look( m, Vector3( 180, 2, 0 ) - eye, 1. ); return
 	if to == Vector3.INF: return
-	if ms.marked and ms.beat in [ 0, 3, 4 ] and ( ms.beat == 0 or m.position.distance_to( ms.bike.position ) < 14. and m.position.distance_to( to ) > 25. ): to = ms.bike.position - Vector3( 0, 0, 1.2 )
-	if ms.marked and m.position.distance_to( ms.bike.position ) < 2.2 and ms.beat in [ 0, 3, 4 ]:
+	if ms.marked and ( ms.beat in [ 0, 3, 4 ] or ms.from == 1 and ms.beat == 1 and rode < 1. ) and ( ms.beat < 2 or m.position.distance_to( ms.bike.position ) < 14. and m.position.distance_to( to ) > 25. ): to = ms.bike.position - Vector3( 0, 0, 1.2 )
+	if ms.marked and m.position.distance_to( ms.bike.position ) < 2.2 and ( ms.beat in [ 0, 3, 4 ] or ms.from == 1 and ms.beat == 1 and rode < 1. ):
 		look( m, ms.bike.position + Vector3( 0, .8, 0 ) - eye, .6 )
 		if not m.near_.is_empty() and m.near_.k == "own" and usew <= 0.: usew = 1.; m.act.append( "use" )
 	wt -= dt; if wt <= 0. or goal.distance_to( to ) > 2.: wt = 1.5; goal = to; way = nav().way( m.position, to ); wi = 1

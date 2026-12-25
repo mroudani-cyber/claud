@@ -1,6 +1,6 @@
 extends Node
 # main.gd : title, settings, pause, what is written over the picture, and the player's hands on keyboard, mouse or gamepad
-const World := preload( "res://src/world.gd" ); const TALES := [ { name = "First Rain", script = preload( "res://src/mission1.gd" ), place = "salt14", at = Vector3( 9.1, -3.06, 1.35 ), yaw = 0. }, { name = "The Long Street", script = preload( "res://src/mission2.gd" ), place = "varen", at = Vector3( 60.2, .03, 6.3 ), yaw = -118. } ]; static var which := -1; static var straight := false; var reached := 0; const Touch := preload( "res://src/touch.gd" ); var pad: Control; var hand := false; var ms: Node; const CFG := "user://settings.cfg"
+const World := preload( "res://src/world.gd" ); const TALES := [ { name = "First Rain", script = preload( "res://src/mission1.gd" ), place = "salt14", at = Vector3( 9.1, -3.06, 1.35 ), yaw = 0. }, { name = "The Long Street", script = preload( "res://src/mission2.gd" ), place = "varen", at = Vector3( 60.2, .03, 6.3 ), yaw = -118. } ]; static var which := -1; static var straight := false; var reached := 0; static var part := 0; const Touch := preload( "res://src/touch.gd" ); var pad: Control; var hand := false; var ms: Node; const CFG := "user://settings.cfg"
 var w: Node3D; var F := {}; var ui: CanvasLayer; var hud: Control; var menu: Control; var box: VBoxContainer; var head: Label; var cover: ColorRect; var busy: Label; var todo := 0; var note: Label; var state := "load"; var n := 0; var ammo: Label; var hint: Label; var tell: Label; var hurt: ColorRect; var tc: Camera3D; var tt := 0.; var tellt := 0.
 var S := { full = true, vsync = true, scale = 1., aa = 2, shadow = 2, ao = true, sens = .10, fov = 58., vol = .9, invert = false, glow = true, count = false, smooth = true }
 func font( k: String ) -> Font: return F[ k ]
@@ -10,27 +10,27 @@ func _ready():
 	var c := ConfigFile.new()
 	if c.load( CFG ) == OK:
 		for k in S: S[ k ] = c.get_value( "s", k, S[ k ] )
-	reached = clampi( int( c.get_value( "s", "reached", 0 ) ), 0, TALES.size() - 1 ); if which < 0: which = reached
+	reached = clampi( int( c.get_value( "s", "reached", 0 ) ), 0, TALES.size() - 1 ); if which < 0: which = reached; part = int( c.get_value( "s", "part", 0 ) )
 	for a in OS.get_cmdline_user_args(): if a.begins_with( "--mission=" ): which = clampi( int( a.get_slice( "=", 1 ) ) - 1, 0, TALES.size() - 1 ); reached = maxi( reached, which )
 	hand = Touch.phone()
 	if hand and c.get_value( "s", "phone", 0 ) != 1: S.merge( { scale = .67, aa = 1, shadow = 1, ao = false, fov = 58., smooth = true }, true )
 	if hand: S.ao = false; S.vsync = true; get_tree().quit_on_go_back = false
 	if "--window" in OS.get_cmdline_user_args(): S.full = false
-	process_mode = Node.PROCESS_MODE_ALWAYS; ui = CanvasLayer.new(); add_child( ui ); hud = Control.new(); hud.set_anchors_preset( Control.PRESET_FULL_RECT ); hud.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child( hud ); hud.visible = false
-	nvr = ColorRect.new(); nvr.set_anchors_preset( Control.PRESET_FULL_RECT ); nvr.mouse_filter = Control.MOUSE_FILTER_IGNORE; nvm = ShaderMaterial.new(); nvm.shader = load( "res://fx/nvg.gdshader" ); nvr.material = nvm; nvr.visible = false; hud.add_child( nvr )
-	hurt = ColorRect.new(); hurt.set_anchors_preset( Control.PRESET_FULL_RECT ); hurt.color = Color( .3, 0, 0, 0 ); hurt.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child( hurt )
+	process_mode = Node.PROCESS_MODE_ALWAYS; ui = CanvasLayer.new(); add_child( ui ); hud = Control.new(); hud.set_anchors_and_offsets_preset( Control.PRESET_FULL_RECT ); hud.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child( hud ); hud.visible = false
+	nvr = ColorRect.new(); nvr.set_anchors_and_offsets_preset( Control.PRESET_FULL_RECT ); nvr.mouse_filter = Control.MOUSE_FILTER_IGNORE; nvm = ShaderMaterial.new(); nvm.shader = load( "res://fx/nvg.gdshader" ); nvr.material = nvm; nvr.visible = false; hud.add_child( nvr )
+	hurt = ColorRect.new(); hurt.set_anchors_and_offsets_preset( Control.PRESET_FULL_RECT ); hurt.color = Color( .3, 0, 0, 0 ); hurt.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child( hurt )
 	ammo = lab( "", "Medium", 34 ); ammo.set_anchors_and_offsets_preset( Control.PRESET_BOTTOM_RIGHT ); ammo.offset_left = -420; ammo.offset_right = -64; ammo.offset_top = -104; ammo.offset_bottom = -54; ammo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; hud.add_child( ammo )
 	hint = lab( "", "Medium", 24 ); hint.set_anchors_and_offsets_preset( Control.PRESET_CENTER_BOTTOM ); hint.offset_left = -400; hint.offset_right = 400; hint.offset_top = -270; hint.offset_bottom = -230; hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; hud.add_child( hint )
 	tell = lab( "", "Regular", 21, Color( .90, .92, .92, .9 ) ); tell.position = Vector2( 64, 56 ); hud.add_child( tell )
-	menu = Control.new(); menu.set_anchors_preset( Control.PRESET_FULL_RECT ); ui.add_child( menu ); var sh := TextureRect.new(); var gt := GradientTexture2D.new(); var gr := Gradient.new(); gr.set_color( 0, Color( 0, 0, 0, .82 ) ); gr.set_color( 1, Color( 0, 0, 0, .12 ) ); gt.gradient = gr; sh.texture = gt; sh.set_anchors_preset( Control.PRESET_FULL_RECT ); sh.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; sh.stretch_mode = TextureRect.STRETCH_SCALE; menu.add_child( sh )
+	menu = Control.new(); menu.set_anchors_and_offsets_preset( Control.PRESET_FULL_RECT ); ui.add_child( menu ); var sh := TextureRect.new(); var gt := GradientTexture2D.new(); var gr := Gradient.new(); gr.set_color( 0, Color( 0, 0, 0, .82 ) ); gr.set_color( 1, Color( 0, 0, 0, .12 ) ); gt.gradient = gr; sh.texture = gt; sh.set_anchors_and_offsets_preset( Control.PRESET_FULL_RECT ); sh.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; sh.stretch_mode = TextureRect.STRETCH_SCALE; menu.add_child( sh )
 	head = lab( "IRON VIGIL", "Thin", 92 ); head.position = Vector2( 120, 150 ); menu.add_child( head ); box = VBoxContainer.new(); box.position = Vector2( 124, 340 ); box.add_theme_constant_override( "separation", 8 ); menu.add_child( box )
 	var v := lab( "Test build 0.2.1", "Regular", 18, Color( .8, .82, .84, .7 ) ); v.set_anchors_and_offsets_preset( Control.PRESET_BOTTOM_LEFT ); v.offset_left = 126; v.offset_top = -80; menu.add_child( v ); menu.visible = false
-	cover = ColorRect.new(); cover.color = Color( .010, .011, .013 ); cover.set_anchors_preset( Control.PRESET_FULL_RECT ); ui.add_child( cover ); note = lab( "Loading", "Light", 30 ); note.set_anchors_and_offsets_preset( Control.PRESET_CENTER ); note.offset_left = -500; note.offset_right = 500; note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; cover.add_child( note ); busy = note
+	cover = ColorRect.new(); cover.color = Color( .010, .011, .013 ); cover.set_anchors_and_offsets_preset( Control.PRESET_FULL_RECT ); ui.add_child( cover ); note = lab( "Loading", "Light", 30 ); note.set_anchors_and_offsets_preset( Control.PRESET_CENTER ); note.offset_left = -500; note.offset_right = 500; note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; cover.add_child( note ); busy = note
 	seed( Time.get_ticks_usec() ); apply()
 func apply():
 	var c := ConfigFile.new()
 	for k in S: c.set_value( "s", k, S[ k ] )
-	c.set_value( "s", "reached", reached )
+	c.set_value( "s", "reached", reached ); c.set_value( "s", "part", part if which == reached else 0 )
 	if hand: c.set_value( "s", "phone", 1 )
 	c.save( CFG ); var r := get_viewport(); if not hand: DisplayServer.window_set_mode( DisplayServer.WINDOW_MODE_FULLSCREEN if S.full else DisplayServer.WINDOW_MODE_WINDOWED )
 	DisplayServer.window_set_vsync_mode( DisplayServer.VSYNC_ENABLED if S.vsync else DisplayServer.VSYNC_DISABLED )
@@ -43,7 +43,7 @@ func clear():
 func row( s: String, f: Callable ) -> Button:
 	var b := Button.new(); b.text = s; b.flat = true; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size = Vector2( 560, 46 if not hand else 74 if head.text != "Settings" else 66 ); b.add_theme_font_override( "font", font( "Regular" ) ); b.add_theme_font_size_override( "font_size", 34 if hand else 28 ); b.add_theme_color_override( "font_color", Color( .84, .86, .86 ) ); b.add_theme_color_override( "font_hover_color", Color( 1., .84, .58 ) ); b.add_theme_color_override( "font_focus_color", Color( 1., .84, .58 ) ); b.pressed.connect( f ); box.add_child( b ); return b
 func home():
-	clear(); head.text = "IRON VIGIL"; head.position.y = 150; box.position.y = 340; row( "Continue" if state == "pause" else "Play", play ).grab_focus(); row( "Missions", tales ); row( "Settings", settings ); row( "Controls", controls )
+	clear(); head.text = "IRON VIGIL"; head.position.y = 150; box.position.y = 340; row( "Continue" if state == "pause" or part > 0 else "Play", play ).grab_focus(); row( "Missions", tales ); row( "Settings", settings ); row( "Controls", controls )
 	if state == "pause": row( "Start again", func(): begin( which ) )
 	row( "Quit", func(): get_tree().quit() )
 func tales():
@@ -51,7 +51,7 @@ func tales():
 	for i in TALES.size(): var b := row( "%d   %s" % [ i + 1, TALES[ i ].name ] if i <= reached else "%d   Not reached yet" % ( i + 1 ), begin.bind( i ) ); b.disabled = i > reached
 	row( "Back", home )
 func begin( i: int ):
-	which = i; straight = true; state = "end"; get_tree().paused = false; get_tree().reload_current_scene()
+	which = i; part = 0; straight = true; state = "end"; get_tree().paused = false; get_tree().reload_current_scene()
 func pick( name_: String, key: String, vals: Array, says: Array ):
 	var i := 0
 	for j in vals.size(): if is_equal_approx( float( vals[ j ] ), float( S[ key ] ) ): i = j
@@ -72,7 +72,9 @@ func controls():
 func play():
 	var first := state == "title"; state = "play"; w.seent = 0.; menu.visible = false; hud.visible = true; get_tree().paused = false; w.me.cam.current = true; Input.emulate_mouse_from_touch = not hand
 	if not hand: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	if first: ms.run()
+	if first:
+		if "from" in ms: ms.from = part
+		ms.run()
 func say_( s: String ): tell.text = s; tellt = 9.
 func stop():
 	Input.emulate_mouse_from_touch = true; if pad: pad.drop()
@@ -124,8 +126,9 @@ func watch( dt: float ):  # how long a picture takes; when the machine can not k
 	less = 0. if not S.smooth else clampf( less + ( .15 if ft > .0195 else -.05 if ft < .0172 and keepw <= 0. else 0. ), 0., 1. ); w.me.scope.slow = clampf( less * 1.6, 0., 1. )
 	if less != was: var k: float = S.scale * lerpf( 1., .55, clampf( less * 1.4 - .4, 0., 1. ) ); var r := get_viewport(); r.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if k < .99 and not hand else Viewport.SCALING_3D_MODE_BILINEAR; r.scaling_3d_scale = k
 func again():  # a mission is over: the next one, or back to the beginning
-	var more := which + 1 < TALES.size(); which = mini( which + 1, TALES.size() - 1 ); reached = maxi( reached, which ); apply(); straight = more; state = "end"; get_tree().paused = false; get_tree().reload_current_scene()
+	part = 0; var more := which + 1 < TALES.size(); which = mini( which + 1, TALES.size() - 1 ); reached = maxi( reached, which ); apply(); straight = more; state = "end"; get_tree().paused = false; get_tree().reload_current_scene()
 func _process( dt: float ):
+	if state == "play" and ms and "from" in ms and ms.beat > part and ms.beat < 4: part = ms.beat; apply()   # how far he has come is kept
 	if state == "load":
 		n += 1
 		if n == 4:

@@ -6,7 +6,7 @@ var w: Node3D; var me: CharacterBody3D; var ui: Control; var subs: Label; var go
 var lines := {}; var ear: AudioStreamPlayer; var spot: AudioStreamPlayer3D; var talk := []; var beat := 0; var wave := []; var spec := []; var cp := START; var cpyaw := 0.; var dying := false; var over := false; var barks := []; var barkt := 0.; var target := Vector3.INF; var mark: Label; var T := 0.; var brandt: MeshInstance3D; var ball: MeshInstance3D; var sun: DirectionalLight3D; var blast := -1.; var cloud: ShaderMaterial; var ended: Callable; var log_ := []
 signal tick
 func setup( world: Node3D, root: Control, fonts: Dictionary ):
-	w = world; me = w.me; F = fonts; process_mode = Node.PROCESS_MODE_PAUSABLE; lines = JSON.parse_string( FileAccess.get_file_as_string( "res://vo.json" ) ); ui = Control.new(); ui.set_anchors_preset( Control.PRESET_FULL_RECT ); ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child( ui )
+	w = world; me = w.me; F = fonts; process_mode = Node.PROCESS_MODE_PAUSABLE; lines = JSON.parse_string( FileAccess.get_file_as_string( "res://vo.json" ) ); ui = Control.new(); ui.set_anchors_and_offsets_preset( Control.PRESET_FULL_RECT ); ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child( ui )
 	ear = AudioStreamPlayer.new(); ear.bus = "Voice"; add_child( ear ); spot = AudioStreamPlayer3D.new(); spot.bus = "Room"; spot.unit_size = 5.; spot.max_db = 4.; w.add_child( spot )
 	veil = rect( Color( 0, 0, 0, 1 ) ); white = rect( Color( 1., .99, .96, 0 ) )
 	subs = text( "Medium", 25 ); subs.set_anchors_and_offsets_preset( Control.PRESET_CENTER_BOTTOM ); subs.offset_left = -560; subs.offset_right = 560; subs.offset_top = -200; subs.offset_bottom = -120; subs.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; subs.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; subs.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -18,7 +18,7 @@ func stage():
 	for d in [ [ 3.72, .01, 6.4 ], [ 1.24, 3.11, 6.4 ] ]: var q: Dictionary = door( Vector3( d[ 0 ], d[ 1 ], d[ 2 ] ) ); q.lock = true; q.shut = true; q.a = 0.; q.hold = true
 	if FileAccess.file_exists( "res://folk/brandt.json" ):
 		var mm := Folk.many( "brandt", "slump", [ [ Transform3D( Basis( Vector3.UP, deg_to_rad( -90. ) ), Vector3( 2.07, 3.09, 8.95 ) ), 0., 1., 0. ] ], w.pl.room_light( "b_small" ) ); mm.custom_aabb = AABB( Vector3( -4, 0, 0 ), Vector3( 12, 9, 14 ) ); w.add_child( mm )
-func rect( c: Color ) -> ColorRect: var r := ColorRect.new(); r.color = c; r.set_anchors_preset( Control.PRESET_FULL_RECT ); r.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child( r ); return r
+func rect( c: Color ) -> ColorRect: var r := ColorRect.new(); r.color = c; r.set_anchors_and_offsets_preset( Control.PRESET_FULL_RECT ); r.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child( r ); return r
 func text( f: String, z: int ) -> Label: var l := Label.new(); l.add_theme_font_override( "font", F[ f ] ); l.add_theme_font_size_override( "font_size", z ); l.add_theme_color_override( "font_color", Color( .95, .95, .93 ) ); l.add_theme_color_override( "font_shadow_color", Color( 0, 0, 0, .75 ) ); l.add_theme_constant_override( "shadow_outline_size", 7 ); l.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child( l ); return l
 func door( at: Vector3 ) -> Dictionary:
 	var best := {}; var bd := 1e9
