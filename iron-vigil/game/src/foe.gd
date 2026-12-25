@@ -167,7 +167,7 @@ func _physics_process( dt: float ):
 			var s := me.shoot()
 			if not s.is_empty():
 				burst -= 1; fired += 1; w.shots.fire( s.from, ( s.dir + Vector3( randf() - .5, randf() - .5, randf() - .5 ) * .006 ).normalized(), me.gun.K, rids ); w.fx.flash( s.T, s.from, me.gun.name, me.gun.hot ); w.ears.at( me.gun.name, s.from, 5., .97, 9. ); w.noise( s.from, 45., self ); if burst <= 0: react = randf_range( .30, .85 )
-	ap += me.apitch - ap; ay += me.ayaw - ay; me.update( dt ); pose()
+	ap += me.apitch - ap; ay += me.ayaw - ay; me.body.dist_ = position.distance_to( w.me.position ); me.update( dt ); pose()
 func friend_there() -> bool:
 	var d: Vector3 = w.me.cam.global_position - eye(); var l := d.length(); d /= l
 	for o in w.foes: if o != self and not o.dead: var k: Vector3 = o.heart() - eye(); var t := k.dot( d ); if t > .3 and t < l and ( k - d * t ).length() < .38: return true

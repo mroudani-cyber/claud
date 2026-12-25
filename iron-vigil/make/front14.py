@@ -61,16 +61,17 @@ def roof14( k ):  # bitumen felt in lanes, gravel in the corners, chimneys, pipe
 	with k.at( T( DX, TOP, DZ ) ):
 		for a, b, c, d in ( ( x0, 0, 7.55, 10.4 ), ( 7.55, 0, 10.65, 4.76 ), ( 10.65, 0, x1, 10.4 ) ): k.poly( 'bitumen', [ ( 0, 0 ), ( c - a, 0 ), ( c - a, d - b ), ( 0, d - b ) ], ( a, 0, b ), ( 1, 0, 0 ), ( 0, 0, 1 ), ( 0, 1, 0 ), None, True, None, False )
 		for z in np.arange( 1.0, 10.2, 1.0 ):
-			for a, b in ( ( x0 + .24, 7.55 if z > 4.7 else x1 - .24 ), ) + ( ( ( 10.65, x1 - .24 ), ) if z > 4.7 else () ): k.box( 'bitumen', ( ( a + b ) / 2, .004, z ), ( b - a, .008, .10 ), .002, 1, '3a3a3c', 'x', lm=False )
+			for a, b in ( ( x0 + .24, 7.55 if z > 4.7 else x1 - .24 ), ) + ( ( ( 10.65, x1 - .24 ), ) if z > 4.7 else () ): k.box( 'bitumen', ( ( a + b ) / 2, .004, z ), ( b - a, .008, .07 ), .002, 1, 'a4a4a6', 'x', lm=False )
 		for c, d in ( ( ( 9.1, .45, .12 ), ( 18.4, .90, .24 ) ), ( ( 9.1, .45, 10.28 ), ( 18.4, .90, .24 ) ), ( ( .02, .45, 5.2 ), ( .24, .90, 9.9 ) ), ( ( 18.18, .45, 5.2 ), ( .24, .90, 9.9 ) ) ): k.box( 'stucco', c, d, .004, 1, 'a8a290', lm=True ); k.box( 'zinc', ( c[ 0 ], .915, c[ 2 ] ), ( d[ 0 ] + .06, .03, d[ 2 ] + .06 ), .004, 2, None, lm=False )
 		# the head of the stairs: a small house with a steel door
-		with k.at( T( 7.55, 0, 10.2 ), R( 'y', -90 ), S( 1, 1, 1 ) ): wall( k, 'stucco', 'a09a88', 5.44, 2.75, [ ( 10.2 - 6.10, .80, 0, 2.06 ) ] )
+		with k.at( T( 7.55, 0, 4.76 ), R( 'y', -90 ) ): wall( k, 'stucco', 'a09a88', 5.44, 2.75, [ ( 5.30 - 4.76, .80, 0, 2.06 ) ] )
+		with k.at( T( 7.55, 0, 10.2 ) ): wall( k, 'stucco', 'a09a88', 3.10, 2.75, [] )
 		with k.at( T( 10.65, 0, 4.76 ), R( 'y', 180 ) ): wall( k, 'stucco', 'a09a88', 3.10, 2.75, [] )
 		with k.at( T( 10.65, 0, 4.76 ), R( 'y', 90 ), T( -5.44, 0, 0 ) ): wall( k, 'stucco', 'a09a88', 5.44, 2.75, [] )
 		k.box( 'bitumen', ( 9.10, 2.80, 7.5 ), ( 3.34, .10, 5.7 ), .006, 1, None, lm=True ); k.box( 'zinc', ( 7.42, 2.78, 7.5 ), ( .03, .16, 5.74 ), .003, 1, None, lm=False )
 		with k.at( T( 7.55, 0, 5.70 ), R( 'y', -90 ) ): wall_lamp( k, 0, 2.36, 520 )
 		for x, z, w, d, h in ROOFS:
-			k.box( 'brick', ( x, h / 2, z ), ( w, h, d ), .004, 1, None, lm=True ); k.box( 'concrete', ( x, h + .04, z ), ( w + .10, .08, d + .10 ), .006, 2, None, lm=True ); [ k.lathe( 'clay', [ ( .10, h + .08 ), ( .085, h + .34 ), ( .095, h + .38 ), ( .07, h + .38 ), ( .07, h + .1 ) ], 24, ( x + q, 0, z ) ) for q in np.arange( -w / 2 + .25, w / 2 - .1, .32 ) ]; k.box( 'zinc', ( x, .10, z ), ( w + .03, .20, d + .03 ), .003, 1, None, lm=False )
+			k.box( 'brick', ( x, h / 2, z ), ( w, h, d ), .004, 1, None, 'x', lm=True ); k.box( 'concrete', ( x, h + .04, z ), ( w + .10, .08, d + .10 ), .006, 2, None, lm=True ); [ k.lathe( 'clay', [ ( .10, h + .08 ), ( .085, h + .34 ), ( .095, h + .38 ), ( .07, h + .38 ), ( .07, h + .1 ) ], 24, ( x + q, 0, z ) ) for q in np.arange( -w / 2 + .25, w / 2 - .1, .32 ) ]; k.box( 'zinc', ( x, .10, z ), ( w + .03, .20, d + .03 ), .003, 1, None, lm=False )
 		k.box( 'metalpaint', ( 3., .38, 3.4 ), ( 1.1, .70, .8 ), .01, 2, '8a8e8c', lm=True ); k.lathe( 'iron', [ ( .30, .735 ), ( .30, .75 ), ( 0, .75 ) ], 36, ( 3., 0, 3.4 ), '1a1a1c' ); [ k.box( 'iron', ( 3. + q, .36, 3.805 ), ( .02, .5, .012 ), 0, 0, '2a2a2c' ) for q in np.linspace( -.45, .45, 12 ) ]
 		k.tube( 'zinc', [ ( 3.55, .3, 3.4 ), ( 5.0, .3, 3.4 ), ( 5.2, .3, 3.2 ), ( 5.2, .3, 2.5 ) ], .11, 18, None, 2 ); [ antenna( k, x, 0, z, 2.4 ) for x, z in ( ( 1.2, 8.8 ), ( 16.4, 8.2 ) ) ]; dish( k, 5.9, 1.25, 2.2, 30 ) if False else None
 		for x, z in ( ( 4.2, .9 ), ( 14.2, 9.4 ), ( 1.0, 4.4 ) ): k.lathe( 'zinc', [ ( .05, 0 ), ( .05, .45 ), ( .09, .47 ), ( .09, .55 ), ( 0, .58 ) ], 20, ( x, 0, z ) )

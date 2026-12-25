@@ -16,5 +16,5 @@ func _process( _d ) -> bool:
 		w.me.position = p - Vector3( 0, 1.7, 0 ); var here: String = w.pl.where( p - Vector3( 0, .6, 0 ) ); for q in w.pl.caught: q.visible = q.get_meta( "room" ) == here
 		cam.transform = Transform3D( Basis.from_euler( Vector3( -deg_to_rad( v[ 4 ] ), deg_to_rad( v[ 3 ] + 180. ), 0 ) ), p ); cam.make_current(); w._process( 3. ); cam.make_current(); w.exp_ = w.pl.meter( cam.global_transform ) * 1.1; w.env.tonemap_exposure = w.exp_
 	wait += 1
-	if wait > ( 12 if i == 0 or L[ i ][ 0 ].get_slice( "+", 0 ) != L[ i - 1 ][ 0 ].get_slice( "+", 0 ) else 3 ): get_root().get_texture().get_image().save_png( "%s_%s.png" % [ out, L[ i ][ 0 ] ] ); print( "%s at %.0f s, %.2f" % [ L[ i ][ 0 ], Time.get_ticks_msec() / 1000., w.exp_ ] ); i += 1; wait = 0
+	if wait > ( maxi( 12, int( OS.get_environment( "WARM" ) ) ) if i == 0 or L[ i ][ 0 ].get_slice( "+", 0 ) != L[ i - 1 ][ 0 ].get_slice( "+", 0 ) else 3 ): get_root().get_texture().get_image().save_png( "%s_%s.png" % [ out, L[ i ][ 0 ] ] ); print( "%s at %.0f s, %.2f" % [ L[ i ][ 0 ], Time.get_ticks_msec() / 1000., w.exp_ ] ); i += 1; wait = 0
 	return false

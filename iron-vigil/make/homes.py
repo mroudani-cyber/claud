@@ -137,7 +137,7 @@ def vik( k ):  # Mads and Julie Vik, Astrid ( 5 ) and Emil ( 8 months ). Somebod
 	k.room = 'bath'
 	with k.at( T( 3.28, 0, 10.0 ), R( 'y', 180 ) ): bathtub( k )
 	k.tube( 'chrome', [ ( 2.43, 2.05, 9.24 ), ( 4.13, 2.05, 9.24 ) ], .011, 12, None, 1 )
-	with k.at( T( 0, 0, 9.20 ), R( 'y', 180 ), T( -3.28, 0, 0 ) ): curtain( k, 'curtain', 1.7, 1.86, -.82, .08, 'c8cfca', 31, 110, 52, 2.03, z=-.04, amp=.046, folds=8 )
+	with k.at( T( 0, 0, 9.20 ), R( 'y', 180 ), T( -3.28, 0, 0 ) ): curtain( k, 'curtain', 1.7, 1.86, -.82, .08, 'c8cfca', 31, 110, 52, 2.03, z=-.04, amp=.040, folds=8, calm=True )
 	with k.at( T( 2.43, 0, 8.55 ), R( 'y', 90 ) ): toilet( k ); k.box( 'plastic', ( .30, .15, .12 ), ( .10, .30, .10 ), .02, 3, 'd8d6ce' )
 	with k.at( T( 2.43, .72, 9.08 ), R( 'y', 90 ) ): roll( k )
 	with k.at( T( 2.43, 0, 7.55 ), R( 'y', 90 ) ):

@@ -82,7 +82,7 @@ func portals():  # what lies behind shut doors is not drawn: his room, the ones 
 		for o in l.lights: if is_instance_valid( o ) and not ( o as Node ).is_queued_for_deletion(): o.visible = on.has( l.m.room ) and o.light_energy > .001
 func _physics_process( dt: float ):
 	seent -= dt
-	if seent <= 0. and place_ in HOUSE and Engine.get_frames_drawn() - born > 12 * pl.caught.size(): seent = .1; portals()  # first every room has to have its picture taken for the reflections
+	if seent <= 0. and place_ in HOUSE and Engine.get_frames_drawn() - born > 14 * pl.caught.size(): seent = .1; portals()  # first every room has to have its picture taken for the reflections
 	T += dt; if city: city.step( dt, me.cam.global_position )
 	if out:
 		out.step( dt )

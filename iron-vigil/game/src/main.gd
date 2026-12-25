@@ -1,7 +1,7 @@
 extends Node
 # main.gd : title, settings, pause, what is written over the picture, and the player's hands on keyboard, mouse or gamepad
 const World := preload( "res://src/world.gd" ); const Mission := preload( "res://src/mission1.gd" ); var ms: Node; const CFG := "user://settings.cfg"
-var w: Node3D; var F := {}; var ui: CanvasLayer; var hud: Control; var menu: Control; var box: VBoxContainer; var head: Label; var cover: ColorRect; var note: Label; var state := "load"; var n := 0; var ammo: Label; var hint: Label; var tell: Label; var hurt: ColorRect; var tc: Camera3D; var tt := 0.; var tellt := 0.
+var w: Node3D; var F := {}; var ui: CanvasLayer; var hud: Control; var menu: Control; var box: VBoxContainer; var head: Label; var cover: ColorRect; var busy: Label; var todo := 0; var note: Label; var state := "load"; var n := 0; var ammo: Label; var hint: Label; var tell: Label; var hurt: ColorRect; var tc: Camera3D; var tt := 0.; var tellt := 0.
 var S := { full = true, vsync = true, scale = 1., aa = 2, shadow = 2, ao = true, sens = .10, fov = 58., vol = .9, invert = false, glow = true, count = false, smooth = true }
 func font( k: String ) -> Font: return F[ k ]
 func lab( s: String, k: String, z: int, c := Color( .94, .95, .94 ) ) -> Label: var l := Label.new(); l.text = s; l.add_theme_font_override( "font", font( k ) ); l.add_theme_font_size_override( "font_size", z ); l.add_theme_color_override( "font_color", c ); l.add_theme_color_override( "font_shadow_color", Color( 0, 0, 0, .55 ) ); l.add_theme_constant_override( "shadow_offset_y", 1 ); return l
@@ -20,7 +20,7 @@ func _ready():
 	menu = Control.new(); menu.set_anchors_preset( Control.PRESET_FULL_RECT ); ui.add_child( menu ); var sh := TextureRect.new(); var gt := GradientTexture2D.new(); var gr := Gradient.new(); gr.set_color( 0, Color( 0, 0, 0, .82 ) ); gr.set_color( 1, Color( 0, 0, 0, .12 ) ); gt.gradient = gr; sh.texture = gt; sh.set_anchors_preset( Control.PRESET_FULL_RECT ); sh.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; sh.stretch_mode = TextureRect.STRETCH_SCALE; menu.add_child( sh )
 	head = lab( "IRON VIGIL", "Thin", 92 ); head.position = Vector2( 120, 150 ); menu.add_child( head ); box = VBoxContainer.new(); box.position = Vector2( 124, 340 ); box.add_theme_constant_override( "separation", 8 ); menu.add_child( box )
 	var v := lab( "Test build 0.2", "Regular", 18, Color( .8, .82, .84, .7 ) ); v.set_anchors_and_offsets_preset( Control.PRESET_BOTTOM_LEFT ); v.offset_left = 126; v.offset_top = -80; menu.add_child( v ); menu.visible = false
-	cover = ColorRect.new(); cover.color = Color( .010, .011, .013 ); cover.set_anchors_preset( Control.PRESET_FULL_RECT ); ui.add_child( cover ); note = lab( "Loading", "Light", 30 ); note.set_anchors_and_offsets_preset( Control.PRESET_CENTER ); note.offset_left = -500; note.offset_right = 500; note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; cover.add_child( note )
+	cover = ColorRect.new(); cover.color = Color( .010, .011, .013 ); cover.set_anchors_preset( Control.PRESET_FULL_RECT ); ui.add_child( cover ); busy = Label.new(); busy.text = "Loading"; busy.add_theme_font_override( "font", F[ "Light" ] ); busy.add_theme_font_size_override( "font_size", 26 ); busy.add_theme_color_override( "font_color", Color( .72, .74, .77 ) ); busy.set_anchors_preset( Control.PRESET_BOTTOM_LEFT ); busy.position = Vector2( 64, -96 ); cover.add_child( busy ); note = lab( "Loading", "Light", 30 ); note.set_anchors_and_offsets_preset( Control.PRESET_CENTER ); note.offset_left = -500; note.offset_right = 500; note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; cover.add_child( note )
 	seed( Time.get_ticks_usec() ); apply()
 func apply():
 	var c := ConfigFile.new()
@@ -103,8 +103,9 @@ func _process( dt: float ):
 	if state == "load":
 		n += 1
 		if n == 4:
-			w = World.new(); add_child( w ); w.process_mode = Node.PROCESS_MODE_PAUSABLE; w.setup( "salt14", Mission.START, 0. ); ms = Mission.new(); add_child( ms ); ms.setup( w, hud, F ); ms.ended = func(): state = "end"; get_tree().paused = false; get_tree().reload_current_scene(); tc = Camera3D.new(); w.add_child( tc ); tc.near = .05; tc.fov = 58; tc.current = true; tc.look_at_from_position( Vector3( 1.0, 1.5, 3.9 ), Vector3( 3.6, .9, 1.4 ) ); apply()
-		if n == 14: state = "title"; cover.visible = false; menu.visible = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; home()
+			w = World.new(); add_child( w ); w.process_mode = Node.PROCESS_MODE_PAUSABLE; w.setup( "salt14", Mission.START, 0. ); ms = Mission.new(); add_child( ms ); ms.setup( w, hud, F ); ms.ended = func(): state = "end"; get_tree().paused = false; get_tree().reload_current_scene(); tc = Camera3D.new(); w.add_child( tc ); tc.near = .05; tc.fov = 58; tc.current = true; tc.fov = 90; tc.look_at_from_position( Vector3( 0, 150, 0 ), Vector3( 0, 0, 0 ), Vector3.FORWARD ); apply(); DisplayServer.window_set_vsync_mode( DisplayServer.VSYNC_DISABLED ); todo = 15 * ( w.pl.caught.size() + ( w.city.pl.caught.size() if w.city else 0 ) )   # from up there every room is in sight: only then does the engine take the pictures they mirror
+		if n > 4: busy.text = "Loading   %d %%" % mini( 99, roundi( 100. * ( n - 4 ) / todo ) )
+		if n > 4 and n >= 14 + todo: state = "title"; tc.fov = 58; busy.visible = false; apply(); cover.visible = false; menu.visible = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; home()
 		return
 	if state == "title": tt += dt; tc.look_at_from_position( Vector3( 1.0 + .25 * sin( tt * .11 ), 1.5 + .04 * sin( tt * .17 ), 3.9 + .15 * sin( tt * .08 ) ), Vector3( 3.6 + .5 * sin( tt * .07 ), .95, 1.4 ) ); return
 	if state != "play": return

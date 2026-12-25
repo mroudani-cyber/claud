@@ -151,5 +151,5 @@ def concrete():
 @recipe
 def stucco():
 	n, m = 2048, 2.4; g = .55 * np.tanh( noise( n, 171, 90, 520, .7 ) ) + .75 * np.maximum( noise( n, 176, 420, 1000, 0. ), -.4 ); d, i, p = cells( n, 60000, 177, 1, .3 ); g = g + 1.6 * sm( .5, .2, d[ ..., 0 ] * 245 ) * ( rng( 178 ).random( len( p ) )[ i[ ..., 0 ] ] < .22 ); t = noise( n, 172, 4, 60, 1.2, .5, 1., .5 ); b = noise( n, 173, 1, 8, 1.5 ); h = g * .00038 + t * .00028 + b * .0009; r = rng( 174 ); cr = np.zeros( ( n, n ), f4 )
-	for q in range( 5 ): cr = np.maximum( cr, lines( n, [ walk( n, r.integers( 1e6 ), 200, 6, .4, drift=.04 ) ], 1 ) )
-	run = noise( n, 175, 3, 120, .7, 1., .07 ); C = np.full( ( n, n, 3 ), .62, f4 ) * ( 1 - .06 * sm( 0, 2, -g ) - .12 * sm( 0, 2.2, run ) - .08 * sm( 0, 2, b ) - .5 * cr )[ ..., None ] * np.array( ( 1, .985, .95 ), f4 ); return save( 'stucco', C, h - blur( cr, .7 ) * .0006, np.clip( .86 + .03 * g, .6, .98 ), m )
+	for q in range( 2 ): cr = np.maximum( cr, lines( n, [ walk( n, r.integers( 1e6 ), 150, 6, .13, drift=.02 ) ], 1 ) )
+	run = noise( n, 175, 3, 120, .7, 1., .07 ); C = np.full( ( n, n, 3 ), .62, f4 ) * ( 1 - .06 * sm( 0, 2, -g ) - .12 * sm( 0, 2.2, run ) - .08 * sm( 0, 2, b ) - .18 * cr )[ ..., None ] * np.array( ( 1, .985, .95 ), f4 ); return save( 'stucco', C, h - blur( cr, .7 ) * .0002, np.clip( .86 + .03 * g, .6, .98 ), m )
