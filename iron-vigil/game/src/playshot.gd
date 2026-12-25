@@ -53,5 +53,5 @@ func _process( _d ) -> bool:
 		if ov == null: var cl := CanvasLayer.new(); get_root().add_child( cl ); ov = ColorRect.new(); ov.set_anchors_preset( Control.PRESET_FULL_RECT ); var om := ShaderMaterial.new(); om.shader = load( "res://fx/nvg.gdshader" ); ov.material = om; cl.add_child( ov )
 	if ov: Main.goggled( ov, ov.material, w )
 	wait += 1
-	if wait > ( 5 if i == 0 else 2 ): get_root().get_texture().get_image().save_png( "%s_%d.png" % [ out, i ] ); print( "shot %d t %.2f at %.1f s, pos %s room %s hint %s, exposure %.2f, %d puffs, %d chips, %d holes" % [ i, T, Time.get_ticks_msec() / 1000., w.me.position, w.pl.where( w.me.position ), w.me.near_.get( "say", "" ), w.exp_, w.fx.puffs.size(), w.fx.chips.size(), w.fx.nh ] ); i += 1; wait = -1
+	if wait > ( 10 if i == 0 else 2 ): get_root().get_texture().get_image().save_png( "%s_%d.png" % [ out, i ] ); print( "shot %d t %.2f at %.1f s, pos %s room %s hint %s, exposure %.2f, %d puffs, %d chips, %d holes" % [ i, T, Time.get_ticks_msec() / 1000., w.me.position, w.pl.where( w.me.position ), w.me.near_.get( "say", "" ), w.exp_, w.fx.puffs.size(), w.fx.chips.size(), w.fx.nh ] ); i += 1; wait = -1
 	return false

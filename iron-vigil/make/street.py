@@ -261,7 +261,7 @@ def brick_house( k, w, s, r ):  # 1880s: red brick with bands of pale stone, thr
 		if i < len( hs ) - 1: cornice( k, 0, w, y - ( .20 if i else .12 ), 'granite', st_, .9 if i else 1.5 )
 	quoins( k, 0, .7, H_ - .4, 1, 'granite', st_ ); quoins( k, w, .7, H_ - .4, -1, 'granite', st_ )
 	with k.small( 2 ): dentils( k, .06, w - .06, H_ - .30, 'granite', st_ )
-	if 1: cornice( k, 0, w, H_ - .16, 'granite', st_, 2.3 ); gutter( k, .0, w, H_ + .27, .28, .16 if s.get( 'door', 'l' ) == 'r' else w - .16 ); side_walls( k, w, dp, H_ )
+	if 1: cornice( k, 0, w, H_ - .16, 'granite', st_, 2.3 ); gutter( k, .0, w, H_ + .27, .28, .16 if s.get( 'door', 'l' ) == 'r' else w - .16 ); side_walls( k, w, dp, H_ + .2 )
 	if s.get( 'balc' ): x = ax[ n // 2 ]; balcony( k, x - 1.15, x + 1.15, hs[ 0 ] + .72, .9 )
 	return roof( k, w, dp, H_ + .2, s.get( 'roof', 'mansard' ), s.get( 'rmat', 'slate' ), None, ax[ ::1 ] if n < 5 else ax[ ::2 ], who, fr )
 def stucco_house( k, w, s, r ):  # 1890s: grooved ground floor, hoods over the tall windows, a bay or balconies in the middle, brackets under the eaves
@@ -290,7 +290,7 @@ def stucco_house( k, w, s, r ):  # 1890s: grooved ground floor, hoods over the t
 				with k.at( T( x + xa, yy, za ), R( 'y', a ) ): q = l - .30; wall( k, 'stucco', col, l, h, [ ( .15, q, .62, h - 1.10 ) ] ); window_( k, .15, .62, q, h - 1.10, who.pane(), 'T' if q > 1 else 'sash', .10, fr, W, False, 'zinc', None ); cornice( k, 0, l, h - .16, 'stucco', st_, .8, back=False ); k.box( 'stucco', ( l / 2, .30, .01 ), ( l - .26, .36, .03 ), .010, 1, st_, lm=False, skip='-z' )
 			yy += h
 		out = [ ( x + c2 + .05, 0 ), ( x + c1 + .04, p + .06 ), ( x - c1 - .04, p + .06 ), ( x - c2 - .05, 0 ) ]; k.poly( 'zinc', [ ( a, b ) for a, b in out ], ( 0, yy + .02, 0 ), ( 1, 0, 0 ), ( 0, 0, 1 ), ( 0, 1, 0 ) ); a = np.linspace( 0, 1, 7 ); k.grid( 'stucco', np.array( [ [ ( x + ( u - x ) * ( .25 + .75 * np.sin( t * np.pi / 2 ) ), y0 - .75 * ( 1 - t ) ** 1.3, v * np.sin( t * np.pi / 2 ) ) for u, v in out ] for t in a ] ), tint=st_, flip=True ); railing( k, [ ( u, v ) for u, v in out ][ ::-1 ], .9, y=yy, deco=1 )
-	cornice( k, 0, w, H_ - .62, 'stucco', st_, .7 ); [ console( k, x, H_ - .02, 'stucco', st_, .13, .42, .36 ) for x in np.linspace( .2, w - .2, max( 4, int( w / .75 ) ) ) ]; cornice( k, 0, w, H_ - .05, 'stucco', st_, 2.9 ); gutter( k, 0, w, H_ + .49, .36, w - .14 if s.get( 'door', 'l' ) == 'l' else .14 ); side_walls( k, w, dp, H_ )
+	cornice( k, 0, w, H_ - .62, 'stucco', st_, .7 ); [ console( k, x, H_ - .02, 'stucco', st_, .13, .42, .36 ) for x in np.linspace( .2, w - .2, max( 4, int( w / .75 ) ) ) ]; cornice( k, 0, w, H_ - .05, 'stucco', st_, 2.9 ); gutter( k, 0, w, H_ + .49, .36, w - .14 if s.get( 'door', 'l' ) == 'l' else .14 ); side_walls( k, w, dp, H_ + .42 )
 	return roof( k, w, dp, H_ + .42, s.get( 'roof', 'mansard' ), s.get( 'rmat', 'pantile' ), None, ax if n < 5 else ax[ ::2 ], who, fr )
 def plain_house( k, w, s, r ):  # 1930s: smooth walls, wide windows round the corner of a stair, thin balconies
 	fl = s.get( 'floors', 5 ); col = s.get( 'colour', 'cfc8b6' ); who = Lives( r, s.get( 'on', .55 ) ); hs = [ 4.0 ] + [ 3.0 ] * ( fl - 1 ); H_ = sum( hs ); dp = 11.; fr = s.get( 'fr', '4a4a48' ); W = ( s.get( 'mat', 'stucco' ), col ); g = ground( k, w, hs[ 0 ], s, r, W, None, who, ( 'terrazzo', '6a6a68', .5 ) ); holes = next( g ); wins = []; y = hs[ 0 ]; sx = w * .5; m = max( 1, int( ( w / 2 - 1.2 ) / 2.6 ) )

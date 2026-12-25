@@ -3,7 +3,7 @@ extends Node
 const Folk := preload( "res://src/folk.gd" ); const Place := preload( "res://src/place.gd" ); const START := Vector3( 9.1, -3.06, 1.35 )
 var pace := 1.   # tests hurry the talking
 var w: Node3D; var me: CharacterBody3D; var ui: Control; var subs: Label; var goal: Label; var goalt := 0.; var card: Label; var card2: Label; var veil: ColorRect; var white: ColorRect; var F := {}
-var lines := {}; var ear: AudioStreamPlayer; var spot: AudioStreamPlayer3D; var talk := []; var beat := 0; var wave := []; var spec := []; var cp := START; var cpyaw := 0.; var dying := false; var over := false; var barks := []; var barkt := 0.; var target := Vector3.INF; var mark: Label; var T := 0.; var brandt: MeshInstance3D; var ball: MeshInstance3D; var sun: DirectionalLight3D; var blast := -1.; var ended: Callable; var log_ := []
+var lines := {}; var ear: AudioStreamPlayer; var spot: AudioStreamPlayer3D; var talk := []; var beat := 0; var wave := []; var spec := []; var cp := START; var cpyaw := 0.; var dying := false; var over := false; var barks := []; var barkt := 0.; var target := Vector3.INF; var mark: Label; var T := 0.; var brandt: MeshInstance3D; var ball: MeshInstance3D; var sun: DirectionalLight3D; var blast := -1.; var cloud: ShaderMaterial; var ended: Callable; var log_ := []
 signal tick
 func setup( world: Node3D, root: Control, fonts: Dictionary ):
 	w = world; me = w.me; F = fonts; process_mode = Node.PROCESS_MODE_PAUSABLE; lines = JSON.parse_string( FileAccess.get_file_as_string( "res://vo.json" ) ); ui = Control.new(); ui.set_anchors_preset( Control.PRESET_FULL_RECT ); ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child( ui )
@@ -100,11 +100,11 @@ func desk() -> Vector3: return Vector3( 2.4, 3.9, 1.0 )
 # ---- the hall across the river: a light that was never seen coming, then its sound, two kilometres late
 const SUMMIT := Vector3( 180., 26., -900. )
 func flash():
-	blast = 0.; ball = MeshInstance3D.new(); var m := SphereMesh.new(); m.radius = 60.; m.height = 120.; ball.mesh = m; var s := StandardMaterial3D.new(); s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; s.albedo_color = Color( 40., 38., 34. ); s.disable_fog = true; ball.material_override = s; ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; w.add_child( ball ); ball.position = SUMMIT
-	sun = DirectionalLight3D.new(); sun.light_color = Color( 1., .97, .92 ); sun.shadow_enabled = true; sun.directional_shadow_max_distance = 60.; w.add_child( sun ); sun.look_at_from_position( SUMMIT + Vector3( 0, 90, 0 ), Vector3( 9, 9, 5 ) )
+	blast = 0.; ball = MeshInstance3D.new(); var m := BoxMesh.new(); m.size = Vector3( 4.4, 5., 4.4 ); ball.mesh = m; cloud = ShaderMaterial.new(); cloud.shader = load( "res://fx/cloud.gdshader" ); m.material = cloud; ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; w.add_child( ball )
+	cloud.set_shader_parameter( "nz", w.city.sky.get_shader_parameter( "nz" ) ); var c: Color = w.env.fog_light_color.srgb_to_linear(); cloud.set_shader_parameter( "haze", Vector3( c.r, c.g, c.b ) ); ball.position = SUMMIT * Vector3( 1, 0, 1 ) + Vector3( 0, 350, 0 ); ball.scale = Vector3.ONE * 140.; m.custom_aabb = AABB( Vector3( -2.2, -2.5, -2.2 ), Vector3( 4.4, 5., 4.4 ) )
+	sun = DirectionalLight3D.new(); sun.light_color = Color( 1., .97, .92 ); sun.shadow_enabled = true; sun.directional_shadow_max_distance = 60.; w.add_child( sun ); sun.look_at_from_position( SUMMIT + Vector3( 0, 190, 0 ), Vector3( 9, 9, 5 ) )
 func burn( dt: float ):
-	var was := blast; blast += dt; var e := smoothstep( 0., .05, blast ) * ( exp( -blast * .75 ) if blast > .9 else 1. ); white.color.a = clampf( e * 1.15, 0., 1. ) if blast < 6. else 0.; sun.light_energy = 60. * e; ball.scale = Vector3.ONE * ( .3 + .8 * smoothstep( 0., 2., blast ) + .05 * blast ); var k := maxf( .0, exp( -blast * .33 ) ); ( ball.material_override as StandardMaterial3D ).albedo_color = Color( 40. * k + .25, 30. * k * k + .2, 20. * k * k * k + .18 )
+	var was := blast; blast += dt; var e := smoothstep( 0., .05, blast ) * ( exp( -( blast - .9 ) * 1.1 ) if blast > .9 else 1. ); white.color.a = clampf( e * 1.15, 0., 1. ) if blast < 6. else 0.; sun.light_energy = 60. * e; sun.visible = e > .002; cloud.set_shader_parameter( "age", blast )
 	if was < 2.9 and blast >= 2.9:  # one kilometre at 343 metres a second
 		w.ears.own( "thunder", 7., .62 ); w.ears.own( "slam", 0., .6 ); me.shake( 6. ); w.noise( me.position, 0. )
 	if blast > 2.9 and blast < 5.5: me.shake( .10 * ( 5.5 - blast ) )
-	if blast > 14.: blast = -1.; ball.queue_free(); sun.queue_free()

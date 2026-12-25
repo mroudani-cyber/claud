@@ -96,7 +96,7 @@ func write():
 		else: r = G[ a ] * part_turn( G[ a ].transposed() * G[ b ], f ); c = c.lerp( at( b, p ), f )
 		put( row, x[ 0 ], Transform3D( r, c - r * p ) )
 	if not sh.is_empty(): shield()
-	if bones.has( "nvg" ): var np := nvp(); var hb := skin( HEA ); var nb := Basis( Vector3( 1, 0, 0 ), deg_to_rad( lerpf( -136., 0., nv ) ) ); put( row, bones.nvg, hb * Transform3D( nb, np - nb * np ) )
+	if bones.has( "nvg" ): var np := nvp(); var hb := skin( HEA ); var nb := Basis( Vector3( 1, 0, 0 ), deg_to_rad( lerpf( -136., 0., nv ) ) ); put( row, bones.nvg, hb * Transform3D( nb, np - nb * np ) if not bare else Transform3D( Basis().scaled( Vector3.ONE * 1e-5 ), hb * np ) )
 	if cl_: put( row, bones.bld0, skin( PEL ) ); cling()
 	hang()
 	if row2 >= 0:
@@ -130,6 +130,7 @@ func around_( T: Transform3D ):  # the hard things of the world near him, as box
 		var own := o.shape_find_owner( h.shape ); var sp := o.shape_owner_get_shape( own, 0 ); if sp is not BoxShape3D: continue
 		var x: Transform3D = o.global_transform * o.shape_owner_get_transform( own ); var z: Vector3 = sp.size * .5; for i in 3: boxes.append_array( [ x.basis.x[ i ], x.basis.y[ i ], x.basis.z[ i ], x.origin[ i ] ] )
 		boxes.append_array( [ z.x, z.y, z.z ] )
+var bare := false   # no goggles on the helmet
 var task := -1; var job := {}; var fix := {}; var loose_ := PackedInt32Array(); var dist_ := 0.   # the contacts are worked out beside the game, on the other cores: what comes back is how each piece lies against where it would hang, and that is laid on wherever he is by then
 static func tf( A: PackedFloat32Array, o: int ) -> Transform3D: return Transform3D( Basis( Vector3( A[ o ], A[ o + 4 ], A[ o + 8 ] ), Vector3( A[ o + 1 ], A[ o + 5 ], A[ o + 9 ] ), Vector3( A[ o + 2 ], A[ o + 6 ], A[ o + 10 ] ) ), Vector3( A[ o + 3 ], A[ o + 7 ], A[ o + 11 ] ) )
 static func work( j: Dictionary, sv: Object, id: int, nc: int ):
