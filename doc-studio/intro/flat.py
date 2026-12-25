@@ -34,6 +34,11 @@ def make_map():
     s=8;yy,xx=np.mgrid[0:MH:s,0:MW:s].astype(np.float32);xx+=X0;yy+=Y0;T=np.full(xx.shape,1e9,np.float32)
     for k in range(0,len(RT),9):T=np.minimum(T,np.hypot(xx-RT[k,0],yy-RT[k,1])*1.15+RS[k])
     nz=noise(*T.shape,31,8,6,.6);T=cv2.resize(T+620*(nz-.5),(MW,MH),interpolation=cv2.INTER_CUBIC)+cv2.GaussianBlur(g,(0,0),3)*60
+    # the number is printed into the map, worn where the paper is worn
+    import typo
+    def press(txt,style,px,track,cx,cy,col,k):
+        a=typo.mask(txt,style,px,track,.05);hh,ww=a.shape;x0=int(cx-ww/2-X0);y0=int(cy-hh/2-Y0);w=np.clip(1.25-1.0*np.clip(noise(hh,ww,len(txt),9,6,.62)-.48,0,1)*2,.55,1);a=(cv2.GaussianBlur(a,(0,0),1.1)*w*k)[:,:,None];q=ink[y0:y0+hh,x0:x0+ww];q[:]=q*(1-a)+q*np.float32(col)*a
+    press('12,045,021','poster',330,.01,1700,322,(.055,.045,.05),.96);press('views','italic',170,.0,2150,512,(.04,.035,.42),.98)
     # light on the table: a warm lamp pool and the shadow of window bars
     yy,xx=np.mgrid[0:MH:10,0:MW:10].astype(np.float32);xx+=X0;yy+=Y0;L=.34+.95*np.exp(-((yy+40)/620)**2)*(.72+.28*np.sin(xx/520+.6));bar=((xx*.42+yy)%330);L*=1-.42*np.clip((np.abs(bar-165)-108)/26,0,1);L=cv2.resize(cv2.GaussianBlur(L,(0,0),2.2),(MW,MH))
     return paper*fold[:,:,None],ink*fold[:,:,None],T,L[:,:,None]*np.float32([.80,.95,1.10])
@@ -56,14 +61,15 @@ def sticker(p):
     i=cv2.imread(str(p),-1).astype(np.float32)/255;a=i[:,:,3];k=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(15,15));o=cv2.GaussianBlur(cv2.dilate(a,k),(0,0),1.1);c=lin(i[:,:,:3]);c=(c+(c.mean(2,keepdims=True)-c)*.16)*.92;c=c*a[:,:,None]+.78*(1-a[:,:,None]);return rgba(c,o)
 SPR={n:[sticker(A/'spr'/f'{n}_{k}.png') for k in range(8)] for n in('Dream','GeorgeNotFound','Sapnap','BadBoyHalo','Antfrost','awesamdude') if (A/'spr'/f'{n}_7.png').exists()}
 S1,S2,S3=[rd(D/'th'/f'qvcnEsA2mL8_{k}.jpg') for k in(1,2,3)]
+import typo
 C1=card(S1,700,394);C2=card(S2,760,428);C2g=C2.copy();_l=C2[:,:,:3]@np.float32([.11,.59,.3]);C2g[:,:,:3]=_l[:,:,None]*np.float32([.72,.9,1.0]);L1=slip('"UNCUT"  April 2021');L2=slip('12,045,021 views')
 SC3=1.5;P3=(3500.,30.);C3=card(S3,int(1280*SC3),int(720*SC3),34)
 N2=noise(C2.shape[0],C2.shape[1],77,5,6)
 # ---------------------------------------------------------------- camera
 def camera(t):
     """x, y, distance, tilt back, turn, roll.  every move overlaps the next"""
-    a,b,c=E(t,4.25,6.0,.5,.6),E(t,5.75,7.3,.6,.6),E(t,6.95,8.36,.6,.72)
-    x=-250+650*a+1310*b+(P3[0]-1710)*c;y=-40+90*a-120*b+(P3[1]+70)*c+0
+    a,b,c=E(t,4.25,6.0,.5,.6),E(t,5.45,6.75,.55,.75),E(t,7.0,8.36,.62,.72)
+    x=-250+650*a+1310*b+(P3[0]-1710)*c;y=-40+90*a-10*b+(P3[1]-40)*c
     d1=FC/(1920/(1280*SC3*.6765))                     # fills the frame exactly as the television picture will
     d=C.lg(C.lg(C.lg(1500,1180,a),1420,b),d1,c);tilt=.40-.10*a+.12*b-.42*c;turn=-.16+.10*a+.14*b-.08*c;roll=.07-.05*a-.09*b+.07*c
     return x,y,d,tilt,turn,roll
@@ -94,7 +100,7 @@ def disc(o,r):
     o=cv2.filter2D(o,-1,_K[key],borderType=cv2.BORDER_REPLICATE)
     return cv2.resize(o,(W,HH),interpolation=cv2.INTER_LINEAR) if f>1 else o
 def table(cam,t,focus,ap):
-    front=runner_s(t)+520;K=[(X0,Y0),(X0+MW,Y0),(X0+MW,Y0+MH),(X0,Y0+MH)]
+    front=runner_s(t)+520+760*E(t,5.2,6.5)*(1-E(t,7.2,8.3));K=[(X0,Y0),(X0+MW,Y0),(X0+MW,Y0+MH),(X0,Y0+MH)]
     # crop to what the lens sees, so only that part is computed
     x=camera(t)[0];a=int(np.clip(x-2300-X0,0,MW-10));b=int(np.clip(x+2300-X0,a+10,MW));pp,ink,T,Lt=[m[:,a:b] for m in MAP];m=np.clip((front-T)/70+.5,0,1)[:,:,None];e=np.exp(-((front-T-10)/60)**2)[:,:,None]
     tx=(pp*(1-m)+ink*m)*(1-.45*e)
@@ -106,13 +112,13 @@ def table(cam,t,focus,ap):
     cs=[ap*abs(1/focus-1/k)*FC for k in z];mx=max(cs)
     if mx>1.2:B=disc(o,mx);k=np.interp(np.arange(HH),ys,cs)/mx;o=o*(1-k[:,None,None])+B*k[:,None,None]
     return o.astype(np.float32)
-def runner_s(t): return 560+1180*E(t,4.0,5.9,.35,.45)+1290*E(t,5.5,7.4,.45,.45)+900*E(t,7.0,8.5,.45,.5)
+def runner_s(t): return 560+1180*E(t,4.0,5.9,.35,.45)+1290*E(t,5.35,7.1,.45,.45)+900*E(t,7.0,8.5,.45,.5)
 PACK=[('Sapnap',330,-60,0.),('GeorgeNotFound',520,48,3.),('BadBoyHalo',700,-90,5.),('Antfrost',860,60,1.),('awesamdude',1040,-30,6.)]
 def draw(t,sub=0):
     cam=pose(t);d=cam[2];f0=d-30;ap=C.L(16,5,E(t,7.5,8.2));img=table(cam,t,f0,ap);P=lambda *a,**k:put(img,cam,*a,**k)
     img=P(C1,(180,330),700,-.07,14,f0,ap,shadow=16);img=P(L1,(20,118),470,.03,24,f0,ap,shadow=10)
     g=np.clip((E(t,5.7,6.9)*1.35-N2)/.10,0,1)[:,:,None];c2=C2g*(1-g)+C2*g;c2[:,:,3]=1
-    img=P(c2,(1690,-300),780,.055,16,f0,ap,shadow=18);img=P(L2,(1640,372),640,-.035,24,f0,ap,shadow=10)
+    img=P(c2,(1640,-262),660,.055,16,f0,ap,shadow=18)
     img=P(C3,P3,1280*SC3*1.0+68,0,10,f0,ap,shadow=22,light=C.L(1,.0,0) if 0 else 1.0,mul=1)
     k=int(t*12)                                          # cut-outs move on twos, the camera does not
     out=1-E(t,7.55,7.95);tt=k/12
@@ -123,8 +129,19 @@ def draw(t,sub=0):
     # close to the lens: things the camera slides past
     img=P(C1,(1010,560),900,.5,d*.52 if d>900 else 470,f0,ap*2.6,light=.3);img=P(SPR['BadBoyHalo'][3],(2450,330),900,.25,560,f0,ap*2.6,light=.22)
     return img
-def frame(f,n=6):
-    t=f/C.FPS;a=camera(t);b=camera(t+.5/C.FPS);v=math.hypot(a[0]-b[0],a[1]-b[1])/a[2]*FC+abs(a[2]-b[2])/a[2]*900;n=int(np.clip(v/9,1,n));return sum(draw(t+(i+.5)/n*.5/C.FPS) for i in range(n))/n
+def frame(f,n=8):
+    """real shutter: sub-frames, each smeared along the camera's own path so no doubled edges are left"""
+    t=f/C.FPS;c0,c1=pose(t),pose(t+.5/C.FPS);R,c,d=c0;ctr=[(c[0],c[1],0)];p0=proj(c0,ctr)[0][0];p1=proj(c1,ctr)[0][0];v=p1-p0;L=float(np.hypot(*v));zoom=abs(c1[2]-c0[2])/d*700
+    k=int(np.clip((L+zoom)/14,1,n));o=0
+    for i in range(k):o=o+draw(t+(i+.5)/k*.5/C.FPS)
+    o=o/k;l=L/k
+    if l>1.5:
+        m=int(math.ceil(l/2))+1;K=np.zeros((2*m+1,2*m+1),np.float32)
+        for u in np.linspace(-.5,.5,int(l*4)+2):
+            x,y=m+v[0]/L*l*u,m+v[1]/L*l*u;a,b=int(x),int(y);fx,fy=x-a,y-b
+            for ii,jj,w in((a,b,(1-fx)*(1-fy)),(a+1,b,fx*(1-fy)),(a,b+1,(1-fx)*fy),(a+1,b+1,fx*fy)):K[min(jj,2*m),min(ii,2*m)]+=w
+        o=cv2.filter2D(o,-1,K/K.sum(),borderType=cv2.BORDER_REPLICATE)
+    return o
 if __name__=='__main__':
     import sys,time;srgb=lambda a:np.where(np.clip(a,0,1)<=.0031308,a*12.92,1.055*np.clip(a,1e-9,1)**(1/2.4)-.055)
     for f in map(int,sys.argv[1:]):t=time.time();i=draw(f/C.FPS);cv2.imwrite(str(H/'out/c'/f'flat{f:04d}.jpg'),np.clip(srgb(i)*255,0,255).astype(np.uint8));print(f,round(time.time()-t,1),flush=True)

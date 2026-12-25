@@ -49,7 +49,7 @@ def room1():
     bake(C.room1,foc,lambda t:1.5,0,4.0)
 # ------------------------------------------------------------ worlds
 AXE=dict(armor=True,hold='iron_axe',arm=(-1.15,0,-.30),d=(-.30,.05,1),blade=(-.75,-.65,0))
-def day():
+def day(word=False):
     fog=(38,(.62,.80,1.0),.85);world((.13,.34,.82),(.62,.80,1.0),1.0,(.35,(.36,.62,.98)));Bk={};P=[];r=R(4)
     for x in range(-34,43):
         for y in range(-26,62):
@@ -78,6 +78,16 @@ def day():
         if arm:key(J['ra'],f,rot=(s_*.22,0,0))
         else:key(J['ra'],f,rot=(-1.15+.13*s_,0,-.30))
         key(J['hip'],f,(0,.02,12*PX),(.13,0,.05*s_));return bob
+    if word:                                      # matte pass: the word stands on the grass behind the hunters, everything nearer cuts it out
+        for m in bpy.data.materials:
+            if not m.use_nodes:continue
+            N=m.node_tree.nodes;K=m.node_tree.links;o=N['Material Output'];h=N.new('ShaderNodeHoldout');im=[x for x in N if x.type=='TEX_IMAGE'];leaf=any(k in m.name for k in('leaves','pl','skin2','iron')) and im
+            if leaf:tr=N.new('ShaderNodeBsdfTransparent');x=N.new('ShaderNodeMixShader');K.new(im[0].outputs[1],x.inputs[0]);K.new(tr.outputs[0],x.inputs[1]);K.new(h.outputs[0],x.inputs[2]);K.new(x.outputs[0],o.inputs[0])
+            else:K.new(h.outputs[0],o.inputs[0])
+        v.hide_render=True;import typo,cv2;a=typo.mask('UNCUT','poster',600,.10,.02);p=ART/'uncut.png';cv2.imwrite(str(p),(np.dstack([np.ones_like(a)]*3+[a])*255).astype(np.uint8));W_=10.2;Hh=W_*a.shape[0]/a.shape[1]
+        w_=bpy.data.materials.new('wordm');w_.use_nodes=True;N=w_.node_tree.nodes;K=w_.node_tree.links;t_=N.new('ShaderNodeTexImage');t_.image=img(p);e=N.new('ShaderNodeEmission');tr=N.new('ShaderNodeBsdfTransparent');x=N.new('ShaderNodeMixShader');K.new(t_.outputs[1],x.inputs[0]);K.new(tr.outputs[0],x.inputs[1]);K.new(e.outputs[0],x.inputs[2]);K.new(x.outputs[0],N['Material Output'].inputs[0])
+        wd=plane('word',W_,Hh,(0,0,0),w_)
+        for f in range(80,128):key(wd,f,(1.35,HY+8.2,C.L(1.0-Hh*.4,2.35+Hh/2,C.E(f/24,3.45,4.25,.2,.8))))
     def ani(t,f):
         # looking in through the thumbnail: haze starts at the glass, nothing in front of it exists
         d=max(0.,-C.world(max(0,t))[1]);S.sc.camera.data.clip_start=max(.02,d*.985);S.sc.camera.data.keyframe_insert('clip_start',frame=f)
@@ -136,7 +146,7 @@ def room2():
     fx,fz=C.PRINT[0]-cx,C.PRINT[2]-cz;c0=card('food',fx-.0655,fz,.50,816/2224,.035,3,curl=.012);card('s2',fx-.03,fz+.215,.30,808/1368,-.06,1)
     st=red
     for p,q in((c1,c0),(c2,c0),(c3,c0),(c6,c0),(c8,c2)):curve((p,q),st)
-    light('AREA',(1.7,-2.2,2.5),34,(1,.50,.24),.9,to=(-.2,0,.9));ch=model('mid_century_lounge_chair',(-.62,-1.42,.02),math.pi+.35,1.12)
+    light('AREA',(1.7,-2.2,2.5),34,(1,.50,.24),.9,to=(-.2,0,.9));ch=model('mid_century_lounge_chair',(-.66,-1.36,-.16),math.pi+.35,1.04);light('AREA',(-1.5,-.55,1.9),16,(1,.62,.34),.5,to=(-.66,-1.36,.7))   # low enough to see the wall over it, with an edge of light
     def foc(t,p):
         k=C.E(t,10.2,11.5,.5,.6);return C.L(max(.05,C.TVc[1]-p[1]),abs(.07-p[1]),k)
     bake(C.room2,foc,lambda t:C.L(1.3,2.0,C.E(t,12,14.5)),8.0,15.5)
@@ -145,4 +155,4 @@ def bmesh_ball(me):
     for f in b.faces:f.smooth=True
     b.to_mesh(me);b.free()
 F=24.
-PASS=dict(room1=(room1,0,75/F,10),day=(day,56/F,123/F,8),trunk=(trunk,109/F,126/F,8),room2=(room2,199/F,C.DUR,11))
+PASS=dict(room1=(room1,0,75/F,7),day=(day,56/F,123/F,5),word=(lambda:day(True),85/F,123/F,8),trunk=(trunk,109/F,126/F,5),room2=(room2,199/F,C.DUR,6))

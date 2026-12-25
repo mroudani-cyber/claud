@@ -50,6 +50,18 @@ def marks(img,t):
         g=np.random.default_rng(3).random((h//3+1,w//3+1),np.float32);g=cv2.resize(cv2.GaussianBlur(g,(0,0),1.1),(w,h));a=(cv2.GaussianBlur(l,(0,0),.9*s).astype(np.float32)/255*(.95+.5*(g-.5)))[:,:,None];a=np.clip(a,0,.94);img=img*(1-a)+(img*np.float32([.05,.05,.55])+np.float32([.012,.010,.30]))*a
     return img
 _F=None
+_W={}
+def walltype(img,t):
+    """the date, thrown on to the plaster like light from the window: in the wall's perspective and out of focus with it"""
+    k=E(t,.25,1.15,.3,.6)*(1-E(t,1.75,2.3))
+    if k<=0:return img
+    import typo
+    if 'a' not in _W:_W['a']=typo.mask('April 2021','italic',300,.01,.3)
+    a=_W['a'];h,w=img.shape[:2];ww=.92;hh=ww*a.shape[0]/a.shape[1];Q=quad(C.room1(t),(.04,.612,1.625),ww,hh,w/1920)
+    if Q is None:return img
+    m=cv2.warpPerspective(a,cv2.getPerspectiveTransform(np.float32([[0,0],[a.shape[1],0],[a.shape[1],a.shape[0]],[0,a.shape[0]]]),Q),(w,h),flags=cv2.INTER_AREA)
+    y=C.room1(t)[1];fd=C.lg(math.dist(C.room1(t)[:3],(.45,-.21,.866)),max(.03,abs(y)),E(t,.75,1.75,.5,.6));coc=28/1.5*28*abs(1/fd-1/(.612-y))/1000/36*w
+    m=cv2.GaussianBlur(m,(0,0),max(.6,coc*.33))[:,:,None]*k;tex=.55+.45*np.clip(cv2.GaussianBlur(img.mean(2),(0,0),1.5)[:,:,None]*9,0,1);return img*(1-.35*m)+np.float32([.52,.60,.62])*m*tex*.62
 def flat(q,f):
     global _F
     if _F is None:import flat as _f;_F=_f
@@ -67,7 +79,7 @@ def tv(q,f):
 def frame(q,f):
     t=f/C.FPS
     if f<=75:
-        img,_=drift(q,f) if f<55 and f%2 else load(q,'room1',f);h,w=img.shape[:2]
+        img,_=drift(q,f) if f<55 and f%2 else load(q,'room1',f);h,w=img.shape[:2];img=walltype(img,t)
         if f>=56:
             Q=quad(C.room1(t),C.P1,C.P1w,C.P1h,w/1920);D,_=load(q,'day',f);src=np.float32([[0,0],[1600,0],[1600,900],[0,900]]);m=np.zeros((900,1600),np.float32);R=46
             cv2.rectangle(m,(R,0),(1599-R,899),1,-1);cv2.rectangle(m,(0,R),(1599,899-R),1,-1);[cv2.circle(m,c,R,1,-1,16) for c in((R,R),(1599-R,R),(R,899-R),(1599-R,899-R))]
@@ -77,6 +89,8 @@ def frame(q,f):
         if f>=109:T,a=load(q,'trunk',f)
         sx=9e9 if T is None else C.project(C.world(t),(3.45+.56,4.71,2))[0]*T.shape[1]/1920
         img=load(q,'day',f)[0] if sx>0 else 0
+        if f>=85 and sx>0:
+            wa=load(q,'word',f)[1];sh=cv2.GaussianBlur(wa,(0,0),wa.shape[1]*.009)[:,:,None];img=img*(1-.28*sh*(1-wa*0));img=img*(1-wa*.97)+np.float32([.80,.90,.93])*wa*.97
         if T is not None:
             w=T.shape[1]
             if sx<w:k=ss(-6,6,np.arange(w,dtype=np.float32)-sx)[None,:,None];img=img*(1-k)+flat(q,f)*k
