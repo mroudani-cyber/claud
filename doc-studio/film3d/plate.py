@@ -8,6 +8,13 @@ H_=Path(__file__).parent;PL=H_/'assets/plates';FPS=24
 def E(u,a=2.2,b=2.7): u=clamp(u);return 0. if u<=0 else 1. if u>=1 else u**a/(u**a+(1-u)**b)
 # what the eye should see → what the film curve needs to get there
 _x=np.linspace(0,1,4096);_o=np.maximum.accumulate(R3.CUR.ravel()[:4096] if R3.CUR.ndim==1 else R3.CUR[:,0]);LIN=(np.interp((lambda v:v*.72+.28*v*v*(3-2*v))(np.arange(256)/255.)**1.10*.97,_o+np.arange(4096)*1e-9,_x)**2.2*8).astype(np.float32)
+def fill(a,m):
+    """what is behind the figure: the surroundings, spread inwards from every side (no streaks)"""
+    a=a.astype(np.float32);a=a[...,None] if a.ndim==2 else a;w=(m==0).astype(np.float32);P=[(a*w[...,None],w)]
+    while min(P[-1][1].shape)>3: x,y=P[-1];h_,w_=y.shape;P.append((cv2.resize(cv2.GaussianBlur(x,(0,0),1.2),((w_+1)//2,(h_+1)//2),interpolation=cv2.INTER_AREA).reshape((h_+1)//2,(w_+1)//2,-1),cv2.resize(cv2.GaussianBlur(y,(0,0),1.2),((w_+1)//2,(h_+1)//2),interpolation=cv2.INTER_AREA)))
+    f=P[-1][0]/np.maximum(P[-1][1],1e-3)[...,None]
+    for x,y in P[-2::-1]: up=cv2.resize(f,(y.shape[1],y.shape[0]),interpolation=cv2.INTER_CUBIC).reshape(*y.shape,-1);k=np.clip(y,0,1)[...,None];f=x+up*(1-k)
+    return np.clip(f,0,255).squeeze().astype(np.uint8)
 @functools.lru_cache(8)
 def load(n):
     """picture, depth 0..1, the background with the near things painted out, its depth"""
@@ -17,11 +24,15 @@ def load(n):
     if f>1.6: a=cv2.bilateralFilter(a,5,18,5);a=cv2.resize(a,(1600,900),interpolation=cv2.INTER_CUBIC);a=np.clip(a.astype(np.float32)+(a.astype(np.float32)-cv2.GaussianBlur(a,(0,0),2.4))*.7,0,255).astype(np.uint8)
     else: a=cv2.resize(a,(1600,900),interpolation=cv2.INTER_AREA if f<1 else cv2.INTER_CUBIC)
     d=cv2.resize(d,(800,450),interpolation=cv2.INTER_AREA).astype(np.float32)/255;lo,hi=np.percentile(d,[1,99]);d=np.clip((d-lo)/max(hi-lo,.05),0,1)
-    for _ in range(4): D_,E_=cv2.dilate(d,np.ones((3,3))),cv2.erode(d,np.ones((3,3)));d=np.where(D_-E_>.05,np.where(D_-d<d-E_,D_,E_),d).astype(np.float32)      # a clean step at every outline
+    if (PL/f'{n}.png').exists(): d=cv2.morphologyEx(d,cv2.MORPH_CLOSE,np.ones((17,17)))      # leaves have holes; a tree does not
+    for _ in range(9): D_,E_=cv2.dilate(d,np.ones((9,9))),cv2.erode(d,np.ones((9,9)));d=np.where(D_-E_>.15,np.where(D_-d<d-E_,D_,E_),d).astype(np.float32)      # a clean step at every real outline,
     d=cv2.medianBlur(d,5)
+    for _ in range(3): d=cv2.bilateralFilter(d,13,.07,6)                    # and nothing but gentle slopes everywhere else (small steps smear the picture)
     if not (PL/f'{n}.png').exists(): d=cv2.erode(d,np.ones((3,3)))          # the model draws its outlines a little outside the figure
     s=cv2.resize(a,(400,225),interpolation=cv2.INTER_AREA);e=cv2.resize(d,(400,225),interpolation=cv2.INTER_AREA);loc=cv2.erode(cv2.blur(e,(5,5)),np.ones((41,41)));loc=cv2.GaussianBlur(loc,(0,0),12);m=cv2.dilate((e>loc+.16).astype(np.uint8),np.ones((7,7)))
-    bg=cv2.inpaint(s,m,5,cv2.INPAINT_TELEA);bd=cv2.inpaint((e*255).astype(np.uint8),m,5,cv2.INPAINT_TELEA);b2=cv2.resize(cv2.GaussianBlur(bg,(0,0),1.6),(800,450),interpolation=cv2.INTER_CUBIC);k=cv2.resize(cv2.GaussianBlur(m.astype(np.float32),(0,0),1.5),(800,450))[...,None];b2=(b2*k+cv2.resize(a,(800,450),interpolation=cv2.INTER_AREA)*(1-k))
+    bd=(cv2.GaussianBlur(cv2.erode(e,np.ones((45,45))),(0,0),26)*255).astype(np.uint8);A8=cv2.resize(a,(800,450),interpolation=cv2.INTER_AREA);M=cv2.resize(m,(800,450),interpolation=cv2.INTER_NEAREST);lo_=cv2.resize(fill(s,m),(800,450),interpolation=cv2.INTER_CUBIC).astype(np.float32)
+    ds,lb=cv2.distanceTransformWithLabels(M,cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL);yy,xx=np.where(M==0);ix=np.zeros((lb.max()+1,2),np.int32);ix[lb[yy,xx]]=np.stack([yy,xx],1);Y,X=np.mgrid[0:450,0:800];ny,nx=ix[lb][...,0],ix[lb][...,1];ry,rx=np.clip(2*ny-Y,0,449),np.clip(2*nx-X,0,799)      # the surroundings, mirrored inwards
+    ok=cv2.GaussianBlur((M[ry,rx]==0).astype(np.float32),(0,0),3)[...,None]*np.clip(1.25-ds/90,0,1)[...,None];mir=A8[ry,rx].astype(np.float32);mir=cv2.blur(mir,(3,3));b2=lo_*(1-ok)+mir*ok;k=cv2.GaussianBlur(M.astype(np.float32),(0,0),1.2)[...,None];b2=b2*k+A8*(1-k)
     return a,d,b2.astype(np.uint8),cv2.resize(cv2.GaussianBlur(bd,(0,0),2),(800,450))
 F1='''#version 330
 in vec2 U;out vec4 c;uniform sampler2D C;uniform sampler2D D;uniform sampler2D G;uniform sampler2D GD;uniform sampler2D T1;uniform sampler2D T2;
@@ -33,7 +44,7 @@ void main(){vec2 q=U-.5;q.y*=.5625;float cr=cos(roll),sr=sin(roll);q=vec2(q.x*cr
  float s=1.,ds=1./44.,h=0.;vec2 p=P(1.,q);bool hit=false;
  for(int i=0;i<46;i++){p=P(s,q);h=Hh(p);if(h>=s){hit=true;break;}s-=ds;}
  vec3 col;float z;
- if(hit){float a=s,b=s+ds;for(int i=0;i<6;i++){float m=(a+b)*.5;if(Hh(P(m,q))>=m)a=m;else b=m;}p=P(a,q);z=Hh(p);if(z-a>.055)hit=false;}      // it went in behind an outline: there is nothing there but background
+ if(hit){float a=s,b=s+ds;for(int i=0;i<6;i++){float m=(a+b)*.5;if(Hh(P(m,q))>=m)a=m;else b=m;}p=P(a,q);z=a;vec2 di=normalize((P(0.,q)-P(1.,q))*vec2(1.7778,1.)+1e-6)*vec2(.0016,.0028);if(abs(Hh(p+di)-Hh(p-di))>.075)hit=false;}      // it went in behind an outline: there is nothing there but background
  if(hit){col=texture(C,vec2(p.x,1.-p.y)).rgb;}
  else{z=.2;for(int i=0;i<4;i++){p=P(z,q);z=textureLod(GD,vec2(p.x,1.-p.y),0.).r;}col=texture(G,vec2(p.x,1.-p.y)).rgb;}
  col*=gr*dim*mix(.80,1.06,smoothstep(0.,.8,z));col=mix(col,haze,hz*(1.-z)*(1.-z));float ze=z;
@@ -130,7 +141,8 @@ class PlateScene:
         A,cx,cy,z,at=s.cam(t);return at+np.array([cx,cy])*(h-s.hs),z*(1-A*h)/(1-A*s.hs)
     def cam(s,t):
         u=clamp((t-s.a+.1)/(s.d+.3));e=lerp(u,1-(1-u)**2.2,.75);z=lerp(s.z0,s.z1,e);b=.0016;m=lambda k:math.sin(t*k+s.seed)*b
-        A=lerp(.20,.34,e) if s.z1<s.z0 else lerp(.36,.24,e);at=s.at.copy();lim=z*.5*1.02+.075;at=np.clip(at,lim,1-lim) if lim<.5 else np.array([.5,.5]);return A,s.sg*lerp(s.c0,s.c1,e)+m(.7),lerp(s.y0,s.y1,e)+m(.9),z,at
+        A=lerp(.17,.29,e) if s.z1<s.z0 else lerp(.31,.20,e);cx=s.sg*lerp(s.c0,s.c1,e)+m(.7);cy=lerp(s.y0,s.y1,e)+m(.9);far=1/(1-A*s.hs);mx=max(s.hs,1-s.hs);z=min(z,(.985-2*max(abs(cx),abs(cy))*mx)/far)/(1+.022*abs(s.ro))
+        at=s.at.copy();H2=z*far*.5*(1+.022*abs(s.ro));lx,ly=H2+abs(cx)*mx+.006,H2+abs(cy)*mx+.006;at=np.array([clamp(at[0],min(lx,.5),max(1-lx,.5)),clamp(at[1],min(ly,.5),max(1-ly,.5))]);return A,cx,cy,z,at
     def place(s):
         """where the word is easy to read, and really tucked behind something"""
         P=s.P;d=s.dm;t=s.a+min(s.d*.62,s.t0+s.w.end+.2);best=None;w=s.w;asp=(w.H/w.W)*(16/9);iw=w.w/w.W;ih=(w.up+w.dn)/w.H;im=cv2.resize(load(P['pic'])[0],(800,450),interpolation=cv2.INTER_AREA);L=im.astype(np.float32).mean(2)/255;G=np.abs(cv2.Laplacian(cv2.GaussianBlur(L,(0,0),1.5),cv2.CV_32F));G=cv2.blur(G,(9,9))
@@ -145,7 +157,7 @@ class PlateScene:
                     if abs(fx)+cap/2>.455 or fy+hh/z/2>.43: continue
                     x,y=c+np.array([fx,fy])*z;X0,X1,Y0,Y1=[int(v) for v in((x-ww/2)*800,(x+ww/2)*800,(1-y-hh/2)*450,(1-y+hh/2)*450)]
                     if X0<2 or Y0<2 or X1>797 or Y1>447: continue
-                    q=d[Y0:Y1,X0:X1]>ht+.012;oc=float(q.mean());n=max(2,len(w.txt.replace(' ','')));col=max(float(b.mean()) for b in np.array_split(q,n,1));lo=float(q[:max(1,len(q)//2)].mean());v=~q;bl=L[Y0:Y1,X0:X1];top=float(q[:max(1,int(len(q)*.62))].mean());sc=-abs(oc-.08)*3.0-max(0,col-.22)*9-top*7-(9 if bx and x-ww/2<bx[0]+bx[2] and x+ww/2>bx[0]-bx[2] and y-hh/2<bx[1]+bx[3] and y+hh/2>bx[1]-bx[3] else 0)-float(G[Y0:Y1,X0:X1][v].mean() if v.any() else 9)*16-float(bl[v].std() if v.any() else 1)*1.4-max(0,float(bl[v].mean() if v.any() else 1)-.55)*1.6-abs(fx)*.6-abs(fy-.12)*.8-(.5 if oc<.02 else 0)
+                    q=d[Y0:Y1,X0:X1]>ht+.012;oc=float(q.mean());n=max(2,len(w.txt.replace(' ','')));col=max(float(b.mean()) for b in np.array_split(q,n,1));lo=float(q[:max(1,len(q)//2)].mean());v=~q;bl=L[Y0:Y1,X0:X1];top=float(q[:max(1,int(len(q)*.62))].mean());sc=-abs(oc-.08)*3.0-max(0,col-.22)*9-top*7-(9 if bx and x-ww/2<bx[0]+bx[2] and x+ww/2>bx[0]-bx[2] and y-hh/2<bx[1]+bx[3] and y+hh/2>bx[1]-bx[3] else 0)-float(G[Y0:Y1,X0:X1][v].mean() if v.any() else 9)*16-float(bl[v].std() if v.any() else 1)*1.4-max(0,float(bl[v].mean() if v.any() else 1)-.55)*1.6-float((np.abs(d[Y0:Y1,X0:X1]-ht)<.035).mean())*2.2-abs(fx)*.6-abs(fy-.12)*.8-(.5 if oc<.02 else 0)
                     if best is None or sc>best[0]: best=(sc,ht,x,y,W,Hh,oc,col,float(bl[v].mean()) if v.any() else .5)
         if best is None: best=(-9,.9,*s.view(.9,t)[0],cap*.8,cap*.8*asp,0,0,.5)
         _,s.ht,x,y,W,Hh,s.oc,s.co,bl=best;s.rc=(x,y,W,Hh);s.ink=P.get('ink') or (0.05 if bl*s.dim>.60 else 1.)
