@@ -8,11 +8,11 @@ func _process( dt: float ) -> bool:
 	if n == 3:   # the rooms have their pictures taken once, from above
 		RenderingServer.render_loop_enabled = true; cam = Camera3D.new(); w.add_child( cam ); cam.near = .05; cam.current = true; cam.look_at_from_position( Vector3( 60, 150, 0 ), Vector3( 60, 0, 0 ), Vector3.FORWARD ); w.process_mode = Node.PROCESS_MODE_DISABLED; ms.process_mode = Node.PROCESS_MODE_DISABLED; busy += 1
 		for q in w.pl.caught: if q.get_meta( "room" ) == "out" and OS.has_environment( "FEW" ): q.queue_free()
-		if busy < 16: return false
-		busy = 0; n = 4; RenderingServer.render_loop_enabled = false; w.process_mode = Node.PROCESS_MODE_INHERIT; ms.process_mode = Node.PROCESS_MODE_PAUSABLE; w.me.cam.current = true; print( "pictures taken" ); return false
+		if busy < 46: return false
+		busy = 0; n = 4; RenderingServer.render_loop_enabled = false; w.process_mode = Node.PROCESS_MODE_INHERIT; ms.process_mode = Node.PROCESS_MODE_PAUSABLE; w.me.cam.current = true; print( "pictures taken" ); mem(); return false
 	if busy > 0:
 		busy += 1; if busy < 5: return false
-		get_root().get_texture().get_image().save_png( "%s_%s.png" % [ a[ 0 ], cur.n ] ); print( "PIC %s at %.1f s  %s ride %s" % [ cur.n, T, w.me.position.snapped( Vector3.ONE * .1 ), w.me.ride != null ] ); busy = 0; RenderingServer.render_loop_enabled = false; w.process_mode = Node.PROCESS_MODE_INHERIT; ms.process_mode = Node.PROCESS_MODE_PAUSABLE; w.me.cam.current = true
+		get_root().get_texture().get_image().save_png( "%s_%s.png" % [ a[ 0 ], cur.n ] ); mem(); print( "PIC %s at %.1f s  %s ride %s" % [ cur.n, T, w.me.position.snapped( Vector3.ONE * .1 ), w.me.ride != null ] ); busy = 0; RenderingServer.render_loop_enabled = false; w.process_mode = Node.PROCESS_MODE_INHERIT; ms.process_mode = Node.PROCESS_MODE_PAUSABLE; w.me.cam.current = true
 		if jobs.is_empty(): quit(); return true
 	if n > 4:
 		if ms.beat != lastb: lastb = ms.beat; since = 0.
@@ -24,3 +24,4 @@ func _process( dt: float ) -> bool:
 				cam.current = true; cam.look_at_from_position( o + Vector3( cur.c[ 0 ], cur.c[ 1 ], cur.c[ 2 ] ), o + Vector3( cur.c[ 3 ], cur.c[ 4 ], cur.c[ 5 ] ) ); cam.fov = cur.c[ 6 ] if cur.c.size() > 6 else 55.
 			ms.crowd.draw(); w.env.tonemap_exposure = w.pl.meter( get_root().get_camera_3d().global_transform ) * 1.1; w.process_mode = Node.PROCESS_MODE_DISABLED; ms.process_mode = Node.PROCESS_MODE_DISABLED; return false
 	return super( dt )
+func mem(): print( "MEM tex %d buf %d all %d MB static %d" % [ Performance.get_monitor( Performance.RENDER_TEXTURE_MEM_USED ) / 1e6, Performance.get_monitor( Performance.RENDER_BUFFER_MEM_USED ) / 1e6, Performance.get_monitor( Performance.RENDER_VIDEO_MEM_USED ) / 1e6, OS.get_static_memory_usage() / 1e6 ] )

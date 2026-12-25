@@ -8,6 +8,21 @@ own = {}   # corners that belong to loose things
 for q in j[ 'things' ]:
 	for p in ( q or {} ).get( 'parts', () ): own.setdefault( p[ 0 ], [] ).append( p[ 1:3 ] )
 SKIP = { 'leaf', 'pane', 'glow', 'soil_' }; ground, solid, high = [], {}, np.zeros( n, np.float32 ) - 9
+def rails( name='varen' ):  # the steel in the road was lit from below the stones where a point of it lies under them: it takes the light of the nearest point that sees the day
+	import json, os; from scipy.spatial import cKDTree
+	G = os.path.join( os.path.dirname( os.path.abspath( __file__ ) ), '../game/world/' ); js = json.load( open( G + name + '.json' ) ); b = np.memmap( G + name + '.bin', mode='r+' ); n = 0
+	for s in js[ 'surf' ]:
+		if s[ 'mat' ] not in ( 'rail', 'iron' ) or 'c0' not in s: continue
+		P = np.frombuffer( b[ s[ 'P' ][ 0 ]:sum( s[ 'P' ] ) ].tobytes(), '<f4' ).reshape( -1, 3 ); low = np.abs( P[ :, 1 ] ) < .035; c = np.frombuffer( b[ s[ 'c0' ][ 0 ]:sum( s[ 'c0' ] ) ].tobytes(), '<f2' ).reshape( -1, 4 ).astype( float ); lum = c[ :, :3 ].mean( 1 )
+		if low.sum() < 8: continue
+		t = cKDTree( P[ low ] ); hi = np.array( [ np.percentile( lum[ low ][ i ], 75 ) for i in t.query( P[ low ], min( 48, int( low.sum() ) ) )[ 1 ] ] ); bad = np.flatnonzero( low )[ lum[ low ] < hi * .55 ]; ok = np.flatnonzero( low )[ lum[ low ] >= hi * .55 ]
+		if not len( bad ) or not len( ok ): continue
+		fr = ok[ cKDTree( P[ ok ] ).query( P[ bad ] )[ 1 ] ]; n += len( bad )
+		for k in ( 'c0', 'c1', 'c2', 'c3' ):
+			if k not in s: continue
+			z = s[ k ][ 1 ] // len( P ); v = np.array( b[ s[ k ][ 0 ]:sum( s[ k ] ) ] ).reshape( -1, z ); v[ bad ] = v[ fr ]; b[ s[ k ][ 0 ]:sum( s[ k ] ) ] = v.ravel()
+	b.flush(); print( 'rails: light mended at', n, 'points' )
+
 def ways( x, z ): return ( x > -58.5 ) & ( x < 1 ) & ( abs( z ) < 28 ) | ( x > -1 ) & ( x < 119 ) & ( abs( z ) < 9.6 ) | ( x > 117 ) & ( x < 133 ) & ( abs( z ) < 46 ) | ( x > 131 ) & ( x < 236 ) & ( abs( z ) < 8.6 ) | ( x > 231 ) & ( x < 238 ) & ( abs( z ) < 30 ) | ( x > -39 ) & ( x < -25 ) & ( z > 26 ) & ( z < 58 )
 def mark( P ):  # points between knee and head
 	i = ( ( P[ :, [ 0, 2 ] ] - LO ) / STEP ).astype( int ); ok = ( i >= 0 ).all( 1 ) & ( i < n ).all( 1 ) & ( P[ :, 1 ] > .30 ) & ( P[ :, 1 ] < 1.95 ); np.maximum.at( high, tuple( i[ ok ].T ), P[ ok, 1 ].astype( np.float32 ) )
@@ -50,7 +65,7 @@ def seams():  # the rails lie a finger above the stones: where a dot of the ligh
 	from scipy.ndimage import distance_transform_edt; i = distance_transform_edt( bad, return_distances=False, return_indices=True ); print( 'light map: dots under the rails', int( bad.sum() ), 'of', int( m.sum() ) )
 	for a in A: a[ bad ] = a[ tuple( i[ :, bad ] ) ]
 	f.flush()
-if bakefix: seams()
+if bakefix: seams(); rails()
 G = np.concatenate( ground ); print( len( boxes ), 'boxes,', len( G ), 'triangles of ground' ); B = bytearray(); H = dict( boxes=boxes, ground=[ 0, 0 ], kinds={} )
 def put( T ): o = len( B ); u = ( np.round( T.reshape( -1, 3 ) * 1024 ) / 1024 ).astype( np.float32 ).tobytes(); B.extend( u ); return [ o, len( u ) ]
 H[ 'ground' ] = put( G ); H[ 'kinds' ] = { k: put( np.concatenate( v ) ) for k, v in solid.items() }; json.dump( H, open( HERE + 'world/varen.solid.json', 'w' ), separators=( ',', ':' ) ); squeeze( bytes( B ), HERE + 'world/varen.solid.z' ); print( round( time.time() - t0, 1 ), 's' )

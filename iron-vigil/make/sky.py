@@ -12,7 +12,9 @@ rm = lambda x, a, b, c, d: c + ( np.clip( x, min( a, b ), max( a, b ) ) - a ) / 
 def noise( n=96 ):
 	P = sum( perlin( n, 4 << o, 10 + o ) * .5 ** o for o in range( 4 ) ); P = ( P - P.min() ) / ( P.max() - P.min() ); W = [ worley( n, c, 30 + c ) for c in ( 4, 8, 16, 32 ) ]; w0 = W[ 0 ] * .625 + W[ 1 ] * .25 + W[ 2 ] * .125; w1 = W[ 1 ] * .625 + W[ 2 ] * .25 + W[ 3 ] * .125; w2 = W[ 2 ] * .7 + W[ 3 ] * .3
 	pw = np.clip( rm( P, 0, 1, 0, 1 ) * .5 + w0 * .62, 0, 1 ); pw = ( pw - np.percentile( pw, 1 ) ) / ( np.percentile( pw, 99 ) - np.percentile( pw, 1 ) ); wisp = np.abs( sum( perlin( n, 8 << o, 50 + o ) * .5 ** o for o in range( 3 ) ) ); wisp = 1 - np.clip( wisp / np.percentile( wisp, 97 ), 0, 1 )
-	a = np.stack( [ pw, w1, w2, wisp ], -1 ); a = ( np.clip( a, 0, 1 ) * 255 + .5 ).astype( np.uint8 ); a.tofile( OUT + '/noise.bin' ); print( 'noise', a.shape, a.reshape( -1, 4 ).mean( 0 ) )
+	a = np.stack( [ pw, w1, w2, wisp ], -1 ); a = ( np.clip( a, 0, 1 ) * 255 + .5 ).astype( np.uint8 ); a_ = [ a ]; f_ = a.astype( np.float32 )
+	while len( f_ ) > 1: m_ = len( f_ ) // 2; f_ = f_[ :m_ * 2, :m_ * 2, :m_ * 2 ].reshape( m_, 2, m_, 2, m_, 2, 4 ).mean( ( 1, 3, 5 ) ); a_.append( np.round( f_ ).astype( np.uint8 ) )   # ever smaller, for looking from afar
+	open( OUT + '/noise.bin', 'wb' ).write( b''.join( x.tobytes() for x in a_ ) ); print( 'noise', a.shape, a.reshape( -1, 4 ).mean( 0 ) )
 def shp( path ):  # polygons and lines of a shape file ( Natural Earth, public domain )
 	import zipfile, struct; z = zipfile.ZipFile( path ); b = z.read( [ q for q in z.namelist() if q.endswith( '.shp' ) ][ 0 ] ); o = 100; out = []
 	while o < len( b ):

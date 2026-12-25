@@ -7,8 +7,11 @@ static func light():  # before anything is built: the eye takes daylight for whi
 	Place.WB = WB; for q in [ [ "wb", WB ], [ "flash", Color( 1, 1, 1 ) ], [ "wet", 1. ], [ "rain", .6 ], [ "grid", 1. ] ]: RenderingServer.global_shader_parameter_set( q[ 0 ], q[ 1 ] )
 static func noise() -> ImageTexture3D:
 	var f := preload( "res://src/raw.gd" ).bytes( "res://sky/noise.bin" ); var n := 96; var im: Array[Image] = []
-	for z in n: im.append( Image.create_from_data( n, n, false, Image.FORMAT_RGBA8, f.slice( z * n * n * 4, ( z + 1 ) * n * n * 4 ) ) )
-	var x := ImageTexture3D.new(); x.create( Image.FORMAT_RGBA8, n, n, n, false, im ); return x
+	var o := 0; var l := n
+	while l > 0:
+		for z in l: im.append( Image.create_from_data( l, l, false, Image.FORMAT_RGBA8, f.slice( o + z * l * l * 4, o + ( z + 1 ) * l * l * 4 ) ) )
+		o += l * l * l * 4; l /= 2
+	var x := ImageTexture3D.new(); x.create( Image.FORMAT_RGBA8, n, n, n, true, im ); return x
 func setup( env: Environment, quick := false, own: Node3D = null ):
 	if own: pl = own; at = Vector3.ZERO; heaven( env ); return   # one stands in the town itself
 	pl = Place.new(); add_child( pl ); pl.position = AT; pl.lattice = false; pl.build( "varen" )
