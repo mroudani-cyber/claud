@@ -16,11 +16,15 @@ def quad(cam,c,w,h,s):
 ss=lambda a,b,x:(lambda k:k*k*(3-2*k))(np.clip((x-a)/(b-a),0,1))
 def wall(q,f):
     """the last push is over a flat wall: warp between sharp keys with the real camera"""
-    a=f//4*4;b=min(a+4,368);o=[]
+    n=4 if f>=320 else 2;a=f//n*n;b=min(a+n,368);o=[]
     P=[(C.PRINT[0]+u,.066,C.PRINT[2]+v) for u,v in((-.12,.07),(.12,.07),(.12,-.07),(-.12,-.07))];pr=lambda k,s:np.float32([C.project(C.room2(k/C.FPS),p) for p in P])*s
     for k in {a,b}:
-        i=load(q,'room2',k)[0];h,w=i.shape[:2];s=w/1920;o.append((cv2.warpPerspective(i,cv2.getPerspectiveTransform(pr(k,s),pr(f,s)),(w,h),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE),1-abs(f-k)/4 if a!=b else 1))
+        i=load(q,'room2',k)[0];h,w=i.shape[:2];s=w/1920;o.append((cv2.warpPerspective(i,cv2.getPerspectiveTransform(pr(k,s),pr(f,s)),(w,h),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE),1-abs(f-k)/n if a!=b else 1))
     t=sum(k for _,k in o);return sum(i*k for i,k in o)/t,np.ones((h,w,1),np.float32)
+def drift(q,f):
+    """slow opening drift: odd frames from the real motion between their neighbours"""
+    A_,al=load(q,'room1',f-1);B_,_=load(q,'room1',f+1);g=lambda i:cv2.cvtColor((srgb(i)**.7*255).astype(np.uint8),cv2.COLOR_BGR2GRAY);h,w=A_.shape[:2];d=cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM);y,x=np.mgrid[0:h,0:w].astype(np.float32)
+    F=d.calc(g(A_),g(B_),None);G=d.calc(g(B_),g(A_),None);m=lambda i,v:cv2.remap(i,x-v[:,:,0]*.5,y-v[:,:,1]*.5,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE);return np.clip((m(A_,F)+m(B_,G))/2,0,None),al
 def oncard(cam,c,rot,u,v,y,s):
     """a point on a pinned print (u right, v up, metres from its centre) -> pixels"""
     p=C.project(cam,(c[0]+u*math.cos(rot)+v*math.sin(rot),y,c[1]-u*math.sin(rot)+v*math.cos(rot)));return None if p is None else (p[0]*s,p[1]*s)
@@ -52,7 +56,7 @@ def flat(q,f):
     i=_F.frame(f,6 if q=='f' else 2);return i if q=='f' else cv2.resize(i,(768,432),interpolation=cv2.INTER_AREA)
 def tv(q,f):
     t=f/C.FPS
-    r2,a=wall(q,f) if f>=320 else load(q,'room2',f);h,w=r2.shape[:2]
+    r2,a=wall(q,f) if f>=320 or (f>=262 and f%2) else load(q,'room2',f);h,w=r2.shape[:2]
     if t>11.4:return marks(r2,t)
     Q=quad(C.room2(t),C.TVc,C.TVw,C.TVh,w/1920);img=np.zeros((h,w,3),np.float32)
     if Q is not None:
@@ -63,7 +67,7 @@ def tv(q,f):
 def frame(q,f):
     t=f/C.FPS
     if f<=75:
-        img,_=load(q,'room1',f);h,w=img.shape[:2]
+        img,_=drift(q,f) if f<55 and f%2 else load(q,'room1',f);h,w=img.shape[:2]
         if f>=56:
             Q=quad(C.room1(t),C.P1,C.P1w,C.P1h,w/1920);D,_=load(q,'day',f);src=np.float32([[0,0],[1600,0],[1600,900],[0,900]]);m=np.zeros((900,1600),np.float32);R=46
             cv2.rectangle(m,(R,0),(1599-R,899),1,-1);cv2.rectangle(m,(0,R),(1599,899-R),1,-1);[cv2.circle(m,c,R,1,-1,16) for c in((R,R),(1599-R,R),(R,899-R),(1599-R,899-R))]

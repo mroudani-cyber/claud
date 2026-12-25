@@ -8,6 +8,8 @@ sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - Medium High C
 import pathlib;O=pathlib.Path(__file__).parent/'out'/('f' if full else 'p')/n;O.mkdir(parents=True,exist_ok=True)
 STEP=int(os.environ.get('STEP',1));R=[f for f in range(round(t0*C.FPS),int(t1*C.FPS+.01)+1) if f%STEP==0]
 if n=='room2':R=[f for f in R if (f>=320 and f%4==0)==(os.environ.get('PCT')=='100') and (f<320 or f%4==0)]   # the last move is over a flat wall: 13 sharp keys, warped in between
+if n=='room1':R=[f for f in R if f>=55 or f%2==0]   # slow drift: the in-betweens are motion-interpolated
+if n=='room2':R=[f for f in R if f<262 or f%2==0]
 for f in fr or sorted(R,key=lambda f:(0 if f%4==0 else 1 if f%2==0 else 2,f)):   # coarse first, so the cut can be judged early
     p=O/f'{f:04d}.png'
     if p.exists() and not fr:continue
