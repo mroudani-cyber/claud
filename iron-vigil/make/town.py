@@ -2,7 +2,7 @@
 import numpy as np, json, re, os, sys, time
 from scipy.ndimage import label, binary_dilation
 from phone import squeeze, HERE
-SOFTER = dict( gloss='metal', shop='glass' ); t0 = time.time(); bakefix = True; STEP = .1; LO = np.array( ( -60., -60. ) ); HI = np.array( ( 240., 62. ) ); n = np.ceil( ( HI - LO ) / STEP ).astype( int )
+SOFTER = dict( gloss='metal', shop='glass' ); t0 = time.time(); bakefix = True; STEP = .1; LO = np.array( ( -60., -60. ) ); HI = np.array( ( 240., 92. ) ); n = np.ceil( ( HI - LO ) / STEP ).astype( int )
 soft = dict( re.findall( r'(\w+) = "(\w+)"', open( HERE + 'src/solid.gd' ).read().split( 'const SOFT' )[ 1 ].split( 'const HARD' )[ 0 ] ) ); soft.update( SOFTER ); j = json.load( open( HERE + 'world/varen.json' ) ); b = np.memmap( HERE + 'world/varen.bin', np.uint8, 'r' ); get = lambda r, t: np.frombuffer( b[ r[ 0 ]:r[ 0 ] + r[ 1 ] ].tobytes(), t )
 own = {}   # corners that belong to loose things
 for q in j[ 'things' ]:
@@ -23,7 +23,7 @@ def rails( name='varen' ):  # the steel in the road was lit from below the stone
 			z = s[ k ][ 1 ] // len( P ); v = np.array( b[ s[ k ][ 0 ]:sum( s[ k ] ) ] ).reshape( -1, z ); v[ bad ] = v[ fr ]; b[ s[ k ][ 0 ]:sum( s[ k ] ) ] = v.ravel()
 	b.flush(); print( 'rails: light mended at', n, 'points' )
 
-def ways( x, z ): return ( x > -58.5 ) & ( x < 1 ) & ( abs( z ) < 28 ) | ( x > -1 ) & ( x < 119 ) & ( abs( z ) < 9.6 ) | ( x > 117 ) & ( x < 133 ) & ( abs( z ) < 46 ) | ( x > 131 ) & ( x < 236 ) & ( abs( z ) < 8.6 ) | ( x > 231 ) & ( x < 238 ) & ( abs( z ) < 30 ) | ( x > -39 ) & ( x < -25 ) & ( z > 26 ) & ( z < 58 )
+def ways( x, z ): return ( x > -58.5 ) & ( x < 1 ) & ( abs( z ) < 28 ) | ( x > -1 ) & ( x < 119 ) & ( abs( z ) < 9.6 ) | ( x > 117 ) & ( x < 133 ) & ( abs( z ) < 46 ) | ( x > 131 ) & ( x < 236 ) & ( abs( z ) < 8.6 ) | ( x > 231 ) & ( x < 238 ) & ( abs( z ) < 30 ) | ( x > -39 ) & ( x < -25 ) & ( z > 26 ) & ( z < 69 ) | ( x > -41.5 ) & ( x < -22.5 ) & ( z > 67 ) & ( z < 90 )
 def mark( P ):  # points between knee and head
 	i = ( ( P[ :, [ 0, 2 ] ] - LO ) / STEP ).astype( int ); ok = ( i >= 0 ).all( 1 ) & ( i < n ).all( 1 ) & ( P[ :, 1 ] > .30 ) & ( P[ :, 1 ] < 1.95 ); np.maximum.at( high, tuple( i[ ok ].T ), P[ ok, 1 ].astype( np.float32 ) )
 for si, s in enumerate( j[ 'surf' ] ):
@@ -45,7 +45,7 @@ for si, s in enumerate( j[ 'surf' ] ):
 		for q, e in zip( T[ ~sm ], E[ ~sm ] ):
 			u = min( int( e / .06 ) + 2, 400 ); a = np.linspace( 0, 1, u ); x, y = np.meshgrid( a, a ); w = x + y <= 1.0001; mark( q[ 0 ] + x[ w ][ :, None ] * ( q[ 1 ] - q[ 0 ] ) + y[ w ][ :, None ] * ( q[ 2 ] - q[ 0 ] ) )
 print( 'read', round( time.time() - t0, 1 ), 's', { k: sum( map( len, v ) ) for k, v in solid.items() } )
-full = high > .3; X, Z = np.meshgrid( LO[ 0 ] + STEP * ( np.arange( n[ 0 ] ) + .5 ), LO[ 1 ] + STEP * ( np.arange( n[ 1 ] ) + .5 ), indexing='ij' ); full |= ~ways( X, Z ); full[ ( X > -38 ) & ( X < -26 ) & ( Z > 57 ) ] = True; from scipy.ndimage import distance_transform_edt as edt; lb, _ = label( edt( ~full ) * STEP > .24 ); at = lambda x, z: lb[ int( ( x - LO[ 0 ] ) / STEP ), int( ( z - LO[ 1 ] ) / STEP ) ]; free = edt( lb != at( 62, 0 ) ) * STEP < .24; print( 'one can walk from the street to: square', at( -30, 8 ) == at( 62, 0 ), ' quay', at( 125, 30 ) == at( 62, 0 ), ' bridge', at( 200, 0 ) == at( 62, 0 ), ' other bank', at( 234, 20 ) == at( 62, 0 ), '; free', free.sum() * STEP ** 2, 'm2' )
+full = high > .3; X, Z = np.meshgrid( LO[ 0 ] + STEP * ( np.arange( n[ 0 ] ) + .5 ), LO[ 1 ] + STEP * ( np.arange( n[ 1 ] ) + .5 ), indexing='ij' ); full |= ~ways( X, Z ); from scipy.ndimage import distance_transform_edt as edt; lb, _ = label( edt( ~full ) * STEP > .24 ); at = lambda x, z: lb[ int( ( x - LO[ 0 ] ) / STEP ), int( ( z - LO[ 1 ] ) / STEP ) ]; free = edt( lb != at( 62, 0 ) ) * STEP < .24; print( 'one can walk from the street to: square', at( -30, 8 ) == at( 62, 0 ), ' quay', at( 125, 30 ) == at( 62, 0 ), ' bridge', at( 200, 0 ) == at( 62, 0 ), ' other bank', at( 234, 20 ) == at( 62, 0 ), '; free', free.sum() * STEP ** 2, 'm2' )
 wall = ~free & binary_dilation( free, iterations=5 ); top = np.where( high > .3, high, 1.95 ); top = np.where( top > 1.6, 4., np.ceil( top / .1 ) * .1 ); boxes = []; left = wall.copy()
 for i in range( n[ 0 ] ):   # as few boxes as will do
 	for k in np.flatnonzero( left[ i ] ):

@@ -216,8 +216,11 @@ def house( k, x0, z0, ang, w, spec ):  # spec: style floors ground colour num sh
 def axes( w, n, m=.0 ): return [ m + ( w - 2 * m ) * ( i + .5 ) / n for i in range( n ) ]
 def ground( k, w, h, s, r, wall_, mat_top, who, plinth=( 'granite', '7c7a75', .62 ), ax=None, ww=1.15 ):  # shops, a door and windows along the foot of the house; returns holes
 	parts = s.get( 'shops', [] ); num = s.get( 'num', 1 ); holes = []; x = .55; do = s.get( 'door', 'l' ); P = []; dw = 1.42; dh = h - .75; free = w - 1.1 - ( dw + .9 )
-	if do == 'l': P.append( ( 'door', x + .35 + dw / 2 ) ); x += dw + .95
-	if parts:
+	if s.get( 'gate' ):  # a way through the house, wide enough for a lorry
+		gw, gh = s[ 'gate' ]; side = ( w - gw ) / 2; holes.append( ( side, gw, 0, gh ) ); P += [ ( 'win', side / 2 ), ( 'win', w - side / 2 ) ]; do = '-'; parts = []
+	elif do == 'l': P.append( ( 'door', x + .35 + dw / 2 ) ); x += dw + .95
+	if s.get( 'gate' ): pass
+	elif parts:
 		sw = free / len( parts )
 		for q in parts: P.append( ( 'shop', x, sw - .45, q ) ); x += sw
 	else:
@@ -243,13 +246,20 @@ def ground( k, w, h, s, r, wall_, mat_top, who, plinth=( 'granite', '7c7a75', .6
 		for p in P:
 			if p[ 0 ] == 'win' and r.random() < .6: basement( _sh( k ), p[ 1 ], .8, wall_ )
 def _sh( k ): return k
-def side_walls( k, w, dp, top, mat='brick', tint='b8a898' ):  # fire walls and the back, seen from yards and from the air. k.no: sides that belong to the other front of a corner house
+def side_walls( k, w, dp, top, mat='brick', tint='b8a898', gate=None ):  # fire walls and the back, seen from yards and from the air. k.no: sides that belong to the other front of a corner house
 	no = getattr( k, 'no', '' )
 	if 'l' not in no: quad( k, mat, ( 0, 0, -dp ), ( 0, 0, 0 ), ( 0, top, 0 ), ( 0, top, -dp ), tint )
 	if 'r' not in no: quad( k, mat, ( w, 0, 0 ), ( w, 0, -dp ), ( w, top, -dp ), ( w, top, 0 ), tint )
-	quad( k, mat, ( w, 0, -dp ), ( 0, 0, -dp ), ( 0, top, -dp ), ( w, top, -dp ), tint )
+	if not gate: quad( k, mat, ( w, 0, -dp ), ( 0, 0, -dp ), ( 0, top, -dp ), ( w, top, -dp ), tint )
+	else:  # the back with its opening, the passage: plastered walls, a vault of beams, granite at the foot against the wheels
+		gw, gh = gate; a, b = ( w - gw ) / 2, ( w + gw ) / 2; quad( k, mat, ( a, 0, -dp ), ( 0, 0, -dp ), ( 0, gh, -dp ), ( a, gh, -dp ), tint ); quad( k, mat, ( w, 0, -dp ), ( b, 0, -dp ), ( b, gh, -dp ), ( w, gh, -dp ), tint ); quad( k, mat, ( w, gh, -dp ), ( 0, gh, -dp ), ( 0, top, -dp ), ( w, top, -dp ), tint )
+		quad( k, 'stucco', ( a, 0, 0 ), ( a, 0, -dp ), ( a, gh, -dp ), ( a, gh, 0 ), 'b8ae9c' ); quad( k, 'stucco', ( b, 0, -dp ), ( b, 0, 0 ), ( b, gh, 0 ), ( b, gh, -dp ), 'b8ae9c' ); quad( k, 'stucco', ( a, gh, 0 ), ( a, gh, -dp ), ( b, gh, -dp ), ( b, gh, 0 ), 'c8c0b0' )
+		for z in np.arange( 1.2, dp, 2.15 ): k.box( 'iron', ( w / 2, gh - .13, -z ), ( gw, .26, .22 ), .006, 1, '3a3a38', 'x', lm=False )
+		for x in ( a + .16, b - .16 ): k.box( 'granite', ( x, .22, -dp / 2 ), ( .32, .44, dp + .1 ), .03, 2, '8a867c', 'z', lm=False )
+		for x in ( a - .22, b + .22 ): k.box( 'granite', ( x, gh / 2, .03 ), ( .44, gh, .16 ), .02, 2, 'c2b69c', 'y', lm=False, skip='-z' )
+		k.box( 'granite', ( w / 2, gh + .24, .04 ), ( gw + 1.1, .48, .20 ), .02, 2, 'c2b69c', 'x', lm=False, skip='-z' ); keystone( k, w / 2, gh + .02, 'granite', 'c2b69c', .7 )
 def brick_house( k, w, s, r ):  # 1880s: red brick with bands of pale stone, three windows in a row, every floor a little lower
-	fl = s.get( 'floors', 4 ); n = s.get( 'n', max( 2, int( w / 2.6 ) ) ); col = s.get( 'colour', 'f0e0d8' ); st_ = s.get( 'stone', 'c2b69c' ); who = Lives( r, s.get( 'on', .55 ) ); hs = [ 4.1 ] + [ 3.55, 3.35, 3.1, 2.9, 2.8 ][ :fl - 1 ]; fr = s.get( 'fr', 'dcd8cc' ); W = ( 'brick', col ); H_ = sum( hs ); dp = 11.; g = ground( k, w, hs[ 0 ], s, r, W, None, who ); holes = next( g ); ax = axes( w, n, .25 ); y = hs[ 0 ]; ws = 1.18; wins = []
+	fl = s.get( 'floors', 4 ); n = s.get( 'n', max( 2, int( w / 2.6 ) ) ); col = s.get( 'colour', 'f0e0d8' ); st_ = s.get( 'stone', 'c2b69c' ); who = Lives( r, s.get( 'on', .55 ) ); hs = [ 4.1 if not s.get( 'gate' ) else 5.9 ] + [ 3.55, 3.35, 3.1, 2.9, 2.8 ][ :fl - 1 ]; fr = s.get( 'fr', 'dcd8cc' ); W = ( 'brick', col ); H_ = sum( hs ); dp = 11.; g = ground( k, w, hs[ 0 ], s, r, W, None, who ); holes = next( g ); ax = axes( w, n, .25 ); y = hs[ 0 ]; ws = 1.18; wins = []
 	for i, h in enumerate( hs[ 1: ] ): wh = h - 1.22; wins += [ ( x, y + .78, ws, wh, i ) for x in ax ]; y += h
 	wall( k, 'brick', col, w, H_, holes + [ ( x - a / 2, a, yy, b ) for x, yy, a, b, i in wins ], uv0=( r.uniform( 0, 2 ), 0 ) ); [ None for _ in g ]
 	for x, yy, a, b, i in wins:
@@ -262,7 +272,7 @@ def brick_house( k, w, s, r ):  # 1880s: red brick with bands of pale stone, thr
 		if i < len( hs ) - 1: cornice( k, 0, w, y - ( .20 if i else .12 ), 'granite', st_, .9 if i else 1.5 )
 	quoins( k, 0, .7, H_ - .4, 1, 'granite', st_ ); quoins( k, w, .7, H_ - .4, -1, 'granite', st_ )
 	with k.small( 2 ): dentils( k, .06, w - .06, H_ - .30, 'granite', st_ )
-	if 1: cornice( k, 0, w, H_ - .16, 'granite', st_, 2.3 ); gutter( k, .0, w, H_ + .27, .28, .16 if s.get( 'door', 'l' ) == 'r' else w - .16 ); side_walls( k, w, dp, H_ + .2 )
+	if 1: cornice( k, 0, w, H_ - .16, 'granite', st_, 2.3 ); gutter( k, .0, w, H_ + .27, .28, .16 if s.get( 'door', 'l' ) == 'r' else w - .16 ); side_walls( k, w, dp, H_ + .2, gate=s.get( 'gate' ) )
 	if s.get( 'balc' ): x = ax[ n // 2 ]; balcony( k, x - 1.15, x + 1.15, hs[ 0 ] + .72, .9 )
 	return roof( k, w, dp, H_ + .2, s.get( 'roof', 'mansard' ), s.get( 'rmat', 'slate' ), None, ax[ ::1 ] if n < 5 else ax[ ::2 ], who, fr )
 def stucco_house( k, w, s, r ):  # 1890s: grooved ground floor, hoods over the tall windows, a bay or balconies in the middle, brackets under the eaves
