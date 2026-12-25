@@ -62,10 +62,10 @@ def woodpaint():  # brushed gloss paint over boards; the tint comes from the obj
 @recipe
 def plaster():  # rolled emulsion paint on trowelled plaster
 	n, m = 2048, 2.; px = m / n; nap = noise( n, 1, 220, 620, .2 ); nap = np.tanh( nap * .9 ); nap2 = noise( n, 2, 90, 260, .4 ); trow = noise( n, 3, 3, 22, 1.5 ) ; st = noise( n, 4, 6, 60, 1.2, .35, 1., .4 ); patch = sm( .9, 1.35, noise( n, 5, 2, 9, 1.4 ) + .12 * noise( n, 6, 20, 90, 1. ) ); h = ( nap * .000055 + nap2 * .00003 ) * ( 1 - .75 * patch ) + trow * .00022 + st * .00005; r = rng( 7 ); cr = np.zeros( ( n, n ), f4 )
-	for _ in range( 3 ): p = walk( n, r.integers( 1e6 ), 150, 7, .30, drift=.05 ); cr = np.maximum( cr, lines( n, [ p ], 1 ) )
+	for _ in range( 1 ): p = walk( n, r.integers( 1e6 ), 120, 7, .11, drift=.02 ); cr = np.maximum( cr, lines( n, [ p ], 1 ) )
 	ding = np.zeros( ( n, n ), f4 )
 	for _ in range( 26 ): x, y = r.random( 2 ) * n; cv2.ellipse( ding, ( int( x ), int( y ) ), ( int( r.uniform( 1, 5 ) ), int( r.uniform( 1, 4 ) ) ), r.uniform( 0, 180 ), 0, 360, r.uniform( .3, 1 ), -1 )
-	ding = blur( ding, 1.1 ); h = h - blur( cr, .7 ) * .00016 - ding * .00035; dirt = sm( .2, 2.4, noise( n, 8, 1, 40, 1.1 ) ); C = np.full( ( n, n, 3 ), .80, f4 ) * ( 1 - .05 * dirt - .03 * sm( 0, 2, noise( n, 9, 30, 500, .7 ) ) - .45 * blur( cr, .6 ) - .12 * ding )[ ..., None ]; C = C * np.array( ( 1., .995, .98 ), f4 ); ro = .66 + .045 * noise( n, 10, 2, 40, 1. ) - .07 * patch + .03 * nap; return save( 'plaster', C, h, np.clip( ro, .35, .92 ), m )
+	ding = blur( ding, 1.1 ); h = h - blur( cr, .7 ) * .00007 - ding * .00035; dirt = sm( .2, 2.4, noise( n, 8, 1, 40, 1.1 ) ); C = np.full( ( n, n, 3 ), .80, f4 ) * ( 1 - .05 * dirt - .03 * sm( 0, 2, noise( n, 9, 30, 500, .7 ) ) - .15 * blur( cr, .6 ) - .12 * ding )[ ..., None ]; C = C * np.array( ( 1., .995, .98 ), f4 ); ro = .66 + .045 * noise( n, 10, 2, 40, 1. ) - .07 * patch + .03 * nap; return save( 'plaster', C, h, np.clip( ro, .35, .92 ), m )
 @recipe
 def ceiling():
 	n, m = 2048, 2.4; h = noise( n, 21, 2, 18, 1.5 ) * .0003 + noise( n, 22, 160, 700, .3 ) * .00004 + noise( n, 23, 20, 90, 1. ) * .00006; r = rng( 24 ); cr = np.zeros( ( n, n ), f4 )

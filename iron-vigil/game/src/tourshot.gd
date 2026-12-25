@@ -11,7 +11,8 @@ func _process( _d ) -> bool:
 	var v: PackedFloat32Array = L[ i ][ 1 ]; var p := Vector3( v[ 0 ], v[ 1 ], v[ 2 ] )
 	if wait == 0:
 		if i == 0: for n in [ w.doors, w.me, w ]: n._physics_process( .01 )
-		w.me.visible = false; for q in w.me.me.get_children() if w.me.me is Node else []: if q is Node3D: q.visible = false
+		var B = w.me.me.body; B.mi.visible = false; for q in B.cm: q.visible = false
+		for g in w.me.me.guns.values(): g.node.visible = false
 		w.me.position = p - Vector3( 0, 1.7, 0 ); var here: String = w.pl.where( p - Vector3( 0, .6, 0 ) ); for q in w.pl.caught: q.visible = q.get_meta( "room" ) == here
 		cam.transform = Transform3D( Basis.from_euler( Vector3( -deg_to_rad( v[ 4 ] ), deg_to_rad( v[ 3 ] + 180. ), 0 ) ), p ); cam.make_current(); w._process( 3. ); cam.make_current(); w.exp_ = w.pl.meter( cam.global_transform ) * 1.1; w.env.tonemap_exposure = w.exp_
 	wait += 1

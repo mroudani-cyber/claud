@@ -123,8 +123,8 @@ static func area_( p: PackedVector2Array ) -> float:
 # ---- what swings from its top
 func hang( q: Dictionary ):
 	var n := Node3D.new(); var top: Vector3 = pl.v3( q.t.top ); add_child( n ); n.position = top; q.node = n; q.top = top; q.len = maxf( .25, ( top.y - pl.v3( q.t.lo ).y ) * ( .85 if q.t.stuff == "lamp" else .5 ) ); q.w = Vector2.ZERO; q.wv = Vector2.ZERO; q.big = 1.1 if q.t.stuff == "lamp" else .35; hung.append( q )
-	for p in q.t.parts: var mi: MeshInstance3D = pl.skins[ int( p[ 0 ] ) ]; mi.reparent( n, true )
-	if q.t.lamp >= 0: for o in pl.lamps[ int( q.t.lamp ) ].lights: o.reparent( n, true )
+	for p in q.t.parts: var mi: MeshInstance3D = pl.skins[ int( p[ 0 ] ) ]; var mt := mi.transform; mi.reparent( n, false ); mi.transform = Transform3D( mt.basis, mt.origin - top )
+	if q.t.lamp >= 0: for o in pl.lamps[ int( q.t.lamp ) ].lights: var ot: Transform3D = o.transform; o.reparent( n, false ); o.transform = Transform3D( ot.basis, ot.origin - top )
 	var b := AnimatableBody3D.new(); b.sync_to_physics = false; b.collision_layer = 16; b.collision_mask = 0; b.set_meta( "kind", KIND.get( q.t.stuff, "cloth" ) if q.t.stuff != "lamp" else "metal" ); b.set_meta( "swing", q.i ); b.position = q.mid - top
 	for h in q.t.hulls: var s := CollisionShape3D.new(); var c := ConvexPolygonShape3D.new(); c.points = pl.cut( h ).to_vector3_array(); s.shape = c; b.add_child( s )
 	n.add_child( b ); q.body = b

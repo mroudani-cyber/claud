@@ -32,8 +32,8 @@ Tomas: *"Then who do I stand in front of?"*
 An oath is what is left when the reason is gone.
 
 ## Act I: FIRST RAIN
-1. **First Rain.** Varenholm, 3 November 2030, 02:40, storm. Down through the clouds into the rain. A house with eight homes: Brandt hides in one of them, Halberd is already on the stairs. People live here. Breach, fight, find him; he dies saying what Lantern is. On the roof the summit hall across the river goes white.
-2. **The Long Street.** Same city, dawn, fog and smoke. Get four thousand people over the Kastell bridge. Motorbike, gun truck, first tanks. Street trees burning in November.
+1. **First Rain.** Varenholm, 3 November 2030, 07:40, a grey wet morning. Down through the clouds into the rain. A house with eight homes: Brandt hides in one of them, Halberd is already on the stairs. People live here. Breach, fight, find him; he dies saying what Lantern is. On the roof the summit hall across the river goes white.
+2. **The Long Street.** Same city, the same forenoon, fog and smoke. Get four thousand people over the Kastell bridge. Motorbike, gun truck, first tanks. Street trees burning in November.
 3. **House Rules.** Vale's gala in the Opal Tower, sixty floors. Evening dress, no helm, no rifle. Hunt Halberd's quartermaster your own way: invitation, kitchen, window washers, or the front door. First talk with Vale.
 4. **Low Water.** Mudflats at spring tide, seagrass, wrecks, a cable station. Boats, water that comes back in, and a landing nobody was supposed to see.
 
