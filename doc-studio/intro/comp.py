@@ -42,8 +42,8 @@ def marks(img,t):
             a=-2.3+i/110*2*math.pi*1.07;q=1+.03*math.sin(a*2.3)+.055*i/110;P.append(oncard(cam,(C.PRINT[0],C.PRINT[2]),.035,math.cos(a)*.121*q,-math.sin(a)*.0355*q+.001,.0635,s))
         m=np.zeros((h,w),np.float32)
         for i in range(n):
-            l=np.zeros((h,w),np.uint8) if i==0 else l;wd=math.dist(P[0],P[1])*0+(8.5+2.2*math.sin(i*.09+1))*s*(.335/max(.2,abs(cam[1]-C.PRINT[1])));cv2.line(l,tuple(int(c*z) for c in P[i]),tuple(int(c*z) for c in P[i+1]),255,max(1,round(wd)),cv2.LINE_AA,3)
-        g=np.random.default_rng(3).random((h//3+1,w//3+1),np.float32);g=cv2.resize(cv2.GaussianBlur(g,(0,0),1.1),(w,h));a=(cv2.GaussianBlur(l,(0,0),.9*s).astype(np.float32)/255*(.80+.6*(g-.5)))[:,:,None];a=np.clip(a,0,.94);img=img*(1-a)+(img*np.float32([.05,.05,.55])+np.float32([.012,.010,.30]))*a
+            l=np.zeros((h,w),np.uint8) if i==0 else l;wd=math.dist(P[0],P[1])*0+(15+3.5*math.sin(i*.09+1))*s*(.335/max(.2,abs(cam[1]-C.PRINT[1])));cv2.line(l,tuple(int(c*z) for c in P[i]),tuple(int(c*z) for c in P[i+1]),255,max(1,round(wd)),cv2.LINE_AA,3)
+        g=np.random.default_rng(3).random((h//3+1,w//3+1),np.float32);g=cv2.resize(cv2.GaussianBlur(g,(0,0),1.1),(w,h));a=(cv2.GaussianBlur(l,(0,0),.9*s).astype(np.float32)/255*(.95+.5*(g-.5)))[:,:,None];a=np.clip(a,0,.94);img=img*(1-a)+(img*np.float32([.05,.05,.55])+np.float32([.012,.010,.30]))*a
     return img
 _F=None
 def flat(q,f):

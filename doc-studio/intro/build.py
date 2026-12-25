@@ -103,6 +103,13 @@ def curve(P,m,r=.0012,sag=.02):
     for i in range(n+1):
         u=i/n;p=a.lerp(b,u);p.z-=sag*4*u*(1-u);p.y-=.004*4*u*(1-u);s.points[i].co=(*p,1)
     c.materials.append(m);link(bpy.data.objects.new('st',c))
+def corkmat():
+    m=bpy.data.materials.new('cork');m.use_nodes=True;N=m.node_tree.nodes;K=m.node_tree.links;b=N['Principled BSDF'];b.inputs['Roughness'].default_value=.95;b.inputs['Specular IOR Level'].default_value=.12
+    g=N.new('ShaderNodeNewGeometry');v=N.new('ShaderNodeTexVoronoi');v.inputs['Scale'].default_value=210;n=N.new('ShaderNodeTexNoise');n.inputs['Scale'].default_value=75;n.inputs['Detail'].default_value=8;n.inputs['Roughness'].default_value=.75
+    for x in(v,n):K.new(g.outputs['Position'],x.inputs['Vector'])
+    s=N.new('ShaderNodeSeparateColor');K.new(v.outputs['Color'],s.inputs[0]);mx=N.new('ShaderNodeMath');mx.operation='MULTIPLY_ADD';K.new(s.outputs[0],mx.inputs[0]);mx.inputs[1].default_value=.42;K.new(n.outputs[0],mx.inputs[2])
+    r=N.new('ShaderNodeValToRGB');e=r.color_ramp.elements;e[0].position=.36;e[0].color=(.055,.028,.013,1);e[1].position=.98;e[1].color=(.50,.31,.165,1);q=e.new(.56);q.color=(.255,.145,.07,1);K.new(mx.outputs[0],r.inputs[0]);K.new(r.outputs[0],b.inputs['Base Color'])
+    u=N.new('ShaderNodeBump');u.inputs['Strength'].default_value=.45;u.inputs['Distance'].default_value=.0015;K.new(mx.outputs[0],u.inputs['Height']);K.new(u.outputs[0],b.inputs['Normal']);return m
 def room2():
     world((.006,.004,.004),(.004,.003,.003),1);T=lambda n,k:A/f't/{n}_{k}.jpg'
     w=mat('panel',T('dark_paneled_wood','Diffuse'),tint=(1.0,.50,.32),closest=False,nor=T('dark_paneled_wood','nor_gl'),rgh=T('dark_paneled_wood','Rough'),scale=(4,2,1),bump=1,spec=.35);plane('wall',7.6,3.8,(-.6,.12,1.7),w)
@@ -116,7 +123,7 @@ def room2():
     # warm wall lamp on the right, a picture light over the board, faint cool fill
     model('industrial_wall_lamp',(.98,.10,1.62),0,1.0);light('POINT',(.98,-.12,1.62),55,(1,.52,.20),.06);model('book_encyclopedia_set_01',(.42,-.22,.80),0,.95);model('potted_plant_01',(1.42,-.32,0),.5,1.15);model('magnifying_glass_01',(-.62,-.33,.812),.7,1,rx=-math.pi/2)
     model('cassette_player',(-.48,-.18,.80+.105),-.25,.95)
-    cx,_,cz=C.BOARD;cx-=.0;cork=mat('cork',T('cardboard_box_01','Diffuse'),tint=(.80,.50,.27),closest=False,nor=T('cardboard_box_01','nor_gl'),rough=.95,scale=(1.3,.9,1),bump=1)
+    cx,_,cz=C.BOARD;cx-=.0;cork=corkmat()
     box('board',(1.62,.02,1.16),(cx,.095,cz),cork);fr=mat('frame',T('wood_table_worn','Diffuse'),tint=(.35,.20,.12),closest=False,scale=(3,.12,1),rough=.5)
     for sz in(-1,1):box('f',(1.70,.04,.045),(cx,.088,cz+sz*.60),fr,.006);box('f',(.045,.04,1.24),(cx+sz*.832,.088,cz),fr,.006)
     light('SPOT',(cx+.35,-1.05,cz+1.5),215,(1,.80,.55),.05,to=(cx+.08,.08,cz-.10),spot=1.05,blend=.7);light('AREA',(cx-1.6,-1.6,1.5),9,(.45,.6,1),1,to=(cx,0,cz))
