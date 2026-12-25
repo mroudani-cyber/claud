@@ -82,9 +82,13 @@ def build():
         if getattr(s,'style',None)=='slam' or (k=='HIST' and s.m=='gap') or (k=='R' and s.k=='disguise') or (k=='FALL' and s.m=='land') or (k=='MATCH' and s.done) or (k=='CLOCK' and s.m=='boat'):
             a=max(0,int((q['t']-1.15)*SR));b=min(N,int((q['t']+.12)*SR));c=min(N,b+int(1.4*SR));cut[a:b]=np.minimum(cut[a:b],np.maximum(.05,np.interp(np.arange(b-a),[0,R_*4],[1,.05])));cut[b:c]=np.minimum(cut[b:c],np.linspace(.05,1,c-b))
     du=du*cut
-    out=np.stack([vo,vo],1)+mu*du[:,None]*1.0+fx*(1-.28*pr)[:,None];out[-int(.5*SR):]*=np.linspace(1,0,int(.5*SR))[:,None]
+    bed=mu*du[:,None]+fx*(1-.28*pr)[:,None];out=np.stack([vo,vo],1)+bed;out[-int(.5*SR):]*=np.linspace(1,0,int(.5*SR))[:,None]
     raw=Path(__file__).parent/'out/raw.wav';import scipy.io.wavfile as w_;w_.write(raw,SR,(out/np.abs(out).max()*.95).astype(np.float32))
+    pk=np.abs(out).max()
     m=subprocess.run(['ffmpeg','-hide_banner','-nostats','-i',str(raw),'-af','ebur128','-f','null','-'],capture_output=True,text=True).stderr;I=float(m.split('Integrated loudness:')[1].split('I:')[1].split('LUFS')[0])
     # one fixed gain plus a gentle limiter, so quiet moments stay quiet
     subprocess.run(['ffmpeg','-y','-v','error','-i',str(raw),'-af',f'volume={-14.2-I:.2f}dB,aresample=192000,alimiter=limit=0.82:attack=4:release=90:level=false,aresample={SR}','-c:a','pcm_s16le',str(raw.with_name('mix.wav'))],check=True)
+    # the same mix as two separate tracks, for the web player
+    for nm,x,o in(('voice',vo,['-ac','1','-b:a','96k']),('music',bed,['-b:a','128k'])):
+        subprocess.run(['ffmpeg','-y','-v','error','-f','f32le','-ar',str(SR),'-ac','1' if x.ndim==1 else '2','-i','-','-af',f'volume={-14.2-I:.2f}dB,alimiter=limit=0.8:level=false',*o,str(raw.with_name(nm+'.mp3'))],input=(x/pk*.95).astype(np.float32).tobytes(),check=True)
 if __name__=='__main__': build()
