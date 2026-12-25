@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>doc-studio stage</title>
+<style>
+@font-face{font-family:Archivo;src:url(/node_modules/@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2);font-weight:100 900;font-stretch:62% 125%}
+@font-face{font-family:"Playfair Display";src:url(/node_modules/@fontsource/playfair-display/files/playfair-display-latin-900-normal.woff2);font-weight:900}
+@font-face{font-family:"Playfair Display";src:url(/node_modules/@fontsource/playfair-display/files/playfair-display-latin-400-normal.woff2);font-weight:400}
+@font-face{font-family:"Playfair Display";src:url(/node_modules/@fontsource/playfair-display/files/playfair-display-latin-400-italic.woff2);font-weight:400;font-style:italic}
+@font-face{font-family:Caveat;src:url(/node_modules/@fontsource/caveat/files/caveat-latin-700-normal.woff2);font-weight:700}
+body{margin:0;background:#000}canvas{width:100vw;display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","topojson-client":"/node_modules/topojson-client/src/index.js"}}</script>
+<script type="module">
+import { Studio } from '/engine/engine.js';
+const q = new URLSearchParams(location.search);
+await Promise.all(['900 20px Archivo','900 20px "Playfair Display"','400 20px "Playfair Display"','italic 400 20px "Playfair Display"','700 20px Caveat'].map((f) => document.fonts.load(f)));
+const studio = new Studio(+q.get('w') || 1920, +q.get('h') || 1080, 30);
+document.body.append(studio.r.domElement);
+const { build } = await import(`/films/${q.get('film')}/film.js`);
+const film = await build(studio, { noWall: q.has('nowall') });
+window.shoot = (t, quality) => { studio.frame(film, t, quality); return studio.r.domElement.toDataURL('image/jpeg', .96); };
+window.studio = studio; window.film = film; window.ready = film.duration;
+</script>
