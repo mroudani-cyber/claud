@@ -36,6 +36,7 @@ uniform sampler3D p0 : filter_linear, repeat_disable; uniform sampler3D p1 : fil
 #ifdef KIND_FROST
 uniform sampler2D scr : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 #endif
+global uniform vec4 gap;      // a piece blown out of the bridge: from x to y along it, z: how much ( 0: whole )
 global uniform float now;
 global uniform vec3 wb;      // what the eye takes for white
 global uniform float therm;   // 1: seen by its heat
@@ -126,6 +127,9 @@ void vertex() {
 #endif
 }
 void fragment() {
+#if !defined( FOLK ) && !defined( WHEELS )
+	if( gap.z > 0. && wp.y < 6. && abs( wp.z ) < 11. ) { float e_ = 1.3 * sin( wp.z * 1.7 ) + .7 * sin( wp.z * 4.3 + 1. ) + .35 * sin( wp.z * 11. ) + .5 * sin( wp.y * 5. ); if( wp.x > gap.x + e_ && wp.x < gap.y + e_ * .8 ) discard; }
+#endif
 #ifdef CLOTH
 	for( int i = 0; i < 12; i++ ) if( torn[ i ].z > 0. ) { vec2 q = ( on - torn[ i ].xy ) * sheet; float a = atan( q.y, q.x ), r = torn[ i ].z * ( 1. + .35 * sin( a * 3. + torn[ i ].w ) + .2 * sin( a * 7. + torn[ i ].w * 3. ) ); if( length( q ) < r ) discard; }
 #endif

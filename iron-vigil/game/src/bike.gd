@@ -46,7 +46,10 @@ func step( dt: float, gas: float, turn: float, hard := false ) -> float:  # gas 
 	var y0 := ( gyf + gyr ) * .5; position.y = y0; pitch = atan2( gyr - gyf, BASE ); rough = lerpf( rough, clampf( ua / 12., 0., 1. ), dt * 3. ); var b := ( randf() - .5 ) * rough
 	var load_ := M * a * HIGH / BASE; for i in n: var h := dt / n; vf += ( ( load_ * 1.0 ) / 210. - xf * 16500. / 210. - vf * 2. * .42 * sqrt( 16500. / 210. ) + b * 26. ) * h; xf = clampf( xf + vf * h, -.075, .075 ); vr += ( -load_ / 240. - xr * 24000. / 240. - vr * 2. * .42 * sqrt( 24000. / 240. ) + b * 22. ) * h; xr = clampf( xr + vr * h, -.06, .06 )
 	speed_ = u; pose( dt ); noise_( dt ); return dy
+var roomt := 0.
 func pose( dt: float ):  # the machine as it stands now; xf, xr: how far the springs have come out
+	roomt -= dt
+	if roomt <= 0. and w.place_ == "varen": roomt = .15; Fleet.light( o, w.pl, "out" if position.x < -.5 else "street" if position.x < 119. and absf( position.z ) < 9. else "bridge" )
 	foot = move_toward( foot, 0. if absf( u ) > 1.1 else 1., dt * 3.5 ); stand = move_toward( stand, 0. if rider or carried else 1., dt * 2.4 ); var tilt := lerpf( lean, -.105 if stand > 0. else -.05, maxf( stand, foot * float( rider ) ) )   # it rests to the left on its stand, or on his foot
 	transform = Transform3D( Basis( Vector3.UP, deg_to_rad( yaw ) ) * Basis( Vector3( 1, 0, 0 ), pitch ) * Basis( Vector3( 0, 0, 1 ), tilt ), position )
 	var nose := atan2( xr - xf, BASE ); o.transform = Transform3D( Basis( Vector3( 1, 0, 0 ), nose ), Vector3( 0, ( xf + xr ) * .5, 0 ) ); if P.is_empty(): return

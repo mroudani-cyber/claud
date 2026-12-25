@@ -90,12 +90,13 @@ var ride: Node3D; var rlean := 0.; var hang_ := 0.; var saw := Vector3.ZERO; var
 func riding( dt: float ):
 	t += dt; since += dt; aim = 0.; spr = 0.; trigger = false; var s: Dictionary = ride.seat(); var N := ride.global_transform; body.node.transform = N; pos = N.origin; var iv := N.basis.transposed()
 	var q := spring( saw, sawv, Vector3( clampf( s.a * .030, -.10, .10 ), s.lean * .55, clampf( s.u / 22., 0., 1. ) ), 6.5, .8, dt ); saw = q[ 0 ]; sawv = q[ 1 ]   # his trunk goes back with the pull, forward with the brake, into the curve
-	var lx := 15. + 11. * saw.z - rad_to_deg( saw.x ) * 1.0; var side := rad_to_deg( saw.y ) * .10; var br := sin( t * TAU * .26 ); body.root = s.seat + Vector3( -saw.y * .05, .155, -.02 ); body.G[ Body.PEL ] = Body.rv( lx * .30 - 6., 0., side )
-	for x in [ [ Body.BEL, .55 ], [ Body.WAI, .85 ], [ Body.CHE, 1.1 ] ]: body.G[ x[ 0 ] ] = Body.rv( lx * float( x[ 1 ] ) + .5 * br, wrapf( yaw - ride.yaw, -180., 180. ) * .10 * float( x[ 1 ] ), side * 1.6 * float( x[ 1 ] ) )
+	var fc: Basis = s.get( "face", Basis() ); var up_: bool = s.has( "face" )   # one can also stand behind something and hold it
+	var lx := ( 9. if up_ else 15. ) + 11. * saw.z - rad_to_deg( saw.x ) * 1.0; var side := rad_to_deg( saw.y ) * .10; var br := sin( t * TAU * .26 ); body.root = s.seat + Vector3( -saw.y * .05, .155, -.02 ); body.G[ Body.PEL ] = fc * Body.rv( lx * .30 - ( 0. if up_ else 6. ), 0., side )
+	for x in [ [ Body.BEL, .55 ], [ Body.WAI, .85 ], [ Body.CHE, 1.1 ] ]: body.G[ x[ 0 ] ] = fc * Body.rv( lx * float( x[ 1 ] ) + .5 * br, 0. if up_ else wrapf( yaw - ride.yaw, -180., 180. ) * .10 * float( x[ 1 ] ), side * 1.6 * float( x[ 1 ] ) )
 	var lv := Basis.from_euler( Vector3( deg_to_rad( pitch ), deg_to_rad( yaw ), float( s.lean ) * .42 ), EULER_ORDER_YXZ ); var H := ( iv * lv ).orthonormalized(); body.G[ Body.HEA ] = H; body.G[ Body.NEC ] = Basis( body.G[ Body.CHE ].get_rotation_quaternion().slerp( H.get_rotation_quaternion(), .5 ) ); body.fk(); var E := body.at( Body.HEA, body.J[ Body.HEA ] + eo )
 	eye = N * Transform3D( iv * lv * Body.rv( cr.x * .5 + hurt * 2. ), E ); var a := spring( cr, crv, Vector3.ZERO, 19., .5, dt ); cr = a[ 0 ]; crv = a[ 1 ]
 	for e in 2:
-		var x := 1. if e == 0 else -1.; var peg: Vector3 = s.pegs[ e ] + Vector3( x * .035, .105, -.075 ); var fb := Body.rv( 6., x * 9. ); var pole := Vector3( x * .30, .55, 1. )
+		var x := 1. if e == 0 else -1.; var peg: Vector3 = s.pegs[ e ] + Vector3( x * .035, .105, -.075 ); var fb := fc * Body.rv( 0. if up_ else 6., x * 9. ); var pole := fc * Vector3( x * .30, .55, 1. )
 		if e == 0 and s.foot > 0.:   # a foot on the ground when it stands
 			var k := ease_( s.foot ); var gd := iv * ( Vector3( N.origin.x, N.origin.y + body.J[ Body.L + Body.FOO ].y + .02, N.origin.z ) + Basis( Vector3.UP, deg_to_rad( ride.yaw ) ) * Vector3( .33, 0, -.16 ) - N.origin ); peg = peg.lerp( gd, k ) + Vector3( .10, .05, 0 ) * sin( k * PI ); fb = Basis( fb.get_rotation_quaternion().slerp( ( iv * Basis( Vector3.UP, deg_to_rad( ride.yaw + 14. ) ) ).orthonormalized().get_rotation_quaternion(), k ) )
 		body.leg( e, peg, fb, pole )

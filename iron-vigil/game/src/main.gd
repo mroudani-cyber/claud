@@ -1,6 +1,6 @@
 extends Node
 # main.gd : title, settings, pause, what is written over the picture, and the player's hands on keyboard, mouse or gamepad
-const World := preload( "res://src/world.gd" ); const Mission := preload( "res://src/mission1.gd" ); const Touch := preload( "res://src/touch.gd" ); var pad: Control; var hand := false; var ms: Node; const CFG := "user://settings.cfg"
+const World := preload( "res://src/world.gd" ); const TALES := [ { name = "First Rain", script = preload( "res://src/mission1.gd" ), place = "salt14", at = Vector3( 9.1, -3.06, 1.35 ), yaw = 0. }, { name = "The Long Street", script = preload( "res://src/mission2.gd" ), place = "varen", at = Vector3( 60.2, .03, 6.3 ), yaw = -118. } ]; static var which := -1; static var straight := false; var reached := 0; const Touch := preload( "res://src/touch.gd" ); var pad: Control; var hand := false; var ms: Node; const CFG := "user://settings.cfg"
 var w: Node3D; var F := {}; var ui: CanvasLayer; var hud: Control; var menu: Control; var box: VBoxContainer; var head: Label; var cover: ColorRect; var busy: Label; var todo := 0; var note: Label; var state := "load"; var n := 0; var ammo: Label; var hint: Label; var tell: Label; var hurt: ColorRect; var tc: Camera3D; var tt := 0.; var tellt := 0.
 var S := { full = true, vsync = true, scale = 1., aa = 2, shadow = 2, ao = true, sens = .10, fov = 58., vol = .9, invert = false, glow = true, count = false, smooth = true }
 func font( k: String ) -> Font: return F[ k ]
@@ -10,6 +10,8 @@ func _ready():
 	var c := ConfigFile.new()
 	if c.load( CFG ) == OK:
 		for k in S: S[ k ] = c.get_value( "s", k, S[ k ] )
+	reached = clampi( int( c.get_value( "s", "reached", 0 ) ), 0, TALES.size() - 1 ); if which < 0: which = reached
+	for a in OS.get_cmdline_user_args(): if a.begins_with( "--mission=" ): which = clampi( int( a.get_slice( "=", 1 ) ) - 1, 0, TALES.size() - 1 ); reached = maxi( reached, which )
 	hand = Touch.phone()
 	if hand and c.get_value( "s", "phone", 0 ) != 1: S.merge( { scale = .67, aa = 1, shadow = 1, ao = false, fov = 58., smooth = true }, true )
 	if hand: S.ao = false; S.vsync = true; get_tree().quit_on_go_back = false
@@ -28,6 +30,7 @@ func _ready():
 func apply():
 	var c := ConfigFile.new()
 	for k in S: c.set_value( "s", k, S[ k ] )
+	c.set_value( "s", "reached", reached )
 	if hand: c.set_value( "s", "phone", 1 )
 	c.save( CFG ); var r := get_viewport(); if not hand: DisplayServer.window_set_mode( DisplayServer.WINDOW_MODE_FULLSCREEN if S.full else DisplayServer.WINDOW_MODE_WINDOWED )
 	DisplayServer.window_set_vsync_mode( DisplayServer.VSYNC_ENABLED if S.vsync else DisplayServer.VSYNC_DISABLED )
@@ -40,9 +43,15 @@ func clear():
 func row( s: String, f: Callable ) -> Button:
 	var b := Button.new(); b.text = s; b.flat = true; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size = Vector2( 560, 46 if not hand else 74 if head.text != "Settings" else 66 ); b.add_theme_font_override( "font", font( "Regular" ) ); b.add_theme_font_size_override( "font_size", 34 if hand else 28 ); b.add_theme_color_override( "font_color", Color( .84, .86, .86 ) ); b.add_theme_color_override( "font_hover_color", Color( 1., .84, .58 ) ); b.add_theme_color_override( "font_focus_color", Color( 1., .84, .58 ) ); b.pressed.connect( f ); box.add_child( b ); return b
 func home():
-	clear(); head.text = "IRON VIGIL"; head.position.y = 150; box.position.y = 340; row( "Continue" if state == "pause" else "Play", play ).grab_focus(); row( "Settings", settings ); row( "Controls", controls )
-	if state == "pause": row( "Start again", func(): get_tree().paused = false; get_tree().reload_current_scene() )
+	clear(); head.text = "IRON VIGIL"; head.position.y = 150; box.position.y = 340; row( "Continue" if state == "pause" else "Play", play ).grab_focus(); row( "Missions", tales ); row( "Settings", settings ); row( "Controls", controls )
+	if state == "pause": row( "Start again", func(): begin( which ) )
 	row( "Quit", func(): get_tree().quit() )
+func tales():
+	clear(); head.text = "Missions"
+	for i in TALES.size(): var b := row( "%d   %s" % [ i + 1, TALES[ i ].name ] if i <= reached else "%d   Not reached yet" % ( i + 1 ), begin.bind( i ) ); b.disabled = i > reached
+	row( "Back", home )
+func begin( i: int ):
+	which = i; straight = true; state = "end"; get_tree().paused = false; get_tree().reload_current_scene()
 func pick( name_: String, key: String, vals: Array, says: Array ):
 	var i := 0
 	for j in vals.size(): if is_equal_approx( float( vals[ j ] ), float( S[ key ] ) ): i = j
@@ -114,16 +123,18 @@ func watch( dt: float ):  # how long a picture takes; when the machine can not k
 	lesst = 0.; var was := less; keepw -= .75; if ft > .0195: keepw = 20.   # it waits a while before it asks for more again
 	less = 0. if not S.smooth else clampf( less + ( .15 if ft > .0195 else -.05 if ft < .0172 and keepw <= 0. else 0. ), 0., 1. ); w.me.scope.slow = clampf( less * 1.6, 0., 1. )
 	if less != was: var k: float = S.scale * lerpf( 1., .55, clampf( less * 1.4 - .4, 0., 1. ) ); var r := get_viewport(); r.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if k < .99 and not hand else Viewport.SCALING_3D_MODE_BILINEAR; r.scaling_3d_scale = k
-func again(): state = "end"; get_tree().paused = false; get_tree().reload_current_scene()
+func again():  # a mission is over: the next one, or back to the beginning
+	var more := which + 1 < TALES.size(); which = mini( which + 1, TALES.size() - 1 ); reached = maxi( reached, which ); apply(); straight = more; state = "end"; get_tree().paused = false; get_tree().reload_current_scene()
 func _process( dt: float ):
 	if state == "load":
 		n += 1
 		if n == 4:
-			w = World.new(); add_child( w ); w.process_mode = Node.PROCESS_MODE_PAUSABLE; w.setup( "salt14", Mission.START, 0. ); ms = Mission.new(); add_child( ms ); ms.setup( w, hud, F ); ms.ended = again; tc = Camera3D.new(); w.add_child( tc ); tc.near = .05; tc.fov = 58; tc.current = true; tc.fov = 90; tc.look_at_from_position( Vector3( 0, 150, 0 ), Vector3( 0, 0, 0 ), Vector3.FORWARD ); apply(); DisplayServer.window_set_vsync_mode( DisplayServer.VSYNC_DISABLED ); todo = 15 * ( w.pl.caught.size() + ( w.city.pl.caught.size() if w.city else 0 ) )   # from up there every room is in sight: only then does the engine take the pictures they mirror
+			w = World.new(); add_child( w ); w.process_mode = Node.PROCESS_MODE_PAUSABLE; var M: Dictionary = TALES[ which ]; w.setup( M.place, M.at, M.yaw ); ms = M.script.new(); add_child( ms ); ms.setup( w, hud, F ); ms.ended = again; tc = Camera3D.new(); w.add_child( tc ); tc.near = .05; tc.fov = 58; tc.current = true; tc.fov = 90; tc.look_at_from_position( Vector3( 0, 150, 0 ), Vector3( 0, 0, 0 ), Vector3.FORWARD ); apply(); DisplayServer.window_set_vsync_mode( DisplayServer.VSYNC_DISABLED ); todo = 15 * ( w.pl.caught.size() + ( w.city.pl.caught.size() if w.city and w.city.pl != w.pl else 0 ) )   # from up there every room is in sight: only then does the engine take the pictures they mirror
 		if n == 5 and hand: pad = Touch.new(); pad.main = self; hud.add_child( pad ); w.hard_ *= .7; ammo.visible = false; hint.visible = false; w.me.scope.fine = 512; w.me.scope.vpo.positional_shadow_atlas_size = 1024
 		if n > 4: busy.text = "Loading   %d %%" % mini( 99, roundi( 100. * ( n - 4 ) / todo ) )
-		if n > 4 and n >= 14 + todo: state = "title"; w.seent = 1e9; tc.fov = 58; busy.visible = false; apply(); cover.visible = false; menu.visible = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; home()
+		if n > 4 and n >= 14 + todo: state = "title"; w.seent = 1e9; tc.fov = 58; busy.visible = false; apply(); cover.visible = false; menu.visible = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; home(); if straight: straight = false; play()
 		return
+	if state == "title" and which > 0: tt += dt; tc.look_at_from_position( Vector3( 92. + .5 * sin( tt * .09 ), 1.75, 1.6 ), Vector3( 60., 3.2 + .3 * sin( tt * .07 ), -1. ) ); return
 	if state == "title": tt += dt; tc.look_at_from_position( Vector3( 1.0 + .25 * sin( tt * .11 ), 1.5 + .04 * sin( tt * .17 ), 3.9 + .15 * sin( tt * .08 ) ), Vector3( 3.6 + .5 * sin( tt * .07 ), .95, 1.4 ) ); return
 	if state != "play": return
 	watch( dt ); var m = w.me; var held: bool = ms.dying or ms.over

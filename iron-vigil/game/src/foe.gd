@@ -5,7 +5,7 @@ var me := Fighter.new(); var w: Node3D; var cap := CapsuleShape3D.new(); var cs 
 var life := 1.; var dead := false; var v := Vector3.ZERO; var yaw := 0.; var ay := 0.; var ap := 0.; var crouch := 0.; var yy := 0.; var yv := 0.
 var parts := []; var rids: Array[RID] = []; var rag := []; var ragt := 0.; var still := false
 # ---- what he knows
-var state := "guard"; var sure := 0.; var sees := false; var last := Vector3.ZERO; var lastt := 99.; var seent := 0.; var ear := Vector3.INF; var post: PackedVector3Array; var posti := 0; var rest_ := 0.; var way: PackedVector3Array; var wi := 0; var goal := Vector3.INF; var fast := false; var duck := false; var plan := ""; var plant := 0.; var react := 0.; var burst := 0; var fired := 0; var pause := 0.; var err := Vector2( 4, 3 ); var errt := Vector2.ZERO; var tick := 0.; var look := Vector3.INF; var glance := 0.; var stuck := 0.; var fear := 0.; var blind := 0.; var talked := 0.; var stagger := 0.; var doorw := 0.; var hold := false; var shut := 0.
+var prey: Callable; var far_see := 45.; var stand_: Node3D; var preyt := 0.; var state := "guard"; var sure := 0.; var sees := false; var last := Vector3.ZERO; var lastt := 99.; var seent := 0.; var ear := Vector3.INF; var post: PackedVector3Array; var posti := 0; var rest_ := 0.; var way: PackedVector3Array; var wi := 0; var goal := Vector3.INF; var fast := false; var duck := false; var plan := ""; var plant := 0.; var react := 0.; var burst := 0; var fired := 0; var pause := 0.; var err := Vector2( 4, 3 ); var errt := Vector2.ZERO; var tick := 0.; var look := Vector3.INF; var glance := 0.; var stuck := 0.; var fear := 0.; var blind := 0.; var talked := 0.; var stagger := 0.; var doorw := 0.; var hold := false; var shut := 0.
 func setup( world: Node3D, at: Vector3, yaw_: float, gun_ := "rifle", patrol := PackedVector3Array() ):
 	w = world; id = w.foes.size(); position = at; yy = at.y; yaw = yaw_; ay = yaw_; post = patrol; collision_layer = 64; collision_mask = 1 | 8 | 64; cap.radius = .25; cap.height = 1.78; cs.shape = cap; cs.position.y = .89; add_child( cs ); floor_snap_length = .3
 	var had := w.get_child_count(); me.setup( "vigil", w, [ gun_ ], false ); for k in range( had, w.get_child_count() ): w.pl.soul( w.get_child( k ) )
@@ -46,7 +46,7 @@ func can_see( a: Vector3, b: Vector3 ) -> bool:  # through clear glass yes, thro
 	return false
 func sense( dt: float ):
 	var p: CharacterBody3D = w.me; var e := eye(); var tgt: Vector3 = p.cam.global_position; var d := tgt - e; var far_ := d.length(); var f := Basis( Vector3.UP, deg_to_rad( yaw ) ) * Vector3( 0, 0, 1 ); var c := d.normalized().dot( f ); sees = false; lastt += dt
-	if p.health > 0. and far_ < 45. and ( c > ( .42 if state == "guard" else .1 ) or far_ < 1.3 ) and blind <= 0.:
+	if p.health > 0. and far_ < far_see and ( c > ( .42 if state == "guard" else .1 ) or far_ < 1.3 ) and blind <= 0.:
 		if can_see( e, tgt + Vector3( 0, .04, 0 ) ) or can_see( e, p.position + Vector3( 0, .85, 0 ) ):
 			sees = true; var lit: float = clampf( w.pl.level( p.position + Vector3( 0, 1.2, 0 ) ) * 2.2, .12, 1. ); var rate := ( 6. / maxf( 1., far_ * .55 ) ) * lit * lerpf( 1., .45, p.crouch ) * ( .55 + .45 * clampf( p.v.length() / 2., 0., 1. ) ) * smoothstep( .2, .8, c )
 			if state != "guard": rate *= 5.
@@ -65,7 +65,9 @@ func known( p: Vector3 ):  # another one saw him
 	if dead: return
 	last = p; lastt = minf( lastt, .6 ); if state != "fight": state = "fight"; react = randf_range( .5, 1.1 ); plan = ""
 # ---- ways
-func goto( p: Vector3, quick := false, hold_ := false ): goal = p; fast = quick; hold = hold_; way = w.nav.way( position, p ); wi = 1; stuck = 0.
+func goto( p: Vector3, quick := false, hold_ := false ):
+	if stand_ != null: return
+	goal = p; fast = quick; hold = hold_; way = w.nav.way( position, p ); wi = 1; stuck = 0.
 func there() -> bool: return goal == Vector3.INF
 func walk( dt: float ) -> Vector3:
 	if goal == Vector3.INF: return Vector3.ZERO
@@ -149,6 +151,7 @@ func flank():
 func me_aim( on: bool ): me.aiming = on
 func _physics_process( dt: float ):
 	if dead: ragdoll( dt ); return
+	if stand_ != null: gunner( dt ); return
 	stagger = maxf( 0., stagger - dt ); tick -= dt; if tick <= 0.: tick += .1; sense( .1 ); think( .1 )
 	# feet
 	var to := walk( dt ) if pause <= 0. or state == "fight" else Vector3.ZERO; pause = maxf( 0., pause - dt ); if stagger > 0.: to *= .2
@@ -166,6 +169,7 @@ func _physics_process( dt: float ):
 	# eyes and weapon
 	var at := look; if at == Vector3.INF or ( state == "guard" or state == "hunt" and not sees ) and not there(): var f := v if v.length() > .4 else Basis( Vector3.UP, deg_to_rad( yaw ) ) * Vector3( 0, 0, 1 ); at = eye() + f.normalized() * 4. + Vector3( 0, -.25, 0 )
 	if state == "fight" and sees: at = w.me.position + Vector3( 0, lerpf( 1.33, .85, w.me.crouch ), 0 ) + w.me.v * position.distance_to( w.me.position ) / 800.
+	var hunts := prey.is_valid() and state == "guard" and there(); if hunts: at = prey.call( self )
 	var d := at - eye(); var wy := rad_to_deg( atan2( d.x, d.z ) ); var wp := -rad_to_deg( atan2( d.y, Vector2( d.x, d.z ).length() ) )
 	if state == "fight": err = err.lerp( errt, 1. - exp( -dt * ( 2.6 if sees else .5 ) ) ); if randf() < dt * 3.5: errt = Vector2( randfn( 0., 1. ), randfn( 0., .8 ) ) * ( .85 + v.length() * .5 + fear * 1.6 + w.me.v.length() * .14 + stagger * 6. ); wy += err.x; wp += err.y
 	var turn := wrapf( wy - ay, -180., 180. ); var most := ( 420. if state == "fight" else 170. ) * dt; ay += clampf( turn * ( 1. - exp( -dt * 11. ) ), -most, most ); ap = clampf( lerpf( ap, wp, 1. - exp( -dt * 10. ) ), -60., 60. ); yaw = ay
@@ -177,7 +181,22 @@ func _physics_process( dt: float ):
 			var s := me.shoot()
 			if not s.is_empty():
 				burst -= 1; fired += 1; w.shots.fire( s.from, ( s.dir + Vector3( randf() - .5, randf() - .5, randf() - .5 ) * .006 ).normalized(), me.gun.K, rids ); w.fx.flash( s.T, s.from, me.gun.name, me.gun.hot ); w.ears.at( me.gun.name, s.from, 5., .97, 9. ); w.noise( s.from, 45., self ); if burst <= 0: react = randf_range( .30, .85 )
+	if hunts:   # on people who run: over their heads, into them, he does not care
+		me.aiming = true; me.low = 0.; preyt -= dt
+		if preyt <= 0. and absf( turn ) < 6. and me.lo < .4 and me.aim > .7:
+			if burst <= 0: burst = randi_range( 2, 5 )
+			var s := me.shoot()
+			if not s.is_empty():
+				burst -= 1; w.shots.fire( s.from, s.dir, me.gun.K, rids ); w.fx.flash( s.T, s.from, me.gun.name, me.gun.hot ); w.ears.at( me.gun.name, s.from, 5., .97, 9. ); if burst <= 0: preyt = randf_range( .5, 1.8 )
+			elif me.gun.rounds <= 0 and not me.busy(): me.gun.spare = 90; me.reload()
 	ap += me.apitch - ap; ay += me.ayaw - ay; me.body.dist_ = position.distance_to( w.me.position ); me.update( dt ); pose()
+func gunner( dt: float ):  # behind the heavy weapon on a truck: he turns it with his whole body, it lies still and kicks little
+	stagger = maxf( 0., stagger - dt ); tick -= dt; if tick <= 0.: tick += .1; sense( .1 )
+	var g: Node3D = stand_; position = g.global_position; yy = position.y; var at: Vector3 = w.me.position + Vector3( 0, lerpf( 1.25, .8, w.me.crouch ), 0 ) + w.me.v * position.distance_to( w.me.position ) / 850. if sees else last + Vector3( 0, 1.1, 0 ) if lastt < 6. else prey.call( self ) if prey.is_valid() else position + g.global_basis * Vector3( 0, 1.2, 20. )
+	err = err.lerp( errt, 1. - exp( -dt * 2. ) ); if randf() < dt * 3.: errt = Vector2( randfn( 0., 1. ), randfn( 0., .7 ) ) * ( 1.0 + w.me.v.length() * .13 + stagger * 8. )
+	var on: bool = g.turn_to( at, err, dt * ( .4 if stagger > 0. else 1. ) ); react = maxf( 0., react - dt ); var want: bool = on and stagger <= 0. and ( sees or lastt < 1.2 or prey.is_valid() and lastt > 9. )
+	if want and react <= 0. and g.fire( rids ): burst += 1; w.noise( position, 60., self ); if burst >= 9: burst = 0; react = randf_range( .7, 1.5 )
+	yaw = g.aimyaw(); ay = yaw; me.yaw = yaw; me.pitch = g.pitch_; me.ayaw = yaw; me.apitch = g.pitch_; me.body.dist_ = position.distance_to( w.me.position ); me.update( dt ); pose()
 func friend_there() -> bool:
 	var d: Vector3 = w.me.cam.global_position - eye(); var l := d.length(); d /= l
 	for o in w.foes: if o != self and not o.dead: var k: Vector3 = o.heart() - eye(); var t := k.dot( d ); if t > .3 and t < l and ( k - d * t ).length() < .38: return true
@@ -197,7 +216,7 @@ func hit( part: String, at: Vector3, d: Vector3, J: float, e: float ):
 	if life <= 0.: die( part, at, d, J )
 	elif randf() < .5: say( "hurt", 1.2 )
 func die( part: String, at: Vector3, d: Vector3, J: float ):
-	dead = true; state = "dead"; w.fallen( self ); cs.set_deferred( "disabled", true ); collision_layer = 0; var N := me.body.node.global_transform
+	dead = true; state = "dead"; stand_ = null; w.fallen( self ); cs.set_deferred( "disabled", true ); collision_layer = 0; var N := me.body.node.global_transform
 	for p in parts:
 		var b: RigidBody3D = p.b; b.global_transform = N * me.body.skin( p.d.b ) * p.off; b.set_meta( "x0", b.global_transform ); b.collision_mask = 2 | 8; b.freeze = false; b.continuous_cd = true; b.linear_velocity = v * .9; b.angular_damp = 9.; b.linear_damp = .15; b.can_sleep = true
 		if p.d.up >= 0: joint( p, parts[ p.d.up ], N )

@@ -14,10 +14,19 @@ static func mesh( model: String, part: String ) -> ArrayMesh:
 			var A := []; A.resize( Mesh.ARRAY_MAX ); A[ Mesh.ARRAY_VERTEX ] = cut( s.P ).to_vector3_array(); A[ Mesh.ARRAY_NORMAL ] = cut( s.N ).to_vector3_array(); A[ Mesh.ARRAY_TANGENT ] = cut( s.T ).to_float32_array(); A[ Mesh.ARRAY_TEX_UV ] = cut( s.U ).to_vector2_array(); A[ Mesh.ARRAY_COLOR ] = cut( s.C ).to_color_array(); A[ Mesh.ARRAY_INDEX ] = cut( s.F ).to_int32_array(); me.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, A )
 		meshes[ k ] = me
 	return meshes[ k ]
-static func stuff( pl: Node3D, mat: String ) -> Material:  # the place's own material, lit from its lattice, with the shade between the parts
-	var k := "%d|%s" % [ pl.get_instance_id(), mat ]
+static func light( o: Node3D, pl: Node3D, room: String ):  # it drove from the street onto the square: the light of where it is now
+	if o.get_meta( "room", "street" ) == room: return
+	o.set_meta( "room", room ); var P: Dictionary = o.get_meta( "parts" ); var q: Dictionary = o.get_meta( "q" )
+	for n in P:
+		var mi: MeshInstance3D = P[ n ].get_child( 0 ); var i := 0
+		for s in q.parts[ n ].s: mi.set_surface_override_material( i, stuff( pl, s.mat, room ) ); i += 1
+	for m in o.get_meta( "belt", { m = [] } ).m:
+		var i := 0
+		for s in q.parts.link.s: m.mesh.surface_set_material( i, stuff( pl, s.mat, room ) ); i += 1
+static func stuff( pl: Node3D, mat: String, room := "street" ) -> Material:  # the place's own material, lit from its lattice, with the shade between the parts
+	var k := "%d|%s|%s" % [ pl.get_instance_id(), mat, room ]
 	if not stuffs.has( k ):
-		var m: ShaderMaterial = ( pl.stuff( mat, "PV", "street" ) as ShaderMaterial ).duplicate(); var sk: String = "wheels" + str( pl.mats[ mat ].kind ) + str( m.shader.get_instance_id() )
+		var m: ShaderMaterial = ( pl.stuff( mat, "PV", room ) as ShaderMaterial ).duplicate(); var sk: String = "wheels" + str( pl.mats[ mat ].kind ) + str( m.shader.get_instance_id() )
 		if not Place.shaders.has( sk ): var s := Shader.new(); s.code = m.shader.code.replace( "#include", "#define WHEELS\n#include" ); Place.shaders[ sk ] = s
 		m.shader = Place.shaders[ sk ]; stuffs[ k ] = m
 	return stuffs[ k ]

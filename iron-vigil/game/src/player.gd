@@ -31,6 +31,9 @@ func rise():
 		var p: Vector3 = b.position + B * d; var h := ray( p + Vector3( 0, 1.2, 0 ), p - Vector3( 0, .6, 0 ) ); if h.is_empty(): continue
 		var s := PhysicsShapeQueryParameters3D.new(); var c := CapsuleShape3D.new(); c.radius = .27; c.height = 1.75; s.shape = c; s.transform = Transform3D( Basis(), h.position + Vector3( 0, .92, 0 ) ); s.collision_mask = 1 | 64; s.exclude = [ get_rid() ]; if get_world_3d().direct_space_state.intersect_shape( s, 1 ).is_empty(): best = h.position + Vector3( 0, .02, 0 ); break
 	position = best; yy = best.y; yv = 0.; from_ = cam.global_transform; mount = 0.; me.body.carry += best - b.position; me.body.rush = Vector3.ZERO; ride = null; me.ride = null; b.rider = false; b.u = 0.; b.solid.collision_layer = 3; collision_mask = 1 | 8 | 64; velocity = Vector3.ZERO; v = Vector3.ZERO; cap.height = 1.8; cs.position = Vector3( 0, .9, 0 ); me.gun.node.visible = true; me.reset = true; ears.own( "cloth", -9. )
+func drop():  # out of the saddle without a word ( he is set down somewhere else )
+	if ride == null: return
+	var b := ride; ride = null; me.ride = null; b.rider = false; b.u = 0.; b.solid.collision_layer = 3; collision_mask = 1 | 8 | 64; cap.height = 1.8; cs.position = Vector3( 0, .9, 0 ); me.gun.node.visible = true; me.reset = true; me.body.rush = Vector3.ZERO; mount = 1.
 func on_bike( dt: float ):
 	for x in act:
 		if x == "use": rise()

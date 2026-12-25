@@ -10,7 +10,7 @@ func setup( place: String, at: Vector3, yaw: float ):
 	loose.hear = func( n, p, db ): ears.at( n, p, db )
 	loose.setup( pl ); panes = Panes.new(); add_child( panes ); panes.fx = fx; panes.loose = loose; panes.hear = loose.hear; panes.setup( pl ); cloths = Cloths.new(); add_child( cloths ); cloths.setup( pl ); doors.panes = panes; find_vents()
 	shots = Shots.new(); add_child( shots ); shots.fx = fx; shots.struck = struck; doors.tell = func( w, p ): ears.at( { latch = "shut", thud = "bump", smash = "smash", bump = "bump", close = "shut" }[ w ], p, { latch = -20., thud = -3., smash = 2., bump = -8., close = -8. }[ w ] )
-	me = Player.new(); me.fx = fx; me.shots = shots; me.ears = ears; me.doors = doors; me.loose = loose; add_child( me ); me.setup( self, pl, at, yaw ); ears.wall = func( a, b ): return pl.where( a ) != pl.where( b ) and not me.ray( a, b, 1 ).is_empty()
+	me = Player.new(); me.fx = fx; me.shots = shots; me.ears = ears; me.doors = doors; me.loose = loose; add_child( me ); me.setup( self, pl, at, yaw ); shots.me_ = me.get_rid(); ears.wall = func( a, b ): return pl.where( a ) != pl.where( b ) and not me.ray( a, b, 1 ).is_empty()
 	env = Environment.new(); env.background_mode = Environment.BG_COLOR; env.background_color = Color( .004, .005, .007 ); env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color.BLACK; env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED; env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_white = 8.; env.ssao_enabled = true; env.ssao_radius = .35; env.ssao_intensity = 1.6; env.ssao_light_affect = .15; env.ssao_ao_channel_affect = 0.; env.glow_enabled = true; env.glow_intensity = .16; env.glow_hdr_threshold = 1.2; var w := WorldEnvironment.new(); w.environment = env; add_child( w )
 	me.scope.setup( self, me.cam, env )
 	if place == "salt14" and not OS.has_environment( "NOCITY" ): city = City.new(); add_child( city ); city.setup( env, OS.has_environment( "QUICK" ) )
@@ -18,7 +18,7 @@ func setup( place: String, at: Vector3, yaw: float ):
 	elif place in HOUSE:
 		out = Outside.new(); add_child( out ); out.setup( env, Vector2( 0., 11. ), Vector2( 0., 10.4 ) ); out.thunder = func( at_, wait, dist ): late.append( [ T + wait, at_, dist ] )
 # ---- the others
-const Foe := preload( "res://src/foe.gd" ); const Nav := preload( "res://src/nav.gd" ); var nav: Node3D; var foes := []; var guns_ := []; var told_ := {}; var step_t := 0.; var on_bark: Callable; var on_fall: Callable; var on_down: Callable; var aimers := []
+const Foe := preload( "res://src/foe.gd" ); const Nav := preload( "res://src/nav.gd" ); var nav: Node3D; var foes := []; var guns_ := []; var told_ := {}; var step_t := 0.; var on_bark: Callable; var on_civ: Callable; var on_fall: Callable; var on_down: Callable; var aimers := []
 func foe( at: Vector3, yaw: float, gun := "rifle", patrol := PackedVector3Array() ) -> CharacterBody3D:
 	if nav == null: nav = Nav.new(); add_child( nav ); nav.build( pl )
 	var f := Foe.new(); add_child( f ); f.setup( self, at, yaw, gun, patrol ); foes.append( f ); return f
@@ -47,7 +47,11 @@ func still():  # tests turn the clock by hand
 	for n in [ self, me, doors ]: n.set_physics_process( false ); n.set_process( false )
 func struck( c: Object, h: Dictionary, q: Dictionary, J: float, e: float ):
 	var d: Vector3 = ( q.v as Vector3 ).normalized() if q.v.length() > 1. else -h.normal
+	if c.has_meta( "civ" ):
+		if on_civ.is_valid(): on_civ.call()
+		return
 	if c == me: me.hurt( clampf( e / 1500., .2, 1.1 ) * hard_, h.position ); return
+	if c.has_meta( "foe" ) and q.by != null and not me.get_rid() in q.by: return   # their own fire does not tell them where he is
 	if c.has_meta( "foe" ): c.get_meta( "foe" ).hit( c.get_meta( "part" ), h.position, d, J, e ); return
 	if c.has_meta( "door" ): doors.shot( c.get_meta( "door" ), h.position, d * J )
 	if c.has_meta( "pane" ): panes.hit( c.get_meta( "pane" ), h.position, d, q.v.length() )

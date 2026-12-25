@@ -1,7 +1,7 @@
 extends Node3D
 # shots.gd : bullets that fly: speed, air, fall, what they go through, what they bounce off. Two steps of the world per picture, each a straight piece of the way
-const Solid := preload( "res://src/solid.gd" ); var fx: Node3D; var all := []; var struck: Callable   # struck( body, hit, bullet, momentum left, energy left ) when it meets somebody or something that answers
-func fire( from: Vector3, dir: Vector3, K: Dictionary, who = null ): all.append( { p = from, v = dir * K.v0, m = K.bullet, k = K.drag, t = 0., who = who, pass_ = [], n = 0, d = 0. } )
+const Solid := preload( "res://src/solid.gd" ); var fx: Node3D; var all := []; var struck: Callable; var me_: RID   # struck( body, hit, bullet, momentum left, energy left ) when it meets somebody or something that answers
+func fire( from: Vector3, dir: Vector3, K: Dictionary, who = null ): all.append( { p = from, v = dir * K.v0, m = K.bullet, k = K.drag, t = 0., who = who, by = who, pass_ = [], n = 0, d = 0. } )
 func ray( a: Vector3, b: Vector3, ex: Array ) -> Dictionary: var q := PhysicsRayQueryParameters3D.create( a, b, 2 | 4 | 8 | 16 | 32 ); q.hit_back_faces = true; q.exclude = ex; return get_world_3d().direct_space_state.intersect_ray( q )
 func step( dt: float ):
 	all = all.filter( func( q ): return q.t < 2.5 and q.v.length() > 60. and q.n < 9 )
@@ -13,7 +13,11 @@ func fly( q: Dictionary, dt: float ):
 		var to: Vector3 = q.p + q.v * left; var h := ray( q.p, to, [] if q.who == null else q.who )
 		if h.is_empty(): q.p = to; q.d += sp * left; q.v += Vector3( 0, -9.8, 0 ) * left; q.v *= exp( -q.k * sp * left ); return
 		var gone: float = q.p.distance_to( h.position ); q.d += gone; left -= gone / sp; var d: Vector3 = q.v / sp; var n: Vector3 = h.normal; if n.dot( d ) > 0.: n = -n
-		var c: Object = h.collider; var kind: String = c.get_meta( "kind", "wood" ); var e: float = .5 * q.m * sp * sp; q.n += 1; q.who = null
+		var c: Object = h.collider
+		if c.has_meta( "civ" ):   # one of the crowd: only his own bullets count, the others are for the walls
+			if q.by != null and me_ in q.by and struck.is_valid(): struck.call( c, h, q, 0., 0. ); q.v = Vector3.ZERO; return
+			q.p = h.position + d * .5; q.who = q.by; continue
+		var kind: String = c.get_meta( "kind", "wood" ); var e: float = .5 * q.m * sp * sp; q.n += 1; q.who = null
 		var host: Node3D = c if c is Node3D and ( not c is StaticBody3D or c is AnimatableBody3D ) and not c.has_meta( "bit" ) else null; var self_: bool = c.has_meta( "pane" ) or c.has_meta( "cloth" )
 		if c.has_meta( "cloth" ) or c.has_meta( "pane" ):   # a sheet: hardly slows it
 			var lost: float = .035 if c.has_meta( "pane" ) else .006; if c.has_meta( "pane" ): fx.hit( h.position, n, d, "glass", 1. ); q.v = ( d + Vector3( randf() - .5, randf() - .5, randf() - .5 ) * .02 ).normalized() * sp * ( 1. - lost )

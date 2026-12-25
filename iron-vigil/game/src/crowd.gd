@@ -1,8 +1,7 @@
 extends Node3D
 # crowd.gd : people who run for their lives: each knows the way from where he stands ( make/town.py laid it out ), keeps off the others, off cars and off the man with the gun, stops when it is full, runs again. Nearest ones in full, others lighter
 const Folk := preload( "res://src/folk.gd" ); const NAMES := [ "anna", "henrik", "jonas", "kofi", "lena", "mara", "piotr", "yuki" ]
-var w: Node3D; var all := []; var names := NAMES; var sets := {}; var flow: PackedByteArray; var N := Vector2i(); var lo := Vector2(); var cell := .5; var shy := []; var held := false; var gate := 1e9; var over := 0; var fine := 5; var tick := 0.; var pool := []; var hurt: Callable; var t := 0.; var fear := 0.; var clips := [ "run", "run2", "walk", "react" ]; var past: Callable; var goal := 233.; var turn_ := 0
-static func has() -> bool: return FileAccess.file_exists( "res://folk/x_anna.json" ) or FileAccess.file_exists( "res://folk/anna.json" )
+var w: Node3D; var all := []; var names := NAMES; var sets := {}; var flow: PackedByteArray; var N := Vector2i(); var lo := Vector2(); var cell := .5; var shy := []; var held := false; var gate := 1e9; var over := 0; var fine := 5; var tick := 0.; var pool := []; var hurt: Callable; var t := 0.; var fear := 0.; var clips := [ "run", "walk", "stay" ]; var past: Callable; var goal := 233.; var turn_ := 0
 func setup( world: Node3D, who := NAMES, best := 5 ):
 	w = world; names = who; fine = best; var j: Dictionary = JSON.parse_string( FileAccess.get_file_as_string( "res://world/varen.flow.json" ) ); flow = FileAccess.get_file_as_bytes( "res://world/varen.flow" ); N = Vector2i( int( j.n[ 0 ] ), int( j.n[ 1 ] ) ); lo = Vector2( j.lo[ 0 ], j.lo[ 1 ] ); cell = j.cell
 	for i in 20:
@@ -19,7 +18,7 @@ func warm( rooms := [ "street" ] ):  # made before they are needed, or the pictu
 	for n in names: for c in clips: for r in rooms: for lv in ( [ 0, 1, 2 ] if fine > 0 else [ 1, 2 ] ): set_( n, c, lv, r )
 func speed( n: String, c: String ) -> float: return maxf( .1, float( Folk.person( n ).clips[ c ].v ) )
 func add( p: Vector3, calm := 0. ) -> Dictionary:
-	var n: String = names[ all.size() % names.size() ]; var q := { n = n, p = p, v = Vector3.ZERO, clip = "react" if calm > 0. else "run2", pace = 1., start = randf() * 4., dye = randf_range( .02, 1. ), lane = randf_range( -.55, .55 ), quick = randf_range( .86, 1.14 ), yaw = randf() * TAU, wait = calm, i = all.size(), gone = false, tall = randf_range( .95, 1.05 ), stuck = 0., hold = 0. }; all.append( q ); return q
+	var n: String = names[ all.size() % names.size() ]; var q := { n = n, p = p, v = Vector3.ZERO, clip = "stay" if calm > 0. else "run", pace = 1., start = randf() * 4., dye = randf_range( .02, 1. ), lane = randf_range( -.55, .55 ), quick = randf_range( .86, 1.14 ), yaw = randf() * TAU, wait = calm, i = all.size(), gone = false, tall = randf_range( .95, 1.05 ), stuck = 0., hold = 0. }; all.append( q ); return q
 func cellat( p: Vector3 ) -> int:
 	var x := int( ( p.x - lo.x ) / cell ); var z := int( ( p.z - lo.y ) / cell ); return -1 if x < 0 or z < 0 or x >= N.x or z >= N.y else x * N.y + z
 func room_( p: Vector3 ) -> float: var i := cellat( p ); return 0. if i < 0 else flow[ N.x * N.y + i ] * .1
@@ -35,7 +34,7 @@ func spread( n: int, area: Rect2, calm := 0. ):  # so many people somewhere in h
 		if ok: add( p, calm * randf_range( .3, 1. ) ); had += 1
 func ground( p: Vector3 ) -> float: var a := absf( p.z ); return -.022 if p.x < 0. else -.015 - .0258 * maxf( 0., a - .4 ) if a < ( 4.56 if p.x < 125. else 4.86 ) else .018
 func step( dt: float ):
-	t += dt; tick -= dt; fear = maxf( 0., fear - dt * .1 ); if tick <= 0.: tick += .05; think( .05 )
+	t += dt; tick -= dt; fear = maxf( 0., fear - dt * .1 ); if tick <= 0.: tick += .04; think( .08 )
 	for q in all:
 		if q.gone: continue
 		q.p += q.v * dt; var y := ground( q.p ); q.p.y = lerpf( q.p.y, y, 1. - exp( -dt * 12. ) ); if q.v.length() > .3: q.yaw = lerp_angle( q.yaw, atan2( q.v.x, q.v.z ), 1. - exp( -dt * 7. ) )
@@ -47,7 +46,7 @@ func think( dt: float ):
 		grid[ c ].append( q )
 	var now: float = w.city.t
 	for q in all:
-		if q.gone: continue
+		if q.gone or ( q.i + turn_ ) % 2: continue
 		if q.p.x > goal: q.gone = true; over += 1; if past.is_valid(): past.call( q )
 		if q.gone: continue
 		q.wait -= dt; var top: float = speed( q.n, "run" ) * q.quick * ( .92 + .16 * minf( 1., fear ) ); var d := way( q.p ); if d == Vector3.ZERO: d = Vector3( 1, 0, -signf( q.p.z ) * .3 ).normalized()
@@ -70,9 +69,9 @@ func think( dt: float ):
 		if room_( nx ) < .12 or cellat( nx ) >= 0 and flow[ cellat( nx ) ] == 0:   # nobody runs into a wall
 			if way( q.p ) != Vector3.ZERO: to = way( q.p ) * minf( to.length(), 1.8 )
 		q.v = ( q.v as Vector3 ).lerp( to, 1. - exp( -dt * 5.5 ) ); var sp: float = q.v.length(); q.hold -= dt; var clip: String = q.clip
-		if q.hold <= 0.: clip = "react" if sp < .35 else "walk" if sp < 1.75 else ( "run" if q.i % 2 else "run2" )
+		if q.hold <= 0.: clip = "stay" if sp < .35 else "walk" if sp < 1.75 else "run"
 		if clip != q.clip: q.clip = clip; q.hold = .5; q.start = randf() * 3.; q.pace = 1.
-		if clip != "react":   # feet that do not slide: the steps go as fast as he does
+		if clip != "stay":   # feet that do not slide: the steps go as fast as he does
 			var np := clampf( snappedf( sp / speed( q.n, clip ), .05 ), .45, 1.5 ); if absf( np - q.pace ) > .06: q.start += now * ( q.pace - np ); q.pace = np
 	near_( me )
 func near_( me: Vector3 ):  # those a bullet or a wheel could find have bodies
@@ -112,10 +111,10 @@ class One extends Node3D:
 			if d.length() < maxf( .12, v * dt * 1.5 ):
 				path.remove_at( 0 )
 				if path.is_empty():
-					v = 0.; play( "chat" ); var tc := then; then = Callable()
+					v = 0.; play( "stay" ); var tc := then; then = Callable()
 					if tc.is_valid(): tc.call()
 			else:
-				var ty := atan2( d.x, d.z ); yaw = lerp_angle( yaw, ty, 1. - exp( -dt * 6. ) ); v = move_toward( v, top * clampf( cos( wrapf( ty - yaw, -PI, PI ) ), .1, 1. ), dt * 4. ); position += d.normalized() * v * dt; var c: String = "run2" if top > 2. else "walk"; play( c ); var np := clampf( snappedf( v / maxf( .1, float( Folk.person( n ).clips[ c ].v ) ), .1 ), .5, 1.4 ); if absf( np - pace ) > .09: start += w.city.t * ( pace - np ); pace = np; put()
+				var ty := atan2( d.x, d.z ); yaw = lerp_angle( yaw, ty, 1. - exp( -dt * 6. ) ); v = move_toward( v, top * clampf( cos( wrapf( ty - yaw, -PI, PI ) ), .1, 1. ), dt * 4. ); position += d.normalized() * v * dt; var c: String = "run" if top > 2. and mi.has( "run" ) else "walk"; play( c ); var np := clampf( snappedf( v / maxf( .1, float( Folk.person( n ).clips[ c ].v ) ), .1 ), .5, 1.4 ); if absf( np - pace ) > .09: start += w.city.t * ( pace - np ); pace = np; put()
 		elif face != INF: yaw = lerp_angle( yaw, face, 1. - exp( -dt * 4. ) )
 		if gy.is_valid(): position.y = lerpf( position.y, gy.call( position ), 1. - exp( -dt * 14. ) )
 		rotation.y = yaw; var ca: Camera3D = get_viewport().get_camera_3d(); var close: bool = ca == null or ca.global_position.distance_to( global_position ) < 9.

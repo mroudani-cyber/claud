@@ -13,6 +13,8 @@ func setup( world: Node3D, root: Control, fonts: Dictionary ):
 	goal = text( "Medium", 24 ); goal.position = Vector2( 64, 60 ); mark = text( "SemiBold", 19 ); mark.modulate.a = 0.
 	card = text( "Thin", 88 ); card.set_anchors_and_offsets_preset( Control.PRESET_CENTER ); card.offset_left = -900; card.offset_right = 900; card.offset_top = -90; card.offset_bottom = 20; card.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; card2 = text( "Light", 27 ); card2.set_anchors_and_offsets_preset( Control.PRESET_CENTER ); card2.offset_left = -900; card2.offset_right = 900; card2.offset_top = 30; card2.offset_bottom = 120; card2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; card.modulate.a = 0.; card2.modulate.a = 0.
 	me.died = died; w.on_bark = bark; w.on_fall = func( _f ): barkt = 0.; if randf() < .5: near_voice( "hurt", _f )
+	stage()
+func stage():
 	for d in [ [ 3.72, .01, 6.4 ], [ 1.24, 3.11, 6.4 ] ]: var q: Dictionary = door( Vector3( d[ 0 ], d[ 1 ], d[ 2 ] ) ); q.lock = true; q.shut = true; q.a = 0.; q.hold = true
 	if FileAccess.file_exists( "res://folk/brandt.json" ):
 		var mm := Folk.many( "brandt", "slump", [ [ Transform3D( Basis( Vector3.UP, deg_to_rad( -90. ) ), Vector3( 2.07, 3.09, 8.95 ) ), 0., 1., 0. ] ], w.pl.room_light( "b_small" ) ); mm.custom_aabb = AABB( Vector3( -4, 0, 0 ), Vector3( 12, 9, 14 ) ); w.add_child( mm )
