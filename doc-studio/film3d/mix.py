@@ -8,7 +8,7 @@ from scipy.signal import butter,sosfilt
 SR=48000;MUS=D.MUS
 def music_names(): return D.music_names()
 def build(limit=None):
-    from film import plan,DF
+    _t=iu.spec_from_file_location('film3',H/'film.py');F3=iu.module_from_spec(_t);sys.path.insert(0,str(H));_t.loader.exec_module(F3);plan,DF=F3.plan,F3.DF
     S,V,M,TT=plan();TT=min(TT,limit or 1e9);N=int((TT+.5)*SR);vo=np.zeros(N,np.float32);mu=np.zeros((N,2),np.float32);f=int(.006*SR)
     for t,k,a,e in V:
         i=int(t*SR)

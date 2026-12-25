@@ -18,6 +18,9 @@ class Tex:
         im=unpre(im) if prem else im;s.g=g;s.h,s.w=im.shape[:2];s.t=g.x.texture((s.w,s.h),4,np.ascontiguousarray(im).tobytes(),internal_format=0x8C43);s.t.swizzle='BGRA';s.t.filter=(R3.mg.LINEAR_MIPMAP_LINEAR,R3.mg.LINEAR);s.t.anisotropy=4.;s.t.repeat_x=s.t.repeat_y=False;s.t.build_mipmaps();s.prem=prem
     def up(s,im): im=unpre(im) if s.prem else im;s.t.write(np.ascontiguousarray(im).tobytes());s.t.build_mipmaps()
     def free(s): s.t.release()
+def shade(g):
+    if not hasattr(g,'shade_'): a=np.zeros((256,256,4),np.uint8);q=np.zeros((256,256),np.float32);q[22:-22,20:-20]=255;a[...,3]=cv2.GaussianBlur(q,(0,0),8);g.shade_=Tex(g,a)
+    return g.shade_
 class Thing:
     cont=False;src=''
     def __init__(s,o,sc,st,t0,d): s.o,s.sc,s.st,s.t0,s.d=o,sc,st,t0,d;s.g=sc.g;s.r=np.random.default_rng(sc.seed*31+int(t0*7)+3);s.P,s.X,s.Y,s.N=[A3(*st[k]) for k in('pos','right','up','normal')];s.TX=[];s.poses=[];s.setup()
@@ -31,30 +34,35 @@ class Thing:
     def pose(s,fr,x,y,fw,ya=0.,pi=0.,rate=None,push=.05,roll=0.): s.poses.append(dict(fr=fr,p=s.at(x,y),dist=fw/2/TAN,yaw=ya,pit=pi,rate=(s.r.choice([-1,1])*1.4 if rate is None else rate),push=push,roll=roll,n=s.N))
 # ───────────── words that stand in the room
 def cut(im): return im
+GAME={'SEEDS','LUCK','SETTINGS','THE BOAT CLUTCH','1:20:02','50 / 50','HOW MANY?','THE CLOCK WORKS','THE LADDER'}      # said by the game, so set in the game's own letters
 class Words3(Thing):
     """every word is its own sheet in space, at its own depth, so the line opens up when the camera moves"""
-    def text(s): return s.o.x,getattr(s.o,'sub',''),s.o.style=='slam'
+    def text(s): return s.o.x,getattr(s.o,'sub',''),getattr(s.o,'style',None)=='slam'
     def setup(s):
-        x,sub,slam=s.text();kd=s.st['kind'];s.sm=sm=x in('A SEPARATE MATTER','NOT OUR STORY');s.k=k='ink' if kd=='slab' else 'light' if kd=='light' else 'chalk' if kd=='chalk' else ['ink','photo','ink','foil','ink'][s.sc.next('w')%5] if not sm else 'ink';n=s.sc.next('p');col=0xFFF4EDDF
-        s.ty=ty=Ty(x,k,1420,col,0xFFE9B64A if k!='foil' else 0xFFD9A441,n*3+s.sc.seed,pair=PAIR[(n+s.sc.seed)%len(PAIR)] if k not in('light','chalk') else None,maxs=520,photo=['qvcnEsA2mL8_1','Wt1J9FGGqOU_3','WJw_PtZpnnQ_1','WJw_PtZpnnQ_3'][n%4],maxh=780);W_,H_=s.st['w'],s.st['h'];tall=ty.h+(170 if sub else 0);s.u=u=min(W_*.96/ty.w,H_*.98/tall)
-        s.y0=(85 if sub else 0)*u;grd=kd=='stand' and s.sc.floor;s.lift=0.
-        if grd: s.lift=max(tall*u/2+.16,.95 if tall*u<1.6 else 0)-s.P[2]
-        s.L=[]
-        for i,l in enumerate(ty.L):
-            im=l['im'];q=dict(t=s.T(im),x=(l['x']+l['w']/2)*u,y=-(l['y']+l['h']/2)*u+s.y0,w=l['w']*u,h=l['h']*u,z=(0 if k in('light','chalk') else s.r.uniform(-.075,.075)*W_*(.6 if len(ty.L)>1 else 0)),i=i)
-            if k=='light': a=np.zeros((l['h']+240,l['w']+240,4),np.uint8);a[...,:3]=(207,240,255);a[120:-120,120:-120,3]=im[...,3];q['b']=[s.T(np.dstack([a[...,:3],cv2.GaussianBlur(a[...,3],(0,0),b)])) for b in(9,34)];q['bw'],q['bh']=(l['w']+240)*u,(l['h']+240)*u
+        x,sub,slam=s.text();kd=s.st['kind'];s.sm=sm=x in('A SEPARATE MATTER','NOT OUR STORY');s.k=k='chalk' if kd=='chalk' else 'light' if kd=='light' else 'ink';s.sc.next('p');n=s.sc.seed;dt=type(s.o).__name__=='Y';mc=x in GAME
+        if mc: P,tw,th,px=K.mcstack(x,1400,430,560)
+        else:
+            f=('italic','italic') if dt or x=='APRIL 24, 2021' else ('poster','italic');x_=x.capitalize() if f[0]=='italic' else x;P,tw,th=lockup(x_,1400,*f,maxs=520,maxh=720,lines=1 if dt else 0)
+        W_,H_=s.st['w']*(.86 if s.sc.name=='day' else 1),s.st['h'];tall=th+(150 if sub else 0);s.u=u=min(W_*.94/tw,H_*.94/tall);s.y0=(75 if sub else 0)*u;s.tw,s.thh=tw,th;s.L=[];grd=kd=='stand' and s.sc.floor;s.lift=0.
+        if grd: s.lift=s.sc.zf+max(tall*u/2+.16,.95 if tall*u<1.6 else 0)-s.P[2]
+        for i,(t_,st_,z,X,Y) in enumerate(P):
+            a,ox,oy,ad=K.word(t_,st_,z,0. if mc else .006);acc=st_=='italic' and not dt;col=s.sc.ink if k!='light' else 0xFFFFF0CF
+            h,w=a.shape;im=K.solid(a if mc else cv2.GaussianBlur(a,(0,0),.7),col)
+            if k=='chalk': im[...,3]=im[...,3]*np.clip((cv2.GaussianBlur(np.random.default_rng(i).normal(.5,.42,(h,w)).astype(np.float32),(0,0),1.)-.24)*3.2,.25,1)*.95
+            q=dict(t=s.T(im),x=(X+ox+w/2)*u,y=-(Y+oy+h/2)*u+s.y0,w=w*u,h=h*u,z=0.,i=i)
+            if k=='light': a=np.zeros((h+240,w+240,4),np.uint8);a[...,:3]=(207,240,255);a[120:-120,120:-120,3]=im[...,3];q['b']=[s.T(np.dstack([a[...,:3],cv2.GaussianBlur(a[...,3],(0,0),b)])) for b in(9,34)];q['bw'],q['bh']=(w+240)*u,(h+240)*u
             s.L.append(q)
+        class ty: pass
+        ty.w,ty.h=tw,th
         s.sb=None
         if sub:
-            st=['italic','fine','typed','italic'][n%4];z=120 if st!='typed' else 92;a,ox,oy,ad=K.word(sub,st,z,.01);k2=min(1.,ty.w*1.02/ad if ty.w>700 else 900/ad);s.sb=dict(t=s.T(K.solid(a,0xFFF4EDDF if k!='light' else 0xFFFFF0CF)),w=a.shape[1]*u*k2,h=a.shape[0]*u*k2,x=0,y=s.y0-(ty.h/2+100)*u)
-        s.mv='chalk' if k=='chalk' else 'light' if k=='light' else ['rise','lens','light_on','side'][s.sc.next('m')%4] if not(slam or sm) else 'slam' if slam else 'light_on';fw=ty.w*u/(.80 if ty.w*u/max(tall*u,.1)>1.4 else .62);fw=max(fw,tall*u*16/9/.72);sg=1 if n%2 else -1;s.c=(0,s.lift)
-        if s.k in('light','chalk'): s.pose(0,0,s.lift,fw*1.02,sg*17,-3,-sg*2.2)
-        elif slam: s.pose(0,0,s.lift,fw*.90,sg*5,1,sg*1.2,.07)
-        else: s.pose(0,0,s.lift,fw,sg*24,s.r.uniform(-3,6),-sg*3.4,.06,sg*-1.5)
+            a,ox,oy,ad=K.word(sub,'ui' if dt or mc else 'italic',74 if dt or mc else 112,.01);k2=min(1.,max(tw*1.05,900)/ad);im=K.solid(a,s.sc.ink if k!='light' else 0xFFFFF0CF);s.sb=dict(t=s.T(im),w=im.shape[1]*u*k2,h=im.shape[0]*u*k2,x=0,y=s.y0-(th/2+95)*u)
+        s.mv='chalk' if k=='chalk' else 'light' if k=='light' else 'on';fw=tw*u/(.72 if tw>700 else .5);fw=max(fw,tall*u*16/9/.62);sg=1 if n%2 else -1
+        s.pose(0,0,s.lift,fw,sg*13,2,-sg*1.1,.07)
     def items(s,t):
         t-=s.t0;I=[]
         for q in s.L:
-            u=(t-q['i']*(.11 if s.mv!='slam' else .0)+.10);e=E(u/.72);a=clamp(u/.12);x,y,z=q['x'],q['y']+s.lift,q['z'];g,b=1.05,.10
+            u=(t-q['i']*.10+.10);e=out(u/.7,3);a=clamp(u/.12);x,y,z=q['x'],q['y']+s.lift,q['z'];g,b=(.30,s.sc.bk) if s.sc.name=='day' else (.45,.85) if s.st['kind'] in('wall','cork') else (.95,.22)
             if u<=0: continue
             if s.k=='light':
                 f=out(u/1.0);w=[clamp((f-.72)/.28),1-abs(f-.5)/.5 if f<1 else 0,clamp(1-f/.5)];fl=1-.45*(.07<u<.11)-.3*(.17<u<.2);I.append(s.quad(q['b'][1],x,y,q['bw'],q['bh'],.012,kind=1,a=(.30+.6*w[2])*fl,gain=.75,dw=0,pr=.01))
@@ -62,13 +70,14 @@ class Words3(Thing):
                 if w[0]>.02: I.append(s.quad(q['t'],x,y,q['w'],q['h'],.014,kind=1,a=w[0]*fl,gain=.95,dw=0,pr=.03))
                 continue
             if s.k=='chalk': I.append(s.quad(q['t'],x,y,q['w'],q['h'],.006,kind=0,a=1.,gain=1.15,back=.05,wipe=clamp(u/.6),dw=0,pr=.02));continue
-            if s.mv=='rise': y-=(1-e)*(q['h']+.7)
+            if s.mv=='rise': y-=(1-e)*q['h']*.35;a=clamp(u/.3)
             elif s.mv=='lens': z+=(1-e)*s.st['w']*.62;x*=1+(1-e)*.5;a=clamp(u/.25)
             elif s.mv=='side': x+=(1-e)*(1 if q['i']%2 else -1)*s.st['w']*1.3;a=clamp(u/.2)
             elif s.mv=='slam': z+=(1-out(u/.28,4))*s.st['w']*.55;a=clamp(u/.08)
-            else: g=1.05*clamp(u/.05)*(1-.7*(.08<u<.14)-.5*(.2<u<.24));b=.02+.08*clamp(u/.4)
+            else: a=clamp(u/.22)
+            if s.st['kind']=='slab': I.append(s.quad(q['t'],x+.035,y-.05,q['w'],q['h'],.012,kind=0,a=a*.7,mul=(0,0,0),dw=0))
             I.append(s.quad(q['t'],x,y,q['w'],q['h'],z,kind=0,a=a,gain=g,back=b))
-        if s.sb: q=s.sb;f=out((t-.38)/.6);f>0 and I.append(s.quad(s.sb['t'],q['x'],q['y']+s.lift-(1-f)*.06,q['w'],q['h'],.02+.05*(s.k not in('light','chalk'))*s.st['w'],kind=1 if s.k=='light' else 0,a=f,gain=.95 if s.k=='light' else .95,back=0 if s.k=='light' else .10,dw=0,pr=.05))
+        if s.sb: q=s.sb;f=out((t-.38)/.6);f>0 and I.append(s.quad(s.sb['t'],q['x'],q['y']+s.lift-(1-f)*.06,q['w'],q['h'],.02+.05*(s.k not in('light','chalk'))*s.st['w'],kind=1 if s.k=='light' else 0,a=f,gain=.95 if s.sc.name!='day' else .45,back=0 if s.k=='light' else .20 if s.sc.name!='day' else s.sc.bk,dw=int(s.k!='light'),pr=.05))
         return I
 class Date3(Words3):
     def text(s): return s.o.x,s.o.sub,False
@@ -78,16 +87,16 @@ class Num3(Thing):
         o=s.o
         if o.fmt=='clock': v=int(o.v);F=f'{v//3600}:{v//60%60:02d}:{v%60:02d}'
         else: F=o.fmt.format(o.v)
-        s.F=F;z=300;s.sty=['poster','slab','tall'][s.sc.next('n')%3];col=0xFFF6EFE0;ch_=int(z*1.36);cw=int(max(ft(s.sty,z).getlength(c) for c in '0123456789')*1.06);S=np.zeros((ch_*11,cw,4),np.uint8);S[...,:3]=K.bgr(col)
-        for i in range(11): a,ox,oy,ad=K.word(str(i%10),s.sty,z);y=int(ch_*i+ch_*.5-a.shape[0]/2);x=int(cw/2-a.shape[1]/2);S[y:y+a.shape[0],max(0,x):x+a.shape[1],3]=(a[:,max(0,-x):max(0,-x)+cw-max(0,x)]*255)
+        s.F=F;z=300;s.li=s.st['kind']=='light';s.lv=dict(gain=.95,back=.22) if s.sc.name!='day' else dict(gain=.30,back=s.sc.bk);s.sty='mcb' if o.fmt=='clock' or o.v in(4.73,14164) else 'poster';mc=s.sty=='mcb';col=s.sc.ink;ch_=int(z*1.36);px=int(round(z/8.6)) if mc else 14;cw=int(6.5*px) if mc else int(max(ft(s.sty,z).getlength(c) for c in '0123456789')*1.05);S=np.zeros((ch_*11,cw,4),np.uint8);S[...,:3]=K.bgr(col)
+        for i in range(11): a=K.solid(K.word(str(i%10),s.sty,z)[0],col);y=int(ch_*i+ch_*.5-a.shape[0]/2);xx=max(0,(cw-a.shape[1])//2);S[y:y+a.shape[0],xx:xx+a.shape[1]]=a[:,:cw-xx]
         s.S=s.T(S);s.ch_=ch_;s.D=[];x=0
         for c in F:
             if c.isdigit(): s.D.append((c,x+cw/2,cw,ch_,None));x+=cw
-            else: a,ox,oy,ad=K.word(c,s.sty,z);cap=K.word('0',s.sty,z);yy=(oy+a.shape[0]/2)-(cap[2]+cap[0].shape[0]/2);s.D.append((c,x+ad/2+8,a.shape[1],a.shape[0],(s.T(K.solid(a,col)),yy)));x+=ad+16
-        s.wt=x;W_,H_=s.st['w'],s.st['h'];s.u=u=min(W_*.98/x,H_*.66/ch_);s.lift=max(ch_*u*.62+.35-s.P[2],-.5*s.P[2]) if s.st['kind']=='stand' and s.sc.floor else 0
-        st=['italic','typed','fine'][s.sc.next('ns')%3];a,ox,oy,ad=K.word(o.l,st,110 if st!='typed' else 84,.01);k=min(1.,max(x,1000)/ad)*min(1,2.2*.25/u if 0 else 1);s.lb=(s.T(K.solid(a,0xFFE9B64A)),a.shape[1]*u*k,a.shape[0]*u*k);fw=max(x*u/.80,ch_*u*16/9/.50);sg=1 if s.sc.seed%2 else -1
-        if len(F)>9: s.pose(0,-x*u*.22,s.lift,fw*.62,sg*30,2,-sg*3,.02);s.pose(.30,0,s.lift-.05*fw,fw,sg*9,3,-sg*2)
-        else: s.pose(0,0,s.lift-.04*fw,fw,sg*22,4,-sg*3.6)
+            else: a,ox,oy,_=K.word(c,s.sty,z);cap=K.word('0',s.sty,z);a=K.solid(a,col);s.D.append((c,x+a.shape[1]/2,a.shape[1],a.shape[0],(s.T(a),(oy+a.shape[0]/2)-(cap[2]+cap[0].shape[0]/2))));x+=a.shape[1]+(px if c!=' ' else 0)
+        s.wt=x;W_,H_=s.st['w'],s.st['h'];s.u=u=min(W_*.98/x,H_*.66/ch_);s.lift=s.sc.zf+ch_*u*.62+.55-s.P[2] if s.st['kind']=='stand' and s.sc.floor else 0
+        a,ox,oy,ad=K.word(o.l,'italic',116,.01);k=min(1.,max(x,1000)/ad);a=K.solid(a,s.sc.ink);s.lb=(s.T(a),a.shape[1]*u*k,a.shape[0]*u*k);fw=max(x*u/.80,ch_*u*16/9/.50);sg=1 if s.sc.seed%2 else -1
+        if len(F)>9: s.pose(0,0,s.lift-.05*fw,fw*1.05,sg*12,3,-sg*1.1,.08)
+        else: s.pose(0,0,s.lift-.04*fw,fw*1.05,sg*12,3,-sg*1.1,.08)
     def items(s,t):
         t-=s.t0-.08;I=[]
         if t<=0: return I
@@ -95,15 +104,15 @@ class Num3(Thing):
         for c,x,w,h,tx in s.D:
             X=(x-s.wt/2)*u
             if tx is None:
-                q=out(t/(T*(.5+.5*k/max(n-1,1))),3);v=(int(c)+10*(1+(n-k)%3))*q;f=v%10;e=out((t-k*.02)/.5);I.append(s.quad(s.S,X,s.lift,w*u,s.ch_*u*.98,(1-e)*.5+.05*math.sin(k*1.7)*s.st['w']*.12,kind=0,gain=1.05,back=.10,a=clamp(t/.15),uv=(0,(f+.01)/11,1,.98/11)));k+=1
-            else: I.append(s.quad(tx[0],X,s.lift-tx[1]*u,w*u,h*u,0,kind=0,gain=1.05,back=.10,a=out(t/.4)))
-        f=out((t-.3)/.5);f>0 and I.append(s.quad(s.lb[0],0,s.lift-s.ch_*u*.62-s.lb[2]*.4-(1-f)*.05,s.lb[1],s.lb[2],.08,kind=0,gain=1.,back=.14,a=f,dw=0,pr=.05));return I
+                q=out(t/(T*(.5+.5*k/max(n-1,1))),3);v=(int(c)+10*(1+(n-k)%3))*q;f=v%10;I.append(s.quad(s.S,X,s.lift,w*u,s.ch_*u*.98,.014,kind=int(s.li),dw=0 if s.li else 1,**s.lv,a=clamp(t/.15),uv=(0,(f+.01)/11,1,.98/11)));k+=1
+            else: I.append(s.quad(tx[0],X,s.lift-tx[1]*u,w*u,h*u,.014,kind=int(s.li),dw=0 if s.li else 1,**s.lv,a=out(t/.4)))
+        f=out((t-.3)/.5);f>0 and I.append(s.quad(s.lb[0],0,s.lift-s.ch_*u*.62-s.lb[2]*.4-(1-f)*.05,s.lb[1],s.lb[2],.014 if s.li else .08,kind=int(s.li),**s.lv,a=f,dw=int(not s.li),pr=.05));return I
 # ───────────── papers, prints and screens
 class St:                                                                                # what cards.py expects to know about where it is
     def __init__(s,kind,seed,d): s.kind=kind;s.r=np.random.default_rng(seed);s.nT=s.nY=s.nS=0;s.d0=d;s.music=''
 class Card3(Thing):
     def setup(s):
-        import mix as MX;scr=s.st['kind']=='screen';k=type(s.o).__name__;st=St('navy' if scr else 'cork',int(s.r.integers(1,9999)),s.d);st.music=MX.music_names();st.nS=0 if k!='S' else [0,3,1][s.sc.next('s')%3];st.nY=0;s.c=c=C.make(s.o,st);s.scr=scr;s.src=c.src
+        import mix as MX;scr=s.st['kind']=='screen';k=type(s.o).__name__;st=St('navy' if scr else 'cork',int(s.r.integers(1,9999)),s.d);st.music=MX.music_names();st.nS=0 if k!='S' else [0,3,1][s.sc.next('s')%3];st.nY=0;s.c=c=C.make(s.o,st);s.scr=scr;s.crt=s.st.get('crt');s.src=c.src
         if scr and isinstance(c,C.Ink) and not isinstance(c,C.Printout): c.theme=C.DARK
         s.full=scr and (isinstance(c,(C.Photo,C.Ink)) and not isinstance(c,C.Printout));w,h=(1600,900) if scr and isinstance(c,C.Photo) else (1920,1080) if s.full else (c.w+150,c.h+150);s.cw,s.chh=w,h
         if scr and not s.full: h=max(h,w*9/16);w=h*16/9;s.cw,s.chh=w,h
@@ -115,23 +124,40 @@ class Card3(Thing):
             if s.full and isinstance(c,C.Photo): s.buf[...,:3]=cv2.resize(c.im[...,:3],(pw,ph),interpolation=cv2.INTER_CUBIC)
             elif not s.full: base(cv);c.bake(cv);cv.restore()
         else: base(cv);c.bake(cv);cv.restore()
+        s.vid=None
+        if k=='S' and scr:                                                # a real clip of this video, if there is one
+            import refs;f=refs.clip(s.o.id)
+            if f: s.vid=cv2.VideoCapture(str(f));s.vfps=s.vid.get(5) or 30.;s.vn=-1;s.vlen=max(1,int(s.vid.get(7))-1);s.v0=int(s.sc.seed*137)%max(1,s.vlen-int((s.d+2)*s.vfps)) if s.vlen>(s.d+2)*s.vfps else 0
         s.st0=s.buf.copy();s.tx=s.T(s.buf,True);W_,H_=s.st['w'],s.st['h'];s.u=u=(max(W_/w,H_/h) if s.full and 0 else min(W_/w,H_/h)) if not scr else min(W_/w,H_/h);s.last=None;s.done=-1;s.ends=1.6 if k in('T','S','P','D','Q','W','Y','N','V','FOLDER','STREAMS','SCORE','TWO','SEED') else 1e9
         if k in('Q',): s.ends=s.d+.2
         if k=='S' and c.hud: s.ends=s.d*.42+.8
         sg=1 if s.r.random()<.5 else -1;flat=s.st['kind']=='flat'
         for i,(fr,x,y,z,ro) in enumerate(c.poses):
-            fw=1920/z*u*(1.12 if not scr else 1.05);last=i==len(c.poses)-1
+            n_=len(c.poses);fw=max(1920/z*u*1.12,min(s.c.w*u*1.02,1920/z*u*1.5) if i==0 and not scr else 0)*((1.42 if n_>1 else 1.26) if i==0 else 1.04)*(1 if not scr else 1.12)*(1.45 if s.crt and i==0 else (1.55 if isinstance(c,C.Photo) else 1.32) if scr and i==0 and s.sc.name=='cinema' else 1)
             if len(c.poses)>1 and fr<.06: fr=fr+(.0 if i==0 else .05)
-            s.pose(fr,x*u,-y*u,fw,sg*((15 if i==0 else 8) if not flat else 4)*(1 if not scr else .8),(3 if i==0 else 1) if not flat else 14-6*i,None,.055)
+            s.pose(fr,x*u,-y*u,fw,sg*((15 if i==0 else 5) if not flat else 3)*(1 if not scr else .8),(-2 if i==0 else 1) if not flat else 12-5*i,-sg*(1.2 if i==0 else .6),.20 if n_==1 and s.sc.name!='cinema' else .30 if n_==1 else .10,0)
     def rect(s): return s.P+s.N*.03,s.N,s.cw*s.u,s.chh*s.u
     def items(s,t):
         t-=s.t0;lim=min(s.ends,s.d+.5)
+        if s.vid is not None:
+            n=min(s.vlen,s.v0+int(max(0,t+.8)*s.vfps))
+            if n!=s.vn:
+                if n<s.vn or n>s.vn+90: s.vid.set(1,n);s.vn=n-1
+                while s.vn<n: ok=s.vid.grab();s.vn+=1
+                ok,f=s.vid.retrieve()
+                if ok:
+                    h_,w_=s.buf.shape[:2];k_=max(w_/f.shape[1],h_/f.shape[0]);f=cv2.resize(f,(int(f.shape[1]*k_+.5),int(f.shape[0]*k_+.5)),interpolation=cv2.INTER_AREA if k_<1 else cv2.INTER_CUBIC);y_,x_=(f.shape[0]-h_)//2,(f.shape[1]-w_)//2;s.st0[...,:3]=f[y_:y_+h_,x_:x_+w_];s.done=-1
         if t>-.05 and s.done<lim:
             s.buf[...]=s.st0;cv=s.sf.getCanvas();s.base(cv);s.c.live(cv,max(0,min(t,lim)),max(s.d,.6));cv.restore();s.sf.flushAndSubmit() if hasattr(s.sf,'flushAndSubmit') else None;s.tx.up(s.buf);s.done=max(0.,t)
         I=[];hang=s.st['kind']=='stand'
-        if s.scr: I.append(s.quad(s.tx,0,0,s.cw*s.u,s.chh*s.u,.004,kind=2,gain=1.15,pr=.01))
+        if s.crt: q=s.st['w']*s.st['h'];r=s.st['w']/s.st['h']/(s.cw/s.chh);I.append(s.quad(s.tx,0,0,s.st['w']*1.02,s.st['h']*1.02,.004,kind=2,gain=1.0,pr=.01,uv=((1-r)/2,0,r,1)))
+        elif s.scr: I.append(s.quad(s.tx,0,0,s.cw*s.u,s.chh*s.u,.004,kind=2,gain=1.5 if s.sc.name=='cinema' else 1.15,pr=.01))
         else:
-            I.append(s.quad(s.tx,0,0,s.cw*s.u,s.chh*s.u,.03 if not hang else 0,kind=0,gain=1.,back=.05 if hang else .02,pr=.02))
+            u0=t+.42 if s.t0>s.sc.a+.1 else 9.                                    # laid down on its own cue, not lying there from the start
+            if u0<=0: return I
+            e=out(u0/.5,3);lz=(1-e)*.16*s.st['w'];al=clamp(u0/.16)
+            if not hang: w,h=s.c.w*s.u,s.c.h*s.u;I.append(s.quad(shade(s.g),w*.018+lz*.3,-h*.035-lz*.5,w*(1.16+.2*(1-e)),h*(1.20+.2*(1-e)),.008,kind=3,a=.72*al*(.4+.6*e),dw=0,pr=.0))
+            I.append(s.quad(s.tx,0,0,s.cw*s.u,s.chh*s.u,.03+lz+.0025*(s.st['ix'] if s.st['kind']=='flat' else 0) if not hang else 0,kind=0,a=al,gain=1.,back=.05 if hang else .02,pr=.02))
             if hang:
                 if not hasattr(s,'wire'): s.wire=s.T(np.full((4,4,4),(26,24,22,255),np.uint8))
                 top=s.sc.ceil-s.P[2]-s.c.h*s.u/2
@@ -140,10 +166,10 @@ class Card3(Thing):
 class Cloud3(Thing):
     """a wall of pictures, taken off the wall: they hang in the air and the camera goes through them"""
     def setup(s):
-        L=O.WL[s.o.k];s.src='Stills and thumbnails: '+('DreamXD, Dream' if s.o.k!='verdict' else 'as uploaded by each channel')+' / YouTube';s.Q=[];w=s.st['w']
+        L=O.WL[s.o.k];s.src=('DreamXD, Dream' if s.o.k!='verdict' else 'Geosquare, Stand-up Maths, The Game Theorists, Karl Jobst, Patches, SunnyV2, reefwon')+' · YouTube';s.Q=[];w=s.st['w']
         for i,n in enumerate(L):
             im=np.dstack([cv2.copyMakeBorder(cv2.resize(K.still(n)[...,:3],(960,540),interpolation=cv2.INTER_AREA),16,16,16,16,cv2.BORDER_CONSTANT,value=(238,244,247)),np.full((572,992),255,np.uint8)]);s.Q.append((s.T(im),((i%4)-1.5)*w*.40+s.r.uniform(-.06,.06)*w,(1-(i//4))*w*.235+s.r.uniform(-.03,.03)*w,[.34,-.30,.05,.58,-.12][(i*3)%5]*w*.55,s.r.uniform(-14,14)))
-        s.lift=max(0,w*.36-s.P[2]);s.pose(0,-w*.42,s.lift+.12*w,w*.62,34,4,-3,.02);s.pose(.05,w*.12,s.lift,w*1.05,-10,2,-4,.05);s.d>3 and s.pose(.55,0,s.lift,w*1.55,8,3,2,.03)
+        s.lift=max(0,w*.36-s.P[2]);s.pose(0,0,s.lift,w*1.35,9,2,-1.4,.10)
     def items(s,t):
         t-=s.t0;I=[]
         for i,(tx,x,y,z,r) in enumerate(s.Q):
@@ -156,20 +182,20 @@ class Food3(Thing):
         m=s.m=s.o.m;c=C.Food(s.o,St('navy',5,s.d));s.c=c;a=[]
         for u in(16,52): q=O.arr(O.IC);z=q.shape[1]//256;a.append(cv2.resize(q[27*z:36*z,u*z:(u+9)*z],(576,576),interpolation=cv2.INTER_NEAREST).astype(np.float32))
         f=a[1][...,3:]/255;b=a[0].copy();b[...,:3]=b[...,:3]*(1-f)+a[1][...,:3]*f;b[...,3]=np.maximum(b[...,3],a[1][...,3]);s.im=s.T(b.astype(np.uint8));W_=s.st['w'];s.k=W_/10*1.0;s.px=s.k/9
-        s.lift=(max(s.k*.75,1.0)-s.P[2] if s.sc.floor else 0);s.DJ=c.DJ;S=np.zeros((13*300,190,4),np.uint8);S[...,:3]=(110,255,150)
-        for i,ch in enumerate('0123456789:.,'): a_,ox,oy,ad=K.word(ch,'code',260);x=int(95-ad/2+ox);y=int(i*300+235+oy);S[y:y+a_.shape[0],max(0,x):x+a_.shape[1],3]=a_[:,max(0,-x):]*255
+        s.lift=(max(s.k*.75,1.0)-s.P[2] if s.sc.floor else 0);s.DJ=c.DJ;S=np.zeros((13*300,190,4),np.uint8);S[...,:3]=(246,241,230)[::-1]
+        for i,ch in enumerate('0123456789:.,'): a_,ox,oy,ad=K.word(ch,'mcb',224);x=int(95-ad/2+ox);y=int(i*300+235+oy);S[y:y+a_.shape[0],max(0,x):x+a_.shape[1],3]=a_[:,max(0,-x):]*255
         s.dg=s.T(S);l={'clock':'time since the game was launched','ticks':'one starting number for every twitch','repeat':'same seed, same shake','decode':'only one clock value fits'}.get(m);s.lb=None
-        if l: a_,_,_,ad=K.word(l,'italic',120,.01);s.lb=(s.T(K.solid(a_,0xFFF4EDDF)),a_.shape[1]*W_/2100,a_.shape[0]*W_/2100)
-        if m=='decode': s.src=c.src;s.ar=[s.T(K.solid(K.word(ch,'poster',300)[0],col)) for ch,col in(('+',0xFF9BF07A),('–',0xFFFF6A58),('0',0xFF8D9098))]
-        if m in('clock','ticks','decode'): s.lift+=W_*.17;s.pose(0,0,s.lift-W_*.13,W_*1.16,20,4,-3.5);s.pose(.4,0,s.lift-W_*.13,W_*1.05,-8,2,-2)
-        elif m=='macro': s.pose(0,-W_*.30,s.lift,W_*.46,38,4,-2,.02);s.pose(.06,W_*.28,s.lift,W_*.52,-20,2,-4)
-        elif m=='repeat': s.lift+=s.k*.9;s.pose(0,0,s.lift-s.k*.9,W_*1.2,22,4,-5)
-        else: s.pose(0,0,s.lift,W_*1.18,-26,4,5)
+        if l: a_,_,_,ad=K.word(l,'italic',120,.01);s.lb=(s.T(K.solid(a_,0xFFF6F1E6)),a_.shape[1]*W_/2100,a_.shape[0]*W_/2100)
+        if m=='decode': s.src=c.src;s.ar=[s.T(K.solid(K.word(ch,'poster',300)[0],col)) for ch,col in(('+',0xFFF6F1E6),('–',0xFFF6F1E6),('0',0xFFF6F1E6))]
+        if m in('clock','ticks','decode'): s.lift+=W_*.17;s.lift=max(s.lift,W_*(.46 if m=='ticks' else .40)+s.sc.zf+.2-s.P[2]) if s.sc.floor else s.lift;s.pose(0,0,s.lift-W_*.13,W_*1.16,10,3,-1.2,.10)
+        elif m=='macro': s.pose(0,-W_*.12,s.lift,W_*.70,16,3,-1.5,.08)
+        elif m=='repeat': s.lift+=s.k*.9;s.pose(0,0,s.lift-s.k*.9,W_*1.2,10,3,-1.4)
+        else: s.pose(0,0,s.lift,W_*1.18,-11,3,1.4)
     def digits(s,x,y,h,txt,I,a=1.,g=1.2):
         w=h*190/300*.80;X=-w*len(txt)/2
         for ch in txt:
             i='0123456789:.,'.find(ch)
-            if i>=0: I.append(s.quad(s.dg,x+X+w/2,y,w/.80,h,.05,kind=1,gain=g,a=a,uv=(0,i/13,1,1/13),dw=0,pr=.05))
+            if i>=0: I.append(s.quad(s.dg,x+X+w/2,y,w/.80,h,.05,kind=1 if s.sc.name!='day' else 0,gain=g if s.sc.name!='day' else .5,back=.5,a=a,uv=(0,i/13,1,1/13),dw=0,pr=.004))
             X+=w
     def items(s,t):
         t-=s.t0;m=s.m;I=[];tk=int(O.fulltick(max(0,t),every=.34 if m=='jitter' else .5));W_=s.st['w'];code=None
@@ -178,12 +204,12 @@ class Food3(Thing):
         else: of=O.offs(tk,16);rows=[0]
         dim=clamp(1-(t/s.d*1.5-.5)) if m=='last' else 1.
         for y in rows:
-            for i in range(10): e=E((t+.35-i*.03)/.7);I.append(s.quad(s.im,(4.5-i)*s.k*1.02,y+s.lift-of[i]*s.px+(1-e)*-1.2*s.k,s.k,s.k,(i%3-1)*.10*s.k+(.0),kind=0,gain=1.25*dim,back=.12*dim,a=clamp(e*3)))
+            for i in range(10): e=E((t+.35-i*.03)/.7);I.append(s.quad(s.im,(4.5-i)*s.k*1.02,y+s.lift-of[i]*s.px+(1-e)*-1.2*s.k,s.k,s.k,(i%3-1)*.10*s.k if s.sc.floor else .02,kind=0,gain=1.25*dim,back=.12*dim,a=clamp(e*3)))
         if m in('clock','ticks'): T0=94733+max(0,t)*20;s.digits(0,s.lift-W_*.185,W_*.155,O.hms(T0),I);m=='ticks' and s.digits(0,s.lift-W_*.325,W_*.055,f'{int(T0)}',I,.9,.9)
         if m=='decode':
             for i,ch in enumerate(code): q=clamp((ph-.2-i*.04)/.12);q>0 and I.append(s.quad(s.ar['+-0'.find(ch)],(i-4.5)*s.k*1.02,s.lift-s.k*.98,s.k*.42,s.k*(.42 if ch!='-' else .12),.02,kind=0,gain=1,back=.35,a=q))
             q=out((ph-.8)/.3);q>0 and s.digits(0,s.lift-W_*.235,W_*.125,O.hms(j['uptime']),I,q)
-        if s.lb: q=out((t-.5)/.5);y={'clock':-W_*.30,'ticks':-W_*.40,'repeat':-s.k*2.7,'decode':-W_*.335}[m];q>0 and I.append(s.quad(s.lb[0],0,s.lift+y,s.lb[1],s.lb[2],.05,kind=0,gain=1,back=.2,a=q,dw=0,pr=.05))
+        if s.lb: q=out((t-.5)/.5);y={'clock':-W_*.30,'ticks':-W_*.40,'repeat':-s.k*2.7,'decode':-W_*.335}[m];q>0 and I.append(s.quad(s.lb[0],0,s.lift+y,s.lb[1],s.lb[2],.05,kind=0,gain=.35,back=.95,a=q,dw=0,pr=.004))
         return I
 # ───────────── luck, falling through the room
 class Rain3(Thing):
@@ -193,11 +219,11 @@ class Rain3(Thing):
         s.im={n:s.T(im(n)) for n in('ender_pearl','string','leather','iron_nugget','quartz','fire_charge','gold_ingot','blaze_rod','ender_eye')}
         if k=='ITEMS':
             s.L=dict(goal=['ender_eye'],two=['ender_pearl','blaze_rod'],blaze=['blaze_rod'])[s.o.m];s.lab=[]
-            for n in s.L: a,_,_,_=K.word({'ender_eye':'eyes of ender open the final door','ender_pearl':'ENDER PEARL','blaze_rod':'BLAZE ROD'}[n],'italic' if n=='ender_eye' else 'poster',150 if n=='ender_eye' else 170,.01);s.lab.append((s.T(K.solid(a,0xFFF4EDDF)),a.shape[1],a.shape[0]))
-            s.pose(0,0,-.04*W_,W_*(1.1 if len(s.L)>1 else .92),22,3,-4);return
+            for n in s.L: a,_,_,_=K.word({'ender_eye':'eyes of ender open the final door','ender_pearl':'ENDER PEARL','blaze_rod':'BLAZE ROD'}[n],'mc',150);s.lab.append((s.T(K.solid(a,0xFFF6F1E6)),a.shape[1],a.shape[0]))
+            s.pose(0,0,-.04*W_,W_*(1.1 if len(s.L)>1 else .92),10,3,-1.3);return
         q=np.random.default_rng(5);s.pearl=set(q.choice(262,42,replace=False).tolist());s.P_=[(q.uniform(-1.1,1.1),q.uniform(-1.4,.9),q.uniform(0,1),q.uniform(0,6.3),q.uniform(.8,1.5)) for _ in range(262)]
-        if s.many: s.pose(0,-.1*W_,0,W_*.9,16,2,-5,.02);s.pose(.06,0,.05*W_,W_*1.35,-10,5,-5,.04)
-        else: s.pose(0,0,0,W_*1.12,-20,2,5)
+        if s.many: s.pose(0,0,.05*W_,W_*1.30,8,4,-1.3,.08)
+        else: s.pose(0,0,0,W_*1.12,-9,2,1.3)
     def spin(s,q,a): q['x']=yaw(q['x'],math.degrees(a));return q
     def items(s,t):
         t-=s.t0;I=[];W_=s.st['w'];nm=['string','leather','iron_nugget','quartz','fire_charge']
@@ -206,7 +232,7 @@ class Rain3(Thing):
                 x=(i-(len(s.L)-1)/2)*W_*.52;e=E((t+.12-i*.4)/.7);z=W_*.30
                 if e<=0: continue
                 for j in range(7): I.append(s.spin(s.quad(s.im[n],x,W_*.07+(1-e)*W_*.5+.015*math.sin(t*1.6+i)*W_,z,z,0,kind=0,gain=1.2,back=.16 if j==6 else .02,a=clamp(e*3),mul=(1,1,1) if j==6 else (.45,.45,.45)),math.sin(t*1.1+i)*.7));I[-1]['o']=I[-1]['o']+np.cross(I[-1]['x']/np.linalg.norm(I[-1]['x']),s.Y)*(j-6)*.0045*W_
-                tx,w,h=s.lab[i];q=out((t-.3-i*.4)/.4);k=min(W_*.44/w,W_*.09/h);q>0 and I.append(s.quad(tx,x,-W_*.16,w*k,h*k,.04,kind=0,gain=1,back=.12,a=q,dw=0,pr=.05))
+                tx,w,h=s.lab[i];q=out((t-.3-i*.4)/.4);k=min(W_*.42/w,W_*.075/h);q>0 and I.append(s.quad(tx,x,-W_*.16,w*k,h*k,.04,kind=0,gain=.4,back=1.,a=q,pr=.05))
             return I
         if s.many:
             H0=s.sc.ceil;T=max(1.2,s.d*.8)

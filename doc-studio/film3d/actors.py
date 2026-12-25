@@ -37,7 +37,7 @@ def ramp(g):
     return _T[k]
 def emit(g,parts,sun,key,amb,scale,M,eye,sc,mirror):
     """parts: (texture path, verts n×10 already in world space)"""
-    P=g.P;f=lambda k,v:P.__setitem__(k,v) if k in P else None;r=ramp(g);r.use(1);r.use(2);f('g0',tuple(key));f('g1',(0,0,0));f('hasT',1);f('cut',1);f('tint',(1,1,1));f('emit',(0,0,0));f('scale',(1,1));f('rough',.8);f('metal',0.);f('wet',0.);by={}
+    P=g.P;f=lambda k,v:P.__setitem__(k,v) if k in P else None;r=ramp(g);r.use(1);r.use(2);f('g0',tuple(key));f('g1',(0,0,0));f('asat',1.);f('hasT',1);f('cut',1);f('tint',(1,1,1));f('emit',(0,0,0));f('scale',(1,1));f('rough',.8);f('metal',0.);f('wet',0.);by={}
     for p,v in parts: by.setdefault(str(p),[]).append(v)
     for p,L in by.items():
         v=np.concatenate(L).astype(np.float32);l=np.clip(v[:,3:6]@np.float32(sun),0,1)*.75+amb*(.8+.2*v[:,5]);v[:,8]=np.clip(l/2.4,0.002,.998);v[:,9]=.5;b=g.x.buffer(v.tobytes());tex(g,p).use(0);a=g.x.vertex_array(P,[(b,'3f 3f 2f 2f','p','n','u','l')]);a.render();a.release();b.release()

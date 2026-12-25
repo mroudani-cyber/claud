@@ -152,7 +152,7 @@ def day():
         for a in range(r.randint(3,8)):
             for b in range(r.randint(2,6)): cl[cx+a+r.randint(0,2),cy+b,0]='cloud'
     v=voxels('cl',cl,None,2.2);v.location=(0,-20,25);lamp(0,'SUN',(0,0,9),4.6,(1,.93,.80),.012,rot=(math.radians(52),0,math.radians(38)))
-    station('stand',(0,17,3.4),10,4.6);station('stand',(0,30,4.2),12,5);return dict(center=(0,6,2.4),sky=((.13,.34,.82),(.62,.80,1.)),fog=(38,.85))
+    [station('stand',p,w,w*.46,yaw=q) for p,w,q in(((0,17,3.4),9,0),((-2.5,22,3.2),8.5,-32),((0,5,3.2),8.5,180),((3,12,3.),7.5,38),((0,32,4.),11,0),((-1,-3,3.),7.5,24),((2.5,27,3.4),8.5,148),((-3,9,3.),7.5,-20))];return dict(center=(0,6,2.4),sky=((.13,.34,.82),(.62,.80,1.)),fog=(38,.85))
 def sea():
     world((.10,.22,.50),(.70,.80,.92),1.0,(.35,(.36,.58,.90)));Bk={};r=random.Random(7)
     for x in range(-30,31):
@@ -171,6 +171,118 @@ def sea():
         for a in range(r.randint(3,8)):
             for b in range(r.randint(2,6)): cl[cx+a,cy+b,0]='cloud'
     v=voxels('cl',cl,None,2.2);v.location=(0,-20,40);lamp(0,'SUN',(0,0,9),4.4,(1,.86,.66),.012,rot=(math.radians(58),0,math.radians(-42)));station('stand',(0,14,4),9,4);return dict(center=(4,-4,8),sky=((.10,.24,.55),(.72,.82,.94)),fog=(46,.8))
+# ───────────── the other worlds: same rules as the meadow (words stand on the ground), other ground
+STAND=(((0,17,3.4),9,0),((-2.5,22,3.2),8.5,-32),((0,5,3.2),8.5,180),((3,12,3.),7.5,38),((0,32,4.),11,0),((-1,-3,3.),7.5,24),((2.5,27,3.4),8.5,148),((-3,9,3.),7.5,-20))
+def pine(Bk,x,y,z,h,R,log,leaf):
+    for i in range(h): Bk[x,y,z+i]=log
+    for i,q in enumerate([3,2,3,2,2,1,1,0]):
+        zz=z+h-6+i
+        if zz<z+2: continue
+        for a in range(-q,q+1):
+            for b in range(-q,q+1):
+                if abs(a)+abs(b)<=q+(q>1) and (a or b or i>5): Bk.setdefault((x+a,y+b,zz),leaf)
+def biome(seed,ground,under,sky,mid,sun,sunc,rot,strength,blocks,plant=(),off=0,rise=1.,deco=None,cloud=True,fog=(38,.85),hills=.55):
+    """ground/under: block names; blocks: name → textures (top, side, bottom) + material options"""
+    world(sky[0],sky[1],strength,mid);Bk={};P=[];r=random.Random(seed);import build;fn=build.fn;f0=S.faces
+    def fc(k,fog):
+        if k not in blocks: return f0(k,fog)
+        t,q=blocks[k];t=(t,)*3 if isinstance(t,str) else t;return tuple(mat(k+'_'+n+str(i if n!=t[0] else 0),S.firstframe(n) if n in('lava_still','magma') else S.B(n),**q) for i,n in enumerate(t))
+    S.faces=fc;top={}
+    for x in range(-34,43):
+        for y in range(-20,58):
+            h=int(round(fn(x+off,y+off*2)*hills-.1 if abs(x)>5 or y>40 else 0));e=max(0,int((abs(x)-13)*.32*rise))+max(0,int((y-40)*.28*rise));h+=e;g=ground(x,y,h,r) if callable(ground) else ground
+            Bk[x,y,h]=g
+            for q in range(1,2+int(rise>1)*3): Bk[x,y,h-q]=under(h-q) if callable(under) else under
+            top[x,y]=h;c=0.;q=r.random()
+            if abs(x)>1.4 and g not in('lava','ice'):
+                for n,p,t in plant:
+                    c+=p
+                    if q<c: P.append((x,y,h+1,n,t));break
+    if deco: deco(Bk,top,r,P)
+    voxels('w',Bk);P and plants('p',P)
+    if cloud:
+        cl={}
+        for i in range(26):
+            cx,cy=r.randint(-70,80),r.randint(30,130)
+            for a in range(r.randint(3,8)):
+                for b in range(r.randint(2,6)): cl[cx+a+r.randint(0,2),cy+b,0]='cloud'
+        v=voxels('cl',cl,None,2.2);v.location=(0,-20,25)
+    S.faces=f0;lamp(0,'SUN',(0,0,9),sun,sunc,.012,rot=(math.radians(rot[0]),0,math.radians(rot[1])));[station('stand',p,w,w*.46,yaw=q) for p,w,q in STAND];return dict(center=(0,6,2.4),sky=sky,fog=fog)
+SPOTS=[(-9,16),(-13,24),(11,19),(15,27),(-7,34),(9,37),(-17,12),(18,10),(-22,30),(24,33),(-11,2),(13,-6),(-10,-12),(20,20),(-19,22)]
+def desert():
+    def deco(Bk,top,r,P):
+        for i,(x,y) in enumerate(SPOTS):
+            z=top[x,y]+1
+            for h in range(2+i%3): Bk[x,y,z+h]='cactus'
+        for cx,cy,n in((-15,40,6),(17,41,5)):                               # two old pyramids on the horizon
+            z=top[cx,cy]
+            for q in range(n+1):
+                for a in range(-n+q,n-q+1):
+                    for b in range(-n+q,n-q+1): Bk[cx+a,cy+b,z+q]='cut' if q%3==2 else 'sst'
+    return biome(11,'sand2','sst',((.16,.40,.80),(.96,.84,.62)),(.30,(.62,.72,.80)),5.2,(1,.86,.62),(58,-46),1.,dict(sand2=('sand',{}),sst=(('sandstone_top','sandstone','sandstone_bottom'),{}),cut=(('sandstone_top','chiseled_sandstone','sandstone_bottom'),{}),cactus=(('cactus_top','cactus_side','cactus_bottom'),{})),[('dead_bush',.035,None)],off=17,deco=deco,hills=.75)
+def snow():
+    def deco(Bk,top,r,P):
+        for i,(x,y) in enumerate(SPOTS): pine(Bk,x,y,top[x,y]+1,7+i%4,r,'slog','sleaf')
+        for k,z in list(Bk.items()):
+            if z=='sleaf' and (k[0],k[1],k[2]+1) not in Bk and r.random()<.75: Bk[k[0],k[1],k[2]+1]='cap'
+    return biome(12,lambda x,y,h,r:'ice' if h<0 and abs(x)>6 else 'snowg','dirt',((.30,.48,.74),(.86,.92,.98)),(.30,(.60,.74,.92)),3.6,(1,.92,.84),(62,28),1.05,dict(ice=('ice',dict(rough=.3)),snowg=(('snow','grass_block_snow','dirt'),{}),cap=('snow',{}),slog=(('spruce_log_top','spruce_log','spruce_log_top'),{}),sleaf=('spruce_leaves',dict(tint=(.20,.36,.22),alpha=True))),[('fern',.03,(.26,.42,.24))],off=5,deco=deco,hills=.8)
+def mesa():
+    B=['orange_terracotta','terracotta','yellow_terracotta','terracotta','white_terracotta','orange_terracotta','red_terracotta','brown_terracotta']
+    def deco(Bk,top,r,P):
+        for cx,cy,q,n in((-14,30,4,11),(16,35,5,13),(-20,14,4,9),(20,13,4,10),(-3,50,6,12),(12,-14,3,8),(-13,-14,3,8)):
+            for a in range(-q,q+1):
+                for b in range(-q,q+1):
+                    d=math.hypot(a,b)
+                    if d<q+.3:
+                        z0=top.get((cx+a,cy+b),0)
+                        for h in range(z0,z0+n-int(d*.9)+r.randint(0,1)): Bk[cx+a,cy+b,h]='t%d'%(h%8)
+    bl={'t%d'%i:(n,{}) for i,n in enumerate(B)};bl['rsand']=('red_sand',{});return biome(13,'rsand',lambda z:'t%d'%(z%8),((.20,.36,.66),(1.0,.68,.42)),(.32,(.74,.62,.60)),5.4,(1,.70,.42),(66,-38),.85,bl,[('dead_bush',.045,None)],off=29,rise=1.5,deco=deco)
+def nether():
+    def g(x,y,h,r): return 'lava' if h<0 and abs(x)>6 else 'nyl' if math.sin(x*.21)+math.sin(y*.17+1)>.5 else 'nrack'
+    def deco(Bk,top,r,P):
+        for i,(x,y) in enumerate(SPOTS):
+            z=top[x,y]+1;h=6+i%4
+            if i%3==2:
+                for q in range(h+8): Bk[x,y,z+q]='basalt';Bk[x+1,y,z+q-3]='basalt'
+                continue
+            for q in range(h): Bk[x,y,z+q]='stem'
+            for a in range(-3,4):
+                for b in range(-3,4):
+                    for c in range(3):
+                        d=abs(a)+abs(b)
+                        if d<=4-c and not(d<2 and c<2): Bk[x+a,y+b,z+h-1+c]='glow' if r.random()<.10 else 'wart'
+        for i in range(14):
+            x,y=r.randint(-30,38),r.randint(10,56)
+            for a in range(3): Bk[x+a%2,y,17+a]='glow'
+    return biome(14,g,'nrack',((.10,.012,.010),(.42,.075,.035)),(.35,(.22,.03,.02)),2.2,(1,.52,.30),(40,20),1.25,dict(nrack=('netherrack',{}),nyl=(('crimson_nylium','crimson_nylium_side','netherrack'),{}),lava=('lava_still',dict(emit=3.2)),stem=(('crimson_stem_top','crimson_stem','crimson_stem_top'),{}),wart=('nether_wart_block',{}),basalt=(('basalt_top','basalt_side','basalt_top'),{}),glow=('shroomlight',dict(emit=2.6))),[('crimson_roots',.16,None),('crimson_fungus',.03,None)],off=9,deco=deco,cloud=False,hills=.9,fog=(26,1.))
+def theend():
+    def deco(Bk,top,r,P):
+        for i,(x,y,n) in enumerate(((-13,24,17),(14,30,21),(-21,38,24),(6,48,26),(22,14,18),(-16,6,14),(12,-10,14))):
+            for a in range(-2,3):
+                for b in range(-2,3):
+                    if abs(a)+abs(b)<4:
+                        for h in range(n): Bk[x+a,y+b,top.get((x+a,y+b),0)+h]='obsidian'
+            Bk[x,y,n+top.get((x,y),0)]='rod'
+        for i,(x,y) in enumerate(((-9,16),(10,20),(-8,31),(11,3),(-10,-6),(9,40))):
+            z=top[x,y]+1
+            for h in range(5+i%3): Bk[x,y,z+h]='chor'
+            for a,b in((1,0),(-1,0),(0,1)):
+                Bk[x+a,y+b,z+3]='chor';Bk[x+a,y+b,z+4]='chor';Bk[x+a,y+b,z+5]='chof'
+    return biome(15,'endst','endst',((.010,.007,.020),(.085,.060,.125)),(.35,(.04,.028,.065)),2.6,(.86,.80,1.),(50,-30),1.6,dict(endst=('end_stone',{}),obsidian=('obsidian',{}),chor=('chorus_plant',{}),chof=('chorus_flower',{}),rod=('glowstone',dict(emit=4.))),off=21,deco=deco,cloud=False,fog=(40,.7))
+def night():
+    def deco(Bk,top,r,P):
+        for i,(x,y) in enumerate(SPOTS+[(-25,16),(26,22),(-15,33),(20,40),(-26,40)]):
+            z=top.get((x,y),0)+1;h=6+i%3
+            for q in range(h):
+                for a in(0,1):
+                    for b in(0,1): Bk[x+a,y+b,z+q]='dlogn'
+            for c in range(3):
+                for a in range(-3+(c>1),5-(c>1)):
+                    for b in range(-3+(c>1),5-(c>1)):
+                        if (a in(-3,4))+(b in(-3,4))<2: Bk.setdefault((x+a,y+b,z+h-1+c),'dleaf')
+        for i,(x,y) in enumerate(((-6,13),(7,15),(-7,26),(7,30),(6,4),(-6,-1),(6,40),(-9,38))):
+            z=top[x,y]+1;Bk[x,y,z]='fence';Bk[x,y,z+1]='fence';Bk[x,y,z+2]='lamp'
+    return biome(16,lambda x,y,h,r:'pod' if r.random()<.12 else 'grass','dirt',((.006,.012,.035),(.035,.060,.120)),(.35,(.016,.030,.070)),1.1,(.55,.70,1.),(48,36),1.3,dict(pod=(('podzol_top','podzol_side','dirt'),{}),dlogn=(('dark_oak_log_top','dark_oak_log','dark_oak_log_top'),{}),dleaf=('dark_oak_leaves',dict(tint=(.14,.32,.09),alpha=True)),fence=('dark_oak_planks',{}),lamp=('glowstone',dict(emit=9.))),[('grass',.14,S.GT),('red_mushroom',.01,None),('brown_mushroom',.012,None)],off=13,deco=deco,cloud=False,fog=(34,.8))
 # ───────────── export
 def info(m):
     N=m.node_tree.nodes if m and m.use_nodes else [];b=next((n for n in N if n.type=='BSDF_PRINCIPLED'),None);o=dict(name=m.name if m else '-',tex=None,nor=None,tint=[1,1,1],scale=[1,1],rough=.8,metal=0,emit=[0,0,0],alpha=0,near=0)
@@ -228,11 +340,18 @@ def main(name,res=2048,spp=96):
         for m in ms:
             m.use_nodes=True;t=m.node_tree.nodes.new('ShaderNodeTexImage');t.image=im;uvn=m.node_tree.nodes.new('ShaderNodeUVMap');uvn.uv_map=uv;m.node_tree.links.new(uvn.outputs[0],t.inputs[0]);[setattr(k,'select',False) for k in m.node_tree.nodes];t.select=True;m.node_tree.nodes.active=t;T_+= [(m,t),(m,uvn)]
         bpy.ops.object.select_all(action='DESELECT');o.select_set(True);bpy.context.view_layer.objects.active=o;bpy.ops.object.bake(type='DIFFUSE',pass_filter={'DIRECT','INDIRECT'},uv_layer=uv,use_clear=True,margin=6);a=np.empty(r*r*4,np.float32);im.pixels.foreach_get(a);[m.node_tree.nodes.remove(t) for m,t in T_];bpy.data.images.remove(im);return a.reshape(r,r,4)[::-1,:,:3].astype(np.float16)
+    met=[]                                                                  # a metal has no diffuse light of its own: bake it as if painted
+    for m in me.materials:
+        b=next((n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED'),None) if m and m.use_nodes else None
+        if b:
+            k=b.inputs['Metallic'];met.append((m,k,k.default_value,k.links[0].from_socket if k.links else None));[m.node_tree.links.remove(l) for l in list(k.links)];k.default_value=0
+            t=b.inputs['Transmission Weight'];[m.node_tree.links.remove(l) for l in list(t.links)];t.default_value=0
     LM=[];PR=[];ws=sc.world.node_tree.nodes['Background'].inputs[1].default_value;gs=sorted(set(GRP.values()));L_=[o for o in bpy.data.objects if o.type=='LIGHT']
     for g_ in gs:
         for o in L_: o.hide_render=GRP.get(o.name,0)!=g_
         sc.world.node_tree.nodes['Background'].inputs[1].default_value=ws if g_==gs[0] else 0;LM.append(bk(al,list(me.materials),'LM',res,f'lm{g_}'));PR.append(bk(pr,[wm],pr.data.uv_layers[0].name,min(1024,(ST and ST[0]['cell'][2] or 1)*160),f'pr{g_}'));print('baked group',g_,flush=True)
     for o in L_: o.hide_render=False
+    for m,k,v,so in met: k.default_value=v;so and m.node_tree.links.new(so,k)
     sc.world.node_tree.nodes['Background'].inputs[1].default_value=ws;pr.hide_render=True;cm=bpy.data.cameras.new('c');cm.type='PANO';cm.panorama_type='EQUIRECTANGULAR';co=link(bpy.data.objects.new('c',cm));co.location=meta['center'];co.rotation_euler=(math.pi/2,0,0);sc.camera=co;r=sc.render;r.resolution_x,r.resolution_y=1024,512;r.image_settings.file_format='OPEN_EXR';r.image_settings.color_depth='16';sc.view_settings.view_transform='Raw';c.samples=48;c.use_denoising=True;r.filepath=str(O/'env.exr');bpy.ops.render.render(write_still=True);env_npy(O)
     np.savez(O/'mesh.npz',V=V.astype(np.float32).reshape(-1,3),N=N.astype(np.float32).reshape(-1,3),U=U.astype(np.float32).reshape(-1,2),L=lm.reshape(-1,2),M=MI,LM=np.stack(LM),PR=np.stack(PR));lights=[dict(g=GRP.get(o.name,0),kind=o.data.type,pos=list(o.matrix_world.translation),dir=list(o.matrix_world.to_3x3()@Vector((0,0,-1))),col=list(o.data.color),e=o.data.energy,spot=getattr(o.data,'spot_size',0)) for o in L_]
     (O/'room.json').write_text(json.dumps(dict(meta=meta,stations=ST,mats=inf,lights=lights)));print('DONE',name,flush=True)

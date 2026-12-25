@@ -46,7 +46,7 @@ class Date(Card):
         x=s.o.x;s.v=[0,1,2][s.st.nY%3];s.st.nY+=1;p=x.replace(',','').split(' ');s.mon=p[0];s.year=p[-1];s.day=p[1] if len(p)==3 else ''
         if s.v==0: s.w,s.h=1500,820;s.poses=[(0,0,0,1.06,s.r.uniform(-3,3))]
         elif s.v==1: s.ty=Ty(x,'ink',1180,0xFFB4231C if not s.dark else 0xFFB4231C,0xFFB4231C,s.sd,pair=('typed','typed'),maxs=300,step=0);s.w,s.h=1500,760;s.poses=[(0,0,0,1.10,s.r.uniform(-4,4))]
-        else: s.ty=Ty(x,'ink',1330,INK_,RED_,s.sd,pair=('serif','bookit'),maxs=320);s.w,s.h=1600,800;s.poses=[(0,0,0,1.02,s.r.uniform(-2,2))]
+        else: s.ty=Ty(x,'ink',1330,INK_,INK_,s.sd,pair=('serif','bookit'),maxs=320);s.w,s.h=1600,800;s.poses=[(0,0,0,1.02,s.r.uniform(-2,2))]
     def bake(s,c):
         if s.v==0:
             X=-430
@@ -72,7 +72,7 @@ class Date(Card):
                 c.saveLayerAlpha(None,int(a*235));s.ty.draw(c,9,True);R=R_(-s.ty.w/2-46,-s.ty.h/2-44,s.ty.w+92,s.ty.h+88);q=paint(0xFFB4231C,.9,w=11);c.drawRoundRect(R,22,22,q);c.restore()
             c.restore();tx(c,sub,0,s.ty.h/2+150,'typed',62,INK_,.5,out((t-.4)/.5),fit=1280)
         else:
-            c.save();c.translate(0,-40);s.ty.draw(c,t);c.restore();tx(c,sub,0,s.ty.h/2+110,'bookit',72,RED_,.5,out((t-.4)/.5),fit=1320)
+            c.save();c.translate(0,-40);s.ty.draw(c,t);c.restore();tx(c,sub,0,s.ty.h/2+110,'bookit',72,INK_,.5,out((t-.4)/.5),fit=1320)
 class Num(Card):
     """a mechanical counter, a printed figure or a chalk sum"""
     def setup(s):
@@ -113,7 +113,7 @@ class Quote(Card):
     def setup(s):
         o=s.o;s.par='paraphrase' in o.src;x=o.x if s.par else '“'+o.x+'”';s.v=(s.sd%3) if len(x)<120 else 0;s.st_=['fine','typed','bookit'][s.v];z=112 if len(x)<60 else 92 if len(x)<110 else 76 if len(x)<160 else 62
         if s.st_=='typed': z=int(z*.80)
-        s.z=z;s.L=wrap(x,s.st_,z,1290);s.lh=z*(1.26 if s.v!=1 else 1.5);s.h=len(s.L)*s.lh+330;s.w=1600;k=min(1.10,H*.84/s.h);s.poses=[(0,-60,-20,k*1.05,s.r.uniform(-3,3)),(.12,0,10,k,0)];s.col=RED_ if o.side!='D' else GRN_;s.kw=s.key();s.src=''
+        s.z=z;s.L=wrap(x,s.st_,z,1290);s.lh=z*(1.26 if s.v!=1 else 1.5);s.h=len(s.L)*s.lh+330;s.w=1600;k=min(1.10,H*.84/s.h);s.poses=[(0,-60,-20,k*1.05,s.r.uniform(-3,3)),(.12,0,10,k,0)];s.col=INK_;s.kw=s.key();s.src=''
     def key(s):
         w=re.findall(r"[a-z’']+",s.o.x.lower());return None
     def bake(s,c):
@@ -132,21 +132,23 @@ class Quote(Card):
 class Versus(Card):
     def setup(s): s.w,s.h=1860,860;s.poses=[(0,-330,0,1.12,-2),(.14 if s.o.win is None else .05,0,0,.96,1)];s.n=s.r.integers(0,9)
     def bake(s,c):
-        for q,(x,col) in enumerate(((-470,'b9291f'),(470,'2f7d3a'))):
+        for q,(x,col) in enumerate(((-470,'efe6d3'),(470,'efe6d3'))):
             put(c,paper(860,760,col,s.sd+q,torn=20),x,[-14,14][q],22,.62,rot=[-1.6,1.4][q])
-            l=s.o.b if q else s.o.a;b=s.o.sub[q];F=PAIR[s.n%6][0];c.save();c.translate(x,[-14,14][q]);c.rotate([-1.6,1.4][q]);P,w,h=lockup(l,720,F,PAIR[s.n%6][1],300,maxh=430)
-            for t,st,z,a,y in P: im,ox,oy,ad,sh=line_img(t,st,z,0xFFFBF3E2,.01);c.drawImageRect(im,R_(a+ox,y-(60 if b else 0)+oy,sh[1],sh[0]),SMP)
+            l=s.o.b if q else s.o.a;b=s.o.sub[q];c.save();c.translate(x,[-14,14][q]);c.rotate([-1.6,1.4][q]);P,w,h=lockup(l,720,'poster','italic',300,maxh=430)
+            for t,st,z,a,y in P: im,ox,oy,ad,sh=line_img(t,st,z,0xFF1F1B18,.01);c.drawImageRect(im,R_(a+ox,y-(60 if b else 0)+oy,sh[1],sh[0]),SMP)
             c.restore()
     def live(s,c,t,d):
         for q,x in enumerate((-470,470)):
-            b=s.o.sub[q];b and tx(c,b,x,270,'typed',50,0xFFFBF3E2,.5,out((t-.25-.25*q)/.4),rot=[-1.6,1.4][q],fit=740)
+            b=s.o.sub[q];b and tx(c,b,x,270,'italic',74,0xFF1F1B18,.5,out((t-.25-.25*q)/.4),rot=[-1.6,1.4][q],fit=740)
         w=s.o.win
         if w is None: tx(c,'vs' if not any(ch.isdigit() for ch in s.o.a) else '→'.replace('→','>'),0,40,'italic',170,0xFFFFFFFF,.5,out(t/.4))
         else:
             q=out((t-.45)/.5);X=470 if w else -470;c.drawRect(R_(-X-480,-450,960,900),paint(0xFF000000,.42*q));trace(c,ring(900,560,s.sd),q,0xFFFFE9A8,15,a=.95) if 0 else None
-            c.save();c.translate(X,10);trace(c,ring(860,520,s.sd),q,0xFFFFE9A8,15,a=.95);c.restore()
+            c.save();c.translate(X,10);trace(c,ring(860,520,s.sd),q,0xFFC9281D,13,a=.95);c.restore()
 # ───────────── pictures
-def cred(id_): return 'Still: '+O.CRED.get(id_,'')+' / YouTube'
+def cred(id_):
+    try: import refs;return refs.credit(id_,O.CRED.get(id_,''))
+    except ImportError: return O.CRED.get(id_,'')+' / YouTube'
 class Photo(Card):
     def setup(s):
         n=s.o.n[3:-4];s.n=n;s.id=s.o.id;s.src=cred(s.id);s.hud=s.o.mv=='hud';s.v=9 if s.hud else [0,1,2,3][s.st.nS%4];s.st.nS+=1;s.im=still(n);s.w,s.h=1600,900
@@ -359,7 +361,7 @@ O_RED=O.SC[0][2]
 class Two(Card):
     def setup(s): s.w,s.h=1840,940;n=s.o.n;r=s.r.uniform(-1.5,1.5);s.poses=[(0,-430,0,1.16,r)] if n<2 else [(0,-300,0,1.06,r)] if n==2 else [(0,430,0,1.14,r)] if n==3 else [(0,0,0,1.0,r)]
     def bake(s,c):
-        for j,x in enumerate((-470,470)): put(c,paper(860,900,['f4e4d2','e6f0d8'][j],s.sd+j,torn=16),x,0,20,.6,rot=[-1.2,1][j]);tx(c,['2020','2026'][j],x,-220,'poster',250,[RED_,GRN_][j],.5,worn=1)
+        for j,x in enumerate((-470,470)): put(c,paper(860,900,['f4e4d2','e6f0d8'][j],s.sd+j,torn=16),x,0,20,.6,rot=[-1.2,1][j]);tx(c,['2020','2026'][j],x,-220,'poster',250,INK_,.5,worn=1)
     def live(s,c,t,d):
         n=s.o.n;A=[s.o.A2,[s.o.B2[0],'IT WAS A SCREENSHOT MOD',s.o.B2[1]]]
         for j,x in enumerate((-470,470)):
@@ -372,7 +374,7 @@ class Line(Card):
     """a red string with pins: the camera walks along it"""
     def setup(s): L=s.o.L;n=len(L);s.n=n;s.g=880;s.w=(n-1)*s.g+700;s.h=640;s.poses=[(i/n*.92,(i-(n-1)/2)*s.g,0,1.22 if i<n-1 else 1.12,s.r.uniform(-2.5,2.5)) for i in range(n)];s.yy=[s.r.uniform(-70,70) for _ in L]
     def bake(s,c):
-        for i,(a,b) in enumerate(s.o.L): x=(i-(s.n-1)/2)*s.g;y=s.yy[i];put(c,paper(640,400,['f4ecd9','efe2c4','f7f3ea'][i%3],s.sd+i,torn=12),x,y+90,16,.58,rot=s.r.uniform(-3,3));tx(c,a,x,y+110,'poster',170,INK_,.5,worn=1,fit=560);tx(c,b,x,y+212,'italic',76,RED_,.5,fit=570)
+        for i,(a,b) in enumerate(s.o.L): x=(i-(s.n-1)/2)*s.g;y=s.yy[i];put(c,paper(640,400,['f4ecd9','efe2c4','f7f3ea'][i%3],s.sd+i,torn=12),x,y+90,16,.58,rot=s.r.uniform(-3,3));tx(c,a,x,y+110,'poster',170,INK_,.5,worn=1,fit=560);tx(c,b,x,y+212,'italic',76,INK_,.5,fit=570)
         for i in range(s.n-1):
             x0,x1=[(q-(s.n-1)/2)*s.g for q in(i,i+1)];p=skia.Path();p.moveTo(x0,s.yy[i]-88);p.quadTo((x0+x1)/2,(s.yy[i]+s.yy[i+1])/2-20,x1,s.yy[i+1]-88);c.save();c.translate(7,15);c.drawPath(p,paint(0xFF000000,.4,w=7,blur=5));c.restore();c.drawPath(p,paint(0xFFB3201A,1,w=7));c.drawPath(p,paint(0xFFFF8A7A,.5,w=2))
         for i in range(s.n): pin(c,(i-(s.n-1)/2)*s.g,s.yy[i]-88)
@@ -395,7 +397,7 @@ class Folder(Card):
     def live(s,c,t,d):
         q=ss((t-.7)/1.2)
         def slip(x,y,l=8): c.save();c.translate(x,y);c.rotate(-3);c.drawRect(R_(-250+l*.5,-70+l,500,140),paint(0xFF000000,.4,blur=l));c.drawRect(R_(-250,-70,500,140),paint(0xFFFBF6E9));c.drawRect(R_(-250,-70,18,140),paint(GRN_));tx(c,'boosted drop rates',10,16,'code',38,INK_,.5);c.restore()
-        slip(-480,40);q>0 and slip(lerp(-480,480,q),40-math.sin(q*math.pi)*210,8+50*math.sin(q*math.pi));tx(c,'he says he didn’t know',480,230,'pen',62,RED_,.5,out((t-2.)/.5))
+        slip(-480,40);q>0 and slip(lerp(-480,480,q),40-math.sin(q*math.pi)*210,8+50*math.sin(q*math.pi));tx(c,'he says he didn’t know',480,230,'pen',62,INK_,.5,out((t-2.)/.5))
 # ───────────── the jump, as a paper theatre
 class Theatre(Card):
     def setup(s):
@@ -469,7 +471,7 @@ class Chapter(Card):
     def bake(s,c):
         im,ox,oy,ad,sh=s.num;p=skia.Paint(Alphaf=.30);p.setBlendMode(MULT if (s.th['ink']&255)<120 else SCRN);c.drawImageRect(im,R_(-sh[1]/2+430,-sh[0]/2-20,sh[1],sh[0]),SMP,p)
     def live(s,c,t,d):
-        c.save();c.translate(0,30);s.ty.draw(c,t-.75);c.restore();y=30-s.ty.h/2-70;q=out((t-.5)/.5);a=tx(c,s.lab,-s.ty.w/2,y,'italic',110,s.th['acc'] if s.dark else (RED_ if s.st.kind!='lime' else 0xFF10140C),0,q);trace(c,pen_path([(-s.ty.w/2+a+40,y-28),(s.ty.w/2,y-32)],s.o.n),out((t-.7)/.7),s.th['ink'],7)
+        c.save();c.translate(0,30);s.ty.draw(c,t-.75);c.restore();y=30-s.ty.h/2-70;q=out((t-.5)/.5);a=tx(c,s.lab,-s.ty.w/2,y,'italic',110,s.th['ink'],0,q);trace(c,pen_path([(-s.ty.w/2+a+40,y-28),(s.ty.w/2,y-32)],s.o.n),out((t-.7)/.7),s.th['ink'],7)
         if s.o.n in(1,4): k=int(t*12);e=out((t-1.3)/1.0);stick(c,('man',('Dream',k,520)),-1300+e*1900+t*12,s.ty.h/2-80,430,2*math.sin(k),18)
 class Title(Card):
     def setup(s):
@@ -486,7 +488,7 @@ class Roll(Card):
     def bake(s,c):
         put(c,paper(s.w,s.h,'f5eedd',s.sd),0,0,24,.6);y=-s.h/2+220
         for k,x in s.R:
-            if x: tx(c,x,0,y,{'h':'poster','h2':'typed'}.get(k,'fine'),{'h':104,'h2':50}.get(k,56),RED_ if k=='h2' else INK_,.5,fit=1460)
+            if x: tx(c,x,0,y,{'h':'poster','h2':'typed'}.get(k,'fine'),{'h':104,'h2':50}.get(k,56),INK_,.5,fit=1460)
             y+=s.Z.get(k,74)
 import re
 MAP={'T':Words,'Y':Date,'N':Num,'Q':Quote,'V':Versus,'S':Photo,'W':Grid,'P':Page,'D':Doc,'BARTER':Trades,'ITEMS':Items,'STREAMS':Streams,'SCORE':Score,'TWO':Two,'LINE':Line,'SEED':Seed,'FOLDER':Folder,'R':Reply,'Black':Blank,'X':Chapter,'Title':Title,'Credits':Roll,'CODE':Printout}

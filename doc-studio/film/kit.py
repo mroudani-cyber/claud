@@ -75,9 +75,26 @@ def surface(kind,w,h,seed,pools,bs=1.):
 @functools.lru_cache(300)
 def ft(style,size): return ImageFont.truetype(str(FD/f'{FONT[style]}.ttf'),int(size))
 FIX=str.maketrans({'−':'–','→':'>'})
+_mcf=[None]
+def mcword(txt,size,bold):
+    """the game's own font sheet: 8-pixel letters, drawn at a whole number of screen pixels per game pixel"""
+    if _mcf[0] is None:
+        q=cv2.imread(str(DREAM/'assets/mc/font/ascii.png'),-1);q=(q[...,3] if q.ndim==3 else q)>0;k=q.shape[0]//128;_mcf[0]=q[::k,::k]
+    q=_mcf[0];n=max(1,int(round(size/8.6)));txt=txt.replace('–','-').replace('−','-').replace('—','-').replace('’',"'").replace('‘',"'").replace('“','"').replace('”','"').replace('…','...').replace('·','-').replace('é','e').replace('×','x').replace('\u00a0',' ')
+    G=[];x=0
+    for ch in txt:
+        if ch==' ': x+=4;continue
+        o=ord(ch) if ord(ch)<128 else 63;g=q[(o//16)*8:(o//16)*8+8,(o%16)*8:(o%16)*8+8];c=np.where(g.any(0))[0];g=g[:,:c.max()+1] if len(c) else g[:,:3]
+        g=np.repeat(np.repeat(g,2,0),2,1)
+        if bold: g=np.pad(g,((0,0),(0,1)));g=g|np.roll(g,1,1)
+        G.append((x*2,g));x+=(g.shape[1]+(3 if bold else 2))//2 if not bold else (g.shape[1]+2)/2
+    n=n if n>1 else 1;W=int(np.ceil(x*2))+2;a=np.zeros((16,W),np.float32)
+    for X,g in G: X=int(round(X));a[:,X:X+g.shape[1]]=np.maximum(a[:,X:X+g.shape[1]],g[:,:W-X])
+    c=np.where(a.any(0))[0];a=a[:,:(c.max()+1 if len(c) else 4)];return cv2.resize(a,(int(round(a.shape[1]*n/2)),8*n),interpolation=cv2.INTER_NEAREST),0,-7*n,(x-1)*n
 @functools.lru_cache(600)
 def word(txt,style,size,track=0.):
     """(alpha 0..1, x, y, advance): x,y = top-left of the bitmap from the pen position on the baseline"""
+    if style in('mc','mcb'): return mcword(txt,size,style=='mcb')
     txt=txt.translate(FIX);f=ft(style,size);x=0;P=[]
     for i,c in enumerate(txt): P.append(x);k=f.getlength(txt[i:i+2])-f.getlength(txt[i+1:i+2]) if i+1<len(txt) else f.getlength(c);x+=k+track*size
     p=int(size*.4)+4;im=Image.new('L',(int(x)+2*p+4,int(size*1.9)+2*p),0);d=ImageDraw.Draw(im);by=p+int(size*1.25)
@@ -108,6 +125,21 @@ def lockup(txt,w,main='poster',alt='italic',maxs=460,gap=.10,lines=0,maxh=9999):
         for t,s,z,x in row: o.append((t,s,z,x-rw/2,y-top))
         y+=bot-top+g
     return o,ww,h
+def mcstack(txt,w,maxs=460,maxh=9999):
+    import itertools
+    T=txt.split(' ');best=None
+    for n in range(1,min(3,len(T))+1):
+        for cut in itertools.combinations(range(1,len(T)),n-1):
+            L=[' '.join(T[a:b]) for a,b in zip((0,)+cut,cut+(len(T),))];px=max(mcword(l,8.6,True)[3] for l in L);k=min(w/px,maxh/(n*10.5),maxs/8.6);v=k*(1-.07*(n-1))-(.02*(max(len(l) for l in L)-min(len(l) for l in L)))
+            if best is None or v>best[0]: best=(v,L,int(k))
+    _,L,k=best;k=max(2,k);h=(len(L)*10.5-2.5)*k;o=[];ww=0
+    for i,l in enumerate(L):
+        x=0;rw=mcword(l,k*8.6,True)[3];ww=max(ww,rw)
+        for t in l.split(' '): o.append((t,'mcb',k*8.6,x-rw/2,-h/2+i*10.5*k+7*k));x+=mcword(t,k*8.6,True)[3]+5*k
+    return o,ww,h,k
+def mcink(a,col,k):
+    """game text: flat colour, hard shadow one pixel down-right at a quarter of the brightness"""
+    h,w=a.shape;o=np.zeros((h+k,w+k,4),np.uint8);q=a>.5;o[k:,k:][q]=(*np.clip(bgr(col)*.25,0,255),255);o[:h,:w][q]=(*bgr(col),255);return o
 def bgr(c): return np.float32([c&255,(c>>8)&255,(c>>16)&255])
 def solid(a,col,shade=None):
     o=np.empty(a.shape+(4,),np.uint8);o[...,:3]=bgr(col) if shade is None else np.clip(bgr(col)*shade[...,None],0,255);o[...,3]=np.clip(a*255,0,255);return o
@@ -196,9 +228,9 @@ def tx(c,txt,x,y,style='typed',size=48,col=0xFF17151A,al=0,a=1.,track=0.,mode=No
     if fit: size=min(size,int(size*fit/max(1,word(txt,style,int(size),track)[3])))
     im,ox,oy,ad,sh=line_img(txt,style,int(size),col,track,worn);p=skia.Paint(Alphaf=clamp(a));(mode or (col&255)<110 and MULT) and p.setBlendMode(mode or MULT);c.save();c.translate(x,y);rot and c.rotate(rot);c.drawImageRect(im,skia.Rect.MakeXYWH(-ad*al+ox,oy,sh[1],sh[0]),SMP,p);c.restore();return ad
 def wrap(txt,style,size,w):
-    L=[];l=''
+    L=[];l='';wd=(lambda q:mcword(q,size,style=='mcb')[3]) if style in('mc','mcb') else ft(style,size).getlength
     for q in txt.split(' '):
-        if l and ft(style,size).getlength(l+' '+q)>w: L.append(l);l=q
+        if l and wd(l+' '+q)>w: L.append(l);l=q
         else: l=(l+' '+q).strip()
     return L+[l]
 # ───────────── stickers

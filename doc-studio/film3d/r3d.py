@@ -10,16 +10,16 @@ in vec3 p;in vec3 n;in vec2 u;in vec2 l;out vec3 P;out vec3 N;out vec2 U;out vec
 void main(){P=p;N=n;U=u;L=l;gl_Position=M*vec4(p,1);gl_ClipDistance[0]=p.z*flip+.0005;}'''
 FS='''#version 330
 in vec3 P;in vec3 N;in vec2 U;in vec2 L;out vec4 c;
-uniform sampler2D T;uniform sampler2D A;uniform sampler2D B;uniform sampler2D E;uniform sampler2D R;uniform vec3 tint,emit,eye,g0,g1,fogc;uniform vec2 scale;uniform float rough,metal,amax,wet,fogd,fogk,flip,expo;uniform int hasT,cut;
+uniform sampler2D T;uniform sampler2D A;uniform sampler2D B;uniform sampler2D E;uniform sampler2D R;uniform vec3 tint,emit,eye,g0,g1,fogc;uniform vec2 scale;uniform float spec,asat,amin,rough,metal,amax,wet,fogd,fogk,flip,expo;uniform int hasT,cut;
 vec3 env(vec3 d,float r){vec2 q=vec2(atan(d.x,d.y)/6.2831853+.5,.5-asin(clamp(d.z,-1.,1.))/3.1415927);return textureLod(E,q,r*6.).rgb;}
 void main(){
  vec4 t=hasT==1?texture(T,U*scale):vec4(1);if(cut==1&&t.a<.5)discard;
- vec3 a=t.rgb*tint;vec3 lm=texture(A,L).rgb*g0+texture(B,L).rgb*g1;vec3 V=normalize(P-eye);vec3 n=normalize(N);if(dot(n,V)>0.)n=-n;
+ vec3 a=t.rgb*tint;vec3 lm=max(texture(A,L).rgb*g0+texture(B,L).rgb*g1,vec3(.13,.10,.08)*amin*(.6+.4*dot(normalize(N),normalize(vec3(.4,-.7,.6)))));vec3 V=normalize(P-eye);vec3 n=normalize(N);if(dot(n,V)>0.)n=-n;
  float f=pow(1.-clamp(dot(-V,n),0.,1.),5.);vec3 F0=mix(vec3(.04),a,metal);float gl=1.-rough;vec3 F=F0+(max(vec3(gl),F0)-F0)*f;
- vec3 col=a*lm*(1.-metal);float gg=dot(g0+g1,vec3(.1667));vec3 r=env(reflect(V,n),rough)*gg;
+ a=mix(vec3(dot(a,vec3(.3,.5,.2))),a,asat);vec3 col=a*lm*(1.-metal);float gg=dot(g0+g1,vec3(.1667));vec3 r=env(reflect(V,n),rough)*gg;
  if(wet>0.&&n.z>.9){vec2 s=gl_FragCoord.xy/vec2(textureSize(R,0))*WETK;float lum=dot(t.rgb,vec3(.333));vec2 o=(vec2(lum)-.25)*.010;r=textureLod(R,s+o,1.+rough*5.+lum*2.).rgb;F=vec3(clamp(.10+.75*f,0.,1.)*wet*(1.15-lum));}
  else r*=clamp(dot(lm,vec3(.6))+.15,0.,1.4);
- col+=r*F+emit*gg*1.3;float d=length(P-eye);float k=fogk*(1.-exp(-pow(d/fogd,1.5)));col=mix(col,fogc,k);c=vec4(col*expo,1);}'''
+ col+=r*F*spec+emit*gg*1.3;float d=length(P-eye);float k=fogk*(1.-exp(-pow(d/fogd,1.5)));col=mix(col,fogc,k);c=vec4(col*expo,1);}'''
 VQ='''#version 330
 in vec2 q;out vec2 U;out vec3 P;out vec2 S;uniform mat4 M;uniform vec3 o,x,y;uniform vec4 uv;uniform float flip;
 void main(){U=vec2(uv.x+(q.x*.5+.5)*uv.z,uv.y+(.5-q.y*.5)*uv.w);S=q*.5+.5;P=o+x*q.x+y*q.y;gl_Position=M*vec4(P,1);gl_ClipDistance[0]=P.z*flip+.0005;}'''
@@ -51,10 +51,15 @@ def look(eye,tgt,roll=0,up=(0,0,1)):
     e,t=np.array(eye,float),np.array(tgt,float);f=t-e;f/=np.linalg.norm(f);u=np.array(up,float)
     if abs(f@u)>.995: u=np.array([0,1.,0])
     r=np.cross(f,u);r/=np.linalg.norm(r);v=np.cross(r,f);c,s=math.cos(roll),math.sin(roll);r,v=c*r+s*v,c*v-s*r;m=np.eye(4);m[0,:3],m[1,:3],m[2,:3]=r,v,-f;m[:3,3]=-m[:3,:3]@e;return m
+VS_='#version 330\nin vec2 q;out vec2 u;void main(){u=q;gl_Position=vec4(q,0.,1);}'
+FS_='''#version 330
+in vec2 u;out vec4 c;uniform mat4 I;uniform vec3 a,b,sun;uniform float ex;
+void main(){vec4 p=I*vec4(u,1,1),q=I*vec4(u,-1,1);vec3 d=normalize(p.xyz/p.w-q.xyz/q.w);float h=clamp(d.z,0.,1.);vec3 s=mix(b,a,smoothstep(0.,.55,h));s+=vec3(1.,.85,.6)*pow(max(dot(d,sun),0.),90.)*.5;c=vec4(s*ex,1);}'''
+WILD=('day','desert','snow','mesa','nether','theend','night')
 class GL:
     def __init__(s,w=W,h=H):
         s.w,s.h=w,h;s.x=x=mg.create_context(standalone=True,backend='egl');s.P=x.program(vertex_shader=VS,fragment_shader=FS.replace('WETK','vec2(textureSize(R,0))/vec2(%d.,%d.)'%(w,h)));s.Q=x.program(vertex_shader=VQ,fragment_shader=FQ);s.L=x.program(vertex_shader=VF,fragment_shader=FL);s.B=x.program(vertex_shader=VF,fragment_shader=FB)
-        q=x.buffer(np.float32([-1,-1,1,-1,-1,1,1,1]).tobytes());s.vq=x.vertex_array(s.Q,[(q,'2f','q')]);s.vl=x.vertex_array(s.L,[(q,'2f','q')]);s.vb=x.vertex_array(s.B,[(q,'2f','q')])
+        s.K=x.program(vertex_shader=VS_,fragment_shader=FS_);q=x.buffer(np.float32([-1,-1,1,-1,-1,1,1,1]).tobytes());s.vk=x.vertex_array(s.K,[(q,'2f','q')]);s.vq=x.vertex_array(s.Q,[(q,'2f','q')]);s.vl=x.vertex_array(s.L,[(q,'2f','q')]);s.vb=x.vertex_array(s.B,[(q,'2f','q')])
         T=lambda a,b,c=4,d='f2':x.texture((a,b),c,dtype=d)
         s.ct,s.dt=T(w,h),x.depth_texture((w,h));s.dt.compare_func='';s.fb=x.framebuffer([s.ct],s.dt);s.mw,s.mh=w//4,h//4;s.mt=T(s.mw,s.mh);s.fm=x.framebuffer([s.mt],x.depth_renderbuffer((s.mw,s.mh)));s.lt=T(w//2,h//2);s.fl=x.framebuffer([s.lt]);s.ot=T(w,h);s.fo=x.framebuffer([s.ot])
         for t in(s.ct,s.lt,s.dt,s.ot): t.repeat_x=t.repeat_y=False
@@ -70,7 +75,13 @@ class GL:
         s.rooms[name]=Room(s,name);return s.rooms[name]
 class Room:
     def __init__(s,g,name):
-        s.g=g;O=HERE/f'assets/rooms/{name}';z=np.load(O/'mesh.npz');J=json.loads((O/'room.json').read_text());s.J=J;s.meta=J['meta'];s.st=J['stations'];s.mats=J['mats'];M=z['M'];o=np.argsort(M,kind='stable');V,N,U,L=[z[k].reshape(-1,3,z[k].shape[1])[o].reshape(-1,z[k].shape[1]) for k in('V','N','U','L')];M=M[o];L=L.copy();L[:,1]=1-L[:,1]
+        s.g=g;O=HERE/f'assets/rooms/{name}';z=np.load(O/'mesh.npz');J=json.loads((O/'room.json').read_text());s.J=J;s.meta=J['meta'];s.st=J['stations'];[q.update(pos=[.08,q['pos'][1],2.10],w=1.35) for q in s.st if name=='evidence' and q['kind']=='light'];s.mats=J['mats'];M=z['M'];o=np.argsort(M,kind='stable');V,N,U,L=[z[k].reshape(-1,3,z[k].shape[1])[o].reshape(-1,z[k].shape[1]) for k in('V','N','U','L')];M=M[o];L=L.copy();L[:,1]=1-L[:,1]
+        for i in np.unique(M):                                                # things whose light did not bake
+            q=np.repeat(M==i,3);l=L[q][::7];x=np.clip((l*z['LM'].shape[1]).astype(int),0,z['LM'].shape[1]-1)
+            if max(float(a[x[:,1],x[:,0]].astype(np.float32).mean()) for a in z['LM'])<.0004: s.mats[i]['amin']=1.
+        s.hm=None
+        if name in WILD:                                                       # how high the ground is, block by block
+            t=[i for i,m in enumerate(s.mats) if not any(k in m['name'] for k in('leaves','log','cloud','pl','poppy','dandelion','tall','cactus','stem','wart','basalt','shroom','glow','obsid','chor','lamp','rod','fence','lava','cap','sleaf','slog','dl'))];q=np.isin(np.repeat(M,3),t)&(N[:,2]>.9)&(V[:,2]<14);c=V[q].reshape(-1,3,3).mean(1);s.hm=np.ones((140,140),np.float32);np.maximum.at(s.hm,(np.clip(np.floor(c[:,0]).astype(int)+70,0,139),np.clip(np.floor(c[:,1]).astype(int)+40,0,139)),c[:,2])
         d=np.hstack([V,N,U,L]).astype(np.float32);s.b=g.x.buffer(d.tobytes());s.va=g.x.vertex_array(g.P,[(s.b,'3f 3f 2f 2f','p','n','u','l')]);s.R=[(int(i),int(np.searchsorted(M,i))*3,int((M==i).sum())*3) for i in np.unique(M)]
         def smooth(a): a=a.astype(np.float32);k=a.shape[0]/2048;return cv2.bilateralFilter(np.minimum(a,40),0,.10,1.6*k+.6) if a.shape[0]>=1024 else cv2.GaussianBlur(a,(0,0),.8)
         f=lambda a:g.tex(np.dstack([smooth(a),np.ones(a.shape[:2],np.float32)]).astype(np.float16),True,f2=True)
@@ -92,8 +103,11 @@ class Room:
             if c.shape[0]>1024 and not m['near']: c=cv2.resize(c,None,fx=.5,fy=.5,interpolation=cv2.INTER_AREA) if c.shape[0]>2100 else c
             q=np.sqrt(np.clip(c,0,1));q=(np.clip(c,0,1)**(1/2.2)*255).astype(np.uint8);q=np.dstack([q,al if al is not None and al.shape[:2]==q.shape[:2] else np.full(q.shape[:2],255,np.uint8)]);q=q[::-1]
             t=g.x.texture((q.shape[1],q.shape[0]),4,np.ascontiguousarray(q).tobytes(),internal_format=0x8C43);t.build_mipmaps();t.filter=((mg.NEAREST_MIPMAP_LINEAR if 0 else mg.LINEAR_MIPMAP_LINEAR),mg.NEAREST if m['near'] else mg.LINEAR);t.repeat_x=t.repeat_y=True;s.T[k]=t;m['k']=k
-        s.wet=[i for i,_,_ in s.R if s.mats[i]['name'].startswith(('flo','wd','fl','con','waterb'))]
-        s.zf=min([float(V[a:a+n][...,2].max()) for i,a,n in s.R if s.mats[i]['name'].startswith(('flo',))] or [0.])
+        s.asat=dict(evidence=.46,study=.75,desk=.8,archive=.9).get(name,1.);s.wet=[i for i,_,_ in s.R if s.mats[i]['name'].startswith(('flo','wd','fl','con','waterb'))]
+        s.zf=1. if name in WILD else min([float(V[a:a+n][...,2].max()) for i,a,n in s.R if s.mats[i]['name'].startswith(('flo',))] or [0.])
+    def ground(s,x,y,r=0):
+        if s.hm is None: return 0.
+        i,j=int(math.floor(x))+70,int(math.floor(y))+40;return float(s.hm[max(0,i-r):i+r+1,max(0,j-r):j+r+1].max())
     def free(s): [t.release() for t in[*s.T.values(),*s.lm,*s.pr,s.env,s.b]]
 class Scene:
     """one moment of one room: light, camera, and the things shown in it"""
@@ -104,12 +118,12 @@ def draw(g,sc,M,eye,mirror,back=None):
     f=lambda p,k,v:p.__setitem__(k,v) if k in p else None
     for p in(P,Q): f(p,'M',tuple(M.T.ravel()));f(p,'eye',tuple(eye));f(p,'g0',tuple(sc.g0));f(p,'g1',tuple(sc.g1));f(p,'fogc',tuple(sc.fog[0]));f(p,'fogd',sc.fog[1]);f(p,'fogk',sc.fog[2]);f(p,'expo',1. if mirror else sc.expo);f(p,'flip',fl)
     for i,t in enumerate((r.lm[0],r.lm[1],r.env,g.mt)): t.use(i+1)
-    f(P,'A',1);f(P,'B',2);f(P,'E',3);f(P,'R',4);f(P,'T',0)
+    f(P,'spec',0.);f(P,'asat',r.asat);f(P,'A',1);f(P,'B',2);f(P,'E',3);f(P,'R',4);f(P,'T',0)
     if mirror: x.enable_direct(0x3000)
     for i,a,n in r.R:
         m=r.mats[i]
-        if mirror and i in r.wet: continue
-        t=r.T.get(m.get('k')) if m.get('tex') else None;(t or g.white).use(0);f(P,'hasT',int(t is not None));f(P,'cut',int(m['alpha'] or m['name'].startswith('oak_leaves')));f(P,'tint',tuple(m['tint'][:3]));f(P,'emit',tuple(m['emit']));f(P,'scale',tuple(m['scale'][:2]));f(P,'rough',m['rough']);f(P,'metal',m['metal']);f(P,'wet',(sc.wet if i in r.wet and not mirror and m['rough']<.5 else 0.));r.va.render(mg.TRIANGLES,vertices=n,first=a)
+        if (mirror and i in r.wet) or 'lens' in m['name'] or m['name'].lower().endswith('_glass'): continue
+        t=r.T.get(m.get('k')) if m.get('tex') else None;(t or g.white).use(0);f(P,'hasT',int(t is not None));f(P,'cut',int(m['alpha'] or m['name'].startswith('oak_leaves')));f(P,'tint',tuple(m['tint'][:3]));f(P,'emit',tuple(m['emit']));f(P,'scale',tuple(m['scale'][:2]));f(P,'rough',m['rough']);f(P,'amin',m.get('amin',0.));f(P,'metal',m['metal']);f(P,'wet',(sc.wet if i in r.wet and not mirror and m['rough']<.5 else 0.));r.va.render(mg.TRIANGLES,vertices=n,first=a)
     if sc.actors: sc.actors(g,sc,M,eye,mirror)
     if sc.items:
         x.enable(mg.BLEND);x.blend_func=(mg.ONE,mg.ONE_MINUS_SRC_ALPHA);g.fb.depth_mask=True;f(Q,'T',0);f(Q,'A',1);f(Q,'B',2);f(Q,'res',(g.mw,g.mh) if mirror else (g.w,g.h))
@@ -127,7 +141,9 @@ def render(g,sc,cam1=None,shutter=.5,flt=True):
     V,eye=sc.cam;P=persp(FOV,g.w/g.h,g.near,g.far);M=P@V;x=g.x
     if sc.wet>0 and any(sc.room.mats[i]['rough']<.5 for i in sc.room.wet):
         zf=sc.room.zf;R=np.diag([1.,1,-1,1]);R[2,3]=2*zf;g.fm.use();g.fm.clear(*[c*1. for c in sc.fog[0]],1,depth=1.);x.front_face='ccw';e2=np.array([eye[0],eye[1],2*zf-eye[2]]);draw(g,sc,M@R,e2,True);g.mt.build_mipmaps();g.mt.filter=(mg.LINEAR_MIPMAP_LINEAR,mg.LINEAR);g.mt.repeat_x=g.mt.repeat_y=False
-    g.fb.use();g.fb.clear(*sc.fog[0],1,depth=1.);draw(g,sc,M,eye,False);x.disable(mg.DEPTH_TEST);x.disable(mg.BLEND)
+    g.fb.use();g.fb.clear(*sc.fog[0],1,depth=1.);sk=sc.room.meta.get('sky')
+    if sk: x.disable(mg.DEPTH_TEST);K=g.K;g.K['I']=tuple(np.linalg.inv(P@np.block([[V[:3,:3],np.zeros((3,1))],[np.zeros((1,3)),np.ones((1,1))]])).T.ravel());K['a'],K['b'],K['sun'],K['ex']=tuple(sk[0]),tuple(sk[1]),(.48,-.62,.62),sc.expo;g.fb.depth_mask=False;g.vk.render(mg.TRIANGLE_STRIP);g.fb.depth_mask=True
+    draw(g,sc,M,eye,False);x.disable(mg.DEPTH_TEST);x.disable(mg.BLEND)
     g.ct.use(0);g.dt.use(1);f=lambda p,k,v:p.__setitem__(k,v) if k in p else None
     if sc.ap>0:
         g.fl.use();L=g.L;f(L,'C',0);f(L,'D',1);f(L,'focus',max(.05,sc.focus));f(L,'ap',sc.ap*g.h/1080*.5);f(L,'near',g.near);f(L,'far',g.far);f(L,'mx',15.*g.h/1080);f(L,'px',(2/g.w,2/g.h));g.vl.render(mg.TRIANGLE_STRIP)
@@ -144,8 +160,8 @@ X_=np.linspace(0,1,4096,dtype=np.float32)
 def _curve():
     x=(X_**2.2)*8.;a,b,c,d,e=2.51,.03,2.43,.59,.14;y=np.clip(x*.62*(a*x*.62+b)/(x*.62*(c*x*.62+d)+e),0,1);return (np.clip(y,0,1)**(1/2.2))
 CUR=_curve()
-def finish(a,n,grade=(1,1,1),glow=.10):
+def finish(a,n,grade=(1,1,1),glow=.10,sat=1.06):
     """linear rgb → bgr8 with halation, a film curve, soft vignette and grain"""
     h,w=a.shape[:2];v,G=_fin(w,h);s=cv2.resize(a,(w//6,h//6),interpolation=cv2.INTER_AREA);s=np.minimum(s,12);b=cv2.GaussianBlur(s,(0,0),w/320)*.6+cv2.GaussianBlur(s,(0,0),w/80)*.4;a=a+cv2.resize(b*np.float32([1.08,.96,.90]),(w,h),interpolation=cv2.INTER_LINEAR)*glow
-    a=a*v*np.float32(grade);a=np.clip(a/8.,0,1);i=(cv2.pow(a,1/2.2)*4095).astype(np.int32);o=CUR[i];l=o.mean(2,keepdims=True);o=l+(o-l)*(1.10-.25*(l<.12)*(1-l/.12));o=o+np.float32([-.006,.0,.010])*(1-l)*(l<.5);o=o+G[(n*5+n//6)%6][...,None]*.012*(1.15-l)
+    a=a*v*np.float32(grade);a=np.clip(a/8.,0,1);i=(cv2.pow(a,1/2.2)*4095).astype(np.int32);o=CUR[i];l=o.mean(2,keepdims=True);o=l+(o-l)*(sat-.30*np.clip(1-l/.15,0,1));o=o+np.float32([-.006,.0,.010])*(1-l)*(l<.5);o=o+G[(n*5+n//6)%6][...,None]*.012*(1.15-l)
     return (np.clip(o,0,1)[...,::-1]*255+.5).astype(np.uint8)
