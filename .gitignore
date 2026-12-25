@@ -4,3 +4,4 @@ tools/*.png
 tools/*.log
 package-lock.json
 doc-studio/cine/__pycache__/
+/downloads/
