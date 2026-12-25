@@ -1,6 +1,6 @@
 extends Node
 # main.gd : title, settings, pause, what is written over the picture, and the player's hands on keyboard, mouse or gamepad
-const World := preload( "res://src/world.gd" ); const Mission := preload( "res://src/mission1.gd" ); var ms: Node; const CFG := "user://settings.cfg"
+const World := preload( "res://src/world.gd" ); const Mission := preload( "res://src/mission1.gd" ); const Touch := preload( "res://src/touch.gd" ); var pad: Control; var hand := false; var ms: Node; const CFG := "user://settings.cfg"
 var w: Node3D; var F := {}; var ui: CanvasLayer; var hud: Control; var menu: Control; var box: VBoxContainer; var head: Label; var cover: ColorRect; var busy: Label; var todo := 0; var note: Label; var state := "load"; var n := 0; var ammo: Label; var hint: Label; var tell: Label; var hurt: ColorRect; var tc: Camera3D; var tt := 0.; var tellt := 0.
 var S := { full = true, vsync = true, scale = 1., aa = 2, shadow = 2, ao = true, sens = .10, fov = 58., vol = .9, invert = false, glow = true, count = false, smooth = true }
 func font( k: String ) -> Font: return F[ k ]
@@ -10,6 +10,9 @@ func _ready():
 	var c := ConfigFile.new()
 	if c.load( CFG ) == OK:
 		for k in S: S[ k ] = c.get_value( "s", k, S[ k ] )
+	hand = Touch.phone()
+	if hand and c.get_value( "s", "phone", 0 ) != 1: S.merge( { scale = .67, aa = 1, shadow = 1, ao = false, fov = 58., smooth = true }, true )
+	if hand: S.ao = false; S.vsync = true; get_tree().quit_on_go_back = false
 	if "--window" in OS.get_cmdline_user_args(): S.full = false
 	process_mode = Node.PROCESS_MODE_ALWAYS; ui = CanvasLayer.new(); add_child( ui ); hud = Control.new(); hud.set_anchors_preset( Control.PRESET_FULL_RECT ); hud.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child( hud ); hud.visible = false
 	nvr = ColorRect.new(); nvr.set_anchors_preset( Control.PRESET_FULL_RECT ); nvr.mouse_filter = Control.MOUSE_FILTER_IGNORE; nvm = ShaderMaterial.new(); nvm.shader = load( "res://fx/nvg.gdshader" ); nvr.material = nvm; nvr.visible = false; hud.add_child( nvr )
@@ -25,17 +28,19 @@ func _ready():
 func apply():
 	var c := ConfigFile.new()
 	for k in S: c.set_value( "s", k, S[ k ] )
-	c.save( CFG ); var r := get_viewport(); DisplayServer.window_set_mode( DisplayServer.WINDOW_MODE_FULLSCREEN if S.full else DisplayServer.WINDOW_MODE_WINDOWED ); DisplayServer.window_set_vsync_mode( DisplayServer.VSYNC_ENABLED if S.vsync else DisplayServer.VSYNC_DISABLED )
-	r.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if S.scale < .99 else Viewport.SCALING_3D_MODE_BILINEAR; r.scaling_3d_scale = S.scale; r.msaa_3d = [ Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_8X ][ S.aa ]; r.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if S.aa == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
-	RenderingServer.positional_soft_shadow_filter_set_quality( [ RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_HIGH, RenderingServer.SHADOW_QUALITY_SOFT_ULTRA ][ S.shadow ] ); r.positional_shadow_atlas_size = [ 2048, 4096, 8192, 8192 ][ S.shadow ]
+	if hand: c.set_value( "s", "phone", 1 )
+	c.save( CFG ); var r := get_viewport(); if not hand: DisplayServer.window_set_mode( DisplayServer.WINDOW_MODE_FULLSCREEN if S.full else DisplayServer.WINDOW_MODE_WINDOWED )
+	DisplayServer.window_set_vsync_mode( DisplayServer.VSYNC_ENABLED if S.vsync else DisplayServer.VSYNC_DISABLED )
+	r.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if S.scale < .99 and not hand else Viewport.SCALING_3D_MODE_BILINEAR; r.scaling_3d_scale = S.scale; r.msaa_3d = [ Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_8X ][ S.aa ]; r.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if S.aa == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
+	RenderingServer.positional_soft_shadow_filter_set_quality( [ RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_HIGH, RenderingServer.SHADOW_QUALITY_SOFT_ULTRA ][ S.shadow ] ); r.positional_shadow_atlas_size = ( [ 1024, 2048, 4096, 4096 ] if hand else [ 2048, 4096, 8192, 8192 ] )[ S.shadow ]
 	AudioServer.set_bus_volume_db( 0, linear_to_db( maxf( S.vol, .0001 ) ) )
 	if w: w.env.ssao_enabled = S.ao; w.env.glow_enabled = S.glow; w.me.fov = S.fov
 func clear():
 	for c in box.get_children(): box.remove_child( c ); c.queue_free()
 func row( s: String, f: Callable ) -> Button:
-	var b := Button.new(); b.text = s; b.flat = true; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size = Vector2( 560, 46 ); b.add_theme_font_override( "font", font( "Regular" ) ); b.add_theme_font_size_override( "font_size", 28 ); b.add_theme_color_override( "font_color", Color( .84, .86, .86 ) ); b.add_theme_color_override( "font_hover_color", Color( 1., .84, .58 ) ); b.add_theme_color_override( "font_focus_color", Color( 1., .84, .58 ) ); b.pressed.connect( f ); box.add_child( b ); return b
+	var b := Button.new(); b.text = s; b.flat = true; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size = Vector2( 560, 46 if not hand else 74 if head.text != "Settings" else 66 ); b.add_theme_font_override( "font", font( "Regular" ) ); b.add_theme_font_size_override( "font_size", 34 if hand else 28 ); b.add_theme_color_override( "font_color", Color( .84, .86, .86 ) ); b.add_theme_color_override( "font_hover_color", Color( 1., .84, .58 ) ); b.add_theme_color_override( "font_focus_color", Color( 1., .84, .58 ) ); b.pressed.connect( f ); box.add_child( b ); return b
 func home():
-	clear(); head.text = "IRON VIGIL"; row( "Continue" if state == "pause" else "Play", play ).grab_focus(); row( "Settings", settings ); row( "Controls", controls )
+	clear(); head.text = "IRON VIGIL"; head.position.y = 150; box.position.y = 340; row( "Continue" if state == "pause" else "Play", play ).grab_focus(); row( "Settings", settings ); row( "Controls", controls )
 	if state == "pause": row( "Start again", func(): get_tree().paused = false; get_tree().reload_current_scene() )
 	row( "Quit", func(): get_tree().quit() )
 func pick( name_: String, key: String, vals: Array, says: Array ):
@@ -44,21 +49,31 @@ func pick( name_: String, key: String, vals: Array, says: Array ):
 	var b: Button; b = row( "%s      %s" % [ name_, says[ i ] ], func(): var j := ( vals.find( vals[ i ] ) + 1 ) % vals.size(); S[ key ] = vals[ j ]; apply(); var at := b.get_index(); settings(); ( box.get_child( at ) as Button ).grab_focus() )
 func settings():
 	clear(); head.text = "Settings"
-	pick( "Window", "full", [ true, false ], [ "Full screen", "Windowed" ] ); pick( "Sync to screen", "vsync", [ true, false ], [ "On", "Off" ] ); pick( "Render scale", "scale", [ 1., .85, .77, .67, .5 ], [ "100 %", "85 %", "77 %", "67 %", "50 %" ] ); pick( "Edge smoothing", "aa", [ 0, 1, 2, 3 ], [ "Fast", "2x", "4x", "8x" ] ); pick( "Shadows", "shadow", [ 0, 1, 2, 3 ], [ "Low", "Medium", "High", "Ultra" ] ); pick( "Contact shading", "ao", [ true, false ], [ "On", "Off" ] )
-	pick( "Field of view", "fov", [ 50., 58., 66., 74. ], [ "80", "90", "100", "107" ] ); pick( "Mouse speed", "sens", [ .04, .06, .08, .10, .13, .17, .22 ], [ "1", "2", "3", "4", "5", "6", "7" ] ); pick( "Invert look", "invert", [ false, true ], [ "Off", "On" ] ); pick( "Volume", "vol", [ 0., .25, .5, .75, .9, 1. ], [ "Off", "25 %", "50 %", "75 %", "90 %", "100 %" ] ); pick( "Keep it smooth", "smooth", [ true, false ], [ "On", "Off" ] ); pick( "Show frames per second", "count", [ false, true ], [ "Off", "On" ] ); row( "Back", home )
+	if hand: head.position.y = 70; box.position.y = 220
+	if not hand: pick( "Window", "full", [ true, false ], [ "Full screen", "Windowed" ] ); pick( "Sync to screen", "vsync", [ true, false ], [ "On", "Off" ] )
+	pick( "Render scale", "scale", [ 1., .85, .77, .67, .5 ], [ "100 %", "85 %", "77 %", "67 %", "50 %" ] ); pick( "Edge smoothing", "aa", [ 0, 1, 2, 3 ], [ "Fast", "2x", "4x", "8x" ] ); pick( "Shadows", "shadow", [ 0, 1, 2, 3 ], [ "Low", "Medium", "High", "Ultra" ] )
+	if not hand: pick( "Contact shading", "ao", [ true, false ], [ "On", "Off" ] )
+	pick( "Field of view", "fov", [ 50., 58., 66., 74. ], [ "80", "90", "100", "107" ] ); pick( "Look speed" if hand else "Mouse speed", "sens", [ .04, .06, .08, .10, .13, .17, .22 ], [ "1", "2", "3", "4", "5", "6", "7" ] ); pick( "Invert look", "invert", [ false, true ], [ "Off", "On" ] ); pick( "Volume", "vol", [ 0., .25, .5, .75, .9, 1. ], [ "Off", "25 %", "50 %", "75 %", "90 %", "100 %" ] ); pick( "Keep it smooth", "smooth", [ true, false ], [ "On", "Off" ] ); pick( "Show frames per second", "count", [ false, true ], [ "Off", "On" ] ); row( "Back", home )
 func key( k: int ) -> String: return OS.get_keycode_string( DisplayServer.keyboard_get_keycode_from_physical( k ) )
 func controls():
 	clear(); head.text = "Controls"
-	for q in [ [ "%s %s %s %s" % [ key( KEY_W ), key( KEY_A ), key( KEY_S ), key( KEY_D ) ], "Walk" ], [ key( KEY_N ), "Night vision" ], [ "Shift", "Run" ], [ key( KEY_C ), "Crouch" ], [ "%s  %s" % [ key( KEY_Q ), key( KEY_E ) ], "Lean" ], [ "Right mouse", "Aim" ], [ "Left mouse", "Fire" ], [ key( KEY_R ), "Reload" ], [ key( KEY_F ), "Open or close a door" ], [ key( KEY_V ), "Kick" ], [ "1  2  or wheel", "Rifle, pistol" ], [ "Wheel while aiming", "Scope 2x to 6x" ], [ key( KEY_L ), "Lights in this room" ], [ "Esc", "Pause" ] ]:
+	for q in [ [ "Left thumb", "Walk; push far to run" ], [ "Right thumb", "Look around" ], [ "Cartridges", "Fire. Keep the thumb there to turn while firing" ], [ "Cross", "Aim; then 2x to 6x beside it" ], [ "Yellow ring", "Open a door, switch a light" ], [ "Arrows on the left", "Lean round a corner" ], [ "Two rings", "Night vision" ] ] if hand else [ [ "%s %s %s %s" % [ key( KEY_W ), key( KEY_A ), key( KEY_S ), key( KEY_D ) ], "Walk" ], [ key( KEY_N ), "Night vision" ], [ "Shift", "Run" ], [ key( KEY_C ), "Crouch" ], [ "%s  %s" % [ key( KEY_Q ), key( KEY_E ) ], "Lean" ], [ "Right mouse", "Aim" ], [ "Left mouse", "Fire" ], [ key( KEY_R ), "Reload" ], [ key( KEY_F ), "Open or close a door" ], [ key( KEY_V ), "Kick" ], [ "1  2  or wheel", "Rifle, pistol" ], [ "Wheel while aiming", "Scope 2x to 6x" ], [ key( KEY_L ), "Lights in this room" ], [ "Esc", "Pause" ] ]:
 		var h := HBoxContainer.new(); var a := lab( q[ 0 ], "Medium", 24 ); a.custom_minimum_size.x = 260; h.add_child( a ); h.add_child( lab( q[ 1 ], "Regular", 24, Color( .84, .86, .86 ) ) ); box.add_child( h )
 	row( "Back", home )
 func play():
-	var first := state == "title"; state = "play"; w.seent = 0.; menu.visible = false; hud.visible = true; get_tree().paused = false; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED; w.me.cam.current = true
+	var first := state == "title"; state = "play"; w.seent = 0.; menu.visible = false; hud.visible = true; get_tree().paused = false; w.me.cam.current = true; Input.emulate_mouse_from_touch = not hand
+	if not hand: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if first: ms.run()
 func say_( s: String ): tell.text = s; tellt = 9.
 func stop():
+	Input.emulate_mouse_from_touch = true; if pad: pad.drop()
 	state = "pause"; get_tree().paused = true; menu.visible = true; hud.visible = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; home()
-func _notification( what ): if what == NOTIFICATION_APPLICATION_FOCUS_OUT and state == "play" and not "--window" in OS.get_cmdline_user_args(): stop()
+func _notification( what ):
+	if what in [ NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED ] and state == "play" and not "--window" in OS.get_cmdline_user_args(): stop()
+	if what != NOTIFICATION_WM_GO_BACK_REQUEST: return
+	if state == "play": stop()
+	elif state in [ "pause", "title" ] and head.text != "IRON VIGIL": home()
+	elif state == "pause": play()
 func _unhandled_input( e: InputEvent ):
 	if state != "play": if state == "pause" and e is InputEventKey and e.pressed and e.physical_keycode == KEY_ESCAPE: play(); return
 	if state != "play": return
@@ -98,13 +113,14 @@ func watch( dt: float ):  # how long a picture takes; when the machine can not k
 	if lesst < .75: return
 	lesst = 0.; var was := less; keepw -= .75; if ft > .0195: keepw = 20.   # it waits a while before it asks for more again
 	less = 0. if not S.smooth else clampf( less + ( .15 if ft > .0195 else -.05 if ft < .0172 and keepw <= 0. else 0. ), 0., 1. ); w.me.scope.slow = clampf( less * 1.6, 0., 1. )
-	if less != was: var k: float = S.scale * lerpf( 1., .55, clampf( less * 1.4 - .4, 0., 1. ) ); var r := get_viewport(); r.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if k < .99 else Viewport.SCALING_3D_MODE_BILINEAR; r.scaling_3d_scale = k
+	if less != was: var k: float = S.scale * lerpf( 1., .55, clampf( less * 1.4 - .4, 0., 1. ) ); var r := get_viewport(); r.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if k < .99 and not hand else Viewport.SCALING_3D_MODE_BILINEAR; r.scaling_3d_scale = k
 func again(): state = "end"; get_tree().paused = false; get_tree().reload_current_scene()
 func _process( dt: float ):
 	if state == "load":
 		n += 1
 		if n == 4:
 			w = World.new(); add_child( w ); w.process_mode = Node.PROCESS_MODE_PAUSABLE; w.setup( "salt14", Mission.START, 0. ); ms = Mission.new(); add_child( ms ); ms.setup( w, hud, F ); ms.ended = again; tc = Camera3D.new(); w.add_child( tc ); tc.near = .05; tc.fov = 58; tc.current = true; tc.fov = 90; tc.look_at_from_position( Vector3( 0, 150, 0 ), Vector3( 0, 0, 0 ), Vector3.FORWARD ); apply(); DisplayServer.window_set_vsync_mode( DisplayServer.VSYNC_DISABLED ); todo = 15 * ( w.pl.caught.size() + ( w.city.pl.caught.size() if w.city else 0 ) )   # from up there every room is in sight: only then does the engine take the pictures they mirror
+		if n == 5 and hand: pad = Touch.new(); pad.main = self; hud.add_child( pad ); w.hard_ *= .7; ammo.visible = false; hint.visible = false; w.me.scope.fine = 512; w.me.scope.vpo.positional_shadow_atlas_size = 1024
 		if n > 4: busy.text = "Loading   %d %%" % mini( 99, roundi( 100. * ( n - 4 ) / todo ) )
 		if n > 4 and n >= 14 + todo: state = "title"; w.seent = 1e9; tc.fov = 58; busy.visible = false; apply(); cover.visible = false; menu.visible = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; home()
 		return
@@ -112,5 +128,9 @@ func _process( dt: float ):
 	if state != "play": return
 	watch( dt ); var m = w.me; var held: bool = ms.dying or ms.over
 	m.want.move = Vector2( dn( KEY_D ) - dn( KEY_A ) + ax( JOY_AXIS_LEFT_X ), dn( KEY_W ) - dn( KEY_S ) - ax( JOY_AXIS_LEFT_Y ) ); m.want.look += Vector2( -ax( JOY_AXIS_RIGHT_X ), ax( JOY_AXIS_RIGHT_Y ) ) * dt * 150.; m.want.sprint = dn( KEY_SHIFT ) > 0. or Input.is_joy_button_pressed( 0, JOY_BUTTON_LEFT_STICK ); m.want.crouch = dn( KEY_C ) + dn( KEY_CTRL ) > 0. or Input.is_joy_button_pressed( 0, JOY_BUTTON_B ); m.want.lean = dn( KEY_E ) - dn( KEY_Q ); m.want.aim = Input.is_mouse_button_pressed( MOUSE_BUTTON_RIGHT ) or ax( JOY_AXIS_TRIGGER_LEFT ) > .4; m.want.fire = Input.is_mouse_button_pressed( MOUSE_BUTTON_LEFT ) or ax( JOY_AXIS_TRIGGER_RIGHT ) > .4
+	if pad:
+		var q: Dictionary = pad.step( dt ); if q.go != Vector2.ZERO: m.want.move = q.go
+		m.want.look += q.look * S.sens * ( Vector2( 1, -1 ) if S.invert else Vector2.ONE ); m.want.sprint = m.want.sprint or q.run; m.want.crouch = m.want.crouch or q.crouch; m.want.aim = q.aim or ax( JOY_AXIS_TRIGGER_LEFT ) > .4; m.want.fire = q.fire or ax( JOY_AXIS_TRIGGER_RIGHT ) > .4
+		if q.lean != 0.: m.want.lean = q.lean
 	if held: m.want.move = Vector2.ZERO; m.want.fire = false; m.want.sprint = false; m.act.clear()
 	goggled( nvr, nvm, w ); var g = m.me.gun; ammo.text = "%d / %d" % [ g.rounds, g.spare ] if g else ""; hint.text = ( m.near_.say if m.near_.get( "q", {} ).get( "lock", false ) else "%s   %s" % [ key( KEY_F ), m.near_.say ] ) if not m.near_.is_empty() else ""; hurt.color.a = clampf( 1. - m.health, 0., .6 ); tellt -= dt; tell.modulate.a = clampf( tellt, 0., 1. )

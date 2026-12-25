@@ -3,7 +3,7 @@ extends Node3D
 const FLOOR := 6.4; const BASE := Color( .46, .30, .13 ); const MOON := Vector3( .25, .42, -.87 ); var sky: ShaderMaterial; var nz := FastNoiseLite.new(); var t := 0.; var next := 6.; var fl := 0.; var hits := []; var thunder: Callable; var bolt: MeshInstance3D; var bm: StandardMaterial3D; var lamps := []; var base := Vector3( .01, .01, .01 ); var mats := []
 func setup( env: Environment, w: Vector2, d: Vector2 ):  # the house stands on w.x .. w.y by d.x .. d.y
 	nz.seed = 7; nz.frequency = .0042; nz.fractal_octaves = 4
-	var f := FileAccess.get_file_as_bytes( "res://sky/noise.bin" ); var n := 96; var im: Array[Image] = []
+	var f := preload( "res://src/raw.gd" ).bytes( "res://sky/noise.bin" ); var n := 96; var im: Array[Image] = []
 	for z in n: im.append( Image.create_from_data( n, n, false, Image.FORMAT_RGBA8, f.slice( z * n * n * 4, ( z + 1 ) * n * n * 4 ) ) )
 	var tx := ImageTexture3D.new(); tx.create( Image.FORMAT_RGBA8, n, n, n, false, im ); sky = ShaderMaterial.new(); sky.shader = load( "res://fx/sky.gdshader" ); sky.set_shader_parameter( "nz", tx ); sky.set_shader_parameter( "moont", load( "res://sky/moon.png" ) if ResourceLoader.exists( "res://sky/moon.png" ) else ImageTexture.create_from_image( Image.load_from_file( "res://sky/moon.png" ) ) )
 	sky.set_shader_parameter( "cover", .47 ); sky.set_shader_parameter( "moon_size", .0095 ); sky.set_shader_parameter( "town", 0. ); sky.set_shader_parameter( "moon_dir", MOON.normalized() ); var s := Sky.new(); s.sky_material = sky; s.radiance_size = Sky.RADIANCE_SIZE_32; s.process_mode = Sky.PROCESS_MODE_INCREMENTAL; env.sky = s; env.background_mode = Environment.BG_SKY; env.background_energy_multiplier = .42; RenderingServer.global_shader_parameter_set( "flash", BASE )

@@ -1,6 +1,6 @@
 extends RefCounted
 # people as the workshop wrote them: each movement is a sheet of points, one row of points after the other
-const Place := preload( "res://src/place.gd" )
+const Place := preload( "res://src/place.gd" ); const Raw := preload( "res://src/raw.gd" )
 static var have: Dictionary = {}
 static var hairs: Texture2D; static var pore: Texture2D
 static var shaders: Dictionary = {}
@@ -15,16 +15,18 @@ static func cut( b: PackedByteArray, r ) -> PackedByteArray: return b.slice( int
 static func person( n: String ) -> Dictionary:
 	if have.has( n ): return have[ n ]
 	if Place.mats.is_empty(): Place.mats = JSON.parse_string( FileAccess.get_file_as_string( "res://mats.json" ) )
-	if pore == null: var z := Image.create_from_data( 1024, 1024, false, Image.FORMAT_RGBA8, FileAccess.get_file_as_bytes( "res://folk/pores.bin" ) ); z.generate_mipmaps(); pore = ImageTexture.create_from_image( z )
-	if hairs == null: var z := Image.create_from_data( 1024, 1024, false, Image.FORMAT_RGBA8, FileAccess.get_file_as_bytes( "res://folk/strands.bin" ) ); z.generate_mipmaps(); hairs = ImageTexture.create_from_image( z )
-	var q: Dictionary = JSON.parse_string( FileAccess.get_file_as_string( "res://folk/%s.json" % n ) ); q.f = FileAccess.open( "res://folk/%s.bin" % n, FileAccess.READ ); q.got = {}
+	if pore == null: var z := Image.create_from_data( 1024, 1024, false, Image.FORMAT_RGBA8, Raw.bytes( "res://folk/pores.bin" ) ); z.generate_mipmaps(); pore = ImageTexture.create_from_image( z )
+	if hairs == null: var z := Image.create_from_data( 1024, 1024, false, Image.FORMAT_RGBA8, Raw.bytes( "res://folk/strands.bin" ) ); z.generate_mipmaps(); hairs = ImageTexture.create_from_image( z )
+	var q: Dictionary = JSON.parse_string( FileAccess.get_file_as_string( "res://folk/%s.json" % n ) ); q.f = FileAccess.open( "res://folk/%s.bin" % n, FileAccess.READ ); q.got = {}; if q.f == null: q.raw = Raw.bytes( "res://folk/%s.bin" % n )
 	if not q.has( "face" ): have[ n ] = q; return q
 	var fc := Image.create_from_data( int( q.face.n ), int( q.face.n ), false, Image.FORMAT_RGBA8, part( q, q.face.d ) ); fc.generate_mipmaps(); q.facet = ImageTexture.create_from_image( fc ); fc = Image.create_from_data( int( q.face.n ), int( q.face.n ), false, Image.FORMAT_RGBA8, part( q, q.face.r ) ); fc.generate_mipmaps(); q.facer = ImageTexture.create_from_image( fc ); have[ n ] = q; return q
 static func forget():
 	for n in have:
 		have[ n ].got = {}
 		for c in have[ n ].clips.values(): c.erase( "vp" ); c.erase( "vn" )
-static func part( q: Dictionary, r ) -> PackedByteArray: q.f.seek( int( r[ 0 ] ) ); return q.f.get_buffer( int( r[ 1 ] ) )
+static func part( q: Dictionary, r ) -> PackedByteArray:
+	if q.f == null: return cut( q.raw, r )
+	q.f.seek( int( r[ 0 ] ) ); return q.f.get_buffer( int( r[ 1 ] ) )
 static func body( n: String, clip: String, light: Dictionary = {}, away := 0 ) -> ArrayMesh:  # light: a room's lattice
 	var q := person( n ); var key := clip + str( light.get( "id", 0 ) ) + str( away )
 	if q.got.has( key ): return q.got[ key ]

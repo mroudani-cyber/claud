@@ -3,7 +3,7 @@ extends Node3D
 static var mats: Dictionary = {}
 static var shaders: Dictionary = {}
 static var tex: Dictionary = {}
-const SOUL := 1 << 10; var lattice := true; var js: Dictionary; var b: PackedByteArray; var lc: Texture2DArray; var ld: Texture2DArray; var grids := {}; var rooms := {}; var doors: Array[Node3D] = []; var lamps: Array = []; var cache := {}; var own := {}; var caught: Array[ReflectionProbe] = []; var lods := {}; var all := {}; var lampon := {}; var hold := {}; var skins: Array[MeshInstance3D] = []
+const Raw := preload( "res://src/raw.gd" ); const SOUL := 1 << 10; var lattice := true; var js: Dictionary; var b: PackedByteArray; var lc: Texture2DArray; var ld: Texture2DArray; var grids := {}; var rooms := {}; var doors: Array[Node3D] = []; var lamps: Array = []; var cache := {}; var own := {}; var caught: Array[ReflectionProbe] = []; var lods := {}; var all := {}; var lampon := {}; var hold := {}; var skins: Array[MeshInstance3D] = []
 static func sheet( n: String ) -> Texture2D:
 	if not tex.has( n ):
 		var f := "res://tex/c/%s.res" % n; tex[ n ] = ImageTexture.create_from_image( load( f ) ) if ResourceLoader.exists( f ) else null
@@ -51,7 +51,7 @@ func feel( g: ShaderMaterial, room: String ):  # light for moving things from a 
 func build( n: String ) -> Node3D:
 	var t := Time.get_ticks_msec()
 	if mats.is_empty(): mats = JSON.parse_string( FileAccess.get_file_as_string( "res://mats.json" ) )
-	js = JSON.parse_string( FileAccess.get_file_as_string( "res://world/%s.json" % n ) ); b = FileAccess.get_file_as_bytes( "res://world/%s.bin" % n ); var w := int( js.lm.w ); var h := int( js.lm.h ); var ic: Array[Image] = []; var id: Array[Image] = []
+	js = JSON.parse_string( FileAccess.get_file_as_string( "res://world/%s.json" % n ) ); b = Raw.bytes( "res://world/%s.bin" % n ); var w := int( js.lm.w ); var h := int( js.lm.h ); var ic: Array[Image] = []; var id: Array[Image] = []
 	for i in 3: ic.append( Image.create_from_data( w, h, false, Image.FORMAT_RGBAH, cut( js.lm.c[ i ] ) ) ); id.append( Image.create_from_data( w, h, false, Image.FORMAT_RGBA8, cut( js.lm.d[ i ] ) ) )
 	lc = Texture2DArray.new(); lc.create_from_images( ic ); ld = Texture2DArray.new(); ld.create_from_images( id )
 	for g in js.probes:
@@ -62,8 +62,8 @@ func build( n: String ) -> Node3D:
 			var x := ImageTexture3D.new(); x.create( Image.FORMAT_RGBAH, int( g.n[ 0 ] ), int( g.n[ 1 ] ), int( g.n[ 2 ] ), false, im ); q.t.append( x )
 		grids[ g.room ] = q
 	fuse( 0, 1. )
-	if lattice and FileAccess.file_exists( "res://world/%s.air" % n ):  # one lattice for the whole place: for whatever moves
-		var ah: Dictionary = JSON.parse_string( FileAccess.get_file_as_string( "res://world/%s.air.json" % n ) ); var d := FileAccess.get_file_as_bytes( "res://world/%s.air" % n ); var nx := int( ah.n[ 0 ] ); var ny := int( ah.n[ 1 ] ); var nz := int( ah.n[ 2 ] ); all = { id = "all", lo = v3( ah.lo ), hi = v3( ah.hi ), n = v3( ah.n ), t = [], names = ah.rooms }; var o := 0
+	if lattice and Raw.has( "res://world/%s.air" % n ):  # one lattice for the whole place: for whatever moves
+		var ah: Dictionary = JSON.parse_string( FileAccess.get_file_as_string( "res://world/%s.air.json" % n ) ); var d := Raw.bytes( "res://world/%s.air" % n ); var nx := int( ah.n[ 0 ] ); var ny := int( ah.n[ 1 ] ); var nz := int( ah.n[ 2 ] ); all = { id = "all", lo = v3( ah.lo ), hi = v3( ah.hi ), n = v3( ah.n ), t = [], names = ah.rooms }; var o := 0
 		for i in 4:
 			var im: Array[Image] = []; var z_ := nx * ny * ( 8 if i < 3 else 1 ); var fm := Image.FORMAT_RGBAH if i < 3 else Image.FORMAT_R8
 			for z in nz: im.append( Image.create_from_data( nx, ny, false, fm, d.slice( o, o + z_ ) ) ); o += z_
@@ -74,12 +74,12 @@ func build( n: String ) -> Node3D:
 	for i in js.marks.size():
 		var m: Dictionary = js.marks[ i ]
 		if m.kind == "door": var d := Node3D.new(); var z := v3( m.z ).normalized(); d.transform = Transform3D( Basis( Vector3.UP.cross( z ), Vector3.UP, z ), v3( m.pos ) ); add_child( d ); d.set_meta( "m", m ); doors.append( d ); hold[ i ] = d
-	var lj = JSON.parse_string( FileAccess.get_file_as_string( "res://world/%s.lod.json" % n ) ) if FileAccess.file_exists( "res://world/%s.lod.json" % n ) else []; var lf := FileAccess.open( "res://world/%s.lod" % n, FileAccess.READ ) if lj.size() == js.surf.size() else null; var si := -1
+	var lj = JSON.parse_string( FileAccess.get_file_as_string( "res://world/%s.lod.json" % n ) ) if FileAccess.file_exists( "res://world/%s.lod.json" % n ) else []; var lf := Raw.bytes( "res://world/%s.lod" % n ) if lj.size() == js.surf.size() else PackedByteArray(); var si := -1
 	for s in js.surf:
 		si += 1; var far_ := {}
 		if s.mat in [ "window", "frost" ] and js.has( "things" ): skins.append( null ); continue   # panes.gd makes them, so that they can break
-		if lf:
-			for q in lj[ si ]: lf.seek( int( q[ 1 ] ) ); far_[ float( q[ 0 ] ) ] = lf.get_buffer( int( q[ 2 ] ) ).to_int32_array()
+		if not lf.is_empty():
+			for q in lj[ si ]: far_[ float( q[ 0 ] ) ] = lf.slice( int( q[ 1 ] ), int( q[ 1 ] ) + int( q[ 2 ] ) ).to_int32_array()
 		var A := []; A.resize( Mesh.ARRAY_MAX ); A[ Mesh.ARRAY_VERTEX ] = cut( s.P ).to_vector3_array(); A[ Mesh.ARRAY_NORMAL ] = cut( s.N ).to_vector3_array(); A[ Mesh.ARRAY_TANGENT ] = cut( s.T ).to_float32_array(); A[ Mesh.ARRAY_TEX_UV ] = cut( s.U ).to_vector2_array(); A[ Mesh.ARRAY_COLOR ] = cut( s.C ).to_color_array(); A[ Mesh.ARRAY_INDEX ] = cut( s.F ).to_int32_array(); var fl := 0; var way := "PV" if s.dyn >= 0 else "LM" if s.has( "L" ) else "VL"
 		if way == "LM": A[ Mesh.ARRAY_TEX_UV2 ] = cut( s.L ).to_vector2_array()
 		if s.has( "G" ): A[ Mesh.ARRAY_TEX_UV2 ] = cut( s.G ).to_vector2_array()

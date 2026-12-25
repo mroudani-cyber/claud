@@ -9,7 +9,7 @@ func setup( parent: Node3D, main: Camera3D, e: Environment, big := 768 ):
 func step( me, dt: float ):   # me: a Fighter seen from inside
 	var on: bool = me.gun != null and me.gun.name == "rifle" and me.gun.node.visible; var a := smoothstep( 0., 1., me.aim ); n += 1
 	if not on: vpo.render_target_update_mode = SubViewport.UPDATE_DISABLED; at.dof_blur_far_enabled = false; return
-	zoom = lerpf( zoom, want, 1. - exp( -dt * 14. ) ); var inside := a > .45; var half := FIELD / zoom if inside else .62; var s := ( fine if slow < .4 else fine * 3 / 4 if slow < .8 else fine / 2 ) if inside else 256 if slow < .7 else 160
+	zoom = lerpf( zoom, want, 1. - exp( -dt * 14. ) ); var inside := a > .45; var half := FIELD / zoom if inside else .62; var s := ( fine if slow < .4 else fine * 3 / 4 if slow < .8 else fine / 2 ) if inside else 260 if slow < .7 else 160
 	if s != size: size = s; vpo.size = Vector2i( s, s )
 	vpo.render_target_update_mode = SubViewport.UPDATE_ALWAYS if inside or n % ( 2 + roundi( slow * 6. ) ) == 0 else SubViewport.UPDATE_DISABLED
 	var T: Transform3D = me.body.node.global_transform * me.tg; cam.fov = rad_to_deg( 2. * atan( half ) ); cam.global_transform = T * Transform3D( Basis( Vector3.UP, PI ), Vector3( 0, .066, .200 ) )

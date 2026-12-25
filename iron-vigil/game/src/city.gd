@@ -6,7 +6,7 @@ var pl: Node3D; var sky: ShaderMaterial; var rain: MultiMeshInstance3D; var rain
 static func light():  # before anything is built: the eye takes daylight for white, so lamps look warm
 	Place.WB = WB; for q in [ [ "wb", WB ], [ "flash", Color( 1, 1, 1 ) ], [ "wet", 1. ], [ "rain", .6 ], [ "grid", 1. ] ]: RenderingServer.global_shader_parameter_set( q[ 0 ], q[ 1 ] )
 static func noise() -> ImageTexture3D:
-	var f := FileAccess.get_file_as_bytes( "res://sky/noise.bin" ); var n := 96; var im: Array[Image] = []
+	var f := preload( "res://src/raw.gd" ).bytes( "res://sky/noise.bin" ); var n := 96; var im: Array[Image] = []
 	for z in n: im.append( Image.create_from_data( n, n, false, Image.FORMAT_RGBA8, f.slice( z * n * n * 4, ( z + 1 ) * n * n * 4 ) ) )
 	var x := ImageTexture3D.new(); x.create( Image.FORMAT_RGBA8, n, n, n, false, im ); return x
 func setup( env: Environment, quick := false ):

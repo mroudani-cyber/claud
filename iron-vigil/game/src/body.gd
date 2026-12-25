@@ -111,7 +111,7 @@ static var solver: Object; static var first_ := {}; var cl_ := 0; var cm: Array[
 func wear():
 	if cl_ or OS.has_environment( "PLAIN" ) or not q.has( "cling" ) or not ClassDB.class_exists( "Cling" ): return
 	if solver == null: solver = ClassDB.instantiate( "Cling" )
-	if not first_.has( name ): first_[ name ] = solver.make( FileAccess.get_file_as_bytes( "res://folk/%s.cling" % name ) )
+	if not first_.has( name ): first_[ name ] = solver.make( preload( "res://src/raw.gd" ).bytes( "res://folk/%s.cling" % name ) )
 	cl_ = int( solver.run( 1, first_[ name ], PackedFloat32Array(), PackedFloat32Array() )[ 0 ] ); put( row, bones[ "loose" ], Transform3D() ); for b in q.cling.loose: loose_.append( int( bones[ b ] ) )
 	for i in q.cloths.size():
 		var m: ArrayMesh = Folk.live_mesh( name, sheet, 3 + i ).duplicate(); m.custom_aabb = AABB( Vector3( -1.6, -1.2, -1.6 ), Vector3( 3.2, 3.8, 3.2 ) ); var x := MeshInstance3D.new(); x.mesh = m; x.set_instance_shader_parameter( "row", row ); node.add_child( x ); cm.append( x ); if not room.is_empty(): Folk.dress( x, name, room, 3 + i )
