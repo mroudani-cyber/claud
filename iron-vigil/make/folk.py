@@ -1,7 +1,7 @@
 # folk.py <name> [clips] : a person with all movements, for the engine -> game/folk/<name>.json .bin
 from people import *
 G_ = os.environ.get( 'FOLK' ) or os.path.join( os.path.dirname( os.path.abspath( __file__ ) ), '..', 'game', 'folk' ); os.makedirs( G_, exist_ok=True )
-MAT = dict( skin='face', eyes='eye', hair='hair' ); DYE = dict( top=1, legs=2, scarf=3, hat=4, pack=5, strap=5, fly=1, pocket=1, flap=1, pouch=1 )
+MAT = dict( skin='face', eyes='eye', hair='hair' ); DYE = dict( top=1, legs=2, scarf=3, hat=4, pack=5, strap=5, fly=1, pocket=1, flap=1, pouch=1, seam=1 )
 def srgb( c ): c = np.clip( c, 0, 1 ); return np.where( c <= .0031308, c * 12.92, 1.055 * c ** ( 1 / 2.4 ) - .055 )
 def export( n, clips_=None ):
 	bust = n.endswith( '_head' ); q = person( dict( CAST[ n[ :-5 ] ], bust=1 ) if bust else CAST[ n ], only=clips_ ); B = bytearray(); js = dict( name=n, parts=[], clips={} )
