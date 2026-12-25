@@ -1,10 +1,10 @@
 """How one thing becomes the next.  Nothing hangs in front of the shot and the camera never flies into a picture.
 cut    plain, on the word                                   turn   the thing keeps its place on the lens while the room changes, turns over, and is the next thing
 drop   the thing keeps its place, falls away; the next one comes up from below          pull   the next picture first fills the frame, then we see where it is
-tilt   up into the sky, down out of another one (outdoors)  black  a new part of the story        match  same object, same place on the lens"""
+tilt   up into the sky, down out of another one (outdoors)  depth  the next shot comes in through the picture, the background first, the figure last      black  a new part of the story        match  same object, same place on the lens"""
 import math,numpy as np
 from kit import clamp,lerp,out,ss
-PRE=dict(cut=0.,turn=.34,drop=.26,pull=0.,tilt=.50,black=.34,match=0.);POST=dict(cut=0.,turn=.52,drop=.62,pull=1.75,tilt=.70,black=.42,match=1.9)
+PRE=dict(depth=0.,cut=0.,turn=.34,drop=.26,pull=0.,tilt=.50,black=.34,match=0.);POST=dict(depth=.62,cut=0.,turn=.52,drop=.62,pull=1.75,tilt=.70,black=.42,match=1.9)
 def E(u,a=2.2,b=2.7): u=clamp(u);return 0. if u<=0 else 1. if u>=1 else u**a/(u**a+(1-u)**b)
 CARD={'S','D','P','R','Q','LINE','FOLDER','SEED','STREAMS','SCORE','TWO','TW','CODE','V','HUD'}
 def choose(o,kind,OUT):
@@ -15,7 +15,8 @@ def choose(o,kind,OUT):
         p=o[k-1];a,b=p['S'][-1]['o'],q['S'][0]['o'];ta,tb=type(a).__name__,type(b).__name__;wa,wb=p['room'] in OUT,q['room'] in OUT;la,lb=p['e']-p['a'],q['e']-q['a'];C=[]
         if q.get('hook') or p.get('hook'): q['tr']='black' if kind(b)=='chap' else 'cut';last.append(q['tr']);run=0;continue
         if 'chap' in(kind(b),) and tb!='Title': q['tr']='tilt' if wa and wb and last[-1]!='tilt' else 'black';last.append(q['tr']);run=1;continue
-        if 'cast' in(p['room'],q['room']) or 'proto' in(p['room'],q['room']) or 'sea' in(p['room'],q['room']) or min(la,lb)<2.2: q['tr']='cut';last.append('cut');run=0;continue
+        if p['room']=='plate' and q['room'] not in('proto','cast','sea') and lb>1.9 and la>1.9 and [x for x in last if x!='cut'][-1:]!=['depth'] and r.random()<.55: q['tr']='depth';last.append('depth');run=1;continue
+        if 'cast' in(p['room'],q['room']) or 'proto' in(p['room'],q['room']) or 'plate' in(p['room'],q['room']) or 'sea' in(p['room'],q['room']) or min(la,lb)<2.2: q['tr']='cut';last.append('cut');run=0;continue
         if wa and wb: C.append('tilt')
         if ta in CARD and tb in CARD and q['room'] in('evidence','study'): C.append('turn')
         if ta in CARD|{'T','N','Y'}: C.append('drop')

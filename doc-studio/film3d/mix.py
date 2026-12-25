@@ -28,7 +28,7 @@ def build(limit=None):
         assert len(x)>n-SR,('track too short',tr,off,len(x)/SR,n/SR)
         w=x[int((a-a0)*SR):];l=np.sqrt(np.mean(w**2)+1e-9);l=max(l,.6*np.sqrt(np.max(np.add.reduceat(np.mean(w**2,1),np.arange(0,len(w),SR*2))/(SR*2))));x*=.078/l*10**(db/20)      # loud enough where it plays, without flattening what it builds to
         fi=int({'hit':.02,'x':2.4,'soft':1.8,'hush':2.}[how]*SR);fo=min(len(x),int(tail*SR));x[:fi]*=np.sin(np.linspace(0,np.pi/2,min(fi,len(x))))[:,None];x[-fo:]*=np.cos(np.linspace(0,np.pi/2,fo))[:,None];k=int(a0*SR);x=x[:N-k];mu[k:k+len(x)]+=x
-    talk=(np.abs(vo)>.03).astype(np.float32);pr=np.clip(uniform_filter1d(talk,int(.35*SR))*3.2,0,1);pr=uniform_filter1d(np.maximum(pr,uniform_filter1d(talk,int(1.1*SR))*1.5).clip(0,1),int(.12*SR));du=1-.60*pr
+    talk=(np.abs(vo)>.03).astype(np.float32);pr=np.clip(uniform_filter1d(talk,int(.35*SR))*3.2,0,1);pr=uniform_filter1d(np.maximum(pr,uniform_filter1d(talk,int(1.1*SR))*1.5).clip(0,1),int(.12*SR));du=1-.67*pr
     for c in(0,1): mu[:,c]-=.42*pr*bp(mu[:,c],900,3800).astype(np.float32)                 # room for the voice exactly where a voice lives
     def hush(a,b,c,lo=.08):
         a,b,c=[int(max(0,min(N-1,v*SR))) for v in(a,b,c)]

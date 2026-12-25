@@ -16,7 +16,7 @@ def proj(M,q,b):
 SCR=np.float32([(0,0),(1920,0),(1920,1080),(0,1080)]);ar=lambda p:abs(cv2.contourArea(p));ix=lambda a,b:cv2.intersectConvexConvex(cv2.convexHull(a),cv2.convexHull(b))[0]
 def add(kind,s,i,t,v): H[(kind,i)].append((t,v))
 for i,q in enumerate(F.Q):
-    if q['e']<A or q['a']>=B or q['room'] in('cast','sea','proto'): continue
+    if q['e']<A or q['a']>=B or q['room'] in('cast','sea','proto','plate'): continue
     s=F.sc(i);nx=F.Q[i+1] if i+1<len(F.Q) else None
     for t in np.arange(q['a']+.05,q['e'],dt):
         kw={};lf=None;w0=w1=0

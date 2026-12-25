@@ -33,13 +33,14 @@ def worlds(o):
         q['room']=w;cnt[w]+=1;last.append(w)
 def scenes():
     """split every beat into runs of shots that share a room"""
-    S,VC,MU,T=plan();o=[];used=[];i=0;r=np.random.default_rng(3)
+    S,VC,MU,T=plan();import plates;plates.assign(S,VC,DF);o=[];used=[];i=0;r=np.random.default_rng(3)
     while i<len(S):
         b=S[i]['beat'];n=1
+        if 'plate' in S[i]: o.append(dict(room='plate',S=S[i:i+1],plate=S[i]['plate'],**({'hook':1} if getattr(S[i]['o'],'hook',0) else {})));used.append('plate');i+=1;continue      # a keyword: the camera goes inside a picture
         if getattr(S[i]['o'],'hook',0):                                    # the opening of a part: every line its own close shot
             K_=kind(S[i]['o']);h=sum(1 for z in o if z.get('hook'));R='sea' if K_=='sea' else 'day' if K_ in('word','fall') else ['evidence','desk','study'][h%3] if K_ in('pic','food') else ['study','evidence'][h%2];o.append(dict(room=R,S=S[i:i+1],hook=1));used.append(R);i+=1;continue
         ks=[kind(S[i]['o'])];full='sea' if ks[0]=='sea' else None
-        while i+n<len(S) and S[i+n]['beat']==b and n<4 and not full and not getattr(S[i+n]['o'],'say','').startswith('One player tries'): ks.append(kind(S[i+n]['o']));n+=1
+        while i+n<len(S) and S[i+n]['beat']==b and n<4 and not full and 'plate' not in S[i+n] and not getattr(S[i+n]['o'],'say','').startswith('One player tries'): ks.append(kind(S[i+n]['o']));n+=1
         if full:
             while i+n<len(S) and kind(S[i+n]['o'])=='sea' and S[i+n]['beat']==b: n+=1
             o.append(dict(room='sea' if (HERE/'assets/rooms/sea/room.json').exists() else AV[0],S=S[i:i+n]));i+=n;used.append('sea');continue
@@ -264,7 +265,11 @@ class Film:
     def sc(s,i):
         if i not in s.S:
             for k in [k for k in s.S if abs(k-i)>1]: s.S.pop(k).free()
-            if s.Q[i]['room']=='proto': import proto as PT;s.S[i]=PT.ManhuntScene(s.g,s.Q[i],s.VC,DF);s.S[i].P.sub=s.sub
+            if s.Q[i]['room']=='plate':
+                import plate as PLT;s.S[i]=PLT.PlateScene(s.g,s.Q[i])
+                try: s.S[i].P.setdefault('src',C.cred(s.Q[i]['plate']['pic'][:11]) if '-' in s.Q[i]['plate']['pic'] or len(s.Q[i]['plate']['pic'])>11 else '')
+                except Exception: pass
+            elif s.Q[i]['room']=='proto': import proto as PT;s.S[i]=PT.ManhuntScene(s.g,s.Q[i],s.VC,DF);s.S[i].P.sub=s.sub
             else: s.S[i]=(CA.CastScene if s.Q[i]['room']=='cast' else Scene3)(s.g,s.Q[i])
         return s.S[i]
     sub=9
@@ -283,6 +288,8 @@ class Film:
         if tr=='pull': return B.frame(t,intro=lambda x:1-TR.E((x-c-.12)/1.6,1.8,2.7))
         A=s.sc(k-1);A.dt=B.dt
         if tr=='black': return A.frame(t)*(1-ss(clamp((u+.34)/.32))) if u<0 else B.frame(t)*ss(clamp((u-.04)/.38))
+        if tr=='depth':
+            b=B.frame(t);a=A.frame(t);z=A.zbuf();th=-.12+1.26*TR.E(clamp(u/TR.POST[tr]),1.6,1.8);m=np.clip((z-th+.10)/.20,0,1);m=(m*m*(3-2*m))[...,None];return b*(1-m)+a*m*(1-.25*(1-m))
         if tr=='tilt':
             f=lambda x:58*TR.E((x-c+.50)/.62,2.4,1.2) if x<c+.06 else 58*(1-TR.E((x-c-.0)/.70,1.0,2.6))
             m=ss(clamp((u+.06)/.12));g=lambda x:58*TR.E((x-c+.50)/.56,2.6,1.);h=lambda x:58*(1-TR.E((x-c+.06)/.76,1.4,2.6))
