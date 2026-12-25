@@ -12,11 +12,12 @@ func _process( dt: float ) -> bool:
 		ms.run(); print( "ready %.1f s" % ( ( Time.get_ticks_msec() - t0 ) / 1000. ) )
 	if n < 4: return false
 	T += dt; var m = w.me
-	if n % 1200 == 0: print( "      .. %.1f s played in %.1f s; %s aim %s way %d/%d foes %s health %.2f" % [ T, ( Time.get_ticks_msec() - t0 ) / 1000., m.position.snapped( Vector3.ONE * .1 ), goal, wi, way.size(), w.foes.map( func( f ): return [ f.state, snappedf( f.life, .1 ), f.position.snapped( Vector3.ONE * .1 ) ] ), m.health ] )
+	if n % 1200 == 0: print( "      .. %.1f s played in %.1f s; %s aim %s way %d/%d foes %s health %.2f" % [ T, ( Time.get_ticks_msec() - t0 ) / 1000., [ m.position.snapped( Vector3.ONE * .01 ), m.me.gun.rounds, m.me.gun.spare, m.me.aim, m.me.busy, m.want.fire, m.want.aim, m.ty, m.tp, m.me.gun.name ], goal, wi, way.size(), w.foes.map( func( f ): return [ f.state, snappedf( f.life, .1 ), f.position.snapped( Vector3.ONE * .1 ), f.sees, snappedf( f.react, .1 ), f.burst, f.me.gun.rounds, f.me.gun.spare, f.me.busy, f.plan, snappedf( f.me.aim, .1 ), snappedf( f.yaw, 1. ), snappedf( f.ap, 1. ) ] ), m.health ] )
 	if ms.beat != beat: beat = ms.beat; print( "%6.1f s  beat %d  at %s in %s  health %.2f  rounds %d+%d  said %s" % [ T, beat, m.position.snapped( Vector3.ONE * .1 ), w.pl.where( m.position ), m.health, m.me.gun.rounds, m.me.gun.spare, " ".join( ms.log_ ) ] ); ms.log_.clear(); wt = 0.
 	if ends or T > float( OS.get_environment( "MAX" ) if OS.has_environment( "MAX" ) else "400" ): print( "said %s\n%s  after %.0f s of play, %.0f s of work, fallen %d times, beat %d, at %s goal %s" % [ " ".join( ms.log_ ), "pass  played to the end" if ends else "FAIL  did not come to the end", T, ( Time.get_ticks_msec() - t0 ) / 1000., falls, beat, m.position, goal ] ); quit(); return true
 	if ms.dying: falls += 0 if lost else 1; lost = 1; m.want.fire = false; m.want.move = Vector2.ZERO; wt = 0.; return false
 	lost = 0; play( dt, m ); return false
+var held_ := 0.
 func play( dt: float, m ):
 	var eye: Vector3 = m.cam.global_position; var foe = null; var bd := 99.
 	for f in w.foes: if not f.dead and f.position.distance_to( m.position ) < bd and absf( f.position.y - m.position.y ) < 2.2 and m.ray( eye, f.heart(), 2 ).is_empty(): bd = f.position.distance_to( m.position ); foe = f
@@ -24,6 +25,9 @@ func play( dt: float, m ):
 	if foe != null and not ( die and falls == 0 ):
 		var c: Vector3 = foe.parts[ 1 ].b.global_position; look( m, c - eye, 1. ); var d: Vector3 = ( c - eye ).normalized(); m.want.fire = ( -m.cam.global_basis.z ).dot( d ) > .9985 and m.me.aim > .8 and fmod( T, .5 ) < .3
 		if m.me.gun.rounds == 0 and fmod( T, .3 ) < dt: m.act.append( "reload" )
+		held_ = held_ + dt if m.me.aim < .5 else 0.
+		if held_ > 1.: m.want.move = Vector2( sin( T * 1.7 ), -1. )   # the muzzle is against something: a step back
+		if held_ > 2.2: held_ = 0.
 		return
 	if m.me.gun.rounds < 9 and m.me.gun.spare > 0 and fmod( T, .5 ) < dt: m.act.append( "reload" )
 	var to: Vector3 = ms.target; for f in w.foes: if not f.dead and f in ms.wave: to = f.position; break

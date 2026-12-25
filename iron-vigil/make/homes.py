@@ -77,7 +77,7 @@ def vik( k ):  # Mads and Julie Vik, Astrid ( 5 ) and Emil ( 8 months ). Somebod
 		with k.at( T( x, 0, z ), R( 'y', a ) ): chair( k, 'beech', None, st )
 	with k.at( T( 6.1, 0, 8.95 ) ): ceiling_light( k, H, .15, 950, 3000, kind='baked', name='kitchen' )
 	with k.at( T( 5.35, 0, 7.55 ) ): pendant( k, H, 'dome', 1100, 2700, '2e4a48', .92, name='kitchen' )
-	with k.at( T( 4.25, 1.75, 7.55 ), R( 'y', 90 ) ): k.lathe( 'plastic', [ ( .15, 0 ), ( .152, .012 ), ( .148, .034 ), ( .140, .036 ), ( .138, .022 ) ], 48, tint='1a1a1c', ax='z' ); pic_at( k, 'clock', .276, .276, 0, 0, .021 )
+	with k.at( T( 4.25, 1.75, 7.55 ), R( 'y', 90 ) ): k.lathe( 'plastic', [ ( .15, 0 ), ( .152, .012 ), ( .148, .034 ), ( .140, .036 ), ( .138, .022 ) ], 48, tint='1a1a1c', ax='z' ); k.M, m_ = k.M @ T( 0, 0, .021 ), k.M; k.disc( 'clock', .280 ); k.M = m_
 	with k.at( T( 7.55, 1.42, 8.3 ), R( 'y', -90 ) ): k.pic( 'calendar', .24, .305 ) if False else pic_at( k, 'calendar', .24, .305, 0, 0, .002 ); pic_at( k, 'kid_1', .28, .21, .42, .1, .002, R( 'z', -3 ) ); pic_at( k, 'note_3', .09, .09, .02, -.24, .002, R( 'z', 4 ) )
 	with k.at( T( 5.9, 1.04, 9.79 ) ):
 		for x, kd, hh, sd in ( ( -.42, 'herb', .20, 2 ), ( .36, 'herb', .16, 5 ) ):
