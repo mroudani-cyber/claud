@@ -4,8 +4,10 @@ Name "Iron Vigil, part ${N}"
 OutFile "${OUT}\IronVigil-Setup-${N}.bin"
 InstallDir "$LOCALAPPDATA\Programs\Iron Vigil"
 RequestExecutionLevel user
-SetCompressor /SOLID lzma
-SetCompressorDictSize 64
+SetCompressor /SOLID ${PACK}
+!if "${PACK}" == "lzma"
+	SetCompressorDictSize 64
+!endif
 Section
 	SetOutPath "$INSTDIR"
 	File "/oname=part${N}" "${OUT}\part${N}"
