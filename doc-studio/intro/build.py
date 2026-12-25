@@ -48,13 +48,7 @@ def room1():
         m=math.dist(p,(.45,-.21,.866));s=max(.03,abs(p[1]));return C.lg(m,s,C.E(t,.75,1.75,.5,.6))
     bake(C.room1,foc,lambda t:1.5,0,4.0)
 # ------------------------------------------------------------ worlds
-def run(J,t,ph,sp=9.5,amp=.95):
-    s=math.sin(t*sp+ph);return dict(ra=-s*amp*.9,la=s*amp*.9,rl=s*amp,ll=-s*amp)
-def runner(x=0,y=HY,z=1.0,rot=0,**k): return player(ART/'runner.png',(x,y,z),rot,**k)
-def axe(d,n):
-    d=Vector(d).normalized();n=Vector(n);n=(n-d*n.dot(d)).normalized();s=n.cross(d);h=math.sqrt(.5);x=d*h+s*h;z=d*h-s*h   # sprite diagonal -> d, face normal -> n
-    return Matrix((x,x.cross(-z) if 0 else z.cross(x),z)).transposed().to_euler()
-AX=axe((-.12,-.75,-.66),(.55,-.6,.6))
+AXE=dict(armor=True,hold='iron_axe',arm=(-1.15,0,-.30),d=(-.30,.05,1),blade=(-.75,-.65,0))
 def day():
     fog=(38,(.62,.80,1.0),.85);world((.13,.34,.82),(.62,.80,1.0),1.0,(.35,(.36,.62,.98)));Bk={};P=[];r=R(4)
     for x in range(-34,43):
@@ -75,18 +69,23 @@ def day():
             for b in range(r.randint(2,6)):cl[cx+a+r.randint(0,2),cy+b,0]='cloud'
     v=voxels('cl',cl,(120,(.62,.80,1.0),.6),2.2);v.location=(0,-20,25)
     light('SUN',(0,0,9),4.6,(1,.93,.80),.012,rot=(math.radians(52),0,math.radians(38)))
-    HAZE=[n for m in bpy.data.materials if m.use_nodes for n in m.node_tree.nodes if n.type=='MAP_RANGE'];D=runner();sk=[(H.parent/'dream/assets/mc/entity'/f'{n}.png') for n in('steve','alex')]
-    HS=[(-3.0,HY+1.3,1.25,.55,0),(-2.75,HY+3.3,2.0,.35,1),(-1.35,HY+5.2,2.7,.15,0),(1.45,HY+5.1,2.75,-.15,1),(2.8,HY+3.2,2.05,-.35,0),(3.05,HY+1.2,1.3,-.55,1)]
-    Q=[player(sk[s],(x,y,z),a,armor=True,hold='iron_axe',hr=AX,pose=(2.4,.6,.7,-.5),lean=-.0,head=(.25,0),slim=s==1) for x,y,z,a,s in HS]
+    HAZE=[n for m in bpy.data.materials if m.use_nodes for n in m.node_tree.nodes if n.type=='MAP_RANGE'];D=player('Dream',(0,HY,1))
+    # the hunters run on the ground behind him, each with their own stride; now and then one jumps, as players do
+    HS=[('GeorgeNotFound',-1.75,1.9,.10,0.),('Sapnap',1.8,2.2,-.10,2.1),('BadBoyHalo',-3.3,3.4,.16,4.0),('awesamdude',3.35,3.7,-.16,1.2),('Antfrost',-1.05,4.9,.05,3.1),('CaptainPuffy',1.3,5.2,-.05,5.2)]
+    Q=[player(n,(x,HY+y,1),a,**AXE) for n,x,y,a,_ in HS]
+    def stride(J,t,ph,f,arm=True):                 # his face is painted across chest and arms, so his arms stay tight
+        w=(t*8.6+ph);s_=math.sin(w);bob=.075*abs(math.cos(w));key(J['rl'],f,rot=(-s_*.92,0,0));key(J['ll'],f,rot=(s_*.92,0,0));key(J['la'],f,rot=(-s_*(.22 if arm else .85),0,0 if arm else .06))
+        if arm:key(J['ra'],f,rot=(s_*.22,0,0))
+        else:key(J['ra'],f,rot=(-1.15+.13*s_,0,-.30))
+        key(J['hip'],f,(0,.02,12*PX),(.13,0,.05*s_));return bob
     def ani(t,f):
         # looking in through the thumbnail: haze starts at the glass, nothing in front of it exists
         d=max(0.,-C.world(max(0,t))[1]);S.sc.camera.data.clip_start=max(.02,d*.985);S.sc.camera.data.keyframe_insert('clip_start',frame=f)
         for mr in HAZE:
             for i,b in((1,38*.35),(2,38*2.2)):mr.inputs[i].default_value=b+d;mr.inputs[i].keyframe_insert('default_value',frame=f)
-        key(g,f,(0,1+4.6*(t-4.0),0));q=run(D,t,0);[key(D[k],f,rot=(-v,0,0)) for k,v in q.items()];key(D['hip'],f,(0,0,12*PX+.05*abs(math.sin(t*9.5))),(-.0+.16,0,0));key(D['head'],f,rot=(-.12,0,.14*math.sin(t*1.7)))
-        for i,(J,(x,y,z,a,s)) in enumerate(zip(Q,HS)):
-            e=1-math.exp(-max(0,t-2.4)*1.1);up=math.sin(min(1,max(0,(t-2.3+i*.05)/3.6))*math.pi)
-            key(J['root'],f,(x*C.L(.62,.94,C.E(t,2.7,4.3,.5,.6)),y-.75*e,1+(z-1)*(.55+.55*up)),(0,0,a));sw=math.sin(t*3.2+i);key(J['ra'],f,rot=(-(2.45+.35*sw),0,0));key(J['rl'],f,rot=(-(.75+.25*sw),0,0));key(J['ll'],f,rot=(.55+.2*sw,0,0));key(J['la'],f,rot=(-.5+.3*sw,0,0))
+        key(g,f,(0,1+5.4*(t-4.0),0));z=stride(D,t,0,f);key(D['root'],f,(.05*math.sin(t*2.1),HY,1+z));key(D['head'],f,rot=(-.10,0,.16*math.sin(t*1.9)))
+        for J,(n,x,y,a,ph) in zip(Q,HS):
+            z=stride(J,t,ph,f,False);u=((t+ph*.37)%1.9)/.62;hop=0.95*4*u*(1-u) if u<1 else 0;gain=.75*max(0,t-3.0);key(J['root'],f,(x*C.L(.80,1,C.E(t,2.7,4.2,.5,.6)),HY+y-gain*.35,1+z*(hop==0)+hop));key(J['head'],f,rot=(-.13,0,-a*.5+.08*math.sin(t*2.3+ph)))
     bake(C.world,lambda t,p:max(.5,HY-p[1]),lambda t:.55 if t>3.6 else 4,2.2,7.7,[ani])
 def trunk():
     world((.05,.05,.07),(.03,.03,.04),1);Bk={}
@@ -97,63 +96,7 @@ def trunk():
             for z in(0,1):
                 if r.random()<.75:Bl[x,y,z]='leaf'
     light('SUN',(0,0,9),9,(1,.62,.30),.02,rot=(math.radians(70),0,math.radians(100)));light('SUN',(0,0,9),1.6,(.7,.85,1),.05,rot=(math.radians(55),0,math.radians(-60)));light('SUN',(0,0,5),.5,(1,.9,.8),.3,rot=(math.radians(80),0,0))
-    bake(C.world,lambda t,p:max(.5,HY-p[1]),.55,4.8,7.8)
-def hero2(): return runner(C.X2,HY,1.0,-.42,hold='iron_axe',hr=(.25,-.75,.35),pose=(.30,-.12,.0,.0),head=(.04,.34))
-def dusk():
-    fog=(75,(1.0,.40,.15),.80);world((.05,.09,.28),(1.0,.36,.10),1.15,(.32,(.95,.34,.22)));Bk={};P=[];r=R(9);X=int(C.X2)
-    for x in range(X-46,X+46):
-        for y in range(1,74):
-            d=math.hypot(x-X,(y-6)*1.0);lake=y>11+fn(x,0)*.8 and y<46+fn(x,5)*3
-            if lake:Bk[x,y,-3]='water';continue
-            h=int(round(fn(x,y,2)*.5)) if y<14 and d>3 else 0
-            if y>=46:h=int((y-46)*.45+fn(x,y,1)*1.6+5*max(0,math.sin(x*.12+1)))
-            if y<14 and abs(x-X)>7:h+=int((abs(x-X)-7)*.5)
-            for q in range(h,-4 if y<48 else h-3,-1):Bk[x,y,q]='grass' if q==h else('dirt' if q>h-3 else'stone')
-            if 4<=y<13 and r.random()<.25 and d>1.4:P.append((x,y,h+1,'grass',(.42,.52,.13)))
-    for i,(x,y) in enumerate([(X-9,9),(X+9,8),(X-13,12),(X+13,11),(X+11,5),(X-12,5)]):
-        g=max((k[2] for k in Bk if k[0]==x and k[1]==y),default=0);tree(Bk,x,y,g+1,6,seed=i+20)
-    voxels('w',Bk,fog).location=(-.5,-.5,0);plants('p',P,fog).location=(-.5,-.5,0)
-    sun=mat('sunq',col=(1,.72,.32),emit=26);plane('sun',9,9,(X-26,118,23),sun);J=hero2()
-    light('SUN',(0,0,9),7,(1,.50,.20),.01,to=(26,-118,-22));light('SUN',(0,0,9),1.5,(1,.70,.52),.4,rot=(math.radians(62),0,math.radians(-35)))
-    cl={}
-    for i in range(24):
-        cx,cy=r.randint(-60,60),r.randint(40,90)
-        for a in range(r.randint(4,10)):
-            for b in range(r.randint(1,4)):cl[cx+a,cy+b,0]='cloud'
-    M['cloud']=mat('cloud2',col=(1,.55,.42),emit=.55,rough=1);v=voxels('cl',cl,(150,(1.0,.42,.16),.6),2.2);v.location=(0,-10,30)
-    bake(C.world,lambda t,p:max(.5,HY-p[1]),.6,5.3,8.7)
-def nether():
-    fog=(30,(.42,.055,.02),.93);world((.10,.012,.008),(.34,.04,.012),1.0);Bk={};r=R(6);X=int(C.X2)
-    for x in range(X-40,X+40):
-        for y in range(1,66):
-            isl=math.hypot((x-X)*.8,y-6)<5.2+fn(x,y)*.5;far=fn(x,y,4)>1.75 and y>14
-            if isl:
-                for q in range(0,-5,-1):Bk[x,y,q]='nether' if (x*7+y*13)%11 else'black'
-            elif far:
-                top=int(2+fn(x,y,1)*2.5)
-                for q in range(-3,top):Bk[x,y,q]='basalt'
-            elif abs(x-X)>14+fn(0,y,3)*3 and y>3:
-                top=int((abs(x-X)-13)*.9+fn(x,y,2)*2)
-                for q in range(max(-3,top-4),top+1):Bk[x,y,q]='nether'
-            else:Bk[x,y,-3]='lava'
-            c=int(15+fn(x,y,7)*2.2)
-            for q in range(c,c+2):Bk[x,y,q]='nether'
-            if fn(x,y,9)>2.05:
-                for q in range(1,2+r.randint(0,3)):Bk[x,y,c-q]='glow'
-    # a fortress bridge on the horizon
-    for x in range(X-40,X+40):
-        for y in(40,41,42):Bk[x,y,8]='brick'
-        for y in(40,42):Bk[x,y,9]='brick'
-        if (x-X)%11==0:
-            for q in range(-3,8):
-                for y in(40,41,42):Bk[x,y,q]=Bk[x+1,y,q]='brick'
-    voxels('w',Bk,fog).location=(-.5,-.5,0);hero2()
-    light('AREA',(X-3.5,HY+5,-1.6),900,(1,.34,.07),7,to=(X,HY,2));light('AREA',(X+6,HY-1,-1.5),420,(1,.42,.10),5,to=(X,HY,1.8));light('AREA',(X-3.4,HY-3.6,4.2),330,(1,.66,.42),2.2,to=(X,HY,1.9));light('SPOT',(X+3,HY+5,5),900,(1,.30,.08),.3,to=(X,HY,2),spot=.9)
-    em=mat('ember',col=(1,.42,.08),emit=14);E_=[]
-    for i in range(90):o=box('e',(.016,)*3,(0,0,0),em);E_.append((o,r.uniform(-7,7),r.uniform(1.5,16),r.uniform(-2,6),r.uniform(.4,1.2),r.uniform(0,6)))
-    def ani(t,f):
-        for o,x,y,z,v,p in E_:key(o,f,(X+x+.35*math.sin(t*1.3+p),y,-2+((z+t*v)%8)))
-    bake(C.world,lambda t,p:max(.5,HY-p[1]),lambda t:.6 if t<9 else 4,6.8,10.2,[ani])
+    bake(C.world,lambda t,p:max(.5,HY-p[1]),.55,4.2,5.7)
 # ------------------------------------------------------------ 5. the room with the wall
 def curve(P,m,r=.0012,sag=.02):
     c=bpy.data.curves.new('st','CURVE');c.dimensions='3D';c.bevel_depth=r;s=c.splines.new('POLY');a,b=Vector(P[0]),Vector(P[1]);n=14;s.points.add(n)
@@ -186,11 +129,6 @@ def room2():
     fx,fz=C.PRINT[0]-cx,C.PRINT[2]-cz;c0=card('food',fx-.0655,fz,.50,816/2224,.035,3,curl=.012);card('s2',fx-.03,fz+.215,.30,808/1368,-.06,1)
     st=red
     for p,q in((c1,c0),(c2,c0),(c3,c0),(c6,c0),(c8,c2)):curve((p,q),st)
-    # the pen ring round the drumsticks
-    t=bpy.data.curves.new('ring','CURVE');t.dimensions='3D';t.bevel_depth=.0014;s=t.splines.new('POLY');n=90;s.points.add(n)
-    for i in range(n+1):
-        a_=-.5+i/n*2*math.pi*1.06;k=1+.03*math.sin(a_*2.3)+.05*i/n;s.points[i].co=(math.cos(a_)*.122*k,0,math.sin(a_)*.036*k,1)
-    t.materials.append(mat('pen',col=(.62,.012,.012),rough=.7));o=link(bpy.data.objects.new('ring',t));o.location=(C.PRINT[0],.080-.018-.0032,C.PRINT[2]);o.rotation_euler=(0,.035,0)
     light('AREA',(1.7,-2.2,2.5),34,(1,.50,.24),.9,to=(-.2,0,.9));ch=model('mid_century_lounge_chair',(-.62,-1.42,.02),math.pi+.35,1.12)
     def foc(t,p):
         k=C.E(t,10.2,11.5,.5,.6);return C.L(max(.05,C.TVc[1]-p[1]),abs(.07-p[1]),k)
@@ -200,4 +138,4 @@ def bmesh_ball(me):
     for f in b.faces:f.smooth=True
     b.to_mesh(me);b.free()
 F=24.
-PASS=dict(room1=(room1,0,75/F,10),day=(day,56/F,156/F,8),trunk=(trunk,141/F,159/F,8),dusk=(dusk,144/F,203/F,8),nether=(nether,173/F,243/F,8),room2=(room2,215/F,C.DUR,11))
+PASS=dict(room1=(room1,0,75/F,10),day=(day,56/F,123/F,8),trunk=(trunk,109/F,126/F,8),room2=(room2,199/F,C.DUR,11))

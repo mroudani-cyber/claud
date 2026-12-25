@@ -13,18 +13,6 @@ def load(q,n,f):
 def quad(cam,c,w,h,s):
     P=[C.project(cam,(c[0]+a*w/2,c[1],c[2]+b*h/2)) for a,b in((-1,1),(1,1),(1,-1),(-1,-1))]
     return None if any(p is None for p in P) else np.float32(P)*s
-def noise(h,w,seed,oct=6,b=3):
-    r=np.random.default_rng(seed);o=np.zeros((h,w),np.float32);a=1
-    for k in range(oct):n=b*2**k;o+=a*cv2.resize(r.random((n+2,int(n*1.78)+2),np.float32),(w,h),interpolation=cv2.INTER_CUBIC);a*=.52
-    return (o-o.min())/(o.max()-o.min())
-_I={}
-def inkfield(h,w):
-    if (h,w) not in _I:
-        y,x=np.mgrid[0:h,0:w].astype(np.float32);x/=w;y=(y/h-.5)*.5625
-        d=np.full((h,w),9,np.float32)
-        for a,b,o in((1.02,-.16,0),(.98,.17,.05),(.80,-.02,.13),(.13,-.20,.30),(.06,.13,.36)): d=np.minimum(d,np.hypot(x-a,y-b)+o)
-        n=noise(h,w,5);m=noise(h,w,8,4,9);d=d+.26*(n-.5)+.10*(m-.5);_I[h,w]=(d-d.min())/(np.percentile(d,99.9)-d.min())
-    return _I[h,w]
 ss=lambda a,b,x:(lambda k:k*k*(3-2*k))(np.clip((x-a)/(b-a),0,1))
 def wall(q,f):
     """the last push is over a flat wall: warp between sharp keys with the real camera"""
@@ -33,41 +21,66 @@ def wall(q,f):
     for k in {a,b}:
         i=load(q,'room2',k)[0];h,w=i.shape[:2];s=w/1920;o.append((cv2.warpPerspective(i,cv2.getPerspectiveTransform(pr(k,s),pr(f,s)),(w,h),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE),1-abs(f-k)/4 if a!=b else 1))
     t=sum(k for _,k in o);return sum(i*k for i,k in o)/t,np.ones((h,w,1),np.float32)
+def oncard(cam,c,rot,u,v,y,s):
+    """a point on a pinned print (u right, v up, metres from its centre) -> pixels"""
+    p=C.project(cam,(c[0]+u*math.cos(rot)+v*math.sin(rot),y,c[1]-u*math.sin(rot)+v*math.cos(rot)));return None if p is None else (p[0]*s,p[1]*s)
+def marks(img,t):
+    """drawn on the wall by hand, in the plane of the paper: highlighter on the headline, then the red ring"""
+    h,w=img.shape[:2];s=w/1920;cam=C.room2(t);z=8
+    if 11.0<t<13.4:
+        for ln,(x0,x1,yc,t0) in enumerate(((17,357,33.5,11.05),(17,206,47.5,11.55))):
+            k=E(t,t0,t0+.55,.35,.5)
+            if k<=0:continue
+            m=np.zeros((h,w),np.uint8);X=np.linspace(x0,x0+(x1-x0)*k,24);W_=.5;H_=.3174;top=[];bot=[]
+            for i,x in enumerate(X):
+                for L_,o in((top,-6.6+.5*math.sin(i*.9)),(bot,6.8+.5*math.sin(i*.7+1))):L_.append(oncard(cam,(C.BOARD[0]-.50,C.BOARD[2]+.37),-.035,(x/400-.5)*W_,(.5-(yc+o)/254)*H_,.074,s))
+            if any(p is None for p in top+bot):continue
+            cv2.fillPoly(m,[np.int32(np.float32(top+bot[::-1])*z)],255,cv2.LINE_AA,3);a=cv2.GaussianBlur(m,(0,0),.8*s)[:,:,None].astype(np.float32)/255;img=img*(1-a)+img*np.float32([.10,.80,1.0])*a
+    if t>12.75:
+        k=E(t,12.75,13.75,.4,.45);n=max(2,int(110*k));P=[]
+        for i in range(n+1):
+            a=-2.3+i/110*2*math.pi*1.07;q=1+.03*math.sin(a*2.3)+.055*i/110;P.append(oncard(cam,(C.PRINT[0],C.PRINT[2]),.035,math.cos(a)*.121*q,-math.sin(a)*.0355*q+.001,.0635,s))
+        m=np.zeros((h,w),np.float32)
+        for i in range(n):
+            l=np.zeros((h,w),np.uint8) if i==0 else l;wd=math.dist(P[0],P[1])*0+(8.5+2.2*math.sin(i*.09+1))*s*(.335/max(.2,abs(cam[1]-C.PRINT[1])));cv2.line(l,tuple(int(c*z) for c in P[i]),tuple(int(c*z) for c in P[i+1]),255,max(1,round(wd)),cv2.LINE_AA,3)
+        g=np.random.default_rng(3).random((h//3+1,w//3+1),np.float32);g=cv2.resize(cv2.GaussianBlur(g,(0,0),1.1),(w,h));a=(cv2.GaussianBlur(l,(0,0),.9*s).astype(np.float32)/255*(.80+.6*(g-.5)))[:,:,None];a=np.clip(a,0,.94);img=img*(1-a)+(img*np.float32([.05,.05,.55])+np.float32([.012,.010,.30]))*a
+    return img
+_F=None
+def flat(q,f):
+    global _F
+    if _F is None:import flat as _f;_F=_f
+    i=_F.frame(f,6 if q=='f' else 2);return i if q=='f' else cv2.resize(i,(768,432),interpolation=cv2.INTER_AREA)
+def tv(q,f):
+    t=f/C.FPS
+    r2,a=wall(q,f) if f>=320 else load(q,'room2',f);h,w=r2.shape[:2]
+    if t>11.4:return marks(r2,t)
+    Q=quad(C.room2(t),C.TVc,C.TVw,C.TVh,w/1920);img=np.zeros((h,w,3),np.float32)
+    if Q is not None:
+        import flat as _f;P=_f.S3[:,166:1114];on=E(t,8.45,9.6,.4,.4);hh,ww=P.shape[:2];v,u=np.mgrid[0:hh,0:ww].astype(np.float32);u=u/ww*2-1;v=v/hh*2-1;S=np.linalg.norm(Q[1]-Q[0])
+        vg=(1-.55*np.clip(u*u*.5+v*v*.5,0,1)**1.6)*(1-.16*(np.sin(v*math.pi*120)>0)*min(1,S/700));gl=.022*np.exp(-((u+.45)**2+(v+.55)**2)/.10)
+        P=P*(1+(vg-1)*on)[:,:,None]*(1+1.0*on)+(gl*on)[:,:,None]+.010*on*np.float32([1.2,1,.8]);src=np.float32([[0,0],[ww,0],[ww,hh],[0,hh]]);img=cv2.warpPerspective(P.astype(np.float32),cv2.getPerspectiveTransform(src,Q),(w,h),flags=cv2.INTER_AREA,borderMode=cv2.BORDER_REPLICATE)
+    spill=cv2.GaussianBlur(img*(1-a),(0,0),w*.012)*.5*E(t,8.6,9.6);return marks(img*(1-a)+r2*a+spill*a,t)
 def frame(q,f):
     t=f/C.FPS
-    if 75<f<=156: img=load(q,'day',f)[0]
-    elif 156<f<=203: img=load(q,'dusk',f)[0]
     if f<=75:
         img,_=load(q,'room1',f);h,w=img.shape[:2]
-        if t>=2.34:
+        if f>=56:
             Q=quad(C.room1(t),C.P1,C.P1w,C.P1h,w/1920);D,_=load(q,'day',f);src=np.float32([[0,0],[1600,0],[1600,900],[0,900]]);m=np.zeros((900,1600),np.float32);R=46
             cv2.rectangle(m,(R,0),(1599-R,899),1,-1);cv2.rectangle(m,(0,R),(1599,899-R),1,-1);[cv2.circle(m,c,R,1,-1,16) for c in((R,R),(1599-R,R),(R,899-R),(1599-R,899-R))]
-            m=cv2.warpPerspective(m,cv2.getPerspectiveTransform(src,Q),(w,h),flags=cv2.INTER_AREA)[:,:,None]*E(t,2.34,2.78,.4,.4)
-            img=img*(1-m)+D*m
-    if f<=203:h,w=img.shape[:2]
-    if 141<=f<=159:                              # the tree carries the join
-        T,a=load(q,'trunk',f);p=C.project(C.world(t),(3.45+.56,4.71,2));sx=p[0]*w/1920 if p else w*9
-        if sx<w and 144<=f<=156:
-            D,_=load(q,'dusk',f);k=ss(-6,6,np.arange(w,dtype=np.float32)-sx)[None,:,None];img=img*(1-k)+D*k
-        img=img*(1-a)+T*a
-    if 173<=f<=203:
-        N,_=load(q,'nether',f);h,w=N.shape[:2];F=inkfield(h,w);g=C.L(-.12,1.16,E(t,7.2,8.42,.5,.45));m=ss(-.012,.012,g-F)[:,:,None];e=np.exp(-((g-F)/.030)**2)[:,:,None];wet=np.exp(-(np.maximum(0,F-g)/.05))[:,:,None]*(F>g)[:,:,None]
-        img=img*(1-m)+N*m;img=img*(1-.82*wet)*(1-.9*e)+e*np.float32([.004,.03,.12])*.9
-    if f>203:
-        fn=min(f,243);N,_=load(q,'nether',fn);h,w=N.shape[:2];img=N
-        if t>=8.45:
-            c=C.TVc;Qd=quad(C.room2(t),c,C.TVw,C.TVh,w/1920);Qs=quad(C.world(fn/C.FPS),(C.W2[0],C.W2[1],C.W2[2]),C.TVw*C.K2,C.TVh*C.K2,w/1920)
-            if Qd is not None and Qs is not None:
-                on=E(t,8.5,9.5,.4,.4);S=np.linalg.norm(Qd[1]-Qd[0]);sq=np.float32([[0,0],[1024,0],[1024,768],[0,768]])
-                v,u=np.mgrid[0:768,0:1024].astype(np.float32);u=u/512-1;v=v/384-1;vg=(1-.55*np.clip(u*u*.5+v*v*.5,0,1)**1.6)*(1-.13*(np.sin(v*math.pi*120)>0)*min(1,S/700));gl=.028*np.exp(-((u+.45)**2+(v+.55)**2)/.10)
-                k=np.dstack([1+(vg-1)*on,gl*on,np.ones_like(u)]).astype(np.float32);k=cv2.warpPerspective(k,cv2.getPerspectiveTransform(sq,Qd),(w,h),flags=cv2.INTER_AREA)
-                if t>9.7:img=cv2.warpPerspective(N,cv2.getPerspectiveTransform(Qs,Qd),(w,h),flags=cv2.INTER_AREA,borderMode=cv2.BORDER_REFLECT)
-                img=img*np.where(k[:,:,2:]>.5,k[:,:,:1],1)*(1+.35*on)+k[:,:,1:2]
-            if C.room2(t)[1]>c[1]-.015:return finish(img,t,f)
-            r2,a=wall(q,f) if f>=320 else load(q,'room2',f)
-            glow=cv2.GaussianBlur(img*(1-a),(0,0),w*.012)*.55*E(t,8.6,9.6)      # the picture spills on to the set
-            img=img*(1-a)+r2*a+glow*a if t<11.4 else r2
-    return finish(img,t,f)
+            m=cv2.warpPerspective(m,cv2.getPerspectiveTransform(src,Q),(w,h),flags=cv2.INTER_AREA)[:,:,None]*E(t,2.34,2.78,.4,.4);img=img*(1-m)+D*m
+    elif f<=126:
+        T=None
+        if f>=109:T,a=load(q,'trunk',f)
+        sx=9e9 if T is None else C.project(C.world(t),(3.45+.56,4.71,2))[0]*T.shape[1]/1920
+        img=load(q,'day',f)[0] if sx>0 else 0
+        if T is not None:
+            w=T.shape[1]
+            if sx<w:k=ss(-6,6,np.arange(w,dtype=np.float32)-sx)[None,:,None];img=img*(1-k)+flat(q,f)*k
+            img=img*(1-a)+T*a
+    elif f<198:img=flat(q,f)
+    elif f<205:k=(f-197)/8;img=flat(q,f)*(1-k)+(tv(q,f) if f>=199 else flat(q,f))*k
+    else:img=tv(q,f)
+    return finish(img.astype(np.float32),t,f)
 def finish(img,t,f):
     h,w=img.shape[:2];s=w/1920
     hi=np.maximum(0,img-.55)*np.float32([.85,.95,1.1]);sm=cv2.resize(hi,(w//4,h//4),interpolation=cv2.INTER_AREA);b=sum(k*cv2.GaussianBlur(sm,(0,0),g*s) for k,g in((.30,5),(.22,16),(.16,46)))

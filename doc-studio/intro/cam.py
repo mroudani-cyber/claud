@@ -26,17 +26,18 @@ def world(t):
     a=E(t,.0,3.5,.35,.6);dx=L(.30,0,a);dz=L(.13,0,E(t,.3,3.6,.4,.7))
     y=DY-D;x=dx*D;z=W1[2]+dz*D-.49*E(t,2.9,4.6)
     yaw=math.atan(dx)*1.02+.075*(1-E(t,1.2,3.4));pitch=-math.atan(dz)*.98+.028*(1-E(t,1.2,3.4));roll=0.
-    x+=X2*E(t,4.95,7.6,.55,.6);y+=.5*E(t,6.6,8.4,.5,.6)
+    x+=X2*E(t,3.75,6.15,.55,.6);y+=.5*E(t,6.6,8.4,.5,.6)
     if t>8.0:
         q=E(t,8.05,10.55,.6,.75);D0=DY-y;y=DY-lg(D0,K2*2.05+DY+.4,q);z=L(z,W2[2]-K2*.02,E(t,8.05,10.0));x+=K2*.10*q
     return x,y,z,yaw,pitch,roll
 def room1(t): x,y,z,*r=world(t);return (P1[0]+(x-W1[0])/K1,P1[1]+(y-W1[1])/K1,P1[2]+(z-W1[2])/K1,*r)
 BOARD=(-1.62,.0,1.60);PRINT=(-1.50,-.03,1.47)
+T2=8.3                                             # the flat chapter ends inside a photo; that photo is the television picture
 def room2(t):
-    x,y,z,yw,p,r=world(t);x,y,z=TVc[0]+(x-W2[0])/K2,TVc[1]+(y-W2[1])/K2,TVc[2]+(z-W2[2])/K2
-    a=E(t,9.75,12.25,.65,.7);b=E(t,11.55,14.9,.6,.85)
-    x+=(BOARD[0]-.0-TVc[0]-.08)*a;z+=(BOARD[2]-1.0)*a;y+=.72*a
-    x+=(PRINT[0]-BOARD[0]+.0)*b;y=L(y,PRINT[1]-.335,b);z=L(z,PRINT[2]-.0,b)
+    q=E(t,T2,10.5,.55,.75);D=lg(.262,2.05,q);x,y,z=TVc[0]+.085*q,TVc[1]-D,TVc[2]-.04*q;yw=p=r=0.
+    a=E(t,9.75,12.25,.65,.7);b=E(t,11.55,14.6,.6,.85)
+    x+=(BOARD[0]-TVc[0]-.08)*a;z+=(BOARD[2]-1.0)*a;y+=.72*a
+    x+=(PRINT[0]-BOARD[0])*b;y=L(y,PRINT[1]-.335,b);z=L(z,PRINT[2],b)
     return x,y,z,yw+.10*a*(1-b),p,r-.055*a*(1-b)-.035*b
 def project(cam,P,asp=16/9):
     x,y,z,yw,pt,ro=cam;dx,dy,dz=P[0]-x,P[1]-y,P[2]-z

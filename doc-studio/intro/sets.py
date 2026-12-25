@@ -134,14 +134,14 @@ def tree(Bk,x,y,z,h=5,log='log',r=2,seed=0):
                 Bk.setdefault((x+dx,y+dy,z+h+dz),'leaf')
 # ---------------------------------------------------------------- characters (1 unit = 1 block, 32 px tall = 1.8)
 PX=1.8/32
-def part(tex,uv,size,m,parent,loc,off=(0,0,0),grow=0,sz=64):
-    """loc = pivot, off = box centre from the pivot, in pixels"""
-    w,h,d=size;u,v=uv;x,y,z=[(s+grow)/2*PX for s in(w,d,h)];ox,oy,oz=[q*PX for q in off]
-    Vx=lambda X,Y,Z:(ox+X*x,oy+Y*y,oz+Z*z)
-    R={'f':([(-1,-1,-1),(1,-1,-1),(1,-1,1),(-1,-1,1)],(u+d,v+d,w,h)),'b':([(1,1,-1),(-1,1,-1),(-1,1,1),(1,1,1)],(u+2*d+w,v+d,w,h)),'l':([(-1,1,-1),(-1,-1,-1),(-1,-1,1),(-1,1,1)],(u,v+d,d,h)),'r':([(1,-1,-1),(1,1,-1),(1,1,1),(1,-1,1)],(u+d+w,v+d,d,h)),'t':([(-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1)],(u+d,v,w,d)),'o':([(-1,1,-1),(1,1,-1),(1,-1,-1),(-1,-1,-1)],(u+d+w,v,w,d))}
-    V=[];F=[];U=[]
-    for q,(a,b,c,e) in R.values():
-        n=len(V);V+=[Vx(*p) for p in q];F.append((n,n+1,n+2,n+3));U+=[(a/sz,1-(b+e)/sz),((a+c)/sz,1-(b+e)/sz),((a+c)/sz,1-b/sz),(a/sz,1-b/sz)] if sz else [(0,0),(1,0),(1,1),(0,1)]
+def part(tex,uv,size,m,parent,loc,off=(0,0,0),grow=0,sz=(64,64),mirror=False):
+    """one box with the game's own texture layout. loc = pivot, off = box centre from the pivot, all in pixels"""
+    w,h,d=size;u,v=uv;x,y,z=[(s+grow)/2*PX for s in(w,d,h)];ox,oy,oz=[q*PX for q in off];mx=-1 if mirror else 1
+    R=[([(-1,-1,-1),(1,-1,-1),(1,-1,1),(-1,-1,1)],(u+d,v+d,w,h)),([(1,1,-1),(-1,1,-1),(-1,1,1),(1,1,1)],(u+2*d+w,v+d,w,h)),([(-1,1,-1),(-1,-1,-1),(-1,-1,1),(-1,1,1)],(u,v+d,d,h)),([(1,-1,-1),(1,1,-1),(1,1,1),(1,-1,1)],(u+d+w,v+d,d,h)),([(-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1)],(u+d,v,w,d)),([(-1,1,-1),(1,1,-1),(1,-1,-1),(-1,-1,-1)],(u+d+w,v,w,d))]
+    V=[];F=[];U=[];e=.02
+    for q,(a,b,c,f) in R:
+        n=len(V);V+=[(ox+mx*X*x,oy+Y*y,oz+Z*z) for X,Y,Z in q];k=(n,n+1,n+2,n+3);t=[((a+e)/sz[0],1-(b+f-e)/sz[1]),((a+c-e)/sz[0],1-(b+f-e)/sz[1]),((a+c-e)/sz[0],1-(b+e)/sz[1]),((a+e)/sz[0],1-(b+e)/sz[1])]
+        F.append(k[::-1] if mirror else k);U+=t[::-1] if mirror else t
     o=mesh('part',V,F,U,[m],parent=parent);o.location=[q*PX for q in loc];return o
 def item(n,parent,loc,rot,s=.06):
     import cv2
@@ -156,23 +156,32 @@ def item(n,parent,loc,rot,s=.06):
                     if 0<=nx<w and 0<=ny<h and a[ny,nx]:continue
                 b=len(V);V+=[((X+i)*s,(j-.5)*s,(Z+k-1)*s) for i,j,k in q];F.append((b,b+1,b+2,b+3));U+=[uv]*4
     o=mesh(n,V,F,U,[mat(n,MC/f'item/{n}.png',rough=.45,spec=.5)],parent=parent);o.location=[q*PX for q in loc];o.rotation_euler=rot;return o
-def player(skin,loc,rot=0,scale=1,armor=False,hold=None,pose=(0,0,0,0),lean=0,head=(0,0),emis=0,slim=False,hr=(1.35,-.6,math.pi/2)):
-    """pose = right arm, left arm, right leg, left leg (radians, + swings forward)"""
+def grip(arm,d,blade):
+    """rotation for a held tool: arm = the arm's euler, d = where the handle points, blade = where the edge faces (both in body space)"""
+    from mathutils import Euler
+    I=Euler(arm).to_matrix().inverted();d=Vector(d).normalized();b=Vector(blade);b=(b-d*b.dot(d)).normalized();h=math.sqrt(.5);x=(d-b)*h;z=(d+b)*h
+    return (I@Matrix((x,z.cross(x),z)).transposed()).to_euler()
+SK=A/'skin';AR=A/'mca/armor'
+def player(name,loc,rot=0,scale=1,armor=False,hold=None,arm=(0,0,0),d=(0,-1,.2),blade=(0,0,-1)):
+    """a real player's own skin, with the second layer and the game's armour models"""
+    import cv2
+    p=SK/f'{name}.png';h=cv2.imread(str(p),-1).shape[0];old=h==32;slim=name in('Dream','Sapnap','CaptainPuffy');aw=3 if slim else 4;sz=(64,h)
     root=link(bpy.data.objects.new('p',None));root.location=loc;root.rotation_euler=(0,0,rot);root.scale=(scale,)*3
-    hip=link(bpy.data.objects.new('hip',None));hip.parent=root;hip.location=(0,0,12*PX);hip.rotation_euler=(lean,0,0)
-    m=mat('skin'+Path(skin).stem+str(emis),skin,rough=.65,spec=.25,emit=emis);J={'root':root,'hip':hip}
-    aw=3 if slim else 4
-    J['head']=part(skin,(0,0),(8,8,8),m,hip,(0,0,12),(0,0,4));J['head'].rotation_euler=(head[0],0,head[1])
-    J['body']=part(skin,(16,16),(8,12,4),m,hip,(0,0,0),(0,0,6))
-    J['ra']=part(skin,(40,16),(aw,12,4),m,hip,(-4-aw/2,0,10),(0,0,-4));J['la']=part(skin,(32,48),(aw,12,4),m,hip,(4+aw/2,0,10),(0,0,-4))
-    J['rl']=part(skin,(0,16),(4,12,4),m,root,(-2,0,12),(0,0,-6));J['ll']=part(skin,(16,48),(4,12,4),m,root,(2,0,12),(0,0,-6))
+    hip=link(bpy.data.objects.new('hip',None));hip.parent=root;hip.location=(0,0,12*PX)
+    m=mat('skin'+name,p,rough=.7,spec=.2);m2=mat('skin2'+name,p,rough=.7,spec=.2,alpha=True);J={'root':root,'hip':hip};P=lambda *a,**k:part(None,*a,**k)
+    J['head']=P((0,0),(8,8,8),m,hip,(0,0,12),(0,0,4),sz=sz);P((32,0),(8,8,8),m2,J['head'],(0,0,0),(0,0,4),1,sz)
+    J['body']=P((16,16),(8,12,4),m,hip,(0,0,0),(0,0,6),sz=sz)
+    J['ra']=P((40,16),(aw,12,4),m,hip,(-4-aw/2,0,10),(0,0,-4),sz=sz);J['la']=P((40,16) if old else (32,48),(aw,12,4),m,hip,(4+aw/2,0,10),(0,0,-4),sz=sz,mirror=old)
+    J['rl']=P((0,16),(4,12,4),m,root,(-2,0,12),(0,0,-6),sz=sz);J['ll']=P((0,16) if old else (16,48),(4,12,4),m,root,(2,0,12),(0,0,-6),sz=sz,mirror=old)
+    if not old:
+        P((16,32),(8,12,4),m2,hip,(0,0,0),(0,0,6),.5)
+        for uv,q,k in(((40,32),(aw,12,4),'ra'),((48,48),(aw,12,4),'la')):P(uv,q,m2,J[k],(0,0,0),(0,0,-4),.5)
+        for uv,k in(((0,32),'rl'),((0,48),'ll')):P(uv,(4,12,4),m2,J[k],(0,0,0),(0,0,-6),.5)
     if armor:
-        k=mat('iron',B('iron_block'),rough=.38,metal=.55,spec=.6,tint=(.86,.88,.9));P=lambda s,p,l,o,g:part(None,(0,0),s,k,p,l,o,g,0)
-        P((8,8,8),J['head'],(0,0,0),(0,.75,4.2),1.3);P((9.2,3,1.2),J['head'],(0,0,0),(0,-4.2,7),.4)
-        for sx in(-1,1):P((1.6,8,1.4),J['head'],(0,0,0),(sx*4,-4.1,4),.1)
-        P((8,12,4),hip,(0,0,0),(0,0,6),1.5)
-        for a in('ra','la'):P((aw,6,4),J[a],(0,0,0),(0,0,-.6),1.6)
-        for l in('rl','ll'):P((4,7,4),J[l],(0,0,0),(0,0,-3),.9);P((4,5,4),J[l],(0,0,0),(0,0,-10),1.5)
-    if hold:item(hold,J['ra'],(0,-1.5,-9),hr)
-    for n,a in zip(('ra','la','rl','ll'),pose):J[n].rotation_euler=(-a,0,0)
+        a1=mat('iron1',AR/'iron_layer_1.png',rough=.42,metal=.35,spec=.6,alpha=True);a2=mat('iron2',AR/'iron_layer_2.png',rough=.42,metal=.35,spec=.6,alpha=True);z=(64,32)
+        P((0,0),(8,8,8),a1,J['head'],(0,0,0),(0,0,4),2,z);P((16,16),(8,12,4),a1,hip,(0,0,0),(0,0,6),2,z);P((16,16),(8,12,4),a2,hip,(0,0,0),(0,0,6),1,z)
+        for k,q in(('ra',False),('la',True)):P((40,16),(4,12,4),a1,J[k],(0,0,0),(0,0,-4),2,z,q)
+        for k,q in(('rl',False),('ll',True)):P((0,16),(4,12,4),a2,J[k],(0,0,0),(0,0,-6),1-.12*q,z,q);P((0,16),(4,12,4),a1,J[k],(0,0,0),(0,0,-6),2-.12*q,z,q)
+    J['ra'].rotation_euler=arm
+    if hold:item(hold,J['ra'],(0,0,-9.4),grip(arm,d,blade),.052)
     return J
