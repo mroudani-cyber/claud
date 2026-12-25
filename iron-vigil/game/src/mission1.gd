@@ -1,6 +1,6 @@
 extends Node
 # mission1.gd : "First Rain". Salt Street 14, a grey wet morning, 07:40. In at the street door, up two floors, one man behind a locked door, and the roof
-const Folk := preload( "res://src/folk.gd" ); const Place := preload( "res://src/place.gd" ); const START := Vector3( 9.1, -3.06, 1.35 )
+const Folk := preload( "res://src/folk.gd" ); const Body := preload( "res://src/body.gd" ); const Place := preload( "res://src/place.gd" ); const START := Vector3( 9.1, -3.06, 1.35 )
 var pace := 1.   # tests hurry the talking
 var w: Node3D; var me: CharacterBody3D; var ui: Control; var subs: Label; var goal: Label; var goalt := 0.; var card: Label; var card2: Label; var veil: ColorRect; var white: ColorRect; var F := {}
 var lines := {}; var ear: AudioStreamPlayer; var spot: AudioStreamPlayer3D; var talk := []; var beat := 0; var wave := []; var spec := []; var cp := START; var cpyaw := 0.; var dying := false; var over := false; var barks := []; var barkt := 0.; var target := Vector3.INF; var mark: Label; var T := 0.; var brandt: MeshInstance3D; var ball: MeshInstance3D; var sun: DirectionalLight3D; var blast := -1.; var cloud: ShaderMaterial; var ended: Callable; var log_ := []
@@ -26,6 +26,7 @@ func door( at: Vector3 ) -> Dictionary:
 	return best
 # ---- time and words
 func _process( dt: float ):
+	sweept += dt; if sweept > 1.: sweept = 0.; sweep()
 	T += dt; goalt += dt; goal.modulate.a = clampf( 1.2 - ( goalt - 9. ), .42, 1. ) * clampf( goalt * 2., 0., 1. ); barkt -= dt
 	var c: Camera3D = me.cam
 	if target != Vector3.INF and not over:
@@ -60,17 +61,28 @@ func place():
 func down() -> bool: return wave.all( func( f ): return f.dead )
 func away( f ):  # taken out of the world with all he has
 	w.foes.erase( f ); w.told_.erase( f ); w.aimers.erase( f ); f.set_physics_process( false )
+	for j in f.js: if is_instance_valid( j ): j.queue_free()
 	for p in f.parts: p.b.queue_free()
-	f.me.body.gone(); for g in f.me.guns.values(): if is_instance_valid( g.node ): g.node.queue_free()
+	if is_instance_valid( f.fell ): f.fell.queue_free()
+	f.me.body.gone(); for g in f.me.guns.values(): Body.idle.append( g.row ); if is_instance_valid( g.node ): g.node.queue_free()
 	f.queue_free()
+var sweept := 0.
+func sweep( most := 9, dark := false ):  # the oldest of the fallen are taken away while nobody looks: a computer has only so many hands
+	var lie: Array = w.foes.filter( func( f ): return f.dead ); var n := lie.size() - most
+	for f in lie:
+		if n <= 0: return
+		var p: Vector3 = f.parts[ 0 ].b.global_position if not f.parts.is_empty() else f.position
+		if dark or p.distance_to( me.position ) > 14. and ( me.cam.is_position_behind( p ) or p.distance_to( me.position ) > 70. ): n -= 1; wave.erase( f ); away( f )
+func eased( again: bool ):  # who falls often is hit a little less hard, until the next stretch is done
+	me.soft = maxf( .45, me.soft - .11 ) if again else minf( 1., me.soft + .3 )
 func died():
 	if dying or over: return
 	dying = true; me.want.fire = false; var s := create_tween(); s.tween_property( veil, "color:a", 1., 1.1 ); await wait( 1.9 )
 	for f in wave: if not f.dead: away( f )
-	me.position = cp; me.yy = cp.y; me.yv = 0.; me.v = Vector3.ZERO; me.velocity = Vector3.ZERO; me.ty = cpyaw; me.ay = cpyaw; me.cy = cpyaw; me.tp = 0.; me.ap = 0.; me.cp = 0.; me.health = 1.; me.hurtt = 9.
+	sweep( 0, true ); eased( true ); me.mercy = 3.; me.position = cp; me.yy = cp.y; me.yv = 0.; me.v = Vector3.ZERO; me.velocity = Vector3.ZERO; me.ty = cpyaw; me.ay = cpyaw; me.cy = cpyaw; me.tp = 0.; me.ap = 0.; me.cp = 0.; me.health = 1.; me.hurtt = 9.
 	for g in me.me.guns.values(): g.rounds = maxi( g.rounds, int( g.K.mag ) ); g.spare = maxi( g.spare, int( g.K.mag ) * 3 )
 	place(); await wait( .4 ); s = create_tween(); s.tween_property( veil, "color:a", 0., 1. ); dying = false
-func save( p: Vector3, yaw: float ): cp = p; cpyaw = yaw
+func save( p: Vector3, yaw: float ): cp = p; cpyaw = yaw; eased( false )
 func title( a: String, b: String, s: float ):
 	card.text = a; card2.text = b; var t := create_tween(); t.tween_property( card, "modulate:a", 1., 1.2 ); t.parallel().tween_property( card2, "modulate:a", 1., 1.6 ); await wait( s ); t = create_tween(); t.tween_property( card, "modulate:a", 0., 1. ); t.parallel().tween_property( card2, "modulate:a", 0., 1. ); await wait( 1. )
 func near( p: Vector3, r: float ) -> bool: var d := me.position - p; return Vector2( d.x, d.z ).length() < r and absf( d.y ) < 1.4

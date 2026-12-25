@@ -45,7 +45,7 @@ func on_bike( dt: float ):
 	if absf( ride.u ) > 3.: tiltv += Vector3( randf_range( -1., 1. ), randf_range( -.4, .4 ), randf_range( -.6, .6 ) ) * minf( absf( ride.u ), 14. ) * .32
 	me.update( dt ); eye_( dt, fov + 9. * clampf( absf( ride.u ) / 20., 0., 1. ) )
 func eye_( dt: float, f: float ):  # the last bit: shaking, sitting down, getting up
-	var a := Fighter.spring( tilt, tiltv, Vector3.ZERO, 15., .55, dt ); tilt = a[ 0 ]; tiltv = a[ 1 ]; hurtt += dt; if hurtt > 5.: health = move_toward( health, 1., dt * .22 )
+	var a := Fighter.spring( tilt, tiltv, Vector3.ZERO, 15., .55, dt ); tilt = a[ 0 ]; tiltv = a[ 1 ]; hurtt += dt; mercy = maxf( 0., mercy - dt ); if hurtt > 5.: health = move_toward( health, 1., dt * .22 )
 	var E := me.eye * Transform3D( Basis( Vector3.UP, PI ), Vector3.ZERO ); E.basis = ( E.basis * Basis.from_euler( tilt * .0045 ) ).orthonormalized(); mount = minf( 1., mount + dt / .75 )
 	if mount < 1.: var k := Fighter.ease_( mount ); E = Transform3D( Basis( from_.basis.get_rotation_quaternion().slerp( E.basis.get_rotation_quaternion(), k ) ), from_.origin.lerp( E.origin, k ) + Vector3( 0, .10 * sin( k * PI ), 0 ) )
 	cam.global_transform = E; cam.fov = f; scope.step( me, dt ); look_for()
@@ -132,8 +132,10 @@ func look_for():  # what can be used here
 			var H: Vector3 = doors.handle( q, sd ).origin; if doors.side( q, p ) != sd: continue
 			var k := H - p; var far_ := Vector2( k.x, k.z ).length(); var c := maxf( flat_( k ).dot( flat_( d ) ), flat_( doors.mid( q ) - p ).dot( flat_( d ) ) ) - far_ * .12; if far_ < 1.75 and c > best: best = c; near_ = { k = "door", q = q, p = H, say = ( "Open" if q.a < 45. else "Close" ) if not q.lock else "Locked" }
 	for l in pl.get_meta( "switches", [] ): var k: Vector3 = l.p - p; if k.length() < 1.3 and k.normalized().dot( d ) > maxf( best, .92 ): best = k.normalized().dot( d ); near_ = { k = "lamp", room = l.room, p = l.p, d = -l.n, say = "Light" }
+var soft := 1.; var mercy := 0.   # how hard blows land on him, and the breath after getting up again
 func hurt( dmg: float, from: Vector3 ):
-	if health <= 0. or god: return
+	if health <= 0. or god or mercy > 0.: return
+	dmg *= soft
 	hitdir = flat_( from - position ); health -= dmg; if health <= 0.: health = 0.; if died.is_valid(): died.call()
 	hurtt = 0.; shake( 1.4 ); me.hbv += Vector3( randf() - .5, -.3, randf() - .5 ) * .5; ears.own( "armour", -5. )
 

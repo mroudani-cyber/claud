@@ -3,7 +3,7 @@ extends CharacterBody3D
 const Fighter := preload( "res://src/fighter.gd" ); const Body := preload( "res://src/body.gd" )
 var me := Fighter.new(); var w: Node3D; var cap := CapsuleShape3D.new(); var cs := CollisionShape3D.new(); var id := 0; var name_ := ""
 var life := 1.; var dead := false; var v := Vector3.ZERO; var yaw := 0.; var ay := 0.; var ap := 0.; var crouch := 0.; var yy := 0.; var yv := 0.
-var parts := []; var rids: Array[RID] = []; var rag := []; var ragt := 0.; var still := false
+var js := []; var fell: Node3D; var parts := []; var rids: Array[RID] = []; var rag := []; var ragt := 0.; var still := false
 # ---- what he knows
 var prey: Callable; var far_see := 45.; var stand_: Node3D; var preyt := 0.; var state := "guard"; var sure := 0.; var sees := false; var last := Vector3.ZERO; var lastt := 99.; var seent := 0.; var ear := Vector3.INF; var post: PackedVector3Array; var posti := 0; var rest_ := 0.; var way: PackedVector3Array; var wi := 0; var goal := Vector3.INF; var fast := false; var duck := false; var plan := ""; var plant := 0.; var react := 0.; var burst := 0; var fired := 0; var pause := 0.; var err := Vector2( 4, 3 ); var errt := Vector2.ZERO; var tick := 0.; var look := Vector3.INF; var glance := 0.; var stuck := 0.; var fear := 0.; var blind := 0.; var talked := 0.; var stagger := 0.; var doorw := 0.; var hold := false; var shut := 0.
 func setup( world: Node3D, at: Vector3, yaw_: float, gun_ := "rifle", patrol := PackedVector3Array() ):
@@ -223,7 +223,7 @@ func die( part: String, at: Vector3, d: Vector3, J: float ):
 	rag.clear(); for i in CARRY: rag.append( [ i, parts[ CARRY[ i ] ].b, ( parts[ CARRY[ i ] ].b as RigidBody3D ).global_transform.affine_inverse() * N * me.body.skin( i ) ] )
 	for p in parts: if p.d.n == part: p.b.apply_impulse( d * ( J * 2.2 + 6. ), at - p.b.global_position )
 	# the weapon falls out of his hands
-	var g: Node3D = me.gun.node; var G := RigidBody3D.new(); G.mass = me.gun.K.mass; G.collision_layer = 16; G.collision_mask = 2 | 8; G.continuous_cd = true; G.set_meta( "gun", { name = me.gun.name, n = me.gun.rounds + mini( me.gun.spare, 30 ) } ); G.set_meta( "kind", "metal" ); w.add_child( G ); G.global_transform = g.global_transform; var s := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3( .05, .16, .72 ) if me.gun.name == "rifle" else Vector3( .035, .13, .20 ); s.shape = x; s.position = Vector3( 0, -.03, .05 if me.gun.name == "rifle" else 0. ); G.add_child( s ); g.reparent( G, true ); G.linear_velocity = v + Vector3( randf() - .5, .3, randf() - .5 ); G.angular_velocity = Vector3( randf() - .5, randf() - .5, randf() - .5 ) * 5.; w.guns_.append( G )
+	var g: Node3D = me.gun.node; var G := RigidBody3D.new(); G.mass = me.gun.K.mass; G.collision_layer = 16; G.collision_mask = 2 | 8; G.continuous_cd = true; G.set_meta( "gun", { name = me.gun.name, n = me.gun.rounds + mini( me.gun.spare, 30 ) } ); G.set_meta( "kind", "metal" ); w.add_child( G ); fell = G; G.global_transform = g.global_transform; var s := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3( .05, .16, .72 ) if me.gun.name == "rifle" else Vector3( .035, .13, .20 ); s.shape = x; s.position = Vector3( 0, -.03, .05 if me.gun.name == "rifle" else 0. ); G.add_child( s ); g.reparent( G, true ); G.linear_velocity = v + Vector3( randf() - .5, .3, randf() - .5 ); G.angular_velocity = Vector3( randf() - .5, randf() - .5, randf() - .5 ) * 5.; w.guns_.append( G )
 	me.gun.write()
 func joint( p: Dictionary, q: Dictionary, N: Transform3D ):
 	var pt: Vector3 = p.d.get( "pt", me.body.J[ p.d.b ] ); var up: int = { 0: 0, 1: 3, 3: 7, 5: 15, 7: 10, 9: 18 }.get( int( p.d.up ), 0 ); var S: Transform3D = N * me.body.skin( up ); var j: Joint3D
@@ -234,7 +234,7 @@ func joint( p: Dictionary, q: Dictionary, N: Transform3D ):
 		var z := ( S.basis * ax ).normalized(); var x := z.cross( Vector3( .3, .9, .2 ) ).normalized(); w.add_child( j ); j.global_transform = Transform3D( Basis( x, z.cross( x ), z ), S * pt )
 	else:
 		var c := ConeTwistJoint3D.new(); c.swing_span = deg_to_rad( p.d.sw ); c.twist_span = deg_to_rad( p.d.tw ); j = c; w.add_child( j ); var x: Vector3 = ( N * me.body.skin( p.d.b ) ).basis * ( ( me.body.J[ p.d.to ] - me.body.J[ p.d.b ] ).normalized() if p.d.has( "to" ) else Vector3.UP ); x = x.normalized(); var y := x.cross( Vector3( .2, .3, .9 ) ).normalized(); j.global_transform = Transform3D( Basis( x, y, x.cross( y ) ), S * pt )
-	j.exclude_nodes_from_collision = true; j.node_a = j.get_path_to( q.b ); j.node_b = j.get_path_to( p.b )
+	js.append( j ); j.exclude_nodes_from_collision = true; j.node_a = j.get_path_to( q.b ); j.node_b = j.get_path_to( p.b )
 func lim( h: HingeJoint3D, a: float, b: float ): h.set_flag( HingeJoint3D.FLAG_USE_LIMIT, true ); h.set_param( HingeJoint3D.PARAM_LIMIT_LOWER, -b ); h.set_param( HingeJoint3D.PARAM_LIMIT_UPPER, -a )   # the engine counts the other way round
 func ragdoll( dt: float ):
 	if still: return

@@ -4,6 +4,7 @@ const Place := preload( "res://src/place.gd" ); const Solid := preload( "res://s
 var pl: Node3D; var fx: Node3D; var shots: Node3D; var ears: Node3D; var doors: Node3D; var me: CharacterBody3D; var env: Environment; var exp_ := -1.; var T := 0.; var glass := {}; var loose: Node3D; var panes: Node3D; var cloths: Node3D; var vents := []; var odd := false
 const HOUSE := [ "vik1", "salt14" ]
 func setup( place: String, at: Vector3, yaw: float ):
+	RenderingServer.global_shader_parameter_set( "gap", Vector4.ZERO )
 	place_ = place; if place in [ "salt14", "varen" ]: City.light()
 	pl = Place.new(); add_child( pl ); pl.build( place ); Solid.build( pl ); pl.mirrors(); doors = Doors.new(); add_child( doors ); doors.setup( pl ); ears = Ears.new(); add_child( ears ); ears.setup(); fx = Fx.new(); add_child( fx ); fx.setup( pl ); fx.lit( pl.room_light() ); fx.hear = func( n, p, db ): ears.at( n, p, db )
 	loose = Loose.new(); add_child( loose ); loose.fx = fx

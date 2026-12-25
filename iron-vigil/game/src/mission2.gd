@@ -109,7 +109,7 @@ func died():
 	if dying or over: return
 	dying = true; me.want.fire = false; var s := create_tween(); s.tween_property( veil, "color:a", 1., 1.1 ); await wait( 1.9 ); me.drop()
 	for f in wave: if not f.dead: away( f )
-	gunfoe = null; me.position = cp; me.yy = cp.y; me.yv = 0.; me.v = Vector3.ZERO; me.velocity = Vector3.ZERO; me.ty = cpyaw; me.ay = cpyaw; me.cy = cpyaw; me.tp = 0.; me.ap = 0.; me.cp = 0.; me.health = 1.; me.hurtt = 9.; blasts.rings = 0.
+	sweep( 0, true ); eased( true ); me.mercy = 3.; gunfoe = null; me.position = cp; me.yy = cp.y; me.yv = 0.; me.v = Vector3.ZERO; me.velocity = Vector3.ZERO; me.ty = cpyaw; me.ay = cpyaw; me.cy = cpyaw; me.tp = 0.; me.ap = 0.; me.cp = 0.; me.health = 1.; me.hurtt = 9.; blasts.rings = 0.
 	if beat > 0 and not bike.carried: bike.position = bikecp if bikecp != Vector3.INF else cp + Vector3( 2.2, 0, 0 ); bike.u = 0.; bike.yaw = bikeyaw
 	for g in me.me.guns.values(): g.rounds = maxi( g.rounds, int( g.K.mag ) ); g.spare = maxi( g.spare, int( g.K.mag ) * 5 )
 	place(); await wait( .4 ); s = create_tween(); s.tween_property( veil, "color:a", 0., 1. ); dying = false
@@ -153,7 +153,7 @@ func run():
 	var talked := false; var words := func(): var o: Vector3 = oskar.position + Vector3( 0, 1.6, 0 ); var i: Vector3 = ida.position + Vector3( 0, 1.5, 0 ); await lines_( [ [ "o02", o ], "k23", [ "i02", i ], [ "o03", o ], "k24", [ "i03", i ] ], .3 )
 	await until( func(): return me.position.distance_to( bike.position ) < 5. or onride() ); if not onride(): await words.call()
 	aim_( "Get on", bike.position + Vector3( 0, 1., 0 ) ); await until( onride ); beat = 1; bikecp = Vector3.INF; aim_( "Ride to the square", Vector3( -4, 1.2, 0 ) ); lines_( [ "q24", "k25" ] ); halb = true
-	men( [ [ Vector3( -14.5, .02, -5.6 ), 70. ], [ Vector3( -19., .02, 3.4 ), 95. ], [ Vector3( -8.5, .02, -12.4 ), 40. ], [ Vector3( -31.6, .02, -3.4 ), 85. ], [ Vector3( -9.4, .02, 13.6 ), 140. ], [ Vector3( -26., .02, 12. ), 100. ] ] ); await until( func(): return me.position.x < 30. ); save( Vector3( 21., .0, -1.2 ), -90. ); bikecp = Vector3( 23.4, 0, .6 ); bikeyaw = -90.; pack()
+	men( [ [ Vector3( -14.5, .02, -5.6 ), 70. ], [ Vector3( -19., .02, 3.4 ), 95. ], [ Vector3( -8.5, .02, -12.4 ), 40. ], [ Vector3( -31.6, .02, -3.4 ), 85. ], [ Vector3( -9.4, .02, 13.6 ), 140. ], [ Vector3( -26., .02, 12. ), 100. ] ] ); await until( func(): return me.position.x < 30. ); save( Vector3( 24.9, .0, -4.1 ), -90. ); bikecp = Vector3( 23.4, 0, .6 ); bikeyaw = -90.; pack()
 	await until( down ); halb = false; await wait( .9 ); await say( "k26" ); beat = 2; spec = []; save( Vector3( -4., .0, -8. ), -60. ); bikecp = Vector3( -1.5, 0, -3. ); aim_( "Gun truck from the north side", Vector3( -30, 2, 28 ) ); enter(); await lines_( [ "q25", "k27" ], .2 )
 	await until( func(): return raider.path.is_empty() or gunfoe != null and gunfoe.dead ); var out_ := [ [ Vector3( -23.6, .02, 14.2 ), 130. ], [ Vector3( -20.4, .02, 14.8 ), 120. ] ]; for q in out_: var f = w.foe( q[ 0 ], q[ 1 ] ); wave.append( f ); f.far_see = 62.; f.known( me.position )
 	spec = out_; target = Vector3.INF; await until( down ); with_gun = false; raider.off = true; blasts.fire( Vector3( 0, 1.1, 1.6 ), .8, 1.5, 22., 1e9, Vector2( -7, 2 ), 1.1, raider ); await wait( 1.2 ); await say( "q26" )

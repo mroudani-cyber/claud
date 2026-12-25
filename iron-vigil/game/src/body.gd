@@ -3,7 +3,7 @@ extends RefCounted
 # Space: feet at zero, y up, +z ahead, +x the body's left. Every body is one line in one sheet of numbers which the shader reads.
 const Folk := preload( "res://src/folk.gd" )
 const PEL := 0; const BEL := 1; const WAI := 2; const CHE := 3; const NEC := 4; const HEA := 5; const L := 6; const R := 14; const CLA := 0; const ARM := 1; const FOR := 2; const HAN := 3; const THI := 4; const SHA := 5; const FOO := 6; const TOE := 7
-const W := 512; const H := 96
+const W := 512; const H := 128
 static var data: PackedFloat32Array; static var sheet: ImageTexture; static var img: Image; static var used := 0; static var fresh := false; static var idle: Array[int] = []
 static func line() -> int:
 	if sheet == null: data.resize( W * H * 4 ); img = Image.create_empty( W, H, false, Image.FORMAT_RGBAF ); sheet = ImageTexture.create_from_image( img )
