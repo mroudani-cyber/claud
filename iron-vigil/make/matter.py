@@ -56,7 +56,7 @@ def beech(): return panel( 'beech', 'beech', 43, .42 )
 @recipe
 def woodpaint():  # brushed gloss paint over boards; the tint comes from the object
 	n, m = 2048, 1.2; br = noise( n, 3, 60, 700, .35, .035, 1. ) * .6 + noise( n, 4, 12, 160, .7, .05, 1. ) * .5; lump = noise( n, 5, 2, 30, 1.4 ); run = blur( ( white( n, 6 ) > .999994 ).astype( f4 ), 3, 16 ); run /= run.max() + 1e-9; dust = blur( ( white( n, 7 ) > .99990 ).astype( f4 ), .8 ); dust /= dust.max(); h = br * .000013 + lump * .00005 + dust * .00006 + run * .0002; ch = noise( n, 8, 4, 400, 1.1 ); C = np.full( ( n, n, 3 ), .80, f4 ) * ( 1 - .025 * sm( .5, 2.5, noise( n, 9, 2, 50, 1. ) )[ ..., None ] )
-	return save( 'woodpaint', C, h, np.clip( .34 + .03 * br + .04 * noise( n, 10, 3, 80, 1. ) + .10 * scratches( n, 90, 11, ( 20, 200 ), .1 ), .15, .8 ), m )
+	return save( 'woodpaint', C, h, np.clip( .34 + .010 * br + .008 * noise( n, 10, 3, 80, 1. ) + .10 * scratches( n, 90, 11, ( 20, 200 ), .1 ), .15, .8 ), m )
 
 # ---------------------------------------------------------------- walls
 @recipe
@@ -69,7 +69,7 @@ def plaster():  # rolled emulsion paint on trowelled plaster
 @recipe
 def ceiling():
 	n, m = 2048, 2.4; h = noise( n, 21, 2, 18, 1.5 ) * .0003 + noise( n, 22, 160, 700, .3 ) * .00004 + noise( n, 23, 20, 90, 1. ) * .00006; r = rng( 24 ); cr = np.zeros( ( n, n ), f4 )
-	for _ in range( 5 ): cr = np.maximum( cr, lines( n, [ walk( n, r.integers( 1e6 ), 190, 7, .34, drift=.04 ) ], 1 ) )
+	for _ in range( 0 ): cr = np.maximum( cr, lines( n, [ walk( n, r.integers( 1e6 ), 190, 7, .34, drift=.04 ) ], 1 ) )
 	stain = sm( .35, 1.7, noise( n, 25, 1, 12, 1.7 ) ); C = np.full( ( n, n, 3 ), .78, f4 ) * ( 1 - .5 * blur( cr, .6 )[ ..., None ] ); C = C * ( 1 - stain[ ..., None ] * np.array( ( .03, .05, .09 ), f4 ) ); return save( 'ceiling', C, h - blur( cr, .7 ) * .00025, np.clip( .82 + .03 * noise( n, 26, 3, 60, 1. ), .6, .97 ), m )
 def leafshape( a, L, W, bend=0., k=18, tip=1.4 ):  # outline of a leaf from its foot at 0,0 along +x
 	t = np.linspace( 0, 1, k ); w = W * np.sin( np.pi * t ** .8 ) ** tip * .5; x = t * L; y = bend * L * t * t; P = np.concatenate( [ np.stack( [ x, y + w ], 1 ), np.stack( [ x, y - w ], 1 )[ ::-1 ] ] ); c, s = np.cos( a ), np.sin( a ); return P @ np.array( ( ( c, s ), ( -s, c ) ) ), np.stack( [ x, y ], 1 ) @ np.array( ( ( c, s ), ( -s, c ) ) )

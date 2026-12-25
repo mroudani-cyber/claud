@@ -101,7 +101,7 @@ func desk() -> Vector3: return Vector3( 2.4, 3.9, 1.0 )
 const SUMMIT := Vector3( 180., 26., -900. )
 func flash():
 	blast = 0.; ball = MeshInstance3D.new(); var m := BoxMesh.new(); m.size = Vector3( 4.4, 5., 4.4 ); ball.mesh = m; cloud = ShaderMaterial.new(); cloud.shader = load( "res://fx/cloud.gdshader" ); m.material = cloud; ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; w.add_child( ball )
-	cloud.set_shader_parameter( "nz", w.city.sky.get_shader_parameter( "nz" ) ); var c: Color = w.env.fog_light_color.srgb_to_linear(); cloud.set_shader_parameter( "haze", Vector3( c.r, c.g, c.b ) ); ball.position = SUMMIT * Vector3( 1, 0, 1 ) + Vector3( 0, 350, 0 ); ball.scale = Vector3.ONE * 140.; m.custom_aabb = AABB( Vector3( -2.2, -2.5, -2.2 ), Vector3( 4.4, 5., 4.4 ) )
+	cloud.set_shader_parameter( "nz", w.city.sky.get_shader_parameter( "nz" ) ); var c: Color = w.env.fog_light_color.srgb_to_linear(); cloud.set_shader_parameter( "haze", Vector3( c.r, c.g, c.b ) ); ball.position = SUMMIT * Vector3( 1, 0, 1 ) + Vector3( 0, 470, 0 ); ball.scale = Vector3.ONE * 188.; m.custom_aabb = AABB( Vector3( -2.2, -2.5, -2.2 ), Vector3( 4.4, 5., 4.4 ) )
 	sun = DirectionalLight3D.new(); sun.light_color = Color( 1., .97, .92 ); sun.shadow_enabled = true; sun.directional_shadow_max_distance = 60.; w.add_child( sun ); sun.look_at_from_position( SUMMIT + Vector3( 0, 190, 0 ), Vector3( 9, 9, 5 ) )
 func burn( dt: float ):
 	var was := blast; blast += dt; var e := smoothstep( 0., .05, blast ) * ( exp( -( blast - .9 ) * 1.1 ) if blast > .9 else 1. ); white.color.a = clampf( e * 1.15, 0., 1. ) if blast < 6. else 0.; sun.light_energy = 60. * e; sun.visible = e > .002; cloud.set_shader_parameter( "age", blast )

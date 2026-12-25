@@ -44,7 +44,7 @@
  "ceiling": {
   "name": "ceiling",
   "m": 2.4,
-  "depth": 0.0019069663725967993,
+  "depth": 0.0019063091465795889,
   "metal": null
  },
  "clinker": {
@@ -146,7 +146,7 @@
  "metal": {
   "name": "metal",
   "m": 0.6,
-  "depth": 0.00020178873599434495,
+  "depth": 0.00020182003635636666,
   "metal": null
  },
  "metalpaint": {
