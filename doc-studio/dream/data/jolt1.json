@@ -1,0 +1,6068 @@
+{
+   "name": "Minecraft Manhunt 'UNEDITED' 5 Hunters FINALE REMATCH",
+   "shortName": "5HFR",
+   "url": "https://www.youtube.com/watch?v=Wt1J9FGGqOU",
+   "scannedBy": 688,
+   "repairedBy": 126,
+   "annotatedBy": 126,
+   "annotations": [
+      {
+         "id": "video-start",
+         "name": "Video Start",
+         "type": "POI",
+         "timecode": "00:00:00|00",
+         "stroke": {
+            "color": "#32A852",
+            "highlight": "#5BD47C",
+            "pattern": "--"
+         }
+      },
+      {
+         "id": "fake-lag-spike-1",
+         "name": "Fake Lag Spike 1",
+         "type": "cut",
+         "timecode": "00:03:05|00",
+         "stroke": {
+            "color": "#B51F0E",
+            "highlight": "#ED5240",
+            "pattern": "-"
+         },
+         "content": [
+            "There's a fabricated lag spike as he closes the crafting table to hide this cut."
+         ]
+      },
+      {
+         "id": "piglin-cut",
+         "name": "Piglin Cut",
+         "type": "cut",
+         "timecode": "00:10:39|04",
+         "stroke": {
+            "color": "#B51F0E",
+            "highlight": "#ED5240",
+            "pattern": "-"
+         },
+         "content": [
+            "Credit to 'Mayor of poundland' in:",
+            {
+               "text": "The Minecraft Forensics Server",
+               "url": "https://discord.gg/QFdcFtwhvV"
+            },
+            {
+               "text": "Link to Message",
+               "url": "https://discord.com/channels/1475414421202407456/1522889129871015978/1558692355962437717"
+            },
+            {
+               "title": "Additional Confirmation"
+            },
+            "'the zombie piglin to the middle/left of dream's inventory rotates ~30-45 degrees left when dream closes his inventory':",
+            {
+               "compare_images": [
+                  "piglin_before_brightened.png",
+                  "piglin_after.png"
+               ]
+            }
+         ]
+      },
+      {
+         "id": "the-insane-lava-play-and-cut",
+         "name": "The Insane Lava Play",
+         "type": "POI",
+         "timecode": "00:10:56|21",
+         "stroke": {
+            "color": "#FFB600",
+            "highlight": "#F7C954",
+            "pattern": "--"
+         },
+         "content": [
+            "Dream is hit into lava and has to craft and then place a door to survive."
+         ]
+      },
+      {
+         "id": "crafting-table-cut",
+         "name": "Crafting Table Cut",
+         "type": "cut",
+         "timecode": "00:14:44|30",
+         "stroke": {
+            "color": "#B51F0E",
+            "highlight": "#ED5240",
+            "pattern": "-"
+         },
+         "content": [
+            "He cut as he closed the crafting table.",
+            {
+               "title": "Additional Confirmation"
+            },
+            "The item label \"Iron Axe\" vanishes as he closes it and his axe just appears in one frame instead of being raised into place:",
+            {
+               "compare_images": [
+                  "crafting_table_cut_before_brightened.png",
+                  "crafting_table_cut_after.png"
+               ]
+            }
+         ]
+      },
+      {
+         "id": "sudden-stop-cut",
+         "name": "Sudden Stop Cut",
+         "type": "cut",
+         "timecode": "00:22:45|11",
+         "stroke": {
+            "color": "#B51F0E",
+            "highlight": "#ED5240",
+            "pattern": "-"
+         },
+         "content": [
+            "This insanely clean cut is hidden by stopping to stand still. However there is some residual momentum at all times, and yet there is no jump in the movement which shows he has some seriously sophisticated tools to help make these cuts possible. I suspect he has full data logging which allows him to perfectly replay his motion.",
+            {
+               "title": "Additional Confirmation"
+            },
+            "He was on a food level of 17 and therefore jolts should happen every 3*17+1=52 ticks or 2.6 seconds. However the jolt before and after this are only 1 second apart which should be impossible."
+         ]
+      },
+      {
+         "id": "furnace-cut",
+         "name": "Furnace Cut",
+         "type": "cut",
+         "timecode": "00:26:27|34",
+         "stroke": {
+            "color": "#B51F0E",
+            "highlight": "#ED5240",
+            "pattern": "-"
+         },
+         "content": [
+            "This cut happens as he closes the furnace.",
+            {
+               "title": "Additional Confirmation"
+            },
+            "His position suddenly changes as he closes the furnace:",
+            {
+               "compare_images": [
+                  "furnace_before_brightened.png",
+                  "furnace_after.png"
+               ]
+            }
+         ]
+      },
+      {
+         "id": "slip-into-lava",
+         "name": "Slip Into Lava",
+         "type": "POI",
+         "timecode": "00:26:44|08",
+         "stroke": {
+            "color": "#FFB600",
+            "highlight": "#F7C954",
+            "pattern": "--"
+         },
+         "content": [
+            "Dream starts collecting some blocks and ends up spleefing himself into lava, barely surviving."
+         ]
+      },
+      {
+         "id": "swap-cut",
+         "name": "Swap Cut",
+         "type": "cut",
+         "timecode": "00:27:21|31",
+         "stroke": {
+            "color": "#B51F0E",
+            "highlight": "#ED5240",
+            "pattern": "-"
+         },
+         "content": [
+            "This cut happens as he closes his inventory after swapping his sword and blocks."
+         ]
+      },
+      {
+         "id": "the-botch-job-2",
+         "name": "The Botch Job 2",
+         "type": "POI",
+         "timecode": "00:27:21|40",
+         "stroke": {
+            "color": "#FFB600",
+            "highlight": "#F7C954",
+            "pattern": "--"
+         },
+         "content": [
+            "This datapoint looks like noise but it's real. And it again becomes clear when you look at the cut before and after. After swapping his sword into his hand its item label appears. He most likely missed this the first time and had to patch it over with small section to avoid the label vanishing obviously. The cut after this happens one frame after the item text vanishes and he's just standing there waiting for it to fade out. Kind of surprising he finally noticed this one since he failed to notice the same issue with several other cuts such as the crafting table cut and iron dupe cut."
+         ]
+      },
+      {
+         "id": "sword-cut",
+         "name": "Sword Cut",
+         "type": "cut",
+         "timecode": "00:27:22|13",
+         "stroke": {
+            "color": "#B51F0E",
+            "highlight": "#ED5240",
+            "pattern": "-"
+         },
+         "content": [
+            "This is the cut used to stitch back to the original footage after the botch job. It happens in plain sight with nothing to mask it, not even one of his signature fake lag spikes.",
+            {
+               "title": "Additional Confirmation"
+            },
+            "The enchantment glint on his sword jumps and he loses half a hunger point in one frame:",
+            {
+               "compare_images": [
+                  "sword_before.png",
+                  "sword_after.png"
+               ]
+            }
+         ]
+      },
+      {
+         "id": "warped-forest-cut",
+         "name": "Warped Forest Cut",
+         "type": "cut",
+         "timecode": "00:28:44|09",
+         "stroke": {
+            "color": "#B51F0E",
+            "highlight": "#ED5240",
+            "pattern": "-"
+         },
+         "content": [
+            "This cut happens as he closes his inventory when entering the warped forest.",
+            {
+               "title": "Additional Confirmation"
+            },
+            "As he closes his inventory there is a jump in his position. I also believe the animation of the warped stem blocks (fungal tree stems) jumps, although it is quite difficult to tell under the heavy video compression.",
+            {
+               "compare_images": [
+                  "warped_before_brightened.png",
+                  "warped_after.png"
+               ]
+            }
+         ]
+      },
+      {
+         "id": "looting-cut",
+         "name": "Looting Cut",
+         "type": "cut",
+         "timecode": "00:29:56|52",
+         "stroke": {
+            "color": "#B51F0E",
+            "highlight": "#ED5240",
+            "pattern": "-"
+         },
+         "content": [
+            "This cut happens as he closes his inventory in the fortress after equipping a looting II sword.",
+            {
+               "title": "Additional Confirmation"
+            },
+            "There is no position or aim jump, however if you pay attention to the enchantment glint on all of his three iron swords (why does he have that many lol) they jump as he closes his inventory. Specifically the right half of the horizontal hilt grip bar in the bottom left corner gets brighter.",
+            {
+               "compare_images": [
+                  "fortress_before.png",
+                  "fortress_after.png"
+               ],
+               "pixelated": true
+            }
+         ]
+      },
+      {
+         "id": "mushroom-cut",
+         "name": "Mushroom Cut",
+         "type": "cut",
+         "timecode": "00:55:18|43",
+         "stroke": {
+            "color": "#B51F0E",
+            "highlight": "#ED5240",
+            "pattern": "-"
+         },
+         "content": [
+            "The exact placement of this cut is hard to find ironically because he ate some mushroom stew which gave him saturation for a while. But the cut is almost certainly as he closes his inventory randomly after stopping to face the wall and stare at a mushroom. The cut is seamless but it does feel awfully sudden that he jumps immediately one frame after closing his inventory despite appearing to be afk in his inventory."
+         ]
+      },
+      {
+         "id": "digging-cut",
+         "name": "Digging Cut",
+         "type": "cut",
+         "timecode": "00:58:37|11",
+         "stroke": {
+            "color": "#B51F0E",
+            "highlight": "#ED5240",
+            "pattern": "-"
+         },
+         "content": [
+            "This cut happens as he closes his inventory after digging down while being pursued by the hunters.",
+            {
+               "title": "Additional Confirmation"
+            },
+            "A fire resistance particle appears for a single frame as he closes his inventory:",
+            {
+               "compare_images": [
+                  "digging_before.png",
+                  "digging_during.png",
+                  "digging_after.png"
+               ]
+            },
+            "This is not possible as animated textures like particles change animation frames every tick and at 60fps it should change every 60/20=3 frames. So there should be no way for a single frame to have a particle appear and then disappear immediately the next frame."
+         ]
+      },
+      {
+         "id": "iron-dupe-cut",
+         "name": "Iron Dupe Cut",
+         "type": "cut",
+         "timecode": "01:04:22|16",
+         "stroke": {
+            "color": "#B51F0E",
+            "highlight": "#ED5240",
+            "pattern": "-"
+         },
+         "content": [
+            "It's honestly a miracle nobody noticed this cut sooner, it's so bad. It has actually been known he duplicated iron here, but people always just thought it was a bug and never realised it was a cut with a save state taken at the wrong time causing a rollback.",
+            {
+               "title": "Additional Confirmation"
+            },
+            [
+               [
+                  "First of all he somehow takes the same 6 iron ingots out of the furnace twice:",
+                  {
+                     "compare_images": [
+                        "iron_dupe_1.png",
+                        "iron_dupe_2.png"
+                     ]
+                  },
+                  "But once you see the cut itself you can't unsee it:",
+                  {
+                     "compare_images": [
+                        "iron_cut_before.png",
+                        "iron_cut_after.png"
+                     ]
+                  },
+                  "Let's count everything wrong with this image: First of all most obviously, the entire label \"Iron Ingot\" just fully disappears, the iron in his hand jumps, then there's the aim jump, then also the furnace particles jump, and finally a vingette appears which you can just barely see in the corners."
+               ],
+               [
+                  "Bro really thought he was slick 😭. Well I suppose he was given it took so long to find it and only because we were specifically looking for cuts."
+               ]
+            ]
+         ]
+      },
+      {
+         "id": "bedrock-cut",
+         "name": "Bedrock Cut",
+         "type": "cut",
+         "timecode": "01:18:25|20",
+         "stroke": {
+            "color": "#B51F0E",
+            "highlight": "#ED5240",
+            "pattern": "-"
+         },
+         "content": [
+            "This cut happens as he closes his inventory as he's working on his bedrock breaking machine.",
+            {
+               "title": "Additional Confirmation"
+            },
+            "Sapnap's \"Take Aim\" achievement vanishes as he closes his inventory and both his shield and pickaxe quite obviously jump:",
+            {
+               "compare_images": [
+                  "bedrock_before_brightened.png",
+                  "bedrock_after.png"
+               ]
+            }
+         ]
+      },
+      {
+         "id": "the-first-uncut-with-one-cut-in-it-cut",
+         "name": "'The First Uncut with One Cut in it' Cut",
+         "type": "cut",
+         "timecode": "01:20:02|26",
+         "stroke": {
+            "color": "#B51F0E",
+            "highlight": "#ED5240",
+            "pattern": "-"
+         },
+         "content": [
+            "Ironically this cut happens just as George is jokingly pleading with Dream to cut out him going crazy and mucking around. Saying \"I've taken my funny pills today\" before realising it sounds weird and saying \"Don't leave that in\" with Dream explaining \"We're doing an uncut right? I'm pretty sure\" (well I wouldn't be so sure) \"Just edit that bit out; the first uncut with one cut in it\" and then Dream cuts as soon as he closes his inventory after George says that line which is just diabolical.",
+            {
+               "title": "Additional Confirmation"
+            },
+            "It's not even hidden very well, the \"Piston\" item label vanishes as he closes his inventory:",
+            {
+               "compare_images": [
+                  "uncut_before_brightened.png",
+                  "uncut_after.png"
+               ]
+            }
+         ]
+      },
+      {
+         "id": "fake-lag-spike-2",
+         "name": "Fake Lag Spike 2",
+         "type": "cut",
+         "timecode": "01:21:58|39",
+         "stroke": {
+            "color": "#B51F0E",
+            "highlight": "#ED5240",
+            "pattern": "-"
+         }
+      },
+      {
+         "id": "void-pearl-clutch",
+         "name": "Void Pearl Clutch",
+         "type": "POI",
+         "timecode": "01:23:41|22",
+         "stroke": {
+            "color": "#FFB600",
+            "highlight": "#F7C954",
+            "pattern": "--"
+         },
+         "content": [
+            "In this clutch Dream is hit into his own void trap and has to quickly pearl out to survive. However he cut just before it with a fake lag spike to redo it multiple times until he got it right. The uptime delta of the lag spike cut before this is an hour and five minutes, the largest of any cut in this video. This means it took him over an hour of attempts until he got this clutch right which is insane when you consider the fact each attempt likely would've taken less than 5 minutes so it probably took over a dozen tries."
+         ]
+      },
+      {
+         "id": "fake-lag-spike-3",
+         "name": "Fake Lag Spike 3",
+         "type": "cut",
+         "timecode": "01:29:22|15",
+         "stroke": {
+            "color": "#B51F0E",
+            "highlight": "#ED5240",
+            "pattern": "-"
+         },
+         "content": [
+            {
+               "title": "Additional Confirmation"
+            },
+            "When making the freeze-frame of the lag he accidentally froze on the frame before the last frame, time travelling a frame into the past. To try to make it look more realistic he does a few short freezes but doesn't actually cut out the footage meaning it just actually pauses and resumes where it left off instead of actually jumping and catching up. This doesn't really make logical sense when you consider the fact they're talking the whole time and the audio stays perfectly synced."
+         ]
+      },
+      {
+         "id": "taiga-cut",
+         "name": "Taiga Cut",
+         "type": "cut",
+         "timecode": "01:33:46|10",
+         "stroke": {
+            "color": "#B51F0E",
+            "highlight": "#ED5240",
+            "pattern": "-"
+         },
+         "content": [
+            "This cut happens as he's towering up with black wool blocks.",
+            {
+               "title": "Additional Confirmation"
+            },
+            "The wool item label disappears during the cut:",
+            {
+               "compare_images": [
+                  "taiga_before.png",
+                  "taiga_after.png"
+               ]
+            },
+            "Shoutout to Dream for telling us we got this wrong, leading to us looking a little closer and finding the correct spot."
+         ]
+      },
+      {
+         "id": "fake-lag-spike-4",
+         "name": "Fake Lag Spike 4",
+         "type": "cut",
+         "timecode": "01:34:18|47",
+         "stroke": {
+            "color": "#B51F0E",
+            "highlight": "#ED5240",
+            "pattern": "-"
+         },
+         "content": [
+            "I mean this just feels excessive at this point, it hasn't even been a minute since the last cut."
+         ]
+      },
+      {
+         "id": "yaw-cut",
+         "name": "Yaw Cut",
+         "type": "cut",
+         "timecode": "01:36:34|11",
+         "stroke": {
+            "color": "#B51F0E",
+            "highlight": "#ED5240",
+            "pattern": "-"
+         },
+         "content": [
+            "This cut happens as he closes his inventory when digging down towards the stronghold and to escape the hunters.",
+            {
+               "title": "Additional Confirmation"
+            },
+            "Dream has a custom debug (F3) menu in the top left which shows XYZ Yaw Pitch. However the interesting thing about his mod as we see earlier on is that it's cumulative rather than wrapped, if you do a 360 then instead of returning to zero it just keeps counting until you close it. While heading into a cave just before this he turns around to block himself in:",
+            {
+               "timestamp": "01:36:08|26"
+            },
+            "This ends up winding his yaw all the way to around 330° before digging down and eventually pushing it past 360° in an escape maneuver:",
+            {
+               "timestamp": "01:36:23|51"
+            },
+            "As the cut happens shortly after this his yaw starts at 408.5° but then suddenly unwinds by exactly 360° to 48.5° in a single frame. He also instantly switches from his pickaxe to obsidian in a single frame without the usual item equipping raising animation playing:",
+            {
+               "compare_images": [
+                  "yaw_before_brightened.png",
+                  "yaw_after.png"
+               ]
+            }
+         ]
+      },
+      {
+         "id": "end-pillar-cut",
+         "name": "End Pillar Cut",
+         "type": "cut",
+         "timecode": "01:39:37|59",
+         "stroke": {
+            "color": "#B51F0E",
+            "highlight": "#ED5240",
+            "pattern": "-"
+         },
+         "content": [
+            "This cut almost certainly happens as he closes his inventory here. While it is seamless and there is a large window it could be in due to saturation, it pretty much couldn't be anywhere else as every other time there was stuff going on in the background. He turns away to face the pillar to open his inventory which makes no sense other than in the context of wanting to make sure the hunters nametags are out of frame to make the cut seamless, then he opens his inventory for no reason at all and turns back around."
+         ]
+      },
+      {
+         "id": "enderman-cut",
+         "name": "Enderman Cut",
+         "type": "cut",
+         "timecode": "01:41:24|21",
+         "stroke": {
+            "color": "#B51F0E",
+            "highlight": "#ED5240",
+            "pattern": "-"
+         },
+         "content": [
+            "This cut happens as he opens and closes his inventory where two endermen suddenly appear in a single frame. As he continues to build up, dozens of endermen appear in frame which clearly weren't there before.",
+            {
+               "compare_images": [
+                  "enderman_before_brightened.png",
+                  "enderman_after.png"
+               ]
+            }
+         ]
+      },
+      {
+         "id": "f5-cut",
+         "name": "F5 Cut (Misidentified)",
+         "type": "POI",
+         "timecode": "01:43:23|42",
+         "stroke": {
+            "color": "#B51F0E",
+            "highlight": "#ED5240",
+            "pattern": "--"
+         },
+         "content": [
+            "It turns out due to a single stray jolt having two matches we mistakenly thought the cut was here during an F5 transition. It turns out the cut we were looking for actually happened earlier."
+         ]
+      },
+      {
+         "id": "video-end",
+         "name": "Video End",
+         "type": "POI",
+         "timecode": "01:46:36|44",
+         "stroke": {
+            "color": "#32A852",
+            "highlight": "#5BD47C",
+            "pattern": "--"
+         }
+      }
+   ],
+   "jolts": [
+      {
+         "timecode": "00:00:31|13",
+         "uptime": 36173,
+         "joltCode": "20 0+-++--00+"
+      },
+      {
+         "timecode": "00:00:34|49",
+         "uptime": 36245,
+         "joltCode": "18 ---+-+0++0"
+      },
+      {
+         "timecode": "00:00:37|33",
+         "uptime": 36300,
+         "joltCode": "18 -++00+-0-+"
+      },
+      {
+         "timecode": "00:00:40|28",
+         "uptime": 36358,
+         "joltCode": "16 000+-+-++-"
+      },
+      {
+         "timecode": "00:00:42|56",
+         "uptime": 36407,
+         "joltCode": "16 +++--0-+0-"
+      },
+      {
+         "timecode": "00:00:45|21",
+         "uptime": 36456,
+         "joltCode": "16 -++0-+-00-"
+      },
+      {
+         "timecode": "00:00:47|48",
+         "uptime": 36505,
+         "joltCode": "16 -++-+-+-00"
+      },
+      {
+         "timecode": "00:00:51|03",
+         "uptime": 36570,
+         "joltCode": "15 +0-+0-0+++"
+      },
+      {
+         "timecode": "00:00:53|22",
+         "uptime": 36616,
+         "joltCode": "15 -+-+0-+0-+"
+      },
+      {
+         "timecode": "00:00:55|39",
+         "uptime": 36662,
+         "joltCode": "15 +-00+00++-"
+      },
+      {
+         "timecode": "00:00:57|58",
+         "uptime": 36708,
+         "joltCode": "15 --+00+0+-+"
+      },
+      {
+         "timecode": "00:01:00|49",
+         "uptime": 36765,
+         "joltCode": "14 --+0-0+++0"
+      },
+      {
+         "timecode": "00:01:05|08",
+         "uptime": 36851,
+         "joltCode": "14 0+-++000-+"
+      },
+      {
+         "timecode": "00:01:08|35",
+         "uptime": 36920,
+         "joltCode": "13 -0-0-00++-"
+      },
+      {
+         "timecode": "00:01:10|34",
+         "uptime": 36960,
+         "joltCode": "13 0++-0+--++"
+      },
+      {
+         "timecode": "00:01:12|33",
+         "uptime": 37000,
+         "joltCode": "13 -0--0-+0-+"
+      },
+      {
+         "timecode": "00:01:14|34",
+         "uptime": 37040,
+         "joltCode": "13 0-+0000-+-"
+      },
+      {
+         "timecode": "00:01:16|16",
+         "uptime": 37074,
+         "joltCode": "12 +-0---0+00"
+      },
+      {
+         "timecode": "00:01:19|57",
+         "uptime": 37148,
+         "joltCode": "12 -0+-+++---"
+      },
+      {
+         "timecode": "00:01:21|48",
+         "uptime": 37185,
+         "joltCode": "12 00--0-++-+"
+      },
+      {
+         "timecode": "00:01:23|39",
+         "uptime": 37222,
+         "joltCode": "12 -0-+-+00+0"
+      },
+      {
+         "timecode": "00:01:25|46",
+         "uptime": 37264,
+         "joltCode": "11 +0+00+--++"
+      },
+      {
+         "timecode": "00:01:27|28",
+         "uptime": 37298,
+         "joltCode": "11 0+0+0+0---"
+      },
+      {
+         "timecode": "00:01:29|10",
+         "uptime": 37332,
+         "joltCode": "11 -+0+---0+0"
+      },
+      {
+         "timecode": "00:01:32|34",
+         "uptime": 37400,
+         "joltCode": "11 -0+-0-00-+"
+      },
+      {
+         "timecode": "00:01:36|31",
+         "uptime": 37479,
+         "joltCode": "10 00+----0+0"
+      },
+      {
+         "timecode": "00:01:38|04",
+         "uptime": 37510,
+         "joltCode": "10 +0+0-0---0"
+      },
+      {
+         "timecode": "00:01:39|36",
+         "uptime": 37541,
+         "joltCode": "10 -0+000-0--"
+      },
+      {
+         "timecode": "00:01:42|44",
+         "uptime": 37603,
+         "joltCode": "10 0-+00-+++0"
+      },
+      {
+         "timecode": "00:01:44|16",
+         "uptime": 37634,
+         "joltCode": "10 0+0----0-0"
+      },
+      {
+         "timecode": "00:01:46|58",
+         "uptime": 37688,
+         "joltCode": "9 +0+0+0--00"
+      },
+      {
+         "timecode": "00:01:48|21",
+         "uptime": 37716,
+         "joltCode": "9 --+-0+-+00"
+      },
+      {
+         "timecode": "00:01:51|10",
+         "uptime": 37772,
+         "joltCode": "9 -++-+0-+00"
+      },
+      {
+         "timecode": "00:01:53|57",
+         "uptime": 37828,
+         "joltCode": "9 +++0-000+0"
+      },
+      {
+         "timecode": "00:01:55|03",
+         "uptime": 37850,
+         "joltCode": "8 0000++0-++"
+      },
+      {
+         "timecode": "00:02:00|03",
+         "uptime": 37950,
+         "joltCode": "8 000-0-+---"
+      },
+      {
+         "timecode": "00:02:01|20",
+         "uptime": 37975,
+         "joltCode": "8 ++000+0-0-"
+      },
+      {
+         "timecode": "00:02:02|34",
+         "uptime": 38000,
+         "joltCode": "8 0-+000-0++"
+      },
+      {
+         "timecode": "00:02:05|03",
+         "uptime": 38050,
+         "joltCode": "8 0++0000-+-"
+      },
+      {
+         "timecode": "00:02:06|21",
+         "uptime": 38075,
+         "joltCode": "8H ++-0+-00--"
+      },
+      {
+         "timecode": "00:02:24|05",
+         "uptime": 38430,
+         "joltCode": "20 +-+-+0--+0"
+      },
+      {
+         "timecode": "00:02:28|09",
+         "uptime": 38512,
+         "joltCode": "19 -++0+00-0+"
+      },
+      {
+         "timecode": "00:02:31|46",
+         "uptime": 38584,
+         "joltCode": "17 ++0+--0--0"
+      },
+      {
+         "timecode": "00:02:34|22",
+         "uptime": 38636,
+         "joltCode": "17 -0-0-0+--+"
+      },
+      {
+         "timecode": "00:02:36|58",
+         "uptime": 38688,
+         "joltCode": "17 0----0++0+"
+      },
+      {
+         "timecode": "00:02:38|04",
+         "uptime": 38710,
+         "joltCode": "16 -0000+0+--"
+      },
+      {
+         "timecode": "00:02:40|31",
+         "uptime": 38759,
+         "joltCode": "16 --+-++-+00"
+      },
+      {
+         "timecode": "00:02:48|28",
+         "uptime": 38918,
+         "joltCode": "20 --+00--+-0"
+      },
+      {
+         "timecode": "00:02:54|16",
+         "uptime": 39034,
+         "joltCode": "19 0+++-0++0-"
+      },
+      {
+         "timecode": "00:02:57|45",
+         "uptime": 39104,
+         "joltCode": "17 ++-0-00+--"
+      },
+      {
+         "timecode": "00:03:07|03",
+         "uptime": 51220,
+         "joltCode": "17 +--000---0"
+      },
+      {
+         "timecode": "00:03:09|39",
+         "uptime": 51272,
+         "joltCode": "17 --+-++00+0"
+      },
+      {
+         "timecode": "00:03:12|14",
+         "uptime": 51324,
+         "joltCode": "17 +0-++00-++"
+      },
+      {
+         "timecode": "00:03:14|50",
+         "uptime": 51376,
+         "joltCode": "17 -+0+0-0+-0"
+      },
+      {
+         "timecode": "00:03:17|26",
+         "uptime": 51428,
+         "joltCode": "17 +00--+0--0"
+      },
+      {
+         "timecode": "00:03:20|02",
+         "uptime": 51480,
+         "joltCode": "17 0-+++-+-0-"
+      },
+      {
+         "timecode": "00:03:35|42",
+         "uptime": 51793,
+         "joltCode": "16 ++0--00+-+"
+      },
+      {
+         "timecode": "00:03:38|09",
+         "uptime": 51842,
+         "joltCode": "16 0+-0-++0++"
+      },
+      {
+         "timecode": "00:03:40|37",
+         "uptime": 51891,
+         "joltCode": "16 00+++0-0+0"
+      },
+      {
+         "timecode": "00:03:43|03",
+         "uptime": 51940,
+         "joltCode": "16 --+0--0000"
+      },
+      {
+         "timecode": "00:03:45|29",
+         "uptime": 51989,
+         "joltCode": "16 -0-+0-0--+"
+      },
+      {
+         "timecode": "00:03:47|56",
+         "uptime": 52038,
+         "joltCode": "16 -0-0-0+-+0"
+      },
+      {
+         "timecode": "00:03:51|57",
+         "uptime": 52118,
+         "joltCode": "15 0++---000-"
+      },
+      {
+         "timecode": "00:03:54|16",
+         "uptime": 52164,
+         "joltCode": "15 +-+-00+-++"
+      },
+      {
+         "timecode": "00:03:58|51",
+         "uptime": 52256,
+         "joltCode": "15 +-+0+00--0"
+      },
+      {
+         "timecode": "00:04:12|38",
+         "uptime": 52532,
+         "joltCode": "15 -0--00+0+-"
+      },
+      {
+         "timecode": "00:04:17|15",
+         "uptime": 52624,
+         "joltCode": "15 00++--+---"
+      },
+      {
+         "timecode": "00:04:19|32",
+         "uptime": 52670,
+         "joltCode": "15 0--0+0+-+-"
+      },
+      {
+         "timecode": "00:04:24|10",
+         "uptime": 52762,
+         "joltCode": "15 +----+0++-"
+      },
+      {
+         "timecode": "00:04:28|44",
+         "uptime": 52854,
+         "joltCode": "15 ++-000-0-0"
+      },
+      {
+         "timecode": "00:04:31|03",
+         "uptime": 52900,
+         "joltCode": "15 +0-+000++-"
+      },
+      {
+         "timecode": "00:04:45|39",
+         "uptime": 53192,
+         "joltCode": "20 -0+--++0+-"
+      },
+      {
+         "timecode": "00:04:48|14",
+         "uptime": 53244,
+         "joltCode": "19 +0-+--00-+"
+      },
+      {
+         "timecode": "00:04:51|09",
+         "uptime": 53302,
+         "joltCode": "19 --0-0+00++"
+      },
+      {
+         "timecode": "00:04:53|38",
+         "uptime": 53352,
+         "joltCode": "17 -0+00-0---"
+      },
+      {
+         "timecode": "00:07:18|09",
+         "uptime": 56242,
+         "joltCode": "20 -0+0++-0+0"
+      },
+      {
+         "timecode": "00:07:24|15",
+         "uptime": 56364,
+         "joltCode": "20 -+--+-+-00"
+      },
+      {
+         "timecode": "00:07:30|22",
+         "uptime": 56486,
+         "joltCode": "20 00++-0+++-"
+      },
+      {
+         "timecode": "00:07:48|03",
+         "uptime": 56840,
+         "joltCode": "19 ++0+0+0-0+"
+      },
+      {
+         "timecode": "00:07:53|50",
+         "uptime": 56956,
+         "joltCode": "19 -0+--+-0+-"
+      },
+      {
+         "timecode": "00:08:02|33",
+         "uptime": 57130,
+         "joltCode": "19 +-0+0-+-0+"
+      },
+      {
+         "timecode": "00:08:05|26",
+         "uptime": 57188,
+         "joltCode": "19 +-0-+00-0+"
+      },
+      {
+         "timecode": "00:08:08|48",
+         "uptime": 57255,
+         "joltCode": "18 000--+-00+"
+      },
+      {
+         "timecode": "00:08:11|32",
+         "uptime": 57310,
+         "joltCode": "18 -0+0++-+0-"
+      },
+      {
+         "timecode": "00:08:19|02",
+         "uptime": 57460,
+         "joltCode": "17 0+0-+0-+00"
+      },
+      {
+         "timecode": "00:08:21|39",
+         "uptime": 57512,
+         "joltCode": "17 0-+0+++--0"
+      },
+      {
+         "timecode": "00:08:24|14",
+         "uptime": 57564,
+         "joltCode": "17 00--++++0+"
+      },
+      {
+         "timecode": "00:08:26|50",
+         "uptime": 57616,
+         "joltCode": "17 -++00--0+0"
+      },
+      {
+         "timecode": "00:08:32|09",
+         "uptime": 57722,
+         "joltCode": "16 0+0-+-00-+"
+      },
+      {
+         "timecode": "00:08:34|35",
+         "uptime": 57771,
+         "joltCode": "16 --00+-+-0+"
+      },
+      {
+         "timecode": "00:08:37|02",
+         "uptime": 57820,
+         "joltCode": "16 +--+--0-++"
+      },
+      {
+         "timecode": "00:08:39|29",
+         "uptime": 57869,
+         "joltCode": "16 000+-+++0+"
+      },
+      {
+         "timecode": "00:08:48|40",
+         "uptime": 58052,
+         "joltCode": "15 +++--00+--"
+      },
+      {
+         "timecode": "00:08:50|57",
+         "uptime": 58098,
+         "joltCode": "15 +0-++-+0+-"
+      },
+      {
+         "timecode": "00:08:52|51",
+         "uptime": 58136,
+         "joltCode": "14 +0-0-+-+--"
+      },
+      {
+         "timecode": "00:08:54|59",
+         "uptime": 58179,
+         "joltCode": "14 -+00++0+0+"
+      },
+      {
+         "timecode": "00:08:57|10",
+         "uptime": 58222,
+         "joltCode": "14 +0+--+0-0-"
+      },
+      {
+         "timecode": "00:08:59|18",
+         "uptime": 58265,
+         "joltCode": "14H -++0++00--"
+      },
+      {
+         "timecode": "00:09:01|27",
+         "uptime": 58308,
+         "joltCode": "14H +-0+++----"
+      },
+      {
+         "timecode": "00:09:04|03",
+         "uptime": 58360,
+         "joltCode": "13H ---00--+++"
+      },
+      {
+         "timecode": "00:09:06|02",
+         "uptime": 58400,
+         "joltCode": "13H --+--++00+"
+      },
+      {
+         "timecode": "00:09:08|03",
+         "uptime": 58440,
+         "joltCode": "13H -00++0--0-"
+      },
+      {
+         "timecode": "00:09:10|02",
+         "uptime": 58480,
+         "joltCode": "13H +0000+++--"
+      },
+      {
+         "timecode": "00:09:25|48",
+         "uptime": 58795,
+         "joltCode": "18 -+-+++-+-0"
+      },
+      {
+         "timecode": "00:09:28|33",
+         "uptime": 58850,
+         "joltCode": "18 -+-+-00--+"
+      },
+      {
+         "timecode": "00:09:29|15",
+         "uptime": 58864,
+         "joltCode": "17 --0-0-+0-0"
+      },
+      {
+         "timecode": "00:09:31|51",
+         "uptime": 58916,
+         "joltCode": "17 +-+-+++00-"
+      },
+      {
+         "timecode": "00:11:54|23",
+         "uptime": 74481,
+         "joltCode": "20H -0+--0--00"
+      },
+      {
+         "timecode": "00:12:09|38",
+         "uptime": 74786,
+         "joltCode": "20 00+-0+-+-+"
+      },
+      {
+         "timecode": "00:12:12|42",
+         "uptime": 74847,
+         "joltCode": "20 +-+0+00+0+"
+      },
+      {
+         "timecode": "00:12:14|15",
+         "uptime": 74878,
+         "joltCode": "19 00-----+0+"
+      },
+      {
+         "timecode": "00:12:49|18",
+         "uptime": 75579,
+         "joltCode": "20 0++++00-0-"
+      },
+      {
+         "timecode": "00:12:51|56",
+         "uptime": 75632,
+         "joltCode": "19 +0-0--+0+0"
+      },
+      {
+         "timecode": "00:12:54|51",
+         "uptime": 75690,
+         "joltCode": "19 --+0--+0++"
+      },
+      {
+         "timecode": "00:12:55|58",
+         "uptime": 75712,
+         "joltCode": "17 --+-00+--0"
+      },
+      {
+         "timecode": "00:13:07|36",
+         "uptime": 75945,
+         "joltCode": "20 -00-++0-00"
+      },
+      {
+         "timecode": "00:13:12|15",
+         "uptime": 76038,
+         "joltCode": "19 -00+000+--"
+      },
+      {
+         "timecode": "00:13:16|44",
+         "uptime": 76128,
+         "joltCode": "17 -00---+0+0"
+      },
+      {
+         "timecode": "00:13:19|20",
+         "uptime": 76180,
+         "joltCode": "17 +--+-+0+--"
+      },
+      {
+         "timecode": "00:13:21|56",
+         "uptime": 76232,
+         "joltCode": "17 0++-00--0+"
+      },
+      {
+         "timecode": "00:13:24|33",
+         "uptime": 76284,
+         "joltCode": "17 0+0-00++0+"
+      },
+      {
+         "timecode": "00:13:27|09",
+         "uptime": 76336,
+         "joltCode": "17 -++--0-000"
+      },
+      {
+         "timecode": "00:13:29|45",
+         "uptime": 76388,
+         "joltCode": "17 0+00+-0++-"
+      },
+      {
+         "timecode": "00:13:34|57",
+         "uptime": 76492,
+         "joltCode": "17 0-00+00+++"
+      },
+      {
+         "timecode": "00:13:37|34",
+         "uptime": 76544,
+         "joltCode": "17 0--0--000+"
+      },
+      {
+         "timecode": "00:13:42|45",
+         "uptime": 76648,
+         "joltCode": "17 -000---+0-"
+      },
+      {
+         "timecode": "00:15:38|33",
+         "uptime": 88877,
+         "joltCode": "20H --00+--0+0"
+      },
+      {
+         "timecode": "00:15:40|24",
+         "uptime": 88914,
+         "joltCode": "19H +-+--+00+0"
+      },
+      {
+         "timecode": "00:15:57|49",
+         "uptime": 89262,
+         "joltCode": "19 0-+00+-++-"
+      },
+      {
+         "timecode": "00:16:04|06",
+         "uptime": 89388,
+         "joltCode": "17 +-0---000-"
+      },
+      {
+         "timecode": "00:16:06|42",
+         "uptime": 89440,
+         "joltCode": "17 +0+-0++---"
+      },
+      {
+         "timecode": "00:16:11|54",
+         "uptime": 89544,
+         "joltCode": "17 ---+0+0-++"
+      },
+      {
+         "timecode": "00:16:14|30",
+         "uptime": 89596,
+         "joltCode": "17 +++0--0000"
+      },
+      {
+         "timecode": "00:16:19|43",
+         "uptime": 89700,
+         "joltCode": "17 +0-+0+--0-"
+      },
+      {
+         "timecode": "00:16:22|19",
+         "uptime": 89752,
+         "joltCode": "17 0-+00+--+-"
+      },
+      {
+         "timecode": "00:16:24|55",
+         "uptime": 89804,
+         "joltCode": "17 -+-00-+0-0"
+      },
+      {
+         "timecode": "00:16:36|30",
+         "uptime": 90036,
+         "joltCode": "20 00-+-+--+0"
+      },
+      {
+         "timecode": "00:16:39|34",
+         "uptime": 90097,
+         "joltCode": "20 -0-+-++-0-"
+      },
+      {
+         "timecode": "00:16:41|19",
+         "uptime": 90132,
+         "joltCode": "19 -0++0-0+-0"
+      },
+      {
+         "timecode": "00:16:45|42",
+         "uptime": 90220,
+         "joltCode": "17 0+--0---0+"
+      },
+      {
+         "timecode": "00:16:48|18",
+         "uptime": 90272,
+         "joltCode": "17 -000-+0+0-"
+      },
+      {
+         "timecode": "00:16:50|54",
+         "uptime": 90324,
+         "joltCode": "17 +0-0--0+00"
+      },
+      {
+         "timecode": "00:16:53|31",
+         "uptime": 90376,
+         "joltCode": "17 +0++0+-000"
+      },
+      {
+         "timecode": "00:16:54|57",
+         "uptime": 90405,
+         "joltCode": "16 00---+--+0"
+      },
+      {
+         "timecode": "00:16:59|52",
+         "uptime": 90503,
+         "joltCode": "16 00-+-0++0+"
+      },
+      {
+         "timecode": "00:17:02|19",
+         "uptime": 90552,
+         "joltCode": "16 +0--0+00+-"
+      },
+      {
+         "timecode": "00:17:07|12",
+         "uptime": 90650,
+         "joltCode": "16 00-++++0+-"
+      },
+      {
+         "timecode": "00:17:09|39",
+         "uptime": 90699,
+         "joltCode": "16 0-++000+0-"
+      },
+      {
+         "timecode": "00:17:10|18",
+         "uptime": 90712,
+         "joltCode": "15 -+-000--0+"
+      },
+      {
+         "timecode": "00:17:12|37",
+         "uptime": 90758,
+         "joltCode": "15 000-0-++0-"
+      },
+      {
+         "timecode": "00:18:20|12",
+         "uptime": 92110,
+         "joltCode": "20 ++---+++0-"
+      },
+      {
+         "timecode": "00:18:23|42",
+         "uptime": 92180,
+         "joltCode": "18 0+00++--0-"
+      },
+      {
+         "timecode": "00:18:27|06",
+         "uptime": 92248,
+         "joltCode": "17 +-+0+-+000"
+      },
+      {
+         "timecode": "00:18:29|43",
+         "uptime": 92300,
+         "joltCode": "17 -00-0++-++"
+      },
+      {
+         "timecode": "00:18:32|57",
+         "uptime": 92365,
+         "joltCode": "16 0-+0+-+0+-"
+      },
+      {
+         "timecode": "00:18:35|24",
+         "uptime": 92414,
+         "joltCode": "16 +00-0-++00"
+      },
+      {
+         "timecode": "00:18:40|01",
+         "uptime": 92506,
+         "joltCode": "15 +++0000+0+"
+      },
+      {
+         "timecode": "00:18:42|18",
+         "uptime": 92552,
+         "joltCode": "15 -----000+0"
+      },
+      {
+         "timecode": "00:18:46|55",
+         "uptime": 92644,
+         "joltCode": "15 ---+0+-0-0"
+      },
+      {
+         "timecode": "00:18:49|12",
+         "uptime": 92690,
+         "joltCode": "15 -+0-0+00--"
+      },
+      {
+         "timecode": "00:18:50|07",
+         "uptime": 92708,
+         "joltCode": "14 0--+++0000"
+      },
+      {
+         "timecode": "00:18:52|15",
+         "uptime": 92751,
+         "joltCode": "14 0-++00-+--"
+      },
+      {
+         "timecode": "00:18:54|25",
+         "uptime": 92794,
+         "joltCode": "14 0+0+--0+++"
+      },
+      {
+         "timecode": "00:18:56|33",
+         "uptime": 92837,
+         "joltCode": "14 000+-++---"
+      },
+      {
+         "timecode": "00:18:58|43",
+         "uptime": 92880,
+         "joltCode": "14 -+00-0-0-+"
+      },
+      {
+         "timecode": "00:19:04|43",
+         "uptime": 93000,
+         "joltCode": "13 00-0+-00-+"
+      },
+      {
+         "timecode": "00:19:06|42",
+         "uptime": 93040,
+         "joltCode": "13 ++--++0-0-"
+      },
+      {
+         "timecode": "00:19:08|42",
+         "uptime": 93080,
+         "joltCode": "13 ++0+-+000-"
+      },
+      {
+         "timecode": "00:19:10|44",
+         "uptime": 93120,
+         "joltCode": "13 +-+-+-0-0-"
+      },
+      {
+         "timecode": "00:19:12|42",
+         "uptime": 93160,
+         "joltCode": "13 ++-+0-0-+0"
+      },
+      {
+         "timecode": "00:19:14|44",
+         "uptime": 93200,
+         "joltCode": "13 -0+-+00+--"
+      },
+      {
+         "timecode": "00:19:16|43",
+         "uptime": 93240,
+         "joltCode": "13 0--+-0++-+"
+      },
+      {
+         "timecode": "00:19:18|42",
+         "uptime": 93280,
+         "joltCode": "13 -0++0+000+"
+      },
+      {
+         "timecode": "00:19:20|43",
+         "uptime": 93320,
+         "joltCode": "13 0+0+--+00+"
+      },
+      {
+         "timecode": "00:19:25|58",
+         "uptime": 93425,
+         "joltCode": "12 -0+-+0000-"
+      },
+      {
+         "timecode": "00:19:27|49",
+         "uptime": 93462,
+         "joltCode": "12 --++0+0+--"
+      },
+      {
+         "timecode": "00:19:29|39",
+         "uptime": 93499,
+         "joltCode": "12 0-0+-+-00-"
+      },
+      {
+         "timecode": "00:19:31|30",
+         "uptime": 93536,
+         "joltCode": "12 +-0+-+--+0"
+      },
+      {
+         "timecode": "00:19:33|21",
+         "uptime": 93573,
+         "joltCode": "12 -00+0-+00-"
+      },
+      {
+         "timecode": "00:19:38|12",
+         "uptime": 93670,
+         "joltCode": "11H ++0+00--00"
+      },
+      {
+         "timecode": "00:19:39|54",
+         "uptime": 93704,
+         "joltCode": "11H +0++0--0+0"
+      },
+      {
+         "timecode": "00:19:41|36",
+         "uptime": 93738,
+         "joltCode": "11H 0+-++-0-++"
+      },
+      {
+         "timecode": "00:20:00|52",
+         "uptime": 94123,
+         "joltCode": "20 +0--+00+--"
+      },
+      {
+         "timecode": "00:20:04|19",
+         "uptime": 94192,
+         "joltCode": "19 +--0--+0+0"
+      },
+      {
+         "timecode": "00:20:08|31",
+         "uptime": 94276,
+         "joltCode": "17 00-+00---+"
+      },
+      {
+         "timecode": "00:20:10|58",
+         "uptime": 94325,
+         "joltCode": "16 00+--0+-00"
+      },
+      {
+         "timecode": "00:20:13|25",
+         "uptime": 94374,
+         "joltCode": "16 +00+++0-00"
+      },
+      {
+         "timecode": "00:20:18|18",
+         "uptime": 94472,
+         "joltCode": "16 ---+-00+0-"
+      },
+      {
+         "timecode": "00:20:18|55",
+         "uptime": 94484,
+         "joltCode": "15 00-0+++-+0"
+      },
+      {
+         "timecode": "00:20:23|30",
+         "uptime": 94576,
+         "joltCode": "15 ---++0--+0"
+      },
+      {
+         "timecode": "00:20:25|48",
+         "uptime": 94622,
+         "joltCode": "15 -+--+-000+"
+      },
+      {
+         "timecode": "00:20:26|51",
+         "uptime": 94643,
+         "joltCode": "14 -0-++-+-+0"
+      },
+      {
+         "timecode": "00:20:31|10",
+         "uptime": 94729,
+         "joltCode": "14 --00++0-++"
+      },
+      {
+         "timecode": "00:20:37|37",
+         "uptime": 94858,
+         "joltCode": "14 +00+0-+0++"
+      },
+      {
+         "timecode": "00:20:39|46",
+         "uptime": 94901,
+         "joltCode": "14 +-00-+0--+"
+      },
+      {
+         "timecode": "00:20:42|43",
+         "uptime": 94960,
+         "joltCode": "13 +--+0++0+0"
+      },
+      {
+         "timecode": "00:20:44|42",
+         "uptime": 95000,
+         "joltCode": "13 -++-+-+00-"
+      },
+      {
+         "timecode": "00:20:46|43",
+         "uptime": 95040,
+         "joltCode": "13 ++-++---+0"
+      },
+      {
+         "timecode": "00:20:48|42",
+         "uptime": 95080,
+         "joltCode": "13 0---0-0+-+"
+      },
+      {
+         "timecode": "00:20:49|13",
+         "uptime": 95090,
+         "joltCode": "12 0++-+0+00-"
+      },
+      {
+         "timecode": "00:20:51|04",
+         "uptime": 95127,
+         "joltCode": "12 ++0--+000-"
+      },
+      {
+         "timecode": "00:20:52|55",
+         "uptime": 95164,
+         "joltCode": "12 0-0++00-0-"
+      },
+      {
+         "timecode": "00:20:54|45",
+         "uptime": 95201,
+         "joltCode": "12 --+0-+0-++"
+      },
+      {
+         "timecode": "00:20:58|06",
+         "uptime": 95268,
+         "joltCode": "11 0--0+00--+"
+      },
+      {
+         "timecode": "00:20:59|48",
+         "uptime": 95302,
+         "joltCode": "11 0---0+0+-0"
+      },
+      {
+         "timecode": "00:21:01|30",
+         "uptime": 95336,
+         "joltCode": "11 -+0+0-000-"
+      },
+      {
+         "timecode": "00:21:03|12",
+         "uptime": 95370,
+         "joltCode": "11 +0--0+0-+0"
+      },
+      {
+         "timecode": "00:21:05|37",
+         "uptime": 95418,
+         "joltCode": "10 ++-++0--00"
+      },
+      {
+         "timecode": "00:21:07|10",
+         "uptime": 95449,
+         "joltCode": "10 --0+0+--++"
+      },
+      {
+         "timecode": "00:21:08|44",
+         "uptime": 95480,
+         "joltCode": "10 ++-0+-0---"
+      },
+      {
+         "timecode": "00:21:10|15",
+         "uptime": 95511,
+         "joltCode": "10 0+-00-0-+-"
+      },
+      {
+         "timecode": "00:21:44|34",
+         "uptime": 96197,
+         "joltCode": "20 +0-00-0++0"
+      },
+      {
+         "timecode": "00:21:47|13",
+         "uptime": 96250,
+         "joltCode": "18 +--000-+-0"
+      },
+      {
+         "timecode": "00:21:49|57",
+         "uptime": 96305,
+         "joltCode": "18 ++0+0-+00-"
+      },
+      {
+         "timecode": "00:21:52|30",
+         "uptime": 96356,
+         "joltCode": "17 ++0-+0--++"
+      },
+      {
+         "timecode": "00:21:53|52",
+         "uptime": 96383,
+         "joltCode": "16 00+-++0-00"
+      },
+      {
+         "timecode": "00:21:56|19",
+         "uptime": 96432,
+         "joltCode": "16 --+-00-000"
+      },
+      {
+         "timecode": "00:22:14|42",
+         "uptime": 96800,
+         "joltCode": "18 -++--00+0-"
+      },
+      {
+         "timecode": "00:22:18|31",
+         "uptime": 96876,
+         "joltCode": "17 -0-0-++-+0"
+      },
+      {
+         "timecode": "00:22:20|48",
+         "uptime": 96922,
+         "joltCode": "16 -0---0++-+"
+      },
+      {
+         "timecode": "00:22:23|15",
+         "uptime": 96971,
+         "joltCode": "16 0+00-+-00+"
+      },
+      {
+         "timecode": "00:22:36|25",
+         "uptime": 97234,
+         "joltCode": "20 ---++00-+0"
+      },
+      {
+         "timecode": "00:22:44|30",
+         "uptime": 97396,
+         "joltCode": "17 00-0---+00"
+      },
+      {
+         "timecode": "00:22:45|29",
+         "uptime": 99944,
+         "joltCode": "17 +00+-+++0-"
+      },
+      {
+         "timecode": "00:22:50|42",
+         "uptime": 100048,
+         "joltCode": "17 -++-+--+0+"
+      },
+      {
+         "timecode": "00:22:53|39",
+         "uptime": 100107,
+         "joltCode": "16 +00+-+00+-"
+      },
+      {
+         "timecode": "00:22:56|06",
+         "uptime": 100156,
+         "joltCode": "16 0+-0-0+0-0"
+      },
+      {
+         "timecode": "00:22:58|33",
+         "uptime": 100205,
+         "joltCode": "16 0+++-0+00-"
+      },
+      {
+         "timecode": "00:23:00|59",
+         "uptime": 100254,
+         "joltCode": "16 -00--+++00"
+      },
+      {
+         "timecode": "00:23:04|36",
+         "uptime": 100326,
+         "joltCode": "15 0-+00+-0++"
+      },
+      {
+         "timecode": "00:23:09|11",
+         "uptime": 100418,
+         "joltCode": "15 -00-0+++--"
+      },
+      {
+         "timecode": "00:23:11|30",
+         "uptime": 100464,
+         "joltCode": "15 -000--+00-"
+      },
+      {
+         "timecode": "00:23:13|48",
+         "uptime": 100510,
+         "joltCode": "15 00++-0+++-"
+      },
+      {
+         "timecode": "00:23:14|59",
+         "uptime": 100534,
+         "joltCode": "14 ++000+0+0-"
+      },
+      {
+         "timecode": "00:23:19|17",
+         "uptime": 100620,
+         "joltCode": "14 +-0+0+++--"
+      },
+      {
+         "timecode": "00:23:25|45",
+         "uptime": 100749,
+         "joltCode": "14 -+0++----+"
+      },
+      {
+         "timecode": "00:23:28|18",
+         "uptime": 100800,
+         "joltCode": "13 +-+-+-++-0"
+      },
+      {
+         "timecode": "00:23:32|19",
+         "uptime": 100880,
+         "joltCode": "13 00-+--0-00"
+      },
+      {
+         "timecode": "00:23:38|18",
+         "uptime": 101000,
+         "joltCode": "13 0-00+0-+-0"
+      },
+      {
+         "timecode": "00:23:40|18",
+         "uptime": 101040,
+         "joltCode": "13 0-+0-+-0-0"
+      },
+      {
+         "timecode": "00:23:44|18",
+         "uptime": 101120,
+         "joltCode": "13 ++-+-++000"
+      },
+      {
+         "timecode": "00:23:48|03",
+         "uptime": 101195,
+         "joltCode": "12 -0+0-++-++"
+      },
+      {
+         "timecode": "00:23:49|54",
+         "uptime": 101232,
+         "joltCode": "12 +0-00--++0"
+      },
+      {
+         "timecode": "00:23:51|45",
+         "uptime": 101269,
+         "joltCode": "12 00++-0----"
+      },
+      {
+         "timecode": "00:23:53|36",
+         "uptime": 101306,
+         "joltCode": "12 +-+-+00+00"
+      },
+      {
+         "timecode": "00:23:55|27",
+         "uptime": 101343,
+         "joltCode": "12 -+--000+0-"
+      },
+      {
+         "timecode": "00:23:57|18",
+         "uptime": 101380,
+         "joltCode": "12 -00-+-0-+-"
+      },
+      {
+         "timecode": "00:23:59|08",
+         "uptime": 101417,
+         "joltCode": "12 +-0-0+---+"
+      },
+      {
+         "timecode": "00:24:04|29",
+         "uptime": 101524,
+         "joltCode": "11 -00++-0+00"
+      },
+      {
+         "timecode": "00:24:07|54",
+         "uptime": 101592,
+         "joltCode": "11 +-+--++000"
+      },
+      {
+         "timecode": "00:24:16|24",
+         "uptime": 101762,
+         "joltCode": "11 -+++-0-+0-"
+      },
+      {
+         "timecode": "00:24:18|05",
+         "uptime": 101796,
+         "joltCode": "11 -+00----00"
+      },
+      {
+         "timecode": "00:24:24|53",
+         "uptime": 101932,
+         "joltCode": "11 --0+0+-+0+"
+      },
+      {
+         "timecode": "00:24:33|23",
+         "uptime": 102102,
+         "joltCode": "11 0---0+-++0"
+      },
+      {
+         "timecode": "00:24:52|19",
+         "uptime": 102480,
+         "joltCode": "20 0+0++00+0-"
+      },
+      {
+         "timecode": "00:24:57|02",
+         "uptime": 102575,
+         "joltCode": "18 -+-+0--0-0"
+      },
+      {
+         "timecode": "00:24:59|47",
+         "uptime": 102630,
+         "joltCode": "18 -+0+0-+-++"
+      },
+      {
+         "timecode": "00:25:05|57",
+         "uptime": 102753,
+         "joltCode": "16 --0000-0--"
+      },
+      {
+         "timecode": "00:25:08|24",
+         "uptime": 102802,
+         "joltCode": "16 +-0++0-+00"
+      },
+      {
+         "timecode": "00:25:10|50",
+         "uptime": 102851,
+         "joltCode": "16 +--0-+++--"
+      },
+      {
+         "timecode": "00:25:15|44",
+         "uptime": 102949,
+         "joltCode": "16 +0---0000-"
+      },
+      {
+         "timecode": "00:25:18|11",
+         "uptime": 102998,
+         "joltCode": "16 +-+0-0+000"
+      },
+      {
+         "timecode": "00:25:20|18",
+         "uptime": 103040,
+         "joltCode": "15 -0+00++-+-"
+      },
+      {
+         "timecode": "00:25:24|54",
+         "uptime": 103132,
+         "joltCode": "15 +000--0+-0"
+      },
+      {
+         "timecode": "00:25:29|29",
+         "uptime": 103224,
+         "joltCode": "15 -+-+-+++0-"
+      },
+      {
+         "timecode": "00:25:32|36",
+         "uptime": 103286,
+         "joltCode": "14 +-0+-0+-+0"
+      },
+      {
+         "timecode": "00:25:34|45",
+         "uptime": 103329,
+         "joltCode": "14 0+-+-+0+0+"
+      },
+      {
+         "timecode": "00:25:39|03",
+         "uptime": 103415,
+         "joltCode": "14 +0--+++-00"
+      },
+      {
+         "timecode": "00:25:41|11",
+         "uptime": 103458,
+         "joltCode": "14 +0--0+00-0"
+      },
+      {
+         "timecode": "00:25:43|21",
+         "uptime": 103501,
+         "joltCode": "14 0000--+-+-"
+      },
+      {
+         "timecode": "00:25:47|39",
+         "uptime": 103587,
+         "joltCode": "14 ---+-0-0+0"
+      },
+      {
+         "timecode": "00:25:49|47",
+         "uptime": 103630,
+         "joltCode": "14 +00++000--"
+      },
+      {
+         "timecode": "00:25:51|57",
+         "uptime": 103673,
+         "joltCode": "14 0+0-+0+0-0"
+      },
+      {
+         "timecode": "00:26:00|33",
+         "uptime": 103845,
+         "joltCode": "14 --++--+0++"
+      },
+      {
+         "timecode": "00:26:02|41",
+         "uptime": 103888,
+         "joltCode": "14 -0++-0-+00"
+      },
+      {
+         "timecode": "00:26:04|51",
+         "uptime": 103931,
+         "joltCode": "14 -0--+0-00-"
+      },
+      {
+         "timecode": "00:26:06|18",
+         "uptime": 103960,
+         "joltCode": "13 +00+--0-+0"
+      },
+      {
+         "timecode": "00:26:08|18",
+         "uptime": 104000,
+         "joltCode": "13 -+--0+00--"
+      },
+      {
+         "timecode": "00:26:10|17",
+         "uptime": 104040,
+         "joltCode": "13 00+--0-+--"
+      },
+      {
+         "timecode": "00:26:12|18",
+         "uptime": 104080,
+         "joltCode": "13 +00-+00-+-"
+      },
+      {
+         "timecode": "00:26:18|19",
+         "uptime": 104200,
+         "joltCode": "13 0-0-0++-0-"
+      },
+      {
+         "timecode": "00:26:20|17",
+         "uptime": 104240,
+         "joltCode": "13 +-+0+00+--"
+      },
+      {
+         "timecode": "00:26:22|18",
+         "uptime": 104280,
+         "joltCode": "13 0+--0-++00"
+      },
+      {
+         "timecode": "00:26:24|18",
+         "uptime": 104320,
+         "joltCode": "13 ++00+0--+-"
+      },
+      {
+         "timecode": "00:26:26|17",
+         "uptime": 104360,
+         "joltCode": "13 -0--+000--"
+      },
+      {
+         "timecode": "00:26:27|08",
+         "uptime": 104377,
+         "joltCode": "12 +0------0-"
+      },
+      {
+         "timecode": "00:26:28|44",
+         "uptime": 138454,
+         "joltCode": "12 ++-0-0+0+-"
+      },
+      {
+         "timecode": "00:26:32|25",
+         "uptime": 138528,
+         "joltCode": "12 +--0---+00"
+      },
+      {
+         "timecode": "00:26:34|17",
+         "uptime": 138565,
+         "joltCode": "12 +0-++00-0+"
+      },
+      {
+         "timecode": "00:26:50|52",
+         "uptime": 138897,
+         "joltCode": "20 0-+-+-00+-"
+      },
+      {
+         "timecode": "00:26:54|25",
+         "uptime": 138968,
+         "joltCode": "19H +0++-0+-0-"
+      },
+      {
+         "timecode": "00:27:06|07",
+         "uptime": 139202,
+         "joltCode": "20H --000+0---"
+      },
+      {
+         "timecode": "00:27:09|02",
+         "uptime": 139260,
+         "joltCode": "18 +0-0+0++-+"
+      },
+      {
+         "timecode": "00:27:18|19",
+         "uptime": 139446,
+         "joltCode": "20 ++---0+-++"
+      },
+      {
+         "timecode": "00:27:21|40",
+         "uptime": 149490,
+         "joltCode": "18 ---++00+-+"
+      },
+      {
+         "timecode": "00:27:26|14",
+         "uptime": 153868,
+         "joltCode": "17 0--++-00+-"
+      },
+      {
+         "timecode": "00:27:28|50",
+         "uptime": 153920,
+         "joltCode": "17 +++-0+---+"
+      },
+      {
+         "timecode": "00:27:31|26",
+         "uptime": 153972,
+         "joltCode": "17 -0+0++000-"
+      },
+      {
+         "timecode": "00:27:49|20",
+         "uptime": 154330,
+         "joltCode": "20 --+0+0000+"
+      },
+      {
+         "timecode": "00:27:52|04",
+         "uptime": 154385,
+         "joltCode": "18 +-00-0--0-"
+      },
+      {
+         "timecode": "00:27:55|14",
+         "uptime": 154448,
+         "joltCode": "16H 0++-0-000-"
+      },
+      {
+         "timecode": "00:27:57|42",
+         "uptime": 154497,
+         "joltCode": "16H 000--+0-0-"
+      },
+      {
+         "timecode": "00:28:07|37",
+         "uptime": 154696,
+         "joltCode": "20 ++00---0+0"
+      },
+      {
+         "timecode": "00:28:14|05",
+         "uptime": 154825,
+         "joltCode": "18 +--00++-+-"
+      },
+      {
+         "timecode": "00:28:15|38",
+         "uptime": 154856,
+         "joltCode": "17 00-0--0--+"
+      },
+      {
+         "timecode": "00:28:17|18",
+         "uptime": 154889,
+         "joltCode": "16 --+++-+00-"
+      },
+      {
+         "timecode": "00:28:19|44",
+         "uptime": 154938,
+         "joltCode": "16 -+-0-+-+00"
+      },
+      {
+         "timecode": "00:28:22|11",
+         "uptime": 154987,
+         "joltCode": "16 0-+0-0-+0-"
+      },
+      {
+         "timecode": "00:28:27|04",
+         "uptime": 155085,
+         "joltCode": "16 0-+00+-+0-"
+      },
+      {
+         "timecode": "00:28:28|26",
+         "uptime": 155112,
+         "joltCode": "15 0--0--00+0"
+      },
+      {
+         "timecode": "00:28:33|01",
+         "uptime": 155204,
+         "joltCode": "15 0+0-+-0-+-"
+      },
+      {
+         "timecode": "00:28:35|20",
+         "uptime": 155250,
+         "joltCode": "15 --+-+0-0-0"
+      },
+      {
+         "timecode": "00:28:40|46",
+         "uptime": 155359,
+         "joltCode": "14 00+++000--"
+      },
+      {
+         "timecode": "00:28:42|57",
+         "uptime": 155402,
+         "joltCode": "14 ++-+-+0--0"
+      },
+      {
+         "timecode": "00:28:45|12",
+         "uptime": 199950,
+         "joltCode": "14 +00+--+0-+"
+      },
+      {
+         "timecode": "00:28:47|20",
+         "uptime": 199993,
+         "joltCode": "14 +00++0-0-+"
+      },
+      {
+         "timecode": "00:28:49|30",
+         "uptime": 200036,
+         "joltCode": "14 +-0000-0--"
+      },
+      {
+         "timecode": "00:28:49|42",
+         "uptime": 200040,
+         "joltCode": "13 ++-00--++-"
+      },
+      {
+         "timecode": "00:28:51|41",
+         "uptime": 200080,
+         "joltCode": "13 00+-+00-++"
+      },
+      {
+         "timecode": "00:28:53|42",
+         "uptime": 200120,
+         "joltCode": "13 ++0--+--0-"
+      },
+      {
+         "timecode": "00:28:55|42",
+         "uptime": 200160,
+         "joltCode": "13 -0+++0----"
+      },
+      {
+         "timecode": "00:28:57|41",
+         "uptime": 200200,
+         "joltCode": "13 --++0+-+0+"
+      },
+      {
+         "timecode": "00:28:59|54",
+         "uptime": 200244,
+         "joltCode": "12 +0+000-0+-"
+      },
+      {
+         "timecode": "00:29:01|44",
+         "uptime": 200281,
+         "joltCode": "12 +0-+-00++-"
+      },
+      {
+         "timecode": "00:29:03|35",
+         "uptime": 200318,
+         "joltCode": "12 0-0+-++0+0"
+      },
+      {
+         "timecode": "00:29:07|18",
+         "uptime": 200392,
+         "joltCode": "12 0+0-+--+++"
+      },
+      {
+         "timecode": "00:29:12|36",
+         "uptime": 200498,
+         "joltCode": "11 -00+-0++-0"
+      },
+      {
+         "timecode": "00:29:15|59",
+         "uptime": 200566,
+         "joltCode": "11 0000+-+-0-"
+      },
+      {
+         "timecode": "00:29:17|43",
+         "uptime": 200600,
+         "joltCode": "11 0--0-+++00"
+      },
+      {
+         "timecode": "00:29:19|24",
+         "uptime": 200634,
+         "joltCode": "11 --00-0++0-"
+      },
+      {
+         "timecode": "00:29:21|06",
+         "uptime": 200668,
+         "joltCode": "11 +0++00-00+"
+      },
+      {
+         "timecode": "00:29:22|23",
+         "uptime": 200694,
+         "joltCode": "10 0-+--000--"
+      },
+      {
+         "timecode": "00:29:23|56",
+         "uptime": 200725,
+         "joltCode": "10 0--+0+++--"
+      },
+      {
+         "timecode": "00:29:25|30",
+         "uptime": 200756,
+         "joltCode": "10 -0+0--++-+"
+      },
+      {
+         "timecode": "00:29:27|04",
+         "uptime": 200787,
+         "joltCode": "10 -0++-+0-+0"
+      },
+      {
+         "timecode": "00:29:28|36",
+         "uptime": 200818,
+         "joltCode": "10 0+0++0-++-"
+      },
+      {
+         "timecode": "00:29:37|26",
+         "uptime": 200995,
+         "joltCode": "20 0+--0+00-0"
+      },
+      {
+         "timecode": "00:29:41|42",
+         "uptime": 201080,
+         "joltCode": "18 -+0-+-+--0"
+      },
+      {
+         "timecode": "00:29:44|26",
+         "uptime": 201135,
+         "joltCode": "18 0-+0+-++00"
+      },
+      {
+         "timecode": "00:29:47|05",
+         "uptime": 201188,
+         "joltCode": "17 0-+0++-++-"
+      },
+      {
+         "timecode": "00:29:52|18",
+         "uptime": 201292,
+         "joltCode": "16 -000+++-+0"
+      },
+      {
+         "timecode": "00:29:58|36",
+         "uptime": 218736,
+         "joltCode": "16 0++00++0+0"
+      },
+      {
+         "timecode": "00:30:01|02",
+         "uptime": 218785,
+         "joltCode": "16 0-0+-++0-+"
+      },
+      {
+         "timecode": "00:30:08|24",
+         "uptime": 218932,
+         "joltCode": "16 --000---+0"
+      },
+      {
+         "timecode": "00:30:10|49",
+         "uptime": 218981,
+         "joltCode": "16 +0-00+--0+"
+      },
+      {
+         "timecode": "00:30:13|17",
+         "uptime": 219030,
+         "joltCode": "16 -+--00++00"
+      },
+      {
+         "timecode": "00:30:15|43",
+         "uptime": 219079,
+         "joltCode": "16 +0+00+0+0+"
+      },
+      {
+         "timecode": "00:30:18|59",
+         "uptime": 219144,
+         "joltCode": "15 -00---+-00"
+      },
+      {
+         "timecode": "00:30:21|18",
+         "uptime": 219190,
+         "joltCode": "15 +0-0-0--00"
+      },
+      {
+         "timecode": "00:30:23|35",
+         "uptime": 219236,
+         "joltCode": "15 0-0+00-0+-"
+      },
+      {
+         "timecode": "00:30:32|39",
+         "uptime": 219417,
+         "joltCode": "20 +--0-++-+0"
+      },
+      {
+         "timecode": "00:30:34|17",
+         "uptime": 219450,
+         "joltCode": "18 +0+00-00-+"
+      },
+      {
+         "timecode": "00:30:41|47",
+         "uptime": 219600,
+         "joltCode": "20 ++0-0-0-00"
+      },
+      {
+         "timecode": "00:30:45|17",
+         "uptime": 219670,
+         "joltCode": "18 -000-0-0-+"
+      },
+      {
+         "timecode": "00:30:48|01",
+         "uptime": 219725,
+         "joltCode": "18 --00-00++-"
+      },
+      {
+         "timecode": "00:30:57|22",
+         "uptime": 219912,
+         "joltCode": "16 --00+-0-++"
+      },
+      {
+         "timecode": "00:31:06|11",
+         "uptime": 220088,
+         "joltCode": "20 -00-+0--+0"
+      },
+      {
+         "timecode": "00:31:10|02",
+         "uptime": 220165,
+         "joltCode": "18 +-0-0+-+-0"
+      },
+      {
+         "timecode": "00:31:12|46",
+         "uptime": 220220,
+         "joltCode": "17 0+-+-+000+"
+      },
+      {
+         "timecode": "00:31:14|31",
+         "uptime": 220255,
+         "joltCode": "16 +++0++0-0-"
+      },
+      {
+         "timecode": "00:31:16|58",
+         "uptime": 220304,
+         "joltCode": "16 --0-+-000+"
+      },
+      {
+         "timecode": "00:31:19|25",
+         "uptime": 220353,
+         "joltCode": "16 -00+--0+0-"
+      },
+      {
+         "timecode": "00:31:27|58",
+         "uptime": 220524,
+         "joltCode": "15 0++00-00--"
+      },
+      {
+         "timecode": "00:31:30|17",
+         "uptime": 220570,
+         "joltCode": "15 -+--+++0--"
+      },
+      {
+         "timecode": "00:31:32|35",
+         "uptime": 220616,
+         "joltCode": "15 00-++0--00"
+      },
+      {
+         "timecode": "00:31:34|52",
+         "uptime": 220662,
+         "joltCode": "15 -0+-+-+-0-"
+      },
+      {
+         "timecode": "00:31:37|44",
+         "uptime": 220719,
+         "joltCode": "14 -0++0+0+0+"
+      },
+      {
+         "timecode": "00:31:44|10",
+         "uptime": 220848,
+         "joltCode": "14 0+++-++---"
+      },
+      {
+         "timecode": "00:31:46|20",
+         "uptime": 220891,
+         "joltCode": "14 0-0-0-+++0"
+      },
+      {
+         "timecode": "00:31:48|28",
+         "uptime": 220934,
+         "joltCode": "14 -+0++0++0-"
+      },
+      {
+         "timecode": "00:31:49|47",
+         "uptime": 220960,
+         "joltCode": "13 ++--0+--0+"
+      },
+      {
+         "timecode": "00:32:01|04",
+         "uptime": 221186,
+         "joltCode": "20 0--0-0+++0"
+      },
+      {
+         "timecode": "00:32:04|08",
+         "uptime": 221247,
+         "joltCode": "20 0+-000----"
+      },
+      {
+         "timecode": "00:32:07|47",
+         "uptime": 221320,
+         "joltCode": "18 000++-0--+"
+      },
+      {
+         "timecode": "00:32:10|31",
+         "uptime": 221375,
+         "joltCode": "18 -+-0000-++"
+      },
+      {
+         "timecode": "00:32:15|11",
+         "uptime": 221468,
+         "joltCode": "17 0-0++-+00+"
+      },
+      {
+         "timecode": "00:32:17|47",
+         "uptime": 221520,
+         "joltCode": "17 +-+--00-00"
+      },
+      {
+         "timecode": "00:32:30|29",
+         "uptime": 221774,
+         "joltCode": "16 +0-000+0++"
+      },
+      {
+         "timecode": "00:32:35|22",
+         "uptime": 221872,
+         "joltCode": "16 -++0++00-0"
+      },
+      {
+         "timecode": "00:32:37|49",
+         "uptime": 221921,
+         "joltCode": "16 +0+000++-0"
+      },
+      {
+         "timecode": "00:32:40|16",
+         "uptime": 221970,
+         "joltCode": "16 -0--00-0-0"
+      },
+      {
+         "timecode": "00:32:46|10",
+         "uptime": 222088,
+         "joltCode": "15 ++--+-+-+0"
+      },
+      {
+         "timecode": "00:32:48|29",
+         "uptime": 222134,
+         "joltCode": "15 +00+--+00-"
+      },
+      {
+         "timecode": "00:32:53|04",
+         "uptime": 222226,
+         "joltCode": "15 +0+--+0-0-"
+      },
+      {
+         "timecode": "00:33:14|16",
+         "uptime": 222650,
+         "joltCode": "20 --0+--00-+"
+      },
+      {
+         "timecode": "00:33:17|20",
+         "uptime": 222711,
+         "joltCode": "20 00+-00-0++"
+      },
+      {
+         "timecode": "00:33:20|22",
+         "uptime": 222772,
+         "joltCode": "20 --+++00-0+"
+      },
+      {
+         "timecode": "00:33:26|29",
+         "uptime": 222894,
+         "joltCode": "20 -000--++00"
+      },
+      {
+         "timecode": "00:33:29|31",
+         "uptime": 222955,
+         "joltCode": "20 ++-+---+0+"
+      },
+      {
+         "timecode": "00:33:35|37",
+         "uptime": 223077,
+         "joltCode": "20 -0-000+++-"
+      },
+      {
+         "timecode": "00:33:38|32",
+         "uptime": 223135,
+         "joltCode": "18 +-0++0++--"
+      },
+      {
+         "timecode": "00:33:41|32",
+         "uptime": 223195,
+         "joltCode": "16 0+-+-00-0-"
+      },
+      {
+         "timecode": "00:33:43|58",
+         "uptime": 223244,
+         "joltCode": "16 +0+0++----"
+      },
+      {
+         "timecode": "00:33:46|26",
+         "uptime": 223293,
+         "joltCode": "16 --++-+-+00"
+      },
+      {
+         "timecode": "00:33:50|35",
+         "uptime": 223376,
+         "joltCode": "15 +000+0+++0"
+      },
+      {
+         "timecode": "00:33:52|53",
+         "uptime": 223422,
+         "joltCode": "15 ++-000-0-+"
+      },
+      {
+         "timecode": "00:33:55|10",
+         "uptime": 223468,
+         "joltCode": "15 -0+--++00-"
+      },
+      {
+         "timecode": "00:33:57|29",
+         "uptime": 223514,
+         "joltCode": "15 -+-+00-++-"
+      },
+      {
+         "timecode": "00:34:01|46",
+         "uptime": 223600,
+         "joltCode": "14 ---+++0++-"
+      },
+      {
+         "timecode": "00:34:06|04",
+         "uptime": 223686,
+         "joltCode": "14 +00+00+---"
+      },
+      {
+         "timecode": "00:34:10|22",
+         "uptime": 223772,
+         "joltCode": "14 -+-00++00+"
+      },
+      {
+         "timecode": "00:34:11|47",
+         "uptime": 223800,
+         "joltCode": "13 --0+0+00+0"
+      },
+      {
+         "timecode": "00:34:13|46",
+         "uptime": 223840,
+         "joltCode": "13 -++0-00+-+"
+      },
+      {
+         "timecode": "00:34:15|47",
+         "uptime": 223880,
+         "joltCode": "13 --0-++0++-"
+      },
+      {
+         "timecode": "00:34:19|46",
+         "uptime": 223960,
+         "joltCode": "13 ++--0+0000"
+      },
+      {
+         "timecode": "00:34:21|41",
+         "uptime": 223998,
+         "joltCode": "12 +-000-+0+-"
+      },
+      {
+         "timecode": "00:34:23|32",
+         "uptime": 224035,
+         "joltCode": "12 +-000-0+0+"
+      },
+      {
+         "timecode": "00:34:36|37",
+         "uptime": 224297,
+         "joltCode": "20 0++000----"
+      },
+      {
+         "timecode": "00:34:47|40",
+         "uptime": 224518,
+         "joltCode": "16 0++-000+--"
+      },
+      {
+         "timecode": "00:34:50|08",
+         "uptime": 224567,
+         "joltCode": "16 +-0+-00+0+"
+      },
+      {
+         "timecode": "00:34:52|41",
+         "uptime": 224618,
+         "joltCode": "15 --0-0--+00"
+      },
+      {
+         "timecode": "00:34:57|16",
+         "uptime": 224710,
+         "joltCode": "15 -0+0+++00-"
+      },
+      {
+         "timecode": "00:34:59|49",
+         "uptime": 224761,
+         "joltCode": "14 0+0+0-+--+"
+      },
+      {
+         "timecode": "00:35:01|59",
+         "uptime": 224804,
+         "joltCode": "14 --0+-+-0+0"
+      },
+      {
+         "timecode": "00:35:04|07",
+         "uptime": 224847,
+         "joltCode": "14 0--+++++--"
+      },
+      {
+         "timecode": "00:35:06|17",
+         "uptime": 224890,
+         "joltCode": "14 000-+0---+"
+      },
+      {
+         "timecode": "00:35:08|26",
+         "uptime": 224933,
+         "joltCode": "14 --0+++-0++"
+      },
+      {
+         "timecode": "00:35:11|46",
+         "uptime": 225000,
+         "joltCode": "13 ++0--00+0+"
+      },
+      {
+         "timecode": "00:35:13|47",
+         "uptime": 225040,
+         "joltCode": "13 +0+0++00--"
+      },
+      {
+         "timecode": "00:35:15|46",
+         "uptime": 225080,
+         "joltCode": "13 -0+----+0+"
+      },
+      {
+         "timecode": "00:35:17|11",
+         "uptime": 225108,
+         "joltCode": "12 +-0-0+00++"
+      },
+      {
+         "timecode": "00:35:19|02",
+         "uptime": 225145,
+         "joltCode": "12 ++-0+-0+0-"
+      },
+      {
+         "timecode": "00:35:22|43",
+         "uptime": 225219,
+         "joltCode": "12 0+-+0-++--"
+      },
+      {
+         "timecode": "00:35:40|40",
+         "uptime": 225578,
+         "joltCode": "20 0-+00+-++-"
+      },
+      {
+         "timecode": "00:35:42|47",
+         "uptime": 225620,
+         "joltCode": "19 -+00++++0-"
+      },
+      {
+         "timecode": "00:35:45|02",
+         "uptime": 225665,
+         "joltCode": "18 0-+0-00+-+"
+      },
+      {
+         "timecode": "00:35:48|23",
+         "uptime": 225732,
+         "joltCode": "17 +-0--+-++-"
+      },
+      {
+         "timecode": "00:35:51|23",
+         "uptime": 225792,
+         "joltCode": "16 0++-0-+0--"
+      },
+      {
+         "timecode": "00:35:58|44",
+         "uptime": 225939,
+         "joltCode": "16 +-+0--++0-"
+      },
+      {
+         "timecode": "00:36:01|11",
+         "uptime": 225988,
+         "joltCode": "16 +00+--0+-0"
+      },
+      {
+         "timecode": "00:36:03|37",
+         "uptime": 226037,
+         "joltCode": "16 +-+-+--+00"
+      },
+      {
+         "timecode": "00:36:06|04",
+         "uptime": 226086,
+         "joltCode": "16 +000+-----"
+      },
+      {
+         "timecode": "00:36:08|31",
+         "uptime": 226135,
+         "joltCode": "16 -++-+++---"
+      },
+      {
+         "timecode": "00:36:10|58",
+         "uptime": 226184,
+         "joltCode": "16 0++0++0+-0"
+      },
+      {
+         "timecode": "00:36:13|26",
+         "uptime": 226233,
+         "joltCode": "16 -0--0+-00-"
+      },
+      {
+         "timecode": "00:36:15|53",
+         "uptime": 226282,
+         "joltCode": "16 0+-+0+--++"
+      },
+      {
+         "timecode": "00:36:17|46",
+         "uptime": 226320,
+         "joltCode": "15 0++0-+++--"
+      },
+      {
+         "timecode": "00:36:23|23",
+         "uptime": 226432,
+         "joltCode": "20 +000--0-++"
+      },
+      {
+         "timecode": "00:36:26|26",
+         "uptime": 226493,
+         "joltCode": "20 +0-+0++-+0"
+      },
+      {
+         "timecode": "00:36:29|01",
+         "uptime": 226545,
+         "joltCode": "18 -0+--+0+00"
+      },
+      {
+         "timecode": "00:36:33|02",
+         "uptime": 226625,
+         "joltCode": "16 0-0--+0++-"
+      },
+      {
+         "timecode": "00:36:35|29",
+         "uptime": 226674,
+         "joltCode": "16 0+0--+---0"
+      },
+      {
+         "timecode": "00:36:37|57",
+         "uptime": 226723,
+         "joltCode": "16 +0-0-+-0-+"
+      },
+      {
+         "timecode": "00:36:40|23",
+         "uptime": 226772,
+         "joltCode": "16 0-+0+-00-+"
+      },
+      {
+         "timecode": "00:36:40|46",
+         "uptime": 226780,
+         "joltCode": "15 ++0-+0-000"
+      },
+      {
+         "timecode": "00:36:43|05",
+         "uptime": 226826,
+         "joltCode": "15 -0+--++-00"
+      },
+      {
+         "timecode": "00:36:45|23",
+         "uptime": 226872,
+         "joltCode": "15 +--0+-00+-"
+      },
+      {
+         "timecode": "00:36:47|40",
+         "uptime": 226918,
+         "joltCode": "15 0---++-+0+"
+      },
+      {
+         "timecode": "00:36:52|17",
+         "uptime": 227010,
+         "joltCode": "15 000++00--+"
+      },
+      {
+         "timecode": "00:36:53|46",
+         "uptime": 227040,
+         "joltCode": "14 0+0+----0-"
+      },
+      {
+         "timecode": "00:36:58|05",
+         "uptime": 227126,
+         "joltCode": "14 --0-0--+0+"
+      },
+      {
+         "timecode": "00:37:00|14",
+         "uptime": 227169,
+         "joltCode": "14 -+++0-0--0"
+      },
+      {
+         "timecode": "00:37:02|23",
+         "uptime": 227212,
+         "joltCode": "14 -0+00-0--0"
+      },
+      {
+         "timecode": "00:37:04|31",
+         "uptime": 227255,
+         "joltCode": "14 0-0+-0+0--"
+      },
+      {
+         "timecode": "00:37:06|41",
+         "uptime": 227298,
+         "joltCode": "14 --00+-0++0"
+      },
+      {
+         "timecode": "00:37:08|49",
+         "uptime": 227341,
+         "joltCode": "14 00+---++0+"
+      },
+      {
+         "timecode": "00:37:09|46",
+         "uptime": 227360,
+         "joltCode": "13 00-0-+-0++"
+      },
+      {
+         "timecode": "00:37:13|47",
+         "uptime": 227440,
+         "joltCode": "13 +0--000+-+"
+      },
+      {
+         "timecode": "00:37:15|46",
+         "uptime": 227480,
+         "joltCode": "13 --00+-0+00"
+      },
+      {
+         "timecode": "00:37:19|47",
+         "uptime": 227560,
+         "joltCode": "13 --0+0++0-+"
+      },
+      {
+         "timecode": "00:37:21|46",
+         "uptime": 227600,
+         "joltCode": "13 --++000-++"
+      },
+      {
+         "timecode": "00:37:26|40",
+         "uptime": 227698,
+         "joltCode": "12 -+-00+-000"
+      },
+      {
+         "timecode": "00:37:32|14",
+         "uptime": 227809,
+         "joltCode": "12 -++-0++--+"
+      },
+      {
+         "timecode": "00:37:37|47",
+         "uptime": 227920,
+         "joltCode": "12 000---0+0-"
+      },
+      {
+         "timecode": "00:37:38|34",
+         "uptime": 227936,
+         "joltCode": "11 +0-+00+-00"
+      },
+      {
+         "timecode": "00:37:40|16",
+         "uptime": 227970,
+         "joltCode": "11 ---+0-0++0"
+      },
+      {
+         "timecode": "00:37:48|46",
+         "uptime": 228140,
+         "joltCode": "20 ++0+0++-00"
+      },
+      {
+         "timecode": "00:37:51|50",
+         "uptime": 228201,
+         "joltCode": "20 -00+00--0+"
+      },
+      {
+         "timecode": "00:37:56|11",
+         "uptime": 228288,
+         "joltCode": "19 0-+0+000-+"
+      },
+      {
+         "timecode": "00:38:07|05",
+         "uptime": 228506,
+         "joltCode": "20 0----000+-"
+      },
+      {
+         "timecode": "00:38:10|47",
+         "uptime": 228580,
+         "joltCode": "18 00++-0+0+0"
+      },
+      {
+         "timecode": "00:38:13|59",
+         "uptime": 228644,
+         "joltCode": "17 -0+-0-+-00"
+      },
+      {
+         "timecode": "00:38:16|35",
+         "uptime": 228696,
+         "joltCode": "17 +00+0-+++-"
+      },
+      {
+         "timecode": "00:38:18|23",
+         "uptime": 228732,
+         "joltCode": "16 0000+-++++"
+      },
+      {
+         "timecode": "00:38:20|50",
+         "uptime": 228781,
+         "joltCode": "16 +-+00+0--0"
+      },
+      {
+         "timecode": "00:38:23|17",
+         "uptime": 228830,
+         "joltCode": "16 +00-0++-0-"
+      },
+      {
+         "timecode": "00:38:25|44",
+         "uptime": 228879,
+         "joltCode": "16 +0++-+0+-0"
+      },
+      {
+         "timecode": "00:38:28|11",
+         "uptime": 228928,
+         "joltCode": "16 ++0+0+--+0"
+      },
+      {
+         "timecode": "00:38:30|37",
+         "uptime": 228977,
+         "joltCode": "16 +--00+++00"
+      },
+      {
+         "timecode": "00:38:33|04",
+         "uptime": 229026,
+         "joltCode": "16 --++-+-00+"
+      },
+      {
+         "timecode": "00:38:35|31",
+         "uptime": 229075,
+         "joltCode": "16 -0++0-+++-"
+      },
+      {
+         "timecode": "00:38:37|59",
+         "uptime": 229124,
+         "joltCode": "16 +++-+-00-0"
+      },
+      {
+         "timecode": "00:38:40|24",
+         "uptime": 229172,
+         "joltCode": "15 0+0-0+--0+"
+      },
+      {
+         "timecode": "00:38:42|41",
+         "uptime": 229218,
+         "joltCode": "15 00-+00+0-+"
+      },
+      {
+         "timecode": "00:38:49|47",
+         "uptime": 229360,
+         "joltCode": "20 +--+0+00+-"
+      },
+      {
+         "timecode": "00:38:54|47",
+         "uptime": 229460,
+         "joltCode": "18 00+-+--0+-"
+      },
+      {
+         "timecode": "00:39:00|02",
+         "uptime": 229565,
+         "joltCode": "16 -0+0++0-0+"
+      },
+      {
+         "timecode": "00:39:07|23",
+         "uptime": 229712,
+         "joltCode": "16 -++0-+++--"
+      },
+      {
+         "timecode": "00:39:09|50",
+         "uptime": 229761,
+         "joltCode": "16 0+0-+00-++"
+      },
+      {
+         "timecode": "00:39:12|16",
+         "uptime": 229810,
+         "joltCode": "16 0--0+++-00"
+      },
+      {
+         "timecode": "00:39:14|43",
+         "uptime": 229859,
+         "joltCode": "16 -0-0--+0-0"
+      },
+      {
+         "timecode": "00:39:17|10",
+         "uptime": 229908,
+         "joltCode": "16 -+++0-00+-"
+      },
+      {
+         "timecode": "00:39:22|05",
+         "uptime": 230006,
+         "joltCode": "16 0+-000+---"
+      },
+      {
+         "timecode": "00:39:26|59",
+         "uptime": 230104,
+         "joltCode": "16 00-+0-+0--"
+      },
+      {
+         "timecode": "00:39:36|46",
+         "uptime": 230300,
+         "joltCode": "16 -++-+0+---"
+      },
+      {
+         "timecode": "00:39:39|13",
+         "uptime": 230349,
+         "joltCode": "16 -+0+-0++-0"
+      },
+      {
+         "timecode": "00:39:44|08",
+         "uptime": 230447,
+         "joltCode": "16 ++0-0-++-+"
+      },
+      {
+         "timecode": "00:39:47|04",
+         "uptime": 230506,
+         "joltCode": "15 0-00+-++++"
+      },
+      {
+         "timecode": "00:39:58|01",
+         "uptime": 230725,
+         "joltCode": "18 0----0++0+"
+      },
+      {
+         "timecode": "00:40:01|17",
+         "uptime": 230790,
+         "joltCode": "16 --0++-000+"
+      },
+      {
+         "timecode": "00:40:03|44",
+         "uptime": 230839,
+         "joltCode": "16 +-+000+-0-"
+      },
+      {
+         "timecode": "00:40:06|11",
+         "uptime": 230888,
+         "joltCode": "16 -000--+-00"
+      },
+      {
+         "timecode": "00:40:12|22",
+         "uptime": 231012,
+         "joltCode": "15 --00-+-0+0"
+      },
+      {
+         "timecode": "00:40:14|41",
+         "uptime": 231058,
+         "joltCode": "15 0+00--+00+"
+      },
+      {
+         "timecode": "00:40:16|59",
+         "uptime": 231104,
+         "joltCode": "15 --++-0-+++"
+      },
+      {
+         "timecode": "00:40:19|16",
+         "uptime": 231150,
+         "joltCode": "15 -+-0+0+---"
+      },
+      {
+         "timecode": "00:40:22|20",
+         "uptime": 231211,
+         "joltCode": "14 00-0++0+0+"
+      },
+      {
+         "timecode": "00:40:24|28",
+         "uptime": 231254,
+         "joltCode": "14 --+-00--00"
+      },
+      {
+         "timecode": "00:40:36|34",
+         "uptime": 231495,
+         "joltCode": "20 +0--0+--++"
+      },
+      {
+         "timecode": "00:40:39|34",
+         "uptime": 231556,
+         "joltCode": "20 0+-++00--0"
+      },
+      {
+         "timecode": "00:40:42|38",
+         "uptime": 231617,
+         "joltCode": "20 +0+0+-+0-+"
+      },
+      {
+         "timecode": "00:40:45|40",
+         "uptime": 231678,
+         "joltCode": "20 -+0+0++00+"
+      },
+      {
+         "timecode": "00:40:57|53",
+         "uptime": 231922,
+         "joltCode": "20 -+-++0+-0+"
+      },
+      {
+         "timecode": "00:41:03|59",
+         "uptime": 232044,
+         "joltCode": "20 0-0++-+0--"
+      },
+      {
+         "timecode": "00:41:07|35",
+         "uptime": 232116,
+         "joltCode": "19 000++00--+"
+      },
+      {
+         "timecode": "00:41:10|29",
+         "uptime": 232174,
+         "joltCode": "19 -+00--+++-"
+      },
+      {
+         "timecode": "00:41:23|17",
+         "uptime": 232430,
+         "joltCode": "18 +0--++-0-0"
+      },
+      {
+         "timecode": "00:41:26|22",
+         "uptime": 232492,
+         "joltCode": "17 -+0+--000-"
+      },
+      {
+         "timecode": "00:41:29|29",
+         "uptime": 232554,
+         "joltCode": "16 +0-++-0-00"
+      },
+      {
+         "timecode": "00:41:31|56",
+         "uptime": 232603,
+         "joltCode": "16 0--+000++-"
+      },
+      {
+         "timecode": "00:41:40|35",
+         "uptime": 232776,
+         "joltCode": "20 +0--000++0"
+      },
+      {
+         "timecode": "00:41:45|16",
+         "uptime": 232870,
+         "joltCode": "18 0---00-0++"
+      },
+      {
+         "timecode": "00:41:53|59",
+         "uptime": 233044,
+         "joltCode": "16 +0-+++--+-"
+      },
+      {
+         "timecode": "00:41:58|52",
+         "uptime": 233142,
+         "joltCode": "16 0--++++0+0"
+      },
+      {
+         "timecode": "00:42:03|46",
+         "uptime": 233240,
+         "joltCode": "16 +00+0++--+"
+      },
+      {
+         "timecode": "00:42:13|35",
+         "uptime": 233436,
+         "joltCode": "16 -+-+000+++"
+      },
+      {
+         "timecode": "00:42:20|14",
+         "uptime": 233569,
+         "joltCode": "20 +--++0+0+0"
+      },
+      {
+         "timecode": "00:42:23|16",
+         "uptime": 233630,
+         "joltCode": "20 -00+-0++0+"
+      },
+      {
+         "timecode": "00:42:25|52",
+         "uptime": 233682,
+         "joltCode": "19 ++00--0--0"
+      },
+      {
+         "timecode": "00:42:28|47",
+         "uptime": 233740,
+         "joltCode": "17 ++-000++-+"
+      },
+      {
+         "timecode": "00:42:31|23",
+         "uptime": 233792,
+         "joltCode": "17 ++0+--+00+"
+      },
+      {
+         "timecode": "00:42:46|11",
+         "uptime": 234088,
+         "joltCode": "19 +++0-0000-"
+      },
+      {
+         "timecode": "00:42:49|04",
+         "uptime": 234146,
+         "joltCode": "19 0++0+0---+"
+      },
+      {
+         "timecode": "00:43:06|29",
+         "uptime": 234494,
+         "joltCode": "19 0+00-00++-"
+      },
+      {
+         "timecode": "00:43:09|22",
+         "uptime": 234552,
+         "joltCode": "19 00-0+-0-+-"
+      },
+      {
+         "timecode": "00:43:20|59",
+         "uptime": 234784,
+         "joltCode": "19 00--++0--+"
+      },
+      {
+         "timecode": "00:43:23|52",
+         "uptime": 234842,
+         "joltCode": "19 +-+0-++0+0"
+      },
+      {
+         "timecode": "00:43:35|30",
+         "uptime": 235074,
+         "joltCode": "19 ++00-+-+00"
+      },
+      {
+         "timecode": "00:44:02|46",
+         "uptime": 235620,
+         "joltCode": "18 +0++-+-0+-"
+      },
+      {
+         "timecode": "00:44:05|31",
+         "uptime": 235675,
+         "joltCode": "18 -0+0--0-+0"
+      },
+      {
+         "timecode": "00:44:13|46",
+         "uptime": 235840,
+         "joltCode": "18 0+-0-0+--+"
+      },
+      {
+         "timecode": "00:44:27|31",
+         "uptime": 236115,
+         "joltCode": "18 0--+++000-"
+      },
+      {
+         "timecode": "00:44:38|31",
+         "uptime": 236335,
+         "joltCode": "18 +---++-00+"
+      },
+      {
+         "timecode": "00:44:44|02",
+         "uptime": 236445,
+         "joltCode": "18 +0-+0++0-0"
+      },
+      {
+         "timecode": "00:44:46|47",
+         "uptime": 236500,
+         "joltCode": "18 +0-+000-+-"
+      },
+      {
+         "timecode": "00:44:49|31",
+         "uptime": 236555,
+         "joltCode": "18 0-+-+0-+-+"
+      },
+      {
+         "timecode": "00:45:00|31",
+         "uptime": 236775,
+         "joltCode": "18 +--+00+0++"
+      },
+      {
+         "timecode": "00:45:03|16",
+         "uptime": 236830,
+         "joltCode": "18 0-0++00--+"
+      },
+      {
+         "timecode": "00:45:06|02",
+         "uptime": 236885,
+         "joltCode": "18 +0+-+0+0-+"
+      },
+      {
+         "timecode": "00:45:11|32",
+         "uptime": 236995,
+         "joltCode": "18 0+00+++0-+"
+      },
+      {
+         "timecode": "00:45:15|10",
+         "uptime": 237068,
+         "joltCode": "17 0++0++--+-"
+      },
+      {
+         "timecode": "00:45:20|22",
+         "uptime": 237172,
+         "joltCode": "17 ++----+0+-"
+      },
+      {
+         "timecode": "00:45:22|59",
+         "uptime": 237224,
+         "joltCode": "17 -0++-000-+"
+      },
+      {
+         "timecode": "00:45:25|35",
+         "uptime": 237276,
+         "joltCode": "17 +---+0+-+0"
+      },
+      {
+         "timecode": "00:45:30|48",
+         "uptime": 237380,
+         "joltCode": "17 +-0+0-+---"
+      },
+      {
+         "timecode": "00:45:33|23",
+         "uptime": 237432,
+         "joltCode": "17 0+--+0-00+"
+      },
+      {
+         "timecode": "00:45:35|59",
+         "uptime": 237484,
+         "joltCode": "17 -+00++0-+0"
+      },
+      {
+         "timecode": "00:45:38|35",
+         "uptime": 237536,
+         "joltCode": "17 -0-+00--+0"
+      },
+      {
+         "timecode": "00:45:41|11",
+         "uptime": 237588,
+         "joltCode": "17 0-++0--++0"
+      },
+      {
+         "timecode": "00:45:43|47",
+         "uptime": 237640,
+         "joltCode": "17 000+-00--+"
+      },
+      {
+         "timecode": "00:45:46|23",
+         "uptime": 237692,
+         "joltCode": "17 ----000-++"
+      },
+      {
+         "timecode": "00:45:48|58",
+         "uptime": 237744,
+         "joltCode": "17 0000++-0++"
+      },
+      {
+         "timecode": "00:45:51|34",
+         "uptime": 237796,
+         "joltCode": "17 0--++--++0"
+      },
+      {
+         "timecode": "00:45:54|04",
+         "uptime": 237846,
+         "joltCode": "16 +-+-0+0-+0"
+      },
+      {
+         "timecode": "00:45:56|32",
+         "uptime": 237895,
+         "joltCode": "16 --+-0-00+-"
+      },
+      {
+         "timecode": "00:45:58|59",
+         "uptime": 237944,
+         "joltCode": "16 +0---0+0+0"
+      },
+      {
+         "timecode": "00:46:01|26",
+         "uptime": 237993,
+         "joltCode": "16 ++--+-+0-+"
+      },
+      {
+         "timecode": "00:46:11|13",
+         "uptime": 238189,
+         "joltCode": "16 +--+00+0++"
+      },
+      {
+         "timecode": "00:46:21|02",
+         "uptime": 238385,
+         "joltCode": "16 -00+0++0+-"
+      },
+      {
+         "timecode": "00:46:23|30",
+         "uptime": 238434,
+         "joltCode": "16 0--+0+-00-"
+      },
+      {
+         "timecode": "00:46:25|57",
+         "uptime": 238483,
+         "joltCode": "16 0-00-0-0-+"
+      },
+      {
+         "timecode": "00:46:28|22",
+         "uptime": 238532,
+         "joltCode": "16 +-+0+0-0-0"
+      },
+      {
+         "timecode": "00:46:30|50",
+         "uptime": 238581,
+         "joltCode": "16 0++--+-+00"
+      },
+      {
+         "timecode": "00:46:33|16",
+         "uptime": 238630,
+         "joltCode": "16 --0-++--0+"
+      },
+      {
+         "timecode": "00:46:38|11",
+         "uptime": 238728,
+         "joltCode": "16 0-+0-0+---"
+      },
+      {
+         "timecode": "00:46:40|39",
+         "uptime": 238777,
+         "joltCode": "16 --++0-+-0-"
+      },
+      {
+         "timecode": "00:47:16|06",
+         "uptime": 239486,
+         "joltCode": "20 -++-+--++-"
+      },
+      {
+         "timecode": "00:47:31|21",
+         "uptime": 239791,
+         "joltCode": "20 +-+0+--+0+"
+      },
+      {
+         "timecode": "00:47:37|26",
+         "uptime": 239913,
+         "joltCode": "20 +-0000--0+"
+      },
+      {
+         "timecode": "00:47:42|00",
+         "uptime": 240004,
+         "joltCode": "19 +00-0+0+-+"
+      },
+      {
+         "timecode": "00:47:44|53",
+         "uptime": 240062,
+         "joltCode": "19 0+--++--+0"
+      },
+      {
+         "timecode": "00:47:50|40",
+         "uptime": 240178,
+         "joltCode": "19 -0-0--+0+-"
+      },
+      {
+         "timecode": "00:47:53|35",
+         "uptime": 240236,
+         "joltCode": "19 +0-00+0--0"
+      },
+      {
+         "timecode": "00:47:59|00",
+         "uptime": 240344,
+         "joltCode": "17 +-0+000+0-"
+      },
+      {
+         "timecode": "00:48:01|34",
+         "uptime": 240396,
+         "joltCode": "17 0++0-0-00-"
+      },
+      {
+         "timecode": "00:48:04|10",
+         "uptime": 240448,
+         "joltCode": "17 0+0000+-++"
+      },
+      {
+         "timecode": "00:48:09|23",
+         "uptime": 240552,
+         "joltCode": "17 ++--00-+++"
+      },
+      {
+         "timecode": "00:48:27|36",
+         "uptime": 240916,
+         "joltCode": "17 0--0--+-+0"
+      },
+      {
+         "timecode": "00:48:30|12",
+         "uptime": 240968,
+         "joltCode": "17 ---++0-00+"
+      },
+      {
+         "timecode": "00:48:32|47",
+         "uptime": 241020,
+         "joltCode": "17 00-00-+-+0"
+      },
+      {
+         "timecode": "00:48:35|23",
+         "uptime": 241072,
+         "joltCode": "17 -000+0-++0"
+      },
+      {
+         "timecode": "00:48:45|46",
+         "uptime": 241280,
+         "joltCode": "17 00+-+-++0+"
+      },
+      {
+         "timecode": "00:48:50|58",
+         "uptime": 241384,
+         "joltCode": "17 0+0--00-0-"
+      },
+      {
+         "timecode": "00:48:56|10",
+         "uptime": 241488,
+         "joltCode": "17 ---++0+0+-"
+      },
+      {
+         "timecode": "00:49:00|17",
+         "uptime": 241570,
+         "joltCode": "16 --0+0+-+++"
+      },
+      {
+         "timecode": "00:49:02|44",
+         "uptime": 241619,
+         "joltCode": "16 +00++0-0++"
+      },
+      {
+         "timecode": "00:49:05|12",
+         "uptime": 241668,
+         "joltCode": "16 -0++000--+"
+      },
+      {
+         "timecode": "00:49:07|39",
+         "uptime": 241717,
+         "joltCode": "16 00-+0-0---"
+      },
+      {
+         "timecode": "00:49:12|33",
+         "uptime": 241815,
+         "joltCode": "16 00+-+00--0"
+      },
+      {
+         "timecode": "00:49:14|59",
+         "uptime": 241864,
+         "joltCode": "16 0+0-++-00+"
+      },
+      {
+         "timecode": "00:49:21|08",
+         "uptime": 241987,
+         "joltCode": "20 +++--+-0+-"
+      },
+      {
+         "timecode": "00:49:24|10",
+         "uptime": 242048,
+         "joltCode": "20 -0+00-+0++"
+      },
+      {
+         "timecode": "00:49:29|59",
+         "uptime": 242164,
+         "joltCode": "17 0-0---+0-0"
+      },
+      {
+         "timecode": "00:49:32|35",
+         "uptime": 242216,
+         "joltCode": "17 -+0-0+-0--"
+      },
+      {
+         "timecode": "00:49:35|11",
+         "uptime": 242268,
+         "joltCode": "17 ++-0-00+-0"
+      },
+      {
+         "timecode": "00:49:48|12",
+         "uptime": 242528,
+         "joltCode": "17 -0++00---+"
+      },
+      {
+         "timecode": "00:50:03|48",
+         "uptime": 242840,
+         "joltCode": "17 +-+-+-00+0"
+      },
+      {
+         "timecode": "00:50:11|35",
+         "uptime": 242996,
+         "joltCode": "17 000-0--+-0"
+      },
+      {
+         "timecode": "00:50:13|47",
+         "uptime": 243040,
+         "joltCode": "16 -00++00+++"
+      },
+      {
+         "timecode": "00:50:16|14",
+         "uptime": 243089,
+         "joltCode": "16 --0+00--++"
+      },
+      {
+         "timecode": "00:50:26|29",
+         "uptime": 243294,
+         "joltCode": "15 ++00-00++0"
+      },
+      {
+         "timecode": "00:50:31|05",
+         "uptime": 243386,
+         "joltCode": "15 ---++0+0--"
+      },
+      {
+         "timecode": "00:50:33|24",
+         "uptime": 243432,
+         "joltCode": "15 0--0-0-+0+"
+      },
+      {
+         "timecode": "00:50:39|23",
+         "uptime": 243552,
+         "joltCode": "14 +++00--++-"
+      },
+      {
+         "timecode": "00:50:41|32",
+         "uptime": 243595,
+         "joltCode": "14 +-+0+--+--"
+      },
+      {
+         "timecode": "00:50:45|49",
+         "uptime": 243681,
+         "joltCode": "14 0-0-+-+-+0"
+      },
+      {
+         "timecode": "00:50:49|47",
+         "uptime": 243760,
+         "joltCode": "13 0++0---0--"
+      },
+      {
+         "timecode": "00:50:51|46",
+         "uptime": 243800,
+         "joltCode": "13 -0+--+-+-0"
+      },
+      {
+         "timecode": "00:50:55|48",
+         "uptime": 243880,
+         "joltCode": "13 0++00++0+-"
+      },
+      {
+         "timecode": "00:51:09|02",
+         "uptime": 244145,
+         "joltCode": "18 +++0-0-0--"
+      },
+      {
+         "timecode": "00:51:11|48",
+         "uptime": 244200,
+         "joltCode": "18 0+--+000+0"
+      },
+      {
+         "timecode": "00:51:13|58",
+         "uptime": 244244,
+         "joltCode": "17 ++0++00--0"
+      },
+      {
+         "timecode": "00:51:19|56",
+         "uptime": 244363,
+         "joltCode": "16 0-+-+--0++"
+      },
+      {
+         "timecode": "00:51:22|22",
+         "uptime": 244412,
+         "joltCode": "16 -+---0-+00"
+      },
+      {
+         "timecode": "00:51:24|49",
+         "uptime": 244461,
+         "joltCode": "16 +00--0++-0"
+      },
+      {
+         "timecode": "00:51:30|52",
+         "uptime": 244582,
+         "joltCode": "15 0+0-00+--0"
+      },
+      {
+         "timecode": "00:51:35|29",
+         "uptime": 244674,
+         "joltCode": "15 -++00-0+--"
+      },
+      {
+         "timecode": "00:51:37|46",
+         "uptime": 244720,
+         "joltCode": "15 0-0++--0-+"
+      },
+      {
+         "timecode": "00:51:42|23",
+         "uptime": 244812,
+         "joltCode": "15 -+-0-0++00"
+      },
+      {
+         "timecode": "00:51:44|41",
+         "uptime": 244858,
+         "joltCode": "15 0---+-+0+0"
+      },
+      {
+         "timecode": "00:51:48|11",
+         "uptime": 244928,
+         "joltCode": "14 ++-00---+-"
+      },
+      {
+         "timecode": "00:51:50|19",
+         "uptime": 244971,
+         "joltCode": "14 -00+-0+-0+"
+      },
+      {
+         "timecode": "00:51:52|29",
+         "uptime": 245014,
+         "joltCode": "14 +0-0--++00"
+      },
+      {
+         "timecode": "00:52:05|47",
+         "uptime": 245280,
+         "joltCode": "13 --+0+0+++0"
+      },
+      {
+         "timecode": "00:52:07|17",
+         "uptime": 245310,
+         "joltCode": "12 +-0---++0+"
+      },
+      {
+         "timecode": "00:52:09|07",
+         "uptime": 245347,
+         "joltCode": "12 +-0--++0+-"
+      },
+      {
+         "timecode": "00:52:10|59",
+         "uptime": 245384,
+         "joltCode": "12 -+--0+++0+"
+      },
+      {
+         "timecode": "00:52:12|51",
+         "uptime": 245421,
+         "joltCode": "12 ++--0000+-"
+      },
+      {
+         "timecode": "00:52:17|28",
+         "uptime": 245514,
+         "joltCode": "11 -0--0+-++-"
+      },
+      {
+         "timecode": "00:52:22|34",
+         "uptime": 245616,
+         "joltCode": "11 -00+-00+-+"
+      },
+      {
+         "timecode": "00:52:24|16",
+         "uptime": 245650,
+         "joltCode": "11 -0-++-+-++"
+      },
+      {
+         "timecode": "00:52:25|32",
+         "uptime": 245675,
+         "joltCode": "10 00-++-+--0"
+      },
+      {
+         "timecode": "00:52:28|37",
+         "uptime": 245737,
+         "joltCode": "10 0+-+--+0-+"
+      },
+      {
+         "timecode": "00:52:30|10",
+         "uptime": 245768,
+         "joltCode": "10 ++++-000-+"
+      },
+      {
+         "timecode": "00:52:31|44",
+         "uptime": 245799,
+         "joltCode": "10 00+---+0+-"
+      },
+      {
+         "timecode": "00:52:33|18",
+         "uptime": 245830,
+         "joltCode": "10 00+--00-0+"
+      },
+      {
+         "timecode": "00:52:33|46",
+         "uptime": 245840,
+         "joltCode": "9 +0-+000-+-"
+      },
+      {
+         "timecode": "00:52:36|35",
+         "uptime": 245896,
+         "joltCode": "9 0++-000++-"
+      },
+      {
+         "timecode": "00:52:37|58",
+         "uptime": 245924,
+         "joltCode": "9 0+++--000+"
+      },
+      {
+         "timecode": "00:52:39|24",
+         "uptime": 245952,
+         "joltCode": "9 -0++-+0++-"
+      },
+      {
+         "timecode": "00:52:40|47",
+         "uptime": 245980,
+         "joltCode": "9 +000+-0+0-"
+      },
+      {
+         "timecode": "00:52:44|17",
+         "uptime": 246050,
+         "joltCode": "8 00+++-----"
+      },
+      {
+         "timecode": "00:52:45|32",
+         "uptime": 246075,
+         "joltCode": "8 +++00+0+--"
+      },
+      {
+         "timecode": "00:52:46|48",
+         "uptime": 246100,
+         "joltCode": "8 -----00000"
+      },
+      {
+         "timecode": "00:52:48|01",
+         "uptime": 246125,
+         "joltCode": "8 -00-+-+-0+"
+      },
+      {
+         "timecode": "00:52:49|17",
+         "uptime": 246150,
+         "joltCode": "8 -+0++---00"
+      },
+      {
+         "timecode": "00:52:50|33",
+         "uptime": 246175,
+         "joltCode": "8 -+0+--++00"
+      },
+      {
+         "timecode": "00:52:51|47",
+         "uptime": 246200,
+         "joltCode": "8 0+--00-+-+"
+      },
+      {
+         "timecode": "00:52:53|02",
+         "uptime": 246225,
+         "joltCode": "8 +0+-+00+0+"
+      },
+      {
+         "timecode": "00:52:56|18",
+         "uptime": 246290,
+         "joltCode": "7 -++--+0-0-"
+      },
+      {
+         "timecode": "00:52:57|23",
+         "uptime": 246312,
+         "joltCode": "7 ----00-0+0"
+      },
+      {
+         "timecode": "00:52:58|29",
+         "uptime": 246334,
+         "joltCode": "7 -+-+---+00"
+      },
+      {
+         "timecode": "00:52:59|35",
+         "uptime": 246356,
+         "joltCode": "7 -0-+000++-"
+      },
+      {
+         "timecode": "00:53:00|41",
+         "uptime": 246378,
+         "joltCode": "7 +0+-0--00-"
+      },
+      {
+         "timecode": "00:53:01|46",
+         "uptime": 246400,
+         "joltCode": "7 -+---+0+00"
+      },
+      {
+         "timecode": "00:53:02|53",
+         "uptime": 246422,
+         "joltCode": "7 -++-+-+00-"
+      },
+      {
+         "timecode": "00:53:03|59",
+         "uptime": 246444,
+         "joltCode": "7 -++-00++0+"
+      },
+      {
+         "timecode": "00:53:05|10",
+         "uptime": 246468,
+         "joltCode": "6 +0-++-+0-0"
+      },
+      {
+         "timecode": "00:53:07|05",
+         "uptime": 246506,
+         "joltCode": "6 0-++---0+0"
+      },
+      {
+         "timecode": "00:53:09|57",
+         "uptime": 246563,
+         "joltCode": "6 +-++000--+"
+      },
+      {
+         "timecode": "00:53:10|53",
+         "uptime": 246582,
+         "joltCode": "6 +0---+-+-+"
+      },
+      {
+         "timecode": "00:53:12|46",
+         "uptime": 246620,
+         "joltCode": "6 0+0--0+++0"
+      },
+      {
+         "timecode": "00:53:13|44",
+         "uptime": 246639,
+         "joltCode": "6 ++0-+0+-0-"
+      },
+      {
+         "timecode": "00:53:16|35",
+         "uptime": 246696,
+         "joltCode": "6 00----++00"
+      },
+      {
+         "timecode": "00:53:17|33",
+         "uptime": 246715,
+         "joltCode": "6 00--+--00-"
+      },
+      {
+         "timecode": "00:53:18|29",
+         "uptime": 246734,
+         "joltCode": "6 0---+-00-+"
+      },
+      {
+         "timecode": "00:53:19|27",
+         "uptime": 246753,
+         "joltCode": "6 -+00+---0+"
+      },
+      {
+         "timecode": "00:53:20|22",
+         "uptime": 246772,
+         "joltCode": "6 ++---+0+0-"
+      },
+      {
+         "timecode": "00:53:22|16",
+         "uptime": 246810,
+         "joltCode": "6 +0---+00++"
+      },
+      {
+         "timecode": "00:53:27|02",
+         "uptime": 246905,
+         "joltCode": "6 0-00++0-0-"
+      },
+      {
+         "timecode": "00:53:27|58",
+         "uptime": 246924,
+         "joltCode": "6 -+++---+-+"
+      },
+      {
+         "timecode": "00:53:29|53",
+         "uptime": 246962,
+         "joltCode": "6 --0++0+0-0"
+      },
+      {
+         "timecode": "00:53:32|44",
+         "uptime": 247019,
+         "joltCode": "6 -0++-+00++"
+      },
+      {
+         "timecode": "00:53:33|41",
+         "uptime": 247038,
+         "joltCode": "6 +--00--++0"
+      },
+      {
+         "timecode": "00:53:34|38",
+         "uptime": 247057,
+         "joltCode": "6 ++-----0++"
+      },
+      {
+         "timecode": "00:53:35|35",
+         "uptime": 247076,
+         "joltCode": "6 0---+0-0-+"
+      },
+      {
+         "timecode": "00:53:36|31",
+         "uptime": 247095,
+         "joltCode": "6 -+-+0+-000"
+      },
+      {
+         "timecode": "00:53:37|28",
+         "uptime": 247114,
+         "joltCode": "6 0+0+---++-"
+      },
+      {
+         "timecode": "00:53:38|25",
+         "uptime": 247133,
+         "joltCode": "6 0-0+++00--"
+      },
+      {
+         "timecode": "00:53:40|20",
+         "uptime": 247171,
+         "joltCode": "6 -0-++-00-+"
+      },
+      {
+         "timecode": "00:53:41|17",
+         "uptime": 247190,
+         "joltCode": "6 0-+0000---"
+      },
+      {
+         "timecode": "00:53:42|14",
+         "uptime": 247209,
+         "joltCode": "6 0+00++0-0+"
+      },
+      {
+         "timecode": "00:53:43|11",
+         "uptime": 247228,
+         "joltCode": "6 -+-+0-++--"
+      },
+      {
+         "timecode": "00:53:46|01",
+         "uptime": 247285,
+         "joltCode": "6 ++0---00+0"
+      },
+      {
+         "timecode": "00:53:48|53",
+         "uptime": 247342,
+         "joltCode": "6 +0--+0-+++"
+      },
+      {
+         "timecode": "00:53:49|50",
+         "uptime": 247361,
+         "joltCode": "6 --0--+-0+0"
+      },
+      {
+         "timecode": "00:53:50|47",
+         "uptime": 247380,
+         "joltCode": "6 +000-++0+0"
+      },
+      {
+         "timecode": "00:53:51|44",
+         "uptime": 247399,
+         "joltCode": "6 --+-000+0-"
+      },
+      {
+         "timecode": "00:53:52|40",
+         "uptime": 247418,
+         "joltCode": "6 -+--++00+-"
+      },
+      {
+         "timecode": "00:54:07|54",
+         "uptime": 247722,
+         "joltCode": "6 ++0-++----"
+      },
+      {
+         "timecode": "00:54:08|49",
+         "uptime": 247741,
+         "joltCode": "6 0++0+-0+--"
+      },
+      {
+         "timecode": "00:55:47|19",
+         "uptime": 283528,
+         "joltCode": "20 0-++++-+-0"
+      },
+      {
+         "timecode": "00:55:52|39",
+         "uptime": 283635,
+         "joltCode": "18 0-++0-0---"
+      },
+      {
+         "timecode": "00:55:56|26",
+         "uptime": 283710,
+         "joltCode": "16 -+0+-+-0+-"
+      },
+      {
+         "timecode": "00:55:58|53",
+         "uptime": 283759,
+         "joltCode": "16 +--0-++++-"
+      },
+      {
+         "timecode": "00:56:14|46",
+         "uptime": 284077,
+         "joltCode": "20 +-0++0-+00"
+      },
+      {
+         "timecode": "00:56:18|00",
+         "uptime": 284142,
+         "joltCode": "19 -+00+0+-0+"
+      },
+      {
+         "timecode": "00:56:20|56",
+         "uptime": 284200,
+         "joltCode": "19 -+--0+0-0+"
+      },
+      {
+         "timecode": "00:56:25|40",
+         "uptime": 284295,
+         "joltCode": "18 +0+---++--"
+      },
+      {
+         "timecode": "00:56:28|25",
+         "uptime": 284350,
+         "joltCode": "18 --++-+++0-"
+      },
+      {
+         "timecode": "00:56:30|20",
+         "uptime": 284388,
+         "joltCode": "17 +00+0+-+--"
+      },
+      {
+         "timecode": "00:56:30|43",
+         "uptime": 284396,
+         "joltCode": "16 0+-00+-0--"
+      },
+      {
+         "timecode": "00:56:33|11",
+         "uptime": 284445,
+         "joltCode": "16 0-++-++--+"
+      },
+      {
+         "timecode": "00:56:35|37",
+         "uptime": 284494,
+         "joltCode": "16 ++0--0-000"
+      },
+      {
+         "timecode": "00:56:43|20",
+         "uptime": 284648,
+         "joltCode": "15 +0-+---00+"
+      },
+      {
+         "timecode": "00:56:45|38",
+         "uptime": 284694,
+         "joltCode": "15 -+00+0+0-0"
+      },
+      {
+         "timecode": "00:56:47|55",
+         "uptime": 284740,
+         "joltCode": "15 +00-0--+-0"
+      },
+      {
+         "timecode": "00:56:52|32",
+         "uptime": 284832,
+         "joltCode": "14 +--++0+---"
+      },
+      {
+         "timecode": "00:56:54|40",
+         "uptime": 284875,
+         "joltCode": "14 0+0---++++"
+      },
+      {
+         "timecode": "00:56:56|50",
+         "uptime": 284918,
+         "joltCode": "14 00--++-+-+"
+      },
+      {
+         "timecode": "00:56:58|57",
+         "uptime": 284961,
+         "joltCode": "14 +0---+-+++"
+      },
+      {
+         "timecode": "00:57:02|55",
+         "uptime": 285040,
+         "joltCode": "13 00--0-+-0-"
+      },
+      {
+         "timecode": "00:57:06|56",
+         "uptime": 285120,
+         "joltCode": "13H +000-+-0-0"
+      },
+      {
+         "timecode": "00:57:15|46",
+         "uptime": 285297,
+         "joltCode": "20 -+0-0+0--+"
+      },
+      {
+         "timecode": "00:57:18|49",
+         "uptime": 285358,
+         "joltCode": "20 0---0+++-+"
+      },
+      {
+         "timecode": "00:57:20|41",
+         "uptime": 285395,
+         "joltCode": "18 ----00+0++"
+      },
+      {
+         "timecode": "00:57:24|56",
+         "uptime": 285480,
+         "joltCode": "17 0000+-0+--"
+      },
+      {
+         "timecode": "00:57:39|56",
+         "uptime": 285780,
+         "joltCode": "18 0-+0+-0--0"
+      },
+      {
+         "timecode": "00:57:42|40",
+         "uptime": 285835,
+         "joltCode": "18 -++0++000+"
+      },
+      {
+         "timecode": "00:57:43|07",
+         "uptime": 285844,
+         "joltCode": "17 0++0-+0--+"
+      },
+      {
+         "timecode": "00:57:44|14",
+         "uptime": 285866,
+         "joltCode": "16 +-++-00++0"
+      },
+      {
+         "timecode": "00:57:46|40",
+         "uptime": 285915,
+         "joltCode": "16 ++-0-+-++0"
+      },
+      {
+         "timecode": "00:57:58|27",
+         "uptime": 286151,
+         "joltCode": "20 --+0++0-+-"
+      },
+      {
+         "timecode": "00:58:02|26",
+         "uptime": 286230,
+         "joltCode": "19 ---000--00"
+      },
+      {
+         "timecode": "00:58:06|31",
+         "uptime": 286312,
+         "joltCode": "17 +0-0----+0"
+      },
+      {
+         "timecode": "00:58:13|37",
+         "uptime": 286454,
+         "joltCode": "16 -0-++-++-+"
+      },
+      {
+         "timecode": "00:58:16|05",
+         "uptime": 286503,
+         "joltCode": "16 0-+++--+00"
+      },
+      {
+         "timecode": "00:58:18|31",
+         "uptime": 286552,
+         "joltCode": "16 0+0-+----+"
+      },
+      {
+         "timecode": "00:58:20|59",
+         "uptime": 286601,
+         "joltCode": "16 0--0+0--0-"
+      },
+      {
+         "timecode": "00:58:28|18",
+         "uptime": 286748,
+         "joltCode": "16 ++-00-0--+"
+      },
+      {
+         "timecode": "00:58:30|45",
+         "uptime": 286797,
+         "joltCode": "16 ++00+-0++-"
+      },
+      {
+         "timecode": "00:58:35|39",
+         "uptime": 286895,
+         "joltCode": "16 -000+0-0--"
+      },
+      {
+         "timecode": "00:58:40|31",
+         "uptime": 309141,
+         "joltCode": "16 -++--++0--"
+      },
+      {
+         "timecode": "00:58:45|24",
+         "uptime": 309239,
+         "joltCode": "16 +0--++0000"
+      },
+      {
+         "timecode": "00:58:47|51",
+         "uptime": 309288,
+         "joltCode": "16 --+0+-+0+-"
+      },
+      {
+         "timecode": "00:58:52|45",
+         "uptime": 309386,
+         "joltCode": "16 -0-+++++--"
+      },
+      {
+         "timecode": "00:58:55|12",
+         "uptime": 309435,
+         "joltCode": "16 0+0-+--+00"
+      },
+      {
+         "timecode": "00:58:57|39",
+         "uptime": 309484,
+         "joltCode": "16 -+-00-+--+"
+      },
+      {
+         "timecode": "00:59:02|33",
+         "uptime": 309582,
+         "joltCode": "16 0++-00----"
+      },
+      {
+         "timecode": "00:59:04|44",
+         "uptime": 309626,
+         "joltCode": "15 +-00+--0+-"
+      },
+      {
+         "timecode": "00:59:07|03",
+         "uptime": 309672,
+         "joltCode": "15 -0-+0+0++0"
+      },
+      {
+         "timecode": "00:59:09|21",
+         "uptime": 309718,
+         "joltCode": "15 +0----0-+0"
+      },
+      {
+         "timecode": "00:59:11|39",
+         "uptime": 309764,
+         "joltCode": "15 ++-0+-+-+-"
+      },
+      {
+         "timecode": "00:59:13|56",
+         "uptime": 309810,
+         "joltCode": "15 +0-0--+0+0"
+      },
+      {
+         "timecode": "00:59:18|30",
+         "uptime": 309901,
+         "joltCode": "14 0++++-+---"
+      },
+      {
+         "timecode": "00:59:26|37",
+         "uptime": 310063,
+         "joltCode": "20 ++-0---+-0"
+      },
+      {
+         "timecode": "00:59:29|40",
+         "uptime": 310124,
+         "joltCode": "20 -+00-+0+++"
+      },
+      {
+         "timecode": "00:59:35|03",
+         "uptime": 310232,
+         "joltCode": "17 -+--+-0++0"
+      },
+      {
+         "timecode": "00:59:37|39",
+         "uptime": 310284,
+         "joltCode": "17 --0++0+0-+"
+      },
+      {
+         "timecode": "00:59:40|15",
+         "uptime": 310336,
+         "joltCode": "17 -000--0+0+"
+      },
+      {
+         "timecode": "00:59:42|51",
+         "uptime": 310388,
+         "joltCode": "17 0+-0--0-00"
+      },
+      {
+         "timecode": "00:59:45|26",
+         "uptime": 310440,
+         "joltCode": "17 ++0+00-+00"
+      },
+      {
+         "timecode": "00:59:48|03",
+         "uptime": 310492,
+         "joltCode": "17 +0+-+0-0--"
+      },
+      {
+         "timecode": "00:59:50|38",
+         "uptime": 310544,
+         "joltCode": "17 +-+-0+000-"
+      },
+      {
+         "timecode": "00:59:53|15",
+         "uptime": 310596,
+         "joltCode": "17 00+--00+-0"
+      },
+      {
+         "timecode": "00:59:56|27",
+         "uptime": 310660,
+         "joltCode": "16 ++-0-00++-"
+      },
+      {
+         "timecode": "00:59:58|54",
+         "uptime": 310709,
+         "joltCode": "16 0+-+-+-+-+"
+      },
+      {
+         "timecode": "01:00:01|21",
+         "uptime": 310758,
+         "joltCode": "16 -00-00-+0-"
+      },
+      {
+         "timecode": "01:00:03|49",
+         "uptime": 310807,
+         "joltCode": "16 00-0+0-++0"
+      },
+      {
+         "timecode": "01:00:06|16",
+         "uptime": 310856,
+         "joltCode": "16 000+-+00-+"
+      },
+      {
+         "timecode": "01:00:08|43",
+         "uptime": 310905,
+         "joltCode": "16 0+0+++00+-"
+      },
+      {
+         "timecode": "01:00:11|09",
+         "uptime": 310954,
+         "joltCode": "16 +---0-00+-"
+      },
+      {
+         "timecode": "01:00:13|45",
+         "uptime": 311006,
+         "joltCode": "15 +00-+0+++0"
+      },
+      {
+         "timecode": "01:00:21|30",
+         "uptime": 311161,
+         "joltCode": "20 --0--+++0+"
+      },
+      {
+         "timecode": "01:00:24|32",
+         "uptime": 311222,
+         "joltCode": "20 ++---+0-++"
+      },
+      {
+         "timecode": "01:00:27|46",
+         "uptime": 311286,
+         "joltCode": "19 0000----0-"
+      },
+      {
+         "timecode": "01:00:31|12",
+         "uptime": 311355,
+         "joltCode": "18 0--+0+00+-"
+      },
+      {
+         "timecode": "01:00:33|57",
+         "uptime": 311410,
+         "joltCode": "18 ++00-0+---"
+      },
+      {
+         "timecode": "01:00:36|41",
+         "uptime": 311465,
+         "joltCode": "18 --0+-00+0-"
+      },
+      {
+         "timecode": "01:00:39|28",
+         "uptime": 311520,
+         "joltCode": "18 0-0++--+--"
+      },
+      {
+         "timecode": "01:00:42|12",
+         "uptime": 311575,
+         "joltCode": "18 +0+-+0-000"
+      },
+      {
+         "timecode": "01:00:44|56",
+         "uptime": 311630,
+         "joltCode": "18 0+00+00++-"
+      },
+      {
+         "timecode": "01:00:50|27",
+         "uptime": 311740,
+         "joltCode": "18 00++00-+0+"
+      },
+      {
+         "timecode": "01:00:58|42",
+         "uptime": 311905,
+         "joltCode": "18 ++0+--00-0"
+      },
+      {
+         "timecode": "01:01:01|27",
+         "uptime": 311960,
+         "joltCode": "18 ++0-0-00--"
+      },
+      {
+         "timecode": "01:01:06|57",
+         "uptime": 312070,
+         "joltCode": "18 -+++-0-0-0"
+      },
+      {
+         "timecode": "01:01:09|42",
+         "uptime": 312125,
+         "joltCode": "18 -0+0-+-00-"
+      },
+      {
+         "timecode": "01:01:12|27",
+         "uptime": 312180,
+         "joltCode": "18 0000++0-++"
+      },
+      {
+         "timecode": "01:01:15|13",
+         "uptime": 312235,
+         "joltCode": "18 0+0+000-++"
+      },
+      {
+         "timecode": "01:01:17|58",
+         "uptime": 312290,
+         "joltCode": "18 ++-00+--0+"
+      },
+      {
+         "timecode": "01:01:21|39",
+         "uptime": 312364,
+         "joltCode": "17 -0+---0-+0"
+      },
+      {
+         "timecode": "01:01:24|14",
+         "uptime": 312416,
+         "joltCode": "17 0+00-+00++"
+      },
+      {
+         "timecode": "01:01:26|50",
+         "uptime": 312468,
+         "joltCode": "17 -+0--0+0++"
+      },
+      {
+         "timecode": "01:01:29|28",
+         "uptime": 312520,
+         "joltCode": "17 -00-0-+--0"
+      },
+      {
+         "timecode": "01:01:34|39",
+         "uptime": 312624,
+         "joltCode": "17 0--000---0"
+      },
+      {
+         "timecode": "01:01:37|15",
+         "uptime": 312676,
+         "joltCode": "17 +0-++++000"
+      },
+      {
+         "timecode": "01:01:39|21",
+         "uptime": 312718,
+         "joltCode": "16 0++0+0-0--"
+      },
+      {
+         "timecode": "01:01:41|48",
+         "uptime": 312767,
+         "joltCode": "16 +-+0++0-+-"
+      },
+      {
+         "timecode": "01:01:44|15",
+         "uptime": 312816,
+         "joltCode": "16 00+-+---+0"
+      },
+      {
+         "timecode": "01:01:49|10",
+         "uptime": 312914,
+         "joltCode": "16 +-+-+0000+"
+      },
+      {
+         "timecode": "01:01:54|02",
+         "uptime": 313012,
+         "joltCode": "16 -+++0-0+-0"
+      },
+      {
+         "timecode": "01:01:56|29",
+         "uptime": 313061,
+         "joltCode": "16 00+-+0++--"
+      },
+      {
+         "timecode": "01:01:58|56",
+         "uptime": 313110,
+         "joltCode": "16 0-----+000"
+      },
+      {
+         "timecode": "01:02:01|23",
+         "uptime": 313159,
+         "joltCode": "16 ++00+--0+0"
+      },
+      {
+         "timecode": "01:02:03|51",
+         "uptime": 313208,
+         "joltCode": "16 +-0++-+--0"
+      },
+      {
+         "timecode": "01:02:06|18",
+         "uptime": 313257,
+         "joltCode": "16 +0000-++--"
+      },
+      {
+         "timecode": "01:02:08|45",
+         "uptime": 313306,
+         "joltCode": "16 --000-+-0+"
+      },
+      {
+         "timecode": "01:02:11|12",
+         "uptime": 313355,
+         "joltCode": "16 -+--0-+0+0"
+      },
+      {
+         "timecode": "01:02:13|20",
+         "uptime": 313398,
+         "joltCode": "15 -0+-+-0+0+"
+      },
+      {
+         "timecode": "01:02:17|58",
+         "uptime": 313490,
+         "joltCode": "15 ++-+-00+0-"
+      },
+      {
+         "timecode": "01:02:20|14",
+         "uptime": 313536,
+         "joltCode": "15 00+-+-00+0"
+      },
+      {
+         "timecode": "01:02:23|24",
+         "uptime": 313599,
+         "joltCode": "14 -----++0++"
+      },
+      {
+         "timecode": "01:02:25|33",
+         "uptime": 313642,
+         "joltCode": "14 00-0+0+--+"
+      },
+      {
+         "timecode": "01:02:29|51",
+         "uptime": 313728,
+         "joltCode": "14 ++-++0-000"
+      },
+      {
+         "timecode": "01:02:34|10",
+         "uptime": 313814,
+         "joltCode": "14 000+-++0++"
+      },
+      {
+         "timecode": "01:02:36|17",
+         "uptime": 313857,
+         "joltCode": "14 ++---+++--"
+      },
+      {
+         "timecode": "01:02:40|35",
+         "uptime": 313943,
+         "joltCode": "14 0-0-++++0-"
+      },
+      {
+         "timecode": "01:02:42|46",
+         "uptime": 313986,
+         "joltCode": "14 0+-+0-0-+-"
+      },
+      {
+         "timecode": "01:02:44|53",
+         "uptime": 314029,
+         "joltCode": "14 --+0++--0-"
+      },
+      {
+         "timecode": "01:02:47|03",
+         "uptime": 314072,
+         "joltCode": "14 -0-0++-0--"
+      },
+      {
+         "timecode": "01:02:49|12",
+         "uptime": 314115,
+         "joltCode": "14 +-0+-+0+0-"
+      },
+      {
+         "timecode": "01:02:51|21",
+         "uptime": 314158,
+         "joltCode": "14 00-++-00-+"
+      },
+      {
+         "timecode": "01:02:53|29",
+         "uptime": 314201,
+         "joltCode": "14 +++00-0+--"
+      },
+      {
+         "timecode": "01:02:55|39",
+         "uptime": 314244,
+         "joltCode": "14 ++0+-+-0-+"
+      },
+      {
+         "timecode": "01:02:57|48",
+         "uptime": 314287,
+         "joltCode": "14 0++-0+-0+0"
+      },
+      {
+         "timecode": "01:03:02|07",
+         "uptime": 314373,
+         "joltCode": "14 00-000-+++"
+      },
+      {
+         "timecode": "01:03:12|50",
+         "uptime": 314588,
+         "joltCode": "14 0+0--+++00"
+      },
+      {
+         "timecode": "01:03:21|26",
+         "uptime": 314760,
+         "joltCode": "14 0-0-++0-+0"
+      },
+      {
+         "timecode": "01:17:23|47",
+         "uptime": 376478,
+         "joltCode": "19 ++-+0++0-0"
+      },
+      {
+         "timecode": "01:17:29|06",
+         "uptime": 376584,
+         "joltCode": "17 0+-++++000"
+      },
+      {
+         "timecode": "01:17:47|18",
+         "uptime": 376948,
+         "joltCode": "17 +00-+000++"
+      },
+      {
+         "timecode": "01:17:52|30",
+         "uptime": 377052,
+         "joltCode": "17 +0--0+0--0"
+      },
+      {
+         "timecode": "01:17:55|05",
+         "uptime": 377104,
+         "joltCode": "17 0++0--++--"
+      },
+      {
+         "timecode": "01:18:00|17",
+         "uptime": 377208,
+         "joltCode": "17 +0--0---++"
+      },
+      {
+         "timecode": "01:18:05|29",
+         "uptime": 377312,
+         "joltCode": "17 +--+-+-+00"
+      },
+      {
+         "timecode": "01:18:08|06",
+         "uptime": 377364,
+         "joltCode": "17 -0+-+0--+-"
+      },
+      {
+         "timecode": "01:18:13|18",
+         "uptime": 377468,
+         "joltCode": "17 -0--00-+-+"
+      },
+      {
+         "timecode": "01:18:18|31",
+         "uptime": 377572,
+         "joltCode": "17 +-+-0-0-+0"
+      },
+      {
+         "timecode": "01:18:34|28",
+         "uptime": 380224,
+         "joltCode": "17 -0000+0++-"
+      },
+      {
+         "timecode": "01:18:37|06",
+         "uptime": 380276,
+         "joltCode": "17 0+++00-0--"
+      },
+      {
+         "timecode": "01:18:42|17",
+         "uptime": 380380,
+         "joltCode": "17 --0-000+0+"
+      },
+      {
+         "timecode": "01:18:44|53",
+         "uptime": 380432,
+         "joltCode": "17 +0+0+-+0+-"
+      },
+      {
+         "timecode": "01:18:47|29",
+         "uptime": 380484,
+         "joltCode": "17 00-+0+-0--"
+      },
+      {
+         "timecode": "01:18:50|06",
+         "uptime": 380536,
+         "joltCode": "17 000++0+-0+"
+      },
+      {
+         "timecode": "01:19:05|40",
+         "uptime": 380848,
+         "joltCode": "17 --00-+-0-0"
+      },
+      {
+         "timecode": "01:19:10|52",
+         "uptime": 380952,
+         "joltCode": "17 +0+--+--++"
+      },
+      {
+         "timecode": "01:19:13|28",
+         "uptime": 381004,
+         "joltCode": "17 0+----+-0+"
+      },
+      {
+         "timecode": "01:19:18|40",
+         "uptime": 381108,
+         "joltCode": "17 +--+-+0-00"
+      },
+      {
+         "timecode": "01:19:34|18",
+         "uptime": 381420,
+         "joltCode": "17 --00+-+--+"
+      },
+      {
+         "timecode": "01:19:36|53",
+         "uptime": 381472,
+         "joltCode": "17 ++-+0--+0+"
+      },
+      {
+         "timecode": "01:19:39|29",
+         "uptime": 381524,
+         "joltCode": "17 0--0+0++-0"
+      },
+      {
+         "timecode": "01:19:42|06",
+         "uptime": 381576,
+         "joltCode": "17 -+0-0-000-"
+      },
+      {
+         "timecode": "01:19:47|17",
+         "uptime": 381680,
+         "joltCode": "17 +0--0-+00+"
+      },
+      {
+         "timecode": "01:19:52|28",
+         "uptime": 381784,
+         "joltCode": "17 +0--0+00-0"
+      },
+      {
+         "timecode": "01:20:02|11",
+         "uptime": 381982,
+         "joltCode": "20 0-0-++0-0-"
+      },
+      {
+         "timecode": "01:20:05|13",
+         "uptime": 385947,
+         "joltCode": "20 -+-+0--+-+"
+      },
+      {
+         "timecode": "01:20:07|23",
+         "uptime": 385990,
+         "joltCode": "18 0-0+--0-+0"
+      },
+      {
+         "timecode": "01:20:10|07",
+         "uptime": 386045,
+         "joltCode": "18 -+-0000+-0"
+      },
+      {
+         "timecode": "01:20:12|52",
+         "uptime": 386100,
+         "joltCode": "17 0+00--0-+-"
+      },
+      {
+         "timecode": "01:20:18|03",
+         "uptime": 386204,
+         "joltCode": "17 ---+0-+-00"
+      },
+      {
+         "timecode": "01:20:20|40",
+         "uptime": 386256,
+         "joltCode": "17 -++--00+00"
+      },
+      {
+         "timecode": "01:20:28|28",
+         "uptime": 386412,
+         "joltCode": "17 --+000++-0"
+      },
+      {
+         "timecode": "01:20:33|40",
+         "uptime": 386516,
+         "joltCode": "17 --0+++-+--"
+      },
+      {
+         "timecode": "01:20:43|16",
+         "uptime": 386708,
+         "joltCode": "16 -++---0-++"
+      },
+      {
+         "timecode": "01:20:48|11",
+         "uptime": 386806,
+         "joltCode": "16 --+0+-0--+"
+      },
+      {
+         "timecode": "01:20:50|38",
+         "uptime": 386855,
+         "joltCode": "16 -+0+000---"
+      },
+      {
+         "timecode": "01:20:53|05",
+         "uptime": 386904,
+         "joltCode": "16 +----0+-0+"
+      },
+      {
+         "timecode": "01:20:55|31",
+         "uptime": 386953,
+         "joltCode": "16 +00+0+++--"
+      },
+      {
+         "timecode": "01:20:57|58",
+         "uptime": 387002,
+         "joltCode": "16 ++-+00-+-+"
+      },
+      {
+         "timecode": "01:21:00|24",
+         "uptime": 387051,
+         "joltCode": "16 +-0+0+00++"
+      },
+      {
+         "timecode": "01:21:07|46",
+         "uptime": 387198,
+         "joltCode": "16 -+--0+0+0-"
+      },
+      {
+         "timecode": "01:21:10|14",
+         "uptime": 387247,
+         "joltCode": "16 0-0+0---+-"
+      },
+      {
+         "timecode": "01:21:12|41",
+         "uptime": 387296,
+         "joltCode": "16 -0+++-0---"
+      },
+      {
+         "timecode": "01:21:17|34",
+         "uptime": 387394,
+         "joltCode": "16 -0-+0-+0+-"
+      },
+      {
+         "timecode": "01:21:20|00",
+         "uptime": 387443,
+         "joltCode": "16 -0+++0-0-0"
+      },
+      {
+         "timecode": "01:21:22|27",
+         "uptime": 387492,
+         "joltCode": "16 000--0+-++"
+      },
+      {
+         "timecode": "01:21:24|55",
+         "uptime": 387541,
+         "joltCode": "16 +-++-000-+"
+      },
+      {
+         "timecode": "01:21:32|17",
+         "uptime": 387688,
+         "joltCode": "16 0-00+-0++-"
+      },
+      {
+         "timecode": "01:21:37|09",
+         "uptime": 387786,
+         "joltCode": "16 -+++00+---"
+      },
+      {
+         "timecode": "01:21:42|04",
+         "uptime": 387884,
+         "joltCode": "16 -00++0+-+-"
+      },
+      {
+         "timecode": "01:21:43|45",
+         "uptime": 387918,
+         "joltCode": "15 0-+--+0-0-"
+      },
+      {
+         "timecode": "01:21:46|04",
+         "uptime": 387964,
+         "joltCode": "15 ++000+++-0"
+      },
+      {
+         "timecode": "01:21:48|22",
+         "uptime": 388010,
+         "joltCode": "15 +-+-+-0+0-"
+      },
+      {
+         "timecode": "01:21:50|39",
+         "uptime": 388056,
+         "joltCode": "15 --++0000++"
+      },
+      {
+         "timecode": "01:23:51|38",
+         "uptime": 466284,
+         "joltCode": "20 00++---+--"
+      },
+      {
+         "timecode": "01:23:56|20",
+         "uptime": 466378,
+         "joltCode": "19 ---+0++-+0"
+      },
+      {
+         "timecode": "01:23:56|51",
+         "uptime": 466388,
+         "joltCode": "17 -0--+-0++-"
+      },
+      {
+         "timecode": "01:23:59|27",
+         "uptime": 466440,
+         "joltCode": "17 --0++-+0+0"
+      },
+      {
+         "timecode": "01:24:07|14",
+         "uptime": 466596,
+         "joltCode": "17 -00+--0+++"
+      },
+      {
+         "timecode": "01:24:12|26",
+         "uptime": 466700,
+         "joltCode": "17 ++0+0-+00-"
+      },
+      {
+         "timecode": "01:24:15|02",
+         "uptime": 466752,
+         "joltCode": "17 0+---+0--0"
+      },
+      {
+         "timecode": "01:24:17|38",
+         "uptime": 466804,
+         "joltCode": "17 ---0-0+00+"
+      },
+      {
+         "timecode": "01:24:20|14",
+         "uptime": 466856,
+         "joltCode": "17 +00--+--0-"
+      },
+      {
+         "timecode": "01:24:22|49",
+         "uptime": 466908,
+         "joltCode": "17 --+0-0-00-"
+      },
+      {
+         "timecode": "01:24:25|26",
+         "uptime": 466960,
+         "joltCode": "17 -00+0+0+++"
+      },
+      {
+         "timecode": "01:24:28|01",
+         "uptime": 467012,
+         "joltCode": "17 -00-+0---+"
+      },
+      {
+         "timecode": "01:24:30|38",
+         "uptime": 467064,
+         "joltCode": "17 -0+-+0+-00"
+      },
+      {
+         "timecode": "01:24:33|15",
+         "uptime": 467116,
+         "joltCode": "17 +-0--00-0-"
+      },
+      {
+         "timecode": "01:24:38|27",
+         "uptime": 467220,
+         "joltCode": "17 -++0+00-+0"
+      },
+      {
+         "timecode": "01:24:41|03",
+         "uptime": 467272,
+         "joltCode": "17 -++0-0+-0-"
+      },
+      {
+         "timecode": "01:24:43|38",
+         "uptime": 467324,
+         "joltCode": "17 0---00--++"
+      },
+      {
+         "timecode": "01:24:46|14",
+         "uptime": 467376,
+         "joltCode": "17 --+-0+-++0"
+      },
+      {
+         "timecode": "01:24:48|50",
+         "uptime": 467428,
+         "joltCode": "17 ---0000-0-"
+      },
+      {
+         "timecode": "01:24:51|27",
+         "uptime": 467480,
+         "joltCode": "17 +-++--0-+0"
+      },
+      {
+         "timecode": "01:24:54|03",
+         "uptime": 467532,
+         "joltCode": "17 +--0+0+++0"
+      },
+      {
+         "timecode": "01:24:56|39",
+         "uptime": 467584,
+         "joltCode": "17 0-++0-0+++"
+      },
+      {
+         "timecode": "01:24:59|14",
+         "uptime": 467636,
+         "joltCode": "17 0+--0-0-00"
+      },
+      {
+         "timecode": "01:25:07|01",
+         "uptime": 467792,
+         "joltCode": "17 0--0++00++"
+      },
+      {
+         "timecode": "01:25:09|38",
+         "uptime": 467844,
+         "joltCode": "17 -++000-+-0"
+      },
+      {
+         "timecode": "01:25:12|13",
+         "uptime": 467896,
+         "joltCode": "17 -+0+---+-+"
+      },
+      {
+         "timecode": "01:25:17|26",
+         "uptime": 468000,
+         "joltCode": "17 0++00-00+-"
+      },
+      {
+         "timecode": "01:25:20|02",
+         "uptime": 468052,
+         "joltCode": "17 ++000+-+0+"
+      },
+      {
+         "timecode": "01:25:22|38",
+         "uptime": 468104,
+         "joltCode": "17 ++++00-00+"
+      },
+      {
+         "timecode": "01:25:25|15",
+         "uptime": 468156,
+         "joltCode": "17 -+0+-00+--"
+      },
+      {
+         "timecode": "01:25:27|51",
+         "uptime": 468208,
+         "joltCode": "17 --+++0--+-"
+      },
+      {
+         "timecode": "01:25:30|26",
+         "uptime": 468260,
+         "joltCode": "17 +--00-+0-+"
+      },
+      {
+         "timecode": "01:25:33|02",
+         "uptime": 468312,
+         "joltCode": "17 0+0-0-+0+-"
+      },
+      {
+         "timecode": "01:25:39|25",
+         "uptime": 468440,
+         "joltCode": "16 -+-0+++0+-"
+      },
+      {
+         "timecode": "01:25:41|52",
+         "uptime": 468489,
+         "joltCode": "16 -++++---00"
+      },
+      {
+         "timecode": "01:25:49|15",
+         "uptime": 468636,
+         "joltCode": "16 +-+0+--00+"
+      },
+      {
+         "timecode": "01:25:51|42",
+         "uptime": 468685,
+         "joltCode": "16 0-+0-0-++0"
+      },
+      {
+         "timecode": "01:25:56|36",
+         "uptime": 468783,
+         "joltCode": "16 -+0-0--+-0"
+      },
+      {
+         "timecode": "01:25:59|02",
+         "uptime": 468832,
+         "joltCode": "16 -00-+00+0+"
+      },
+      {
+         "timecode": "01:26:01|29",
+         "uptime": 468881,
+         "joltCode": "16 +00-+--00-"
+      },
+      {
+         "timecode": "01:26:03|56",
+         "uptime": 468930,
+         "joltCode": "16 +0+0---++-"
+      },
+      {
+         "timecode": "01:26:06|22",
+         "uptime": 468979,
+         "joltCode": "16 -0-++-0++-"
+      },
+      {
+         "timecode": "01:26:11|18",
+         "uptime": 469077,
+         "joltCode": "16 ---++--++0"
+      },
+      {
+         "timecode": "01:26:13|45",
+         "uptime": 469126,
+         "joltCode": "16 00-+0-+++0"
+      },
+      {
+         "timecode": "01:26:18|38",
+         "uptime": 469224,
+         "joltCode": "16 0--+0+-0++"
+      },
+      {
+         "timecode": "01:26:25|58",
+         "uptime": 469371,
+         "joltCode": "16 -++++0+--0"
+      },
+      {
+         "timecode": "01:26:28|27",
+         "uptime": 469420,
+         "joltCode": "16 -+0+0-0+-0"
+      },
+      {
+         "timecode": "01:26:33|20",
+         "uptime": 469518,
+         "joltCode": "16 --+-+-+-++"
+      },
+      {
+         "timecode": "01:26:35|48",
+         "uptime": 469567,
+         "joltCode": "16 ++0--++0+0"
+      },
+      {
+         "timecode": "01:26:40|40",
+         "uptime": 469665,
+         "joltCode": "16 -+0+--++--"
+      },
+      {
+         "timecode": "01:26:45|35",
+         "uptime": 469763,
+         "joltCode": "16 -00++--00+"
+      },
+      {
+         "timecode": "01:26:50|29",
+         "uptime": 469861,
+         "joltCode": "16 -00-+++---"
+      },
+      {
+         "timecode": "01:26:52|57",
+         "uptime": 469910,
+         "joltCode": "16 ++-0-+00+0"
+      },
+      {
+         "timecode": "01:26:55|24",
+         "uptime": 469959,
+         "joltCode": "16 ++0-0-00++"
+      },
+      {
+         "timecode": "01:26:57|50",
+         "uptime": 470008,
+         "joltCode": "16 -+00-0-0+-"
+      },
+      {
+         "timecode": "01:27:02|43",
+         "uptime": 470106,
+         "joltCode": "16 +++-+0--00"
+      },
+      {
+         "timecode": "01:27:05|10",
+         "uptime": 470155,
+         "joltCode": "16 +--++-0-+-"
+      },
+      {
+         "timecode": "01:27:07|38",
+         "uptime": 470204,
+         "joltCode": "16 +-0+00+-0-"
+      },
+      {
+         "timecode": "01:27:10|06",
+         "uptime": 470253,
+         "joltCode": "16 0-+-+-0000"
+      },
+      {
+         "timecode": "01:27:12|32",
+         "uptime": 470302,
+         "joltCode": "16 +00-+-+++-"
+      },
+      {
+         "timecode": "01:27:14|59",
+         "uptime": 470351,
+         "joltCode": "16 -+-+00-+--"
+      },
+      {
+         "timecode": "01:27:17|27",
+         "uptime": 470400,
+         "joltCode": "16 +0++-0-++-"
+      },
+      {
+         "timecode": "01:27:19|54",
+         "uptime": 470449,
+         "joltCode": "16 0-++++--0-"
+      },
+      {
+         "timecode": "01:27:24|08",
+         "uptime": 470534,
+         "joltCode": "15 -00-++++-0"
+      },
+      {
+         "timecode": "01:27:31|02",
+         "uptime": 470672,
+         "joltCode": "15 -0-0-0+--0"
+      },
+      {
+         "timecode": "01:27:33|20",
+         "uptime": 470718,
+         "joltCode": "15 ++-+--+0+0"
+      },
+      {
+         "timecode": "01:27:35|37",
+         "uptime": 470764,
+         "joltCode": "15 0-+--0+--+"
+      },
+      {
+         "timecode": "01:27:42|06",
+         "uptime": 470893,
+         "joltCode": "14 -00--+-++-"
+      },
+      {
+         "timecode": "01:27:44|14",
+         "uptime": 470936,
+         "joltCode": "14 +0+0---++0"
+      },
+      {
+         "timecode": "01:27:46|24",
+         "uptime": 470979,
+         "joltCode": "14 0+--+--0+0"
+      },
+      {
+         "timecode": "01:27:48|32",
+         "uptime": 471022,
+         "joltCode": "14 ++-0++-+0-"
+      },
+      {
+         "timecode": "01:27:50|41",
+         "uptime": 471065,
+         "joltCode": "14 0++---+--0"
+      },
+      {
+         "timecode": "01:27:52|50",
+         "uptime": 471108,
+         "joltCode": "14 +000++---0"
+      },
+      {
+         "timecode": "01:27:57|07",
+         "uptime": 471194,
+         "joltCode": "14 --0+-++-0-"
+      },
+      {
+         "timecode": "01:28:07|27",
+         "uptime": 471400,
+         "joltCode": "13 +0+-+-++0-"
+      },
+      {
+         "timecode": "01:28:09|27",
+         "uptime": 471440,
+         "joltCode": "13 +-+++000+0"
+      },
+      {
+         "timecode": "01:28:11|59",
+         "uptime": 471491,
+         "joltCode": "12 00+-00++0+"
+      },
+      {
+         "timecode": "01:28:13|50",
+         "uptime": 471528,
+         "joltCode": "12 --0+0+-+-0"
+      },
+      {
+         "timecode": "01:28:15|40",
+         "uptime": 471565,
+         "joltCode": "12 +0-+0++0+-"
+      },
+      {
+         "timecode": "01:28:17|32",
+         "uptime": 471602,
+         "joltCode": "12 -+0-0+-0-0"
+      },
+      {
+         "timecode": "01:28:19|24",
+         "uptime": 471639,
+         "joltCode": "12 -000++-++-"
+      },
+      {
+         "timecode": "01:28:21|14",
+         "uptime": 471676,
+         "joltCode": "12 0++0-+00-+"
+      },
+      {
+         "timecode": "01:28:24|56",
+         "uptime": 471750,
+         "joltCode": "11 0000++----"
+      },
+      {
+         "timecode": "01:28:30|02",
+         "uptime": 471852,
+         "joltCode": "11 00-+00++++"
+      },
+      {
+         "timecode": "01:28:33|26",
+         "uptime": 471920,
+         "joltCode": "11 --++0+-0-+"
+      },
+      {
+         "timecode": "01:28:34|39",
+         "uptime": 471944,
+         "joltCode": "10 0-+++--0-+"
+      },
+      {
+         "timecode": "01:28:36|11",
+         "uptime": 471975,
+         "joltCode": "10 0++00-0-+-"
+      },
+      {
+         "timecode": "01:28:37|43",
+         "uptime": 472006,
+         "joltCode": "10 +0-0-+0-++"
+      },
+      {
+         "timecode": "01:28:39|17",
+         "uptime": 472037,
+         "joltCode": "10 +--+0-0--+"
+      },
+      {
+         "timecode": "01:28:48|27",
+         "uptime": 472220,
+         "joltCode": "9 0-0-0-00+-"
+      },
+      {
+         "timecode": "01:28:49|50",
+         "uptime": 472248,
+         "joltCode": "9 +0++--000+"
+      },
+      {
+         "timecode": "01:30:30|43",
+         "uptime": 479643,
+         "joltCode": "20 ++00+00-0+"
+      },
+      {
+         "timecode": "01:30:38|47",
+         "uptime": 479804,
+         "joltCode": "17 --++00++00"
+      },
+      {
+         "timecode": "01:30:46|19",
+         "uptime": 479955,
+         "joltCode": "16 00+000-+--"
+      },
+      {
+         "timecode": "01:30:48|46",
+         "uptime": 480004,
+         "joltCode": "16 ++-0+0+-0-"
+      },
+      {
+         "timecode": "01:30:51|13",
+         "uptime": 480053,
+         "joltCode": "16 -0----00++"
+      },
+      {
+         "timecode": "01:30:55|59",
+         "uptime": 480148,
+         "joltCode": "15 +0-00++0++"
+      },
+      {
+         "timecode": "01:30:58|15",
+         "uptime": 480194,
+         "joltCode": "15 0-++---0+-"
+      },
+      {
+         "timecode": "01:31:00|34",
+         "uptime": 480240,
+         "joltCode": "15 0-+000+0-+"
+      },
+      {
+         "timecode": "01:31:02|53",
+         "uptime": 480286,
+         "joltCode": "15 00+00++0--"
+      },
+      {
+         "timecode": "01:31:08|21",
+         "uptime": 480396,
+         "joltCode": "14 +0+---+0+-"
+      },
+      {
+         "timecode": "01:31:10|32",
+         "uptime": 480439,
+         "joltCode": "14 +--+++0--0"
+      },
+      {
+         "timecode": "01:31:12|40",
+         "uptime": 480482,
+         "joltCode": "14 -+--0--0++"
+      },
+      {
+         "timecode": "01:31:14|50",
+         "uptime": 480525,
+         "joltCode": "14 00+-0-+++0"
+      },
+      {
+         "timecode": "01:31:16|34",
+         "uptime": 480560,
+         "joltCode": "13 00+0++0++0"
+      },
+      {
+         "timecode": "01:31:18|34",
+         "uptime": 480600,
+         "joltCode": "13 --0--0+-++"
+      },
+      {
+         "timecode": "01:31:20|35",
+         "uptime": 480640,
+         "joltCode": "13 -000-+-+++"
+      },
+      {
+         "timecode": "01:31:22|34",
+         "uptime": 480680,
+         "joltCode": "13 ++0-+000+0"
+      },
+      {
+         "timecode": "01:31:24|34",
+         "uptime": 480720,
+         "joltCode": "13 ---0++-+0+"
+      },
+      {
+         "timecode": "01:31:26|34",
+         "uptime": 480760,
+         "joltCode": "13 +--0+00-++"
+      },
+      {
+         "timecode": "01:31:29|20",
+         "uptime": 480815,
+         "joltCode": "12 0+--++-+-0"
+      },
+      {
+         "timecode": "01:31:31|09",
+         "uptime": 480852,
+         "joltCode": "12 +0-++0--0+"
+      },
+      {
+         "timecode": "01:31:33|01",
+         "uptime": 480889,
+         "joltCode": "12 -000+++-0+"
+      },
+      {
+         "timecode": "01:31:36|44",
+         "uptime": 480963,
+         "joltCode": "12 ++----0+-0"
+      },
+      {
+         "timecode": "01:31:38|35",
+         "uptime": 481000,
+         "joltCode": "12 +0--++++-0"
+      },
+      {
+         "timecode": "01:31:43|35",
+         "uptime": 481100,
+         "joltCode": "11 --00+-0+00"
+      },
+      {
+         "timecode": "01:33:33|43",
+         "uptime": 483303,
+         "joltCode": "20 --+00+0+--"
+      },
+      {
+         "timecode": "01:33:38|20",
+         "uptime": 483395,
+         "joltCode": "18 ---000+-++"
+      },
+      {
+         "timecode": "01:33:41|05",
+         "uptime": 483450,
+         "joltCode": "18 00-+--+0-+"
+      },
+      {
+         "timecode": "01:33:42|44",
+         "uptime": 483483,
+         "joltCode": "16 --0+--++-0"
+      },
+      {
+         "timecode": "01:33:45|10",
+         "uptime": 483532,
+         "joltCode": "16 ---00++00-"
+      },
+      {
+         "timecode": "01:33:47|26",
+         "uptime": 485296,
+         "joltCode": "16 0++++--+0-"
+      },
+      {
+         "timecode": "01:33:54|33",
+         "uptime": 485438,
+         "joltCode": "15 -+--0-0+00"
+      },
+      {
+         "timecode": "01:33:56|51",
+         "uptime": 485484,
+         "joltCode": "15 -000-+0-+0"
+      },
+      {
+         "timecode": "01:33:59|08",
+         "uptime": 485530,
+         "joltCode": "15 +++++-0-00"
+      },
+      {
+         "timecode": "01:34:02|35",
+         "uptime": 485599,
+         "joltCode": "14 -+-+-0-0++"
+      },
+      {
+         "timecode": "01:34:04|45",
+         "uptime": 485642,
+         "joltCode": "14 --+--0-0++"
+      },
+      {
+         "timecode": "01:34:06|52",
+         "uptime": 485685,
+         "joltCode": "14 0--+--00+0"
+      },
+      {
+         "timecode": "01:34:08|38",
+         "uptime": 485720,
+         "joltCode": "13 0++-0-0-00"
+      },
+      {
+         "timecode": "01:34:10|38",
+         "uptime": 485760,
+         "joltCode": "13H ++-++-0-+0"
+      },
+      {
+         "timecode": "01:34:12|38",
+         "uptime": 485800,
+         "joltCode": "13H +0-0-0+-00"
+      },
+      {
+         "timecode": "01:34:27|20",
+         "uptime": 501054,
+         "joltCode": "20 +0-00-+0-+"
+      },
+      {
+         "timecode": "01:34:30|24",
+         "uptime": 501115,
+         "joltCode": "20 0--00+00-+"
+      },
+      {
+         "timecode": "01:34:32|40",
+         "uptime": 501160,
+         "joltCode": "18 +-00++-++-"
+      },
+      {
+         "timecode": "01:34:38|09",
+         "uptime": 501270,
+         "joltCode": "16 --+-+0++00"
+      },
+      {
+         "timecode": "01:34:40|36",
+         "uptime": 501319,
+         "joltCode": "16 -00-0--+++"
+      },
+      {
+         "timecode": "01:34:54|41",
+         "uptime": 501600,
+         "joltCode": "18 -+-++---00"
+      },
+      {
+         "timecode": "01:34:57|25",
+         "uptime": 501655,
+         "joltCode": "18 0++00+0---"
+      },
+      {
+         "timecode": "01:34:59|26",
+         "uptime": 501696,
+         "joltCode": "17 +--+-0-+-+"
+      },
+      {
+         "timecode": "01:35:00|12",
+         "uptime": 501711,
+         "joltCode": "16 0-0+--+00-"
+      },
+      {
+         "timecode": "01:35:05|07",
+         "uptime": 501809,
+         "joltCode": "16 +00++---0-"
+      },
+      {
+         "timecode": "01:35:07|34",
+         "uptime": 501858,
+         "joltCode": "16 00---0+--+"
+      },
+      {
+         "timecode": "01:35:09|58",
+         "uptime": 501906,
+         "joltCode": "15 0+0-++-0-0"
+      },
+      {
+         "timecode": "01:35:12|15",
+         "uptime": 501952,
+         "joltCode": "15 0++0--0-+0"
+      },
+      {
+         "timecode": "01:35:14|34",
+         "uptime": 501998,
+         "joltCode": "15 000+0+-+--"
+      },
+      {
+         "timecode": "01:35:16|52",
+         "uptime": 502044,
+         "joltCode": "15 00-00---+0"
+      },
+      {
+         "timecode": "01:35:18|03",
+         "uptime": 502068,
+         "joltCode": "14 +0-+-++--0"
+      },
+      {
+         "timecode": "01:35:22|20",
+         "uptime": 502154,
+         "joltCode": "14H -0-0-0-+-+"
+      },
+      {
+         "timecode": "01:35:26|39",
+         "uptime": 502240,
+         "joltCode": "13H +-+-+-+00-"
+      },
+      {
+         "timecode": "01:35:32|39",
+         "uptime": 502360,
+         "joltCode": "13H 0+0+00+-++"
+      },
+      {
+         "timecode": "01:35:55|49",
+         "uptime": 502823,
+         "joltCode": "20 0--0--000+"
+      },
+      {
+         "timecode": "01:35:57|39",
+         "uptime": 502860,
+         "joltCode": "19 +++0++--00"
+      },
+      {
+         "timecode": "01:36:00|33",
+         "uptime": 502918,
+         "joltCode": "19 0-+-000-0-"
+      },
+      {
+         "timecode": "01:36:01|51",
+         "uptime": 502944,
+         "joltCode": "17 +-0++0-++0"
+      },
+      {
+         "timecode": "01:36:04|28",
+         "uptime": 502996,
+         "joltCode": "17 +0-0-++---"
+      },
+      {
+         "timecode": "01:36:06|22",
+         "uptime": 503034,
+         "joltCode": "16 0+0--0--++"
+      },
+      {
+         "timecode": "01:36:08|49",
+         "uptime": 503083,
+         "joltCode": "16 +--0++-+-0"
+      },
+      {
+         "timecode": "01:36:11|16",
+         "uptime": 503132,
+         "joltCode": "16 0+-00+--+0"
+      },
+      {
+         "timecode": "01:36:13|43",
+         "uptime": 503181,
+         "joltCode": "16 +---0--0++"
+      },
+      {
+         "timecode": "01:36:26|17",
+         "uptime": 503433,
+         "joltCode": "20 -+-0-000--"
+      },
+      {
+         "timecode": "01:36:29|33",
+         "uptime": 503498,
+         "joltCode": "19 00+++-+00-"
+      },
+      {
+         "timecode": "01:36:32|27",
+         "uptime": 503556,
+         "joltCode": "19 -+----000+"
+      },
+      {
+         "timecode": "01:36:33|03",
+         "uptime": 503568,
+         "joltCode": "17 --+-0000--"
+      },
+      {
+         "timecode": "01:36:38|33",
+         "uptime": 511420,
+         "joltCode": "17 -+-+00++-0"
+      },
+      {
+         "timecode": "01:36:41|10",
+         "uptime": 511472,
+         "joltCode": "17 +00+-+00-+"
+      },
+      {
+         "timecode": "01:36:46|21",
+         "uptime": 511576,
+         "joltCode": "17 -+0+--+++0"
+      },
+      {
+         "timecode": "01:36:48|57",
+         "uptime": 511628,
+         "joltCode": "17 0+++-+-0+0"
+      },
+      {
+         "timecode": "01:36:51|33",
+         "uptime": 511680,
+         "joltCode": "17 -0+-++000-"
+      },
+      {
+         "timecode": "01:36:56|45",
+         "uptime": 511784,
+         "joltCode": "17 -+-+00-++0"
+      },
+      {
+         "timecode": "01:36:59|20",
+         "uptime": 511836,
+         "joltCode": "17 +0+---+0-+"
+      },
+      {
+         "timecode": "01:37:02|41",
+         "uptime": 511903,
+         "joltCode": "16 +0++000-0-"
+      },
+      {
+         "timecode": "01:37:05|09",
+         "uptime": 511952,
+         "joltCode": "16 ++0--0-00-"
+      },
+      {
+         "timecode": "01:37:07|37",
+         "uptime": 512001,
+         "joltCode": "16 --0+00--+0"
+      },
+      {
+         "timecode": "01:37:10|03",
+         "uptime": 512050,
+         "joltCode": "16 0+-++0++-0"
+      },
+      {
+         "timecode": "01:37:23|15",
+         "uptime": 512314,
+         "joltCode": "19 -+00++0+0+"
+      },
+      {
+         "timecode": "01:37:32|06",
+         "uptime": 512491,
+         "joltCode": "16 -+00-+++00"
+      },
+      {
+         "timecode": "01:37:45|52",
+         "uptime": 512766,
+         "joltCode": "20 0+-0--0-+0"
+      },
+      {
+         "timecode": "01:37:51|18",
+         "uptime": 512875,
+         "joltCode": "18 -0-++-+-00"
+      },
+      {
+         "timecode": "01:37:54|03",
+         "uptime": 512930,
+         "joltCode": "18 ++-+--0++-"
+      },
+      {
+         "timecode": "01:37:56|49",
+         "uptime": 512985,
+         "joltCode": "18 +00-0+0+0+"
+      },
+      {
+         "timecode": "01:38:04|22",
+         "uptime": 513136,
+         "joltCode": "17 0---+--00+"
+      },
+      {
+         "timecode": "01:38:06|57",
+         "uptime": 513188,
+         "joltCode": "17 +--+-0-00-"
+      },
+      {
+         "timecode": "01:38:09|33",
+         "uptime": 513240,
+         "joltCode": "17 0++-+00--0"
+      },
+      {
+         "timecode": "01:38:12|09",
+         "uptime": 513292,
+         "joltCode": "17 0+++-0-00+"
+      },
+      {
+         "timecode": "01:38:14|45",
+         "uptime": 513344,
+         "joltCode": "17 -+0--++0+-"
+      },
+      {
+         "timecode": "01:38:17|21",
+         "uptime": 513396,
+         "joltCode": "17 -+0--0+0-0"
+      },
+      {
+         "timecode": "01:38:19|57",
+         "uptime": 513448,
+         "joltCode": "17 +--00+-+-0"
+      },
+      {
+         "timecode": "01:38:23|32",
+         "uptime": 513520,
+         "joltCode": "16 +-+00-+0+0"
+      },
+      {
+         "timecode": "01:38:26|00",
+         "uptime": 513569,
+         "joltCode": "16 +++0+--0-+"
+      },
+      {
+         "timecode": "01:38:28|27",
+         "uptime": 513618,
+         "joltCode": "16 0--0++-+0+"
+      },
+      {
+         "timecode": "01:38:30|55",
+         "uptime": 513667,
+         "joltCode": "16 -++-++0000"
+      },
+      {
+         "timecode": "01:38:33|22",
+         "uptime": 513716,
+         "joltCode": "16 ----+++0-+"
+      },
+      {
+         "timecode": "01:38:36|15",
+         "uptime": 513774,
+         "joltCode": "15 -0-+0++-+0"
+      },
+      {
+         "timecode": "01:38:40|52",
+         "uptime": 513866,
+         "joltCode": "15 0+-0--000+"
+      },
+      {
+         "timecode": "01:38:45|26",
+         "uptime": 513958,
+         "joltCode": "15 000-0+--+0"
+      },
+      {
+         "timecode": "01:38:50|04",
+         "uptime": 514050,
+         "joltCode": "15 --0++-+-00"
+      },
+      {
+         "timecode": "01:38:52|57",
+         "uptime": 514108,
+         "joltCode": "14 +----00+-+"
+      },
+      {
+         "timecode": "01:38:55|06",
+         "uptime": 514151,
+         "joltCode": "14 0+-++-0++0"
+      },
+      {
+         "timecode": "01:38:57|16",
+         "uptime": 514194,
+         "joltCode": "14 --+000+0--"
+      },
+      {
+         "timecode": "01:38:59|24",
+         "uptime": 514237,
+         "joltCode": "14 0+-0-+--+0"
+      },
+      {
+         "timecode": "01:39:07|33",
+         "uptime": 514400,
+         "joltCode": "13 -+000++00-"
+      },
+      {
+         "timecode": "01:39:09|32",
+         "uptime": 514440,
+         "joltCode": "13 --+0-0-0-+"
+      },
+      {
+         "timecode": "01:40:45|56",
+         "uptime": 551867,
+         "joltCode": "20 +0+--0-0+0"
+      },
+      {
+         "timecode": "01:40:54|11",
+         "uptime": 552032,
+         "joltCode": "17 ++-0-++00-"
+      },
+      {
+         "timecode": "01:40:56|44",
+         "uptime": 552083,
+         "joltCode": "16 00+000+++-"
+      },
+      {
+         "timecode": "01:40:59|10",
+         "uptime": 552132,
+         "joltCode": "16 -0+00++0+-"
+      },
+      {
+         "timecode": "01:41:01|37",
+         "uptime": 552181,
+         "joltCode": "16 +-0-0-000-"
+      },
+      {
+         "timecode": "01:41:10|57",
+         "uptime": 552368,
+         "joltCode": "15 0+00++-0+-"
+      },
+      {
+         "timecode": "01:41:13|17",
+         "uptime": 552414,
+         "joltCode": "15 000-+0+0-+"
+      },
+      {
+         "timecode": "01:41:15|35",
+         "uptime": 552460,
+         "joltCode": "15 --+0+++0+-"
+      },
+      {
+         "timecode": "01:41:17|52",
+         "uptime": 552506,
+         "joltCode": "15 00-++-0-0-"
+      },
+      {
+         "timecode": "01:41:27|03",
+         "uptime": 592371,
+         "joltCode": "20 -+-0-+--0-"
+      },
+      {
+         "timecode": "01:43:01|36",
+         "uptime": 594262,
+         "joltCode": "20 -0000-+0-+"
+      },
+      {
+         "timecode": "01:43:22|06",
+         "uptime": 594672,
+         "joltCode": "17 0000+++-+-"
+      },
+      {
+         "timecode": "01:43:24|42",
+         "uptime": 594724,
+         "joltCode": "17 0-0+-0-+-+"
+      },
+      {
+         "timecode": "01:44:46|19",
+         "uptime": 596356,
+         "joltCode": "19 --0-+0+0+0"
+      },
+      {
+         "timecode": "01:45:43|16",
+         "uptime": 597495,
+         "joltCode": "20 +-00+0-00-"
+      }
+   ]
+}
