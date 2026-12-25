@@ -12,7 +12,7 @@ func _initialize():
 	cam = Camera3D.new(); get_root().add_child( cam ); cam.near = .02; cam.far = 200.; cam.current = true; cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color( .004, .005, .007 ); e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color.BLACK; e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED; e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_white = 8.; e.ssao_enabled = true; e.ssao_radius = .35; e.ssao_intensity = 1.6; e.ssao_light_affect = .15; e.ssao_ao_channel_affect = 0.; e.glow_enabled = true; e.glow_intensity = .16; e.glow_hdr_threshold = 1.2; if stage: set_stage( e )
 	env = e; var w := WorldEnvironment.new(); w.environment = e; get_root().add_child( w )
-	me = Fighter.new(); var p := ( OS.get_environment( "AT" ) if OS.get_environment( "AT" ) != "" else "3.4,3.6,205" ).split_floats( "," ); me.setup( "vigil", pl, [ "rifle", "pistol" ], OS.get_environment( "OUT" ) == "" ); me.pos = Vector3( p[ 0 ], .012, p[ 1 ] ); me.yaw = p[ 2 ]; me.ayaw = p[ 2 ]; if stage: me.pos = Vector3( 0, 0, 0 ); me.yaw = 0.; me.ayaw = 0.; me.body.far( OS.get_environment( "FAR" ) != "" )
+	me = Fighter.new(); var p := ( OS.get_environment( "AT" ) if OS.get_environment( "AT" ) != "" else "3.4,3.6,205" ).split_floats( "," ); me.setup( OS.get_environment( "WHO" ) if OS.has_environment( "WHO" ) else "vigil", pl, [ "rifle", "pistol" ], OS.get_environment( "OUT" ) == "" ); me.pos = Vector3( p[ 0 ], .012, p[ 1 ] ); me.yaw = p[ 2 ]; me.ayaw = p[ 2 ]; if stage: me.pos = Vector3( 0, 0, 0 ); me.yaw = 0.; me.ayaw = 0.; me.body.far( OS.get_environment( "FAR" ) != "" )
 	else: me.light( pl.room_light( room ) )
 	for o in OS.get_environment( "DO" ).split( ",", false ): var q := o.split( ":" ); orders.append( [ float( q[ 1 ] ), q[ 0 ], float( q[ 2 ] ) if q.size() > 2 else 0. ] )
 const Scope := preload( "res://src/scope.gd" ); var scope: Scope
@@ -65,6 +65,8 @@ func _process( _d ):
 		"hr": var q := N_() * Vector3( 0, -.07, -.02 ); cam.look_at_from_position( q + B * Vector3( -.42, .10, .12 ), q ); cam.fov = 38.
 		"hl": var q := N_() * Vector3( 0, -.03, .24 ); cam.look_at_from_position( q + B * Vector3( .46, .10, .05 ), q ); cam.fov = 42.
 		"hu": var q := N_() * Vector3( 0, -.03, .12 ); cam.look_at_from_position( q + B * Vector3( .12, .62, -.25 ), q ); cam.fov = 46.
+		"hip": cam.look_at_from_position( c + B * Vector3( -.45, .15, .95 ), c + B * Vector3( 0, -.22, .05 ) ); cam.fov = 40.
+		"hipb": cam.look_at_from_position( c + B * Vector3( .5, .1, -1. ), c + B * Vector3( 0, -.22, .05 ) ); cam.fov = 40.
 		"nape": cam.look_at_from_position( c + B * Vector3( -.45, .85, -.75 ), c + B * Vector3( -.10, .40, -.05 ) ); cam.fov = 40.
 		"nearl": cam.look_at_from_position( c + B * Vector3( .85, .62, .85 ), c + B * Vector3( -.02, .42, .3 ) )
 	env.tonemap_exposure = 1. if stage else pl.meter( cam.global_transform ) * 1.1; wait = ( 3 if stage else 10 ) if i == 0 else ( 1 if stage else 3 ); print( "at %.1f s" % ( Time.get_ticks_msec() / 1000. ) ); return false

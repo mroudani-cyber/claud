@@ -19,8 +19,8 @@ func around( n: String, db: float ) -> AudioStreamPlayer3D:
 	a.stream = Drive.round_( s ); a.bus = "World"; a.unit_size = 11.; a.volume_db = db; a.max_db = 1.; w.add_child( a ); a.play( randf() * 4. ); return a
 func level_( _p: Vector3, y: float ) -> float: return y
 func friend( at: Vector3, yaw: float, crouch: float ):
-	var had := w.get_child_count(); var f := Fighter.new(); f.setup( "vigil", w, [ "rifle" ], false ); for k in range( had, w.get_child_count() ): w.pl.soul( w.get_child( k ) )
-	f.body.bare = true; f.body.mi.extra_cull_margin = 1.2; f.light( w.pl.room_light( "bridge" ) ); f.pos = at; f.yaw = yaw; f.ayaw = yaw; f.ground = level_.bind( at.y ); f.crouch = crouch; f.t = randf() * 9.; f.body.dist_ = 99.; friends.append( { f = f, yaw = yaw, t = randf() * 3., look = 0., n = 0 } )
+	var had := w.get_child_count(); var f := Fighter.new(); f.setup( "guard", w, [ "rifle" ], false ); for k in range( had, w.get_child_count() ): w.pl.soul( w.get_child( k ) )
+	f.body.nv = 0.; f.body.mi.extra_cull_margin = 1.2; f.light( w.pl.room_light( "bridge" ) ); f.pos = at; f.yaw = yaw; f.ayaw = yaw; f.ground = level_.bind( at.y ); f.crouch = crouch; f.t = randf() * 9.; f.body.dist_ = 99.; friends.append( { f = f, yaw = yaw, t = randf() * 3., look = 0., n = 0 } )
 # ---- every step of the clock
 func _physics_process( dt: float ):
 	if crowd == null: return

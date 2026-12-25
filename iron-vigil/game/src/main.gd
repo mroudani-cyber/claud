@@ -1,8 +1,8 @@
 extends Node
 # main.gd : title, settings, pause, what is written over the picture, and the player's hands on keyboard, mouse or gamepad
-const World := preload( "res://src/world.gd" ); const TALES := [ { name = "First Rain", script = preload( "res://src/mission1.gd" ), place = "salt14", at = Vector3( 9.1, -3.06, 1.35 ), yaw = 0. }, { name = "The Long Street", script = preload( "res://src/mission2.gd" ), place = "varen", at = Vector3( 60.2, .03, 6.3 ), yaw = -118. } ]; static var which := -1; static var straight := false; var reached := 0; static var part := 0; const Touch := preload( "res://src/touch.gd" ); var pad: Control; var hand := false; var ms: Node; const CFG := "user://settings.cfg"
+const Player := preload( "res://src/player.gd" ); const OUTFITS := [ "vigil", "guard" ]; const World := preload( "res://src/world.gd" ); const TALES := [ { name = "First Rain", script = preload( "res://src/mission1.gd" ), place = "salt14", at = Vector3( 9.1, -3.06, 1.35 ), yaw = 0. }, { name = "The Long Street", script = preload( "res://src/mission2.gd" ), place = "varen", at = Vector3( 60.2, .03, 6.3 ), yaw = -118. } ]; static var which := -1; static var straight := false; var reached := 0; static var part := 0; const Touch := preload( "res://src/touch.gd" ); var pad: Control; var hand := false; var ms: Node; const CFG := "user://settings.cfg"
 var w: Node3D; var F := {}; var ui: CanvasLayer; var hud: Control; var menu: Control; var box: VBoxContainer; var head: Label; var cover: ColorRect; var busy: Label; var todo := 0; var note: Label; var state := "load"; var n := 0; var ammo: Label; var hint: Label; var tell: Label; var hurt: ColorRect; var tc: Camera3D; var tt := 0.; var tellt := 0.
-var S := { full = true, vsync = true, scale = 1., aa = 2, shadow = 2, ao = true, sens = .10, fov = 58., vol = .9, invert = false, glow = true, count = false, smooth = true }
+var S := { outfit = 0, full = true, vsync = true, scale = 1., aa = 2, shadow = 2, ao = true, sens = .10, fov = 58., vol = .9, invert = false, glow = true, count = false, smooth = true }
 func font( k: String ) -> Font: return F[ k ]
 func lab( s: String, k: String, z: int, c := Color( .94, .95, .94 ) ) -> Label: var l := Label.new(); l.text = s; l.add_theme_font_override( "font", font( k ) ); l.add_theme_font_size_override( "font_size", z ); l.add_theme_color_override( "font_color", c ); l.add_theme_color_override( "font_shadow_color", Color( 0, 0, 0, .55 ) ); l.add_theme_constant_override( "shadow_offset_y", 1 ); return l
 func _ready():
@@ -59,6 +59,7 @@ func pick( name_: String, key: String, vals: Array, says: Array ):
 func settings():
 	clear(); head.text = "Settings"
 	if hand: head.position.y = 70; box.position.y = 220
+	pick( "Outfit", "outfit", [ 0, 1 ], [ "The Knight", "Soldier" ] )
 	if not hand: pick( "Window", "full", [ true, false ], [ "Full screen", "Windowed" ] ); pick( "Sync to screen", "vsync", [ true, false ], [ "On", "Off" ] )
 	pick( "Render scale", "scale", [ 1., .85, .77, .67, .5 ], [ "100 %", "85 %", "77 %", "67 %", "50 %" ] ); pick( "Edge smoothing", "aa", [ 0, 1, 2, 3 ], [ "Fast", "2x", "4x", "8x" ] ); pick( "Shadows", "shadow", [ 0, 1, 2, 3 ], [ "Low", "Medium", "High", "Ultra" ] )
 	if not hand: pick( "Contact shading", "ao", [ true, false ], [ "On", "Off" ] )
@@ -70,6 +71,7 @@ func controls():
 		var h := HBoxContainer.new(); var z := 34 if hand else 24; var a := lab( q[ 0 ], "Medium", z ); a.custom_minimum_size.x = 370 if hand else 260; h.add_child( a ); h.add_child( lab( q[ 1 ], "Regular", z, Color( .84, .86, .86 ) ) ); box.add_child( h )
 	row( "Back", home )
 func play():
+	if Player.outfit != OUTFITS[ int( S.outfit ) ]: straight = true; state = "end"; get_tree().paused = false; get_tree().reload_current_scene(); return   # he goes and changes
 	var first := state == "title"; state = "play"; w.seent = 0.; menu.visible = false; hud.visible = true; get_tree().paused = false; w.me.cam.current = true; Input.emulate_mouse_from_touch = not hand
 	if not hand: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if first:
@@ -132,7 +134,7 @@ func _process( dt: float ):
 	if state == "load":
 		n += 1
 		if n == 4:
-			w = World.new(); add_child( w ); w.process_mode = Node.PROCESS_MODE_PAUSABLE; var M: Dictionary = TALES[ which ]; w.setup( M.place, M.at, M.yaw ); ms = M.script.new(); add_child( ms ); ms.setup( w, hud, F ); ms.ended = again; tc = Camera3D.new(); w.add_child( tc ); tc.near = .05; tc.fov = 58; tc.current = true; tc.fov = 90; tc.look_at_from_position( Vector3( 0, 150, 0 ), Vector3( 0, 0, 0 ), Vector3.FORWARD ); apply(); DisplayServer.window_set_vsync_mode( DisplayServer.VSYNC_DISABLED ); todo = 15 * ( w.pl.caught.size() + ( w.city.pl.caught.size() if w.city and w.city.pl != w.pl else 0 ) )   # from up there every room is in sight: only then does the engine take the pictures they mirror
+			Player.outfit = OUTFITS[ int( S.outfit ) ]; w = World.new(); add_child( w ); w.process_mode = Node.PROCESS_MODE_PAUSABLE; var M: Dictionary = TALES[ which ]; w.setup( M.place, M.at, M.yaw ); ms = M.script.new(); add_child( ms ); ms.setup( w, hud, F ); ms.ended = again; tc = Camera3D.new(); w.add_child( tc ); tc.near = .05; tc.fov = 58; tc.current = true; tc.fov = 90; tc.look_at_from_position( Vector3( 0, 150, 0 ), Vector3( 0, 0, 0 ), Vector3.FORWARD ); apply(); DisplayServer.window_set_vsync_mode( DisplayServer.VSYNC_DISABLED ); todo = 15 * ( w.pl.caught.size() + ( w.city.pl.caught.size() if w.city and w.city.pl != w.pl else 0 ) )   # from up there every room is in sight: only then does the engine take the pictures they mirror
 		if n == 5 and hand: pad = Touch.new(); pad.main = self; hud.add_child( pad ); w.hard_ *= .7; ammo.visible = false; hint.visible = false; w.me.scope.fine = 512; w.me.scope.vpo.positional_shadow_atlas_size = 1024
 		if n > 4: busy.text = "Loading   %d %%" % mini( 99, roundi( 100. * ( n - 4 ) / todo ) )
 		if n > 4 and n >= 14 + todo: state = "title"; w.seent = 1e9; tc.fov = 58; busy.visible = false; apply(); cover.visible = false; menu.visible = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; home(); if straight: straight = false; play()
