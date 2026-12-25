@@ -13,7 +13,7 @@ func setup( place: String, at: Vector3, yaw: float ):
 	me = Player.new(); me.fx = fx; me.shots = shots; me.ears = ears; me.doors = doors; me.loose = loose; add_child( me ); me.setup( self, pl, at, yaw ); ears.wall = func( a, b ): return pl.where( a ) != pl.where( b ) and not me.ray( a, b, 1 ).is_empty()
 	env = Environment.new(); env.background_mode = Environment.BG_COLOR; env.background_color = Color( .004, .005, .007 ); env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color.BLACK; env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED; env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_white = 8.; env.ssao_enabled = true; env.ssao_radius = .35; env.ssao_intensity = 1.6; env.ssao_light_affect = .15; env.ssao_ao_channel_affect = 0.; env.glow_enabled = true; env.glow_intensity = .16; env.glow_hdr_threshold = 1.2; var w := WorldEnvironment.new(); w.environment = env; add_child( w )
 	me.scope.setup( self, me.cam, env )
-	if place == "salt14": city = City.new(); add_child( city ); city.setup( env, OS.has_environment( "QUICK" ) )
+	if place == "salt14" and not OS.has_environment( "NOCITY" ): city = City.new(); add_child( city ); city.setup( env, OS.has_environment( "QUICK" ) )
 	elif place in HOUSE:
 		out = Outside.new(); add_child( out ); out.setup( env, Vector2( 0., 11. ), Vector2( 0., 10.4 ) ); out.thunder = func( at_, wait, dist ): late.append( [ T + wait, at_, dist ] )
 # ---- the others

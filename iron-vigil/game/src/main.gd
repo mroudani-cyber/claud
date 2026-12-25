@@ -20,7 +20,7 @@ func _ready():
 	menu = Control.new(); menu.set_anchors_preset( Control.PRESET_FULL_RECT ); ui.add_child( menu ); var sh := TextureRect.new(); var gt := GradientTexture2D.new(); var gr := Gradient.new(); gr.set_color( 0, Color( 0, 0, 0, .82 ) ); gr.set_color( 1, Color( 0, 0, 0, .12 ) ); gt.gradient = gr; sh.texture = gt; sh.set_anchors_preset( Control.PRESET_FULL_RECT ); sh.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; sh.stretch_mode = TextureRect.STRETCH_SCALE; menu.add_child( sh )
 	head = lab( "IRON VIGIL", "Thin", 92 ); head.position = Vector2( 120, 150 ); menu.add_child( head ); box = VBoxContainer.new(); box.position = Vector2( 124, 340 ); box.add_theme_constant_override( "separation", 8 ); menu.add_child( box )
 	var v := lab( "Test build 0.2", "Regular", 18, Color( .8, .82, .84, .7 ) ); v.set_anchors_and_offsets_preset( Control.PRESET_BOTTOM_LEFT ); v.offset_left = 126; v.offset_top = -80; menu.add_child( v ); menu.visible = false
-	cover = ColorRect.new(); cover.color = Color( .010, .011, .013 ); cover.set_anchors_preset( Control.PRESET_FULL_RECT ); ui.add_child( cover ); busy = Label.new(); busy.text = "Loading"; busy.add_theme_font_override( "font", F[ "Light" ] ); busy.add_theme_font_size_override( "font_size", 26 ); busy.add_theme_color_override( "font_color", Color( .72, .74, .77 ) ); busy.set_anchors_preset( Control.PRESET_BOTTOM_LEFT ); busy.position = Vector2( 64, -96 ); cover.add_child( busy ); note = lab( "Loading", "Light", 30 ); note.set_anchors_and_offsets_preset( Control.PRESET_CENTER ); note.offset_left = -500; note.offset_right = 500; note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; cover.add_child( note )
+	cover = ColorRect.new(); cover.color = Color( .010, .011, .013 ); cover.set_anchors_preset( Control.PRESET_FULL_RECT ); ui.add_child( cover ); note = lab( "Loading", "Light", 30 ); note.set_anchors_and_offsets_preset( Control.PRESET_CENTER ); note.offset_left = -500; note.offset_right = 500; note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; cover.add_child( note ); busy = note
 	seed( Time.get_ticks_usec() ); apply()
 func apply():
 	var c := ConfigFile.new()
@@ -53,7 +53,7 @@ func controls():
 		var h := HBoxContainer.new(); var a := lab( q[ 0 ], "Medium", 24 ); a.custom_minimum_size.x = 260; h.add_child( a ); h.add_child( lab( q[ 1 ], "Regular", 24, Color( .84, .86, .86 ) ) ); box.add_child( h )
 	row( "Back", home )
 func play():
-	var first := state == "title"; state = "play"; menu.visible = false; hud.visible = true; get_tree().paused = false; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED; w.me.cam.current = true
+	var first := state == "title"; state = "play"; w.seent = 0.; menu.visible = false; hud.visible = true; get_tree().paused = false; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED; w.me.cam.current = true
 	if first: ms.run()
 func say_( s: String ): tell.text = s; tellt = 9.
 func stop():
@@ -99,13 +99,14 @@ func watch( dt: float ):  # how long a picture takes; when the machine can not k
 	lesst = 0.; var was := less; keepw -= .75; if ft > .0195: keepw = 20.   # it waits a while before it asks for more again
 	less = 0. if not S.smooth else clampf( less + ( .15 if ft > .0195 else -.05 if ft < .0172 and keepw <= 0. else 0. ), 0., 1. ); w.me.scope.slow = clampf( less * 1.6, 0., 1. )
 	if less != was: var k: float = S.scale * lerpf( 1., .55, clampf( less * 1.4 - .4, 0., 1. ) ); var r := get_viewport(); r.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if k < .99 else Viewport.SCALING_3D_MODE_BILINEAR; r.scaling_3d_scale = k
+func again(): state = "end"; get_tree().paused = false; get_tree().reload_current_scene()
 func _process( dt: float ):
 	if state == "load":
 		n += 1
 		if n == 4:
-			w = World.new(); add_child( w ); w.process_mode = Node.PROCESS_MODE_PAUSABLE; w.setup( "salt14", Mission.START, 0. ); ms = Mission.new(); add_child( ms ); ms.setup( w, hud, F ); ms.ended = func(): state = "end"; get_tree().paused = false; get_tree().reload_current_scene(); tc = Camera3D.new(); w.add_child( tc ); tc.near = .05; tc.fov = 58; tc.current = true; tc.fov = 90; tc.look_at_from_position( Vector3( 0, 150, 0 ), Vector3( 0, 0, 0 ), Vector3.FORWARD ); apply(); DisplayServer.window_set_vsync_mode( DisplayServer.VSYNC_DISABLED ); todo = 15 * ( w.pl.caught.size() + ( w.city.pl.caught.size() if w.city else 0 ) )   # from up there every room is in sight: only then does the engine take the pictures they mirror
+			w = World.new(); add_child( w ); w.process_mode = Node.PROCESS_MODE_PAUSABLE; w.setup( "salt14", Mission.START, 0. ); ms = Mission.new(); add_child( ms ); ms.setup( w, hud, F ); ms.ended = again; tc = Camera3D.new(); w.add_child( tc ); tc.near = .05; tc.fov = 58; tc.current = true; tc.fov = 90; tc.look_at_from_position( Vector3( 0, 150, 0 ), Vector3( 0, 0, 0 ), Vector3.FORWARD ); apply(); DisplayServer.window_set_vsync_mode( DisplayServer.VSYNC_DISABLED ); todo = 15 * ( w.pl.caught.size() + ( w.city.pl.caught.size() if w.city else 0 ) )   # from up there every room is in sight: only then does the engine take the pictures they mirror
 		if n > 4: busy.text = "Loading   %d %%" % mini( 99, roundi( 100. * ( n - 4 ) / todo ) )
-		if n > 4 and n >= 14 + todo: state = "title"; tc.fov = 58; busy.visible = false; apply(); cover.visible = false; menu.visible = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; home()
+		if n > 4 and n >= 14 + todo: state = "title"; w.seent = 1e9; tc.fov = 58; busy.visible = false; apply(); cover.visible = false; menu.visible = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; home()
 		return
 	if state == "title": tt += dt; tc.look_at_from_position( Vector3( 1.0 + .25 * sin( tt * .11 ), 1.5 + .04 * sin( tt * .17 ), 3.9 + .15 * sin( tt * .08 ) ), Vector3( 3.6 + .5 * sin( tt * .07 ), .95, 1.4 ) ); return
 	if state != "play": return

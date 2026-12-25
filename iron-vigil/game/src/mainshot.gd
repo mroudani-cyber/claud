@@ -5,8 +5,12 @@ func _initialize(): a = OS.get_cmdline_user_args(); get_root().size = Vector2i( 
 func snap( n: String ): get_root().get_texture().get_image().save_png( "%s_%s.png" % [ a[ 0 ], n ] ); print( "%s at %.0f s, frame %d, %s" % [ n, Time.get_ticks_msec() / 1000., Engine.get_frames_drawn(), m.state ] )
 func _process( _d ) -> bool:
 	k += 1
-	if m.state == "load": if k == 60: snap( "load" )
-	if m.state == "load": return false
+	if OS.has_environment( "SHUT" ) and m.w and m.w.city: m.w.city.pl.visible = false
+	if m.state == "load": if k in [ 3, 5, 6, 7, 30, 60, 150, 250 ]: print( "frame %d  graphics %d MB: textures %d, buffers %d  at %d s" % [ k, RenderingServer.get_rendering_info( RenderingServer.RENDERING_INFO_VIDEO_MEM_USED ) >> 20, RenderingServer.get_rendering_info( RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED ) >> 20, RenderingServer.get_rendering_info( RenderingServer.RENDERING_INFO_BUFFER_MEM_USED ) >> 20, Time.get_ticks_msec() / 1000 ] )
+	if m.state == "load" and k == 60: snap( "load" )
+	if m.state == "load":
+		if k == 8 and OS.has_environment( "FEW" ): m.todo = int( OS.get_environment( "FEW" ) )
+		return false
 	if m.state == "title":
 		if not said: said = true; k = 0; print( "loaded at %.0f s, frame %d" % [ Time.get_ticks_msec() / 1000., Engine.get_frames_drawn() ] )
 		if k == 8: snap( "title" ); m.play(); k = 0

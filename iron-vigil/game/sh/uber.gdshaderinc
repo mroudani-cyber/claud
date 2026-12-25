@@ -163,7 +163,7 @@ void fragment() {
 #elif defined( KIND_PANE )
 	ro = .02;
 #elif defined( SMOOTH )
-	b = texture( tb, UV / .4 ); ro = clamp( rough + ( b.b - .5 ) * .35 * ( .25 + rough ), .015, 1. ); nt.xy = ( b.rg * 2. - 1. ) * .6;
+	b = texture( tb, UV / .4 ); ro = clamp( rough + ( b.b - .5 ) * .35 * ( .25 + rough ), .015, 1. ); nt.xy = ( b.rg * 2. - 1. ) * .6 * ( metal > .5 && rough < .05 ? .06 : 1. );
 #else
 	a = texture( ta, UV / m ); b = texture( tb, UV / m ); alb = a.rgb / mean * mul * tint; ro = clamp( b.b * rg.x + rg.y, .02, 1. ); nt.xy = ( b.rg * 2. - 1. ) * bump;
 #endif
