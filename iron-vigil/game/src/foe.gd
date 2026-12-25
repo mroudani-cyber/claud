@@ -189,14 +189,14 @@ func _physics_process( dt: float ):
 			if not s.is_empty():
 				burst -= 1; w.shots.fire( s.from, s.dir, me.gun.K, rids ); w.fx.flash( s.T, s.from, me.gun.name, me.gun.hot ); w.ears.at( me.gun.name, s.from, 5., .97, 9. ); if burst <= 0: preyt = randf_range( .5, 1.8 )
 			elif me.gun.rounds <= 0 and not me.busy(): me.gun.spare = 90; me.reload()
-	ap += me.apitch - ap; ay += me.ayaw - ay; me.body.dist_ = position.distance_to( w.me.position ); me.update( dt ); pose()
+	ap += me.apitch - ap; ay += me.ayaw - ay; me.body.dist_ = position.distance_to( w.me.position ); me.body.near_( me.body.dist_, w.me.zoom_() ); me.update( dt ); pose()
 func gunner( dt: float ):  # behind the heavy weapon on a truck: he turns it with his whole body, it lies still and kicks little
 	stagger = maxf( 0., stagger - dt ); tick -= dt; if tick <= 0.: tick += .1; sense( .1 )
 	var g: Node3D = stand_; position = g.global_position; yy = position.y; var at: Vector3 = w.me.position + Vector3( 0, lerpf( 1.25, .8, w.me.crouch ), 0 ) + w.me.v * position.distance_to( w.me.position ) / 850. if sees else last + Vector3( 0, 1.1, 0 ) if lastt < 6. else prey.call( self ) if prey.is_valid() else position + g.global_basis * Vector3( 0, 1.2, 20. )
 	err = err.lerp( errt, 1. - exp( -dt * 2. ) ); if randf() < dt * 3.: errt = Vector2( randfn( 0., 1. ), randfn( 0., .7 ) ) * ( 1.0 + w.me.v.length() * .13 + stagger * 8. )
 	var on: bool = g.turn_to( at, err, dt * ( .4 if stagger > 0. else 1. ) ); react = maxf( 0., react - dt ); var want: bool = on and stagger <= 0. and ( sees or lastt < 1.2 or prey.is_valid() and lastt > 9. )
 	if want and react <= 0. and g.fire( rids ): burst += 1; w.noise( position, 60., self ); if burst >= 9: burst = 0; react = randf_range( .7, 1.5 )
-	yaw = g.aimyaw(); ay = yaw; me.yaw = yaw; me.pitch = g.pitch_; me.ayaw = yaw; me.apitch = g.pitch_; me.body.dist_ = position.distance_to( w.me.position ); me.update( dt ); pose()
+	yaw = g.aimyaw(); ay = yaw; me.yaw = yaw; me.pitch = g.pitch_; me.ayaw = yaw; me.apitch = g.pitch_; me.body.dist_ = position.distance_to( w.me.position ); me.body.near_( me.body.dist_, w.me.zoom_() ); me.update( dt ); pose()
 func friend_there() -> bool:
 	var d: Vector3 = w.me.cam.global_position - eye(); var l := d.length(); d /= l
 	for o in w.foes: if o != self and not o.dead: var k: Vector3 = o.heart() - eye(); var t := k.dot( d ); if t > .3 and t < l and ( k - d * t ).length() < .38: return true

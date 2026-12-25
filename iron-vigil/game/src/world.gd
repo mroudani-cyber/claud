@@ -71,6 +71,15 @@ func wind( p: Vector3 ) -> Vector3:  # metres a second at a place: gusts through
 	for q in vents: if pl.where( p ) == q.room: var r: Vector3 = p - q.p; o += Vector3( .25 * sin( T * .7 + p.x ), 0, 1. ) * 1.25 * g / ( 1. + r.length_squared() * .55 )
 	return o
 var seen := {}; var seent := 0.; var born := Engine.get_frames_drawn()
+static var casters := 9; var castt := 0.
+func dim( dt: float ):  # only so many lamps throw shadows as the card can bear: the ones nearest to him
+	castt -= dt
+	if castt > 0.: return
+	castt = .25; var L := []
+	for l in pl.lamps:
+		for o in l.lights: if o is OmniLight3D and is_instance_valid( o ) and o.has_meta( "sh" ): L.append( [ o.global_position.distance_squared_to( me.position ) + ( 0. if o.visible else 1e4 ), o ] )
+	L.sort_custom( func( a, b ): return a[ 0 ] < b[ 0 ] )
+	for i in L.size(): var on: bool = i < casters; if L[ i ][ 1 ].shadow_enabled != on: L[ i ][ 1 ].shadow_enabled = on
 func portals():  # what lies behind shut doors is not drawn: his room, the ones next to it, and further on only through what stands open or is of glass
 	var here: String = pl.where( me.position ); var on := {}; on[ here ] = true; var near := []
 	for q in doors.all: if q.m.room == here or q.m.get( "room2", "" ) == here: var r: String = q.m.get( "room2", "" ) if q.m.room == here else q.m.room; on[ r ] = true; near.append( r )
@@ -96,6 +105,7 @@ func _physics_process( dt: float ):
 		late = late.filter( func( q ): return q[ 0 ] < 1e11 )
 	others( dt ); shots.step( dt ); fx.step( dt ); loose.step( dt, wind ); odd = not odd; if odd: cloths.step( dt * 2., wind, me.position, me.v, me.cam.global_position )
 func _process( dt: float ):
+	dim( dt )
 	Body.flush(); var e: float = pl.meter( me.cam.global_transform ) * 1.1; if exp_ < 0.: exp_ = e
 	exp_ = exp( lerpf( log( exp_ ), log( e ), 1. - exp( -dt * ( 1.6 if e < exp_ else .8 ) ) ) ); env.tonemap_exposure = exp_ * ( gain( exp_ ) if nvs > .55 else 1. )
 	var was := nvs; nvs = move_toward( nvs, 1. if nvg else 0., dt * 2.4 ); if was != nvs: me.me.body.nv = smoothstep( 0., 1., nvs )

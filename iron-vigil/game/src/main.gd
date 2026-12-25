@@ -1,8 +1,15 @@
 extends Node
 # main.gd : title, settings, pause, what is written over the picture, and the player's hands on keyboard, mouse or gamepad
-const Player := preload( "res://src/player.gd" ); const OUTFITS := [ "vigil", "guard" ]; const World := preload( "res://src/world.gd" ); const TALES := [ { name = "First Rain", script = preload( "res://src/mission1.gd" ), place = "salt14", at = Vector3( 9.1, -3.06, 1.35 ), yaw = 0. }, { name = "The Long Street", script = preload( "res://src/mission2.gd" ), place = "varen", at = Vector3( 60.2, .03, 6.3 ), yaw = -118. } ]; static var which := -1; static var straight := false; var reached := 0; static var part := 0; const Touch := preload( "res://src/touch.gd" ); var pad: Control; var hand := false; var ms: Node; const CFG := "user://settings.cfg"
+const Player := preload( "res://src/player.gd" ); const OUTFITS := [ "vigil", "guard" ]; const Place := preload( "res://src/place.gd" ); const World := preload( "res://src/world.gd" ); const TALES := [ { name = "First Rain", script = preload( "res://src/mission1.gd" ), place = "salt14", at = Vector3( 9.1, -3.06, 1.35 ), yaw = 0. }, { name = "The Long Street", script = preload( "res://src/mission2.gd" ), place = "varen", at = Vector3( 60.2, .03, 6.3 ), yaw = -118. } ]; static var which := -1; static var straight := false; var reached := 0; static var part := 0; const Touch := preload( "res://src/touch.gd" ); var pad: Control; var hand := false; var ms: Node; const CFG := "user://settings.cfg"
 var w: Node3D; var F := {}; var ui: CanvasLayer; var hud: Control; var menu: Control; var box: VBoxContainer; var head: Label; var cover: ColorRect; var busy: Label; var todo := 0; var note: Label; var state := "load"; var n := 0; var ammo: Label; var hint: Label; var tell: Label; var hurt: ColorRect; var tc: Camera3D; var tt := 0.; var tellt := 0.
-var S := { outfit = 0, full = true, vsync = true, scale = 1., aa = 2, shadow = 2, ao = true, sens = .10, fov = 58., vol = .9, invert = false, glow = true, count = false, smooth = true }
+var S := { outfit = 0, full = true, vsync = true, scale = 1., aa = 2, shadow = 2, ao = true, sens = .10, fov = 58., vol = .9, invert = false, glow = true, count = false, smooth = true, detail = -1, sheets = 1 }
+const DETAIL := [ { scale = .67, aa = 0, shadow = 0, ao = false, glow = false, sheets = 0 }, { scale = .85, aa = 1, shadow = 1, ao = false, glow = true, sheets = 0 }, { scale = 1., aa = 1, shadow = 2, ao = true, glow = true, sheets = 1 }, { scale = 1., aa = 2, shadow = 3, ao = true, glow = true, sheets = 1 } ]
+static func guess() -> int:  # what the card in this machine can carry, until it has been measured
+	var n := RenderingServer.get_video_adapter_name().to_lower(); var t := RenderingServer.get_video_adapter_type()
+	if t != RenderingDevice.DEVICE_TYPE_DISCRETE_GPU: return 0
+	for s in [ "rtx 40", "rtx 50", "rtx 308", "rtx 309", "rx 79", "rx 69", "rx 90" ]: if n.contains( s ): return 3
+	for s in [ "rtx", "rx 6", "rx 7", "arc", "1070", "1080", "5700" ]: if n.contains( s ) and not n.contains( "laptop" ): return 2
+	return 1
 func font( k: String ) -> Font: return F[ k ]
 func lab( s: String, k: String, z: int, c := Color( .94, .95, .94 ) ) -> Label: var l := Label.new(); l.text = s; l.add_theme_font_override( "font", font( k ) ); l.add_theme_font_size_override( "font_size", z ); l.add_theme_color_override( "font_color", c ); l.add_theme_color_override( "font_shadow_color", Color( 0, 0, 0, .55 ) ); l.add_theme_constant_override( "shadow_offset_y", 1 ); return l
 func _ready():
@@ -15,6 +22,8 @@ func _ready():
 	hand = Touch.phone()
 	if hand and c.get_value( "s", "phone", 0 ) != 1: S.merge( { scale = .67, aa = 1, shadow = 1, ao = false, fov = 58., smooth = true }, true )
 	if hand: S.ao = false; S.vsync = true; get_tree().quit_on_go_back = false
+	if not hand and S.detail == -1: S.detail = guess(); S.merge( DETAIL[ S.detail ], true )
+	Place.half = S.sheets == 0 and not hand
 	if "--window" in OS.get_cmdline_user_args(): S.full = false
 	process_mode = Node.PROCESS_MODE_ALWAYS; ui = CanvasLayer.new(); add_child( ui ); hud = Control.new(); hud.set_anchors_and_offsets_preset( Control.PRESET_FULL_RECT ); hud.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child( hud ); hud.visible = false
 	nvr = ColorRect.new(); nvr.set_anchors_and_offsets_preset( Control.PRESET_FULL_RECT ); nvr.mouse_filter = Control.MOUSE_FILTER_IGNORE; nvm = ShaderMaterial.new(); nvm.shader = load( "res://fx/nvg.gdshader" ); nvr.material = nvm; nvr.visible = false; hud.add_child( nvr )
@@ -24,7 +33,7 @@ func _ready():
 	tell = lab( "", "Regular", 21, Color( .90, .92, .92, .9 ) ); tell.position = Vector2( 64, 56 ); hud.add_child( tell )
 	menu = Control.new(); menu.set_anchors_and_offsets_preset( Control.PRESET_FULL_RECT ); ui.add_child( menu ); var sh := TextureRect.new(); var gt := GradientTexture2D.new(); var gr := Gradient.new(); gr.set_color( 0, Color( 0, 0, 0, .82 ) ); gr.set_color( 1, Color( 0, 0, 0, .12 ) ); gt.gradient = gr; sh.texture = gt; sh.set_anchors_and_offsets_preset( Control.PRESET_FULL_RECT ); sh.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; sh.stretch_mode = TextureRect.STRETCH_SCALE; menu.add_child( sh )
 	head = lab( "IRON VIGIL", "Thin", 92 ); head.position = Vector2( 120, 150 ); menu.add_child( head ); box = VBoxContainer.new(); box.position = Vector2( 124, 340 ); box.add_theme_constant_override( "separation", 8 ); menu.add_child( box )
-	var v := lab( "Test build 0.3", "Regular", 18, Color( .8, .82, .84, .7 ) ); v.set_anchors_and_offsets_preset( Control.PRESET_BOTTOM_LEFT ); v.offset_left = 126; v.offset_top = -80; menu.add_child( v ); menu.visible = false
+	var v := lab( "Test build 0.4", "Regular", 18, Color( .8, .82, .84, .7 ) ); v.set_anchors_and_offsets_preset( Control.PRESET_BOTTOM_LEFT ); v.offset_left = 126; v.offset_top = -80; menu.add_child( v ); menu.visible = false
 	cover = ColorRect.new(); cover.color = Color( .010, .011, .013 ); cover.set_anchors_and_offsets_preset( Control.PRESET_FULL_RECT ); ui.add_child( cover ); note = lab( "Loading", "Light", 30 ); note.set_anchors_and_offsets_preset( Control.PRESET_CENTER ); note.offset_left = -500; note.offset_right = 500; note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; cover.add_child( note ); busy = note
 	seed( Time.get_ticks_usec() ); apply()
 func apply():
@@ -37,6 +46,7 @@ func apply():
 	r.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if S.scale < .99 and not hand else Viewport.SCALING_3D_MODE_BILINEAR; r.scaling_3d_scale = S.scale; r.msaa_3d = [ Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_8X ][ S.aa ]; r.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if S.aa == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
 	RenderingServer.positional_soft_shadow_filter_set_quality( [ RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_HIGH, RenderingServer.SHADOW_QUALITY_SOFT_ULTRA ][ S.shadow ] ); r.positional_shadow_atlas_size = ( [ 1024, 2048, 4096, 4096 ] if hand else [ 2048, 4096, 8192, 8192 ] )[ S.shadow ]
 	AudioServer.set_bus_volume_db( 0, linear_to_db( maxf( S.vol, .0001 ) ) )
+	World.casters = [ 1, 3, 5, 9 ][ S.shadow ]; RenderingServer.environment_set_ssao_quality( RenderingServer.ENV_SSAO_QUALITY_MEDIUM if S.aa < 2 else RenderingServer.ENV_SSAO_QUALITY_HIGH, S.aa < 2, .5, 2, 50., 300. )
 	if w: w.env.ssao_enabled = S.ao; w.env.glow_enabled = S.glow; w.me.fov = S.fov
 func clear():
 	for c in box.get_children(): box.remove_child( c ); c.queue_free()
@@ -56,11 +66,18 @@ func pick( name_: String, key: String, vals: Array, says: Array ):
 	var i := 0
 	for j in vals.size(): if is_equal_approx( float( vals[ j ] ), float( S[ key ] ) ): i = j
 	var b: Button; b = row( "%s      %s" % [ name_, says[ i ] ], func(): var j := ( vals.find( vals[ i ] ) + 1 ) % vals.size(); S[ key ] = vals[ j ]; apply(); var at := b.get_index(); settings(); ( box.get_child( at ) as Button ).grab_focus() )
+func level() -> int:  # which of the ready-made sets it is
+	for i in 4:
+		var same := true
+		for k in DETAIL[ i ]: if not is_equal_approx( float( DETAIL[ i ][ k ] ), float( S[ k ] ) ): same = false
+		if same: return i
+	return 4
 func settings():
 	clear(); head.text = "Settings"
 	if hand: head.position.y = 70; box.position.y = 220
 	pick( "Outfit", "outfit", [ 0, 1 ], [ "The Knight", "Soldier" ] )
 	if not hand: pick( "Window", "full", [ true, false ], [ "Full screen", "Windowed" ] ); pick( "Sync to screen", "vsync", [ true, false ], [ "On", "Off" ] )
+	if not hand: row( "Graphics      %s" % [ "Low", "Medium", "High", "Ultra", "Own" ][ level() ], func(): var j := ( level() + 1 ) % 4 if level() < 4 else 0; S.detail = j; S.merge( DETAIL[ j ], true ); apply(); settings(); ( box.get_child( 0 ) as Button ).grab_focus() ); pick( "Textures", "sheets", [ 0, 1 ], [ "Half ( next start )" if not Place.half else "Half", "Full ( next start )" if Place.half else "Full" ] )
 	pick( "Render scale", "scale", [ 1., .85, .77, .67, .5 ], [ "100 %", "85 %", "77 %", "67 %", "50 %" ] ); pick( "Edge smoothing", "aa", [ 0, 1, 2, 3 ], [ "Fast", "2x", "4x", "8x" ] ); pick( "Shadows", "shadow", [ 0, 1, 2, 3 ], [ "Low", "Medium", "High", "Ultra" ] )
 	if not hand: pick( "Contact shading", "ao", [ true, false ], [ "On", "Off" ] )
 	pick( "Field of view", "fov", [ 50., 58., 66., 74. ], [ "80", "90", "100", "107" ] ); pick( "Look speed" if hand else "Mouse speed", "sens", [ .04, .06, .08, .10, .13, .17, .22 ], [ "1", "2", "3", "4", "5", "6", "7" ] ); pick( "Invert look", "invert", [ false, true ], [ "Off", "On" ] ); pick( "Volume", "vol", [ 0., .25, .5, .75, .9, 1. ], [ "Off", "25 %", "50 %", "75 %", "90 %", "100 %" ] ); pick( "Keep it smooth", "smooth", [ true, false ], [ "On", "Off" ] ); pick( "Show frames per second", "count", [ false, true ], [ "Off", "On" ] ); row( "Back", home )
@@ -126,6 +143,7 @@ func watch( dt: float ):  # how long a picture takes; when the machine can not k
 	if lesst < .75: return
 	lesst = 0.; var was := less; keepw -= .75; if ft > .0195: keepw = 20.   # it waits a while before it asks for more again
 	less = 0. if not S.smooth else clampf( less + ( .15 if ft > .0195 else -.05 if ft < .0172 and keepw <= 0. else 0. ), 0., 1. ); w.me.scope.slow = clampf( less * 1.6, 0., 1. )
+	if less >= .9 and S.smooth and S.detail > 0 and not hand and level() < 4: S.detail -= 1; S.merge( DETAIL[ S.detail ], true ); less = .2; apply(); say_( "Graphics set to %s so that it runs smoothly" % [ "Low", "Medium", "High" ][ S.detail ] ); return
 	if less != was: var k: float = S.scale * lerpf( 1., .55, clampf( less * 1.4 - .4, 0., 1. ) ); var r := get_viewport(); r.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if k < .99 and not hand else Viewport.SCALING_3D_MODE_BILINEAR; r.scaling_3d_scale = k
 func again():  # a mission is over: the next one, or back to the beginning
 	part = 0; var more := which + 1 < TALES.size(); which = mini( which + 1, TALES.size() - 1 ); reached = maxi( reached, which ); apply(); straight = more; state = "end"; get_tree().paused = false; get_tree().reload_current_scene()

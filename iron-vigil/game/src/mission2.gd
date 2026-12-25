@@ -32,7 +32,7 @@ func _physics_process( dt: float ):
 	elif not bike.rider: bike.step( dt, 0., 0., true )
 	for o in ones: o.step( dt )
 	for q in friends:
-		var f = q.f; var d: float = f.pos.distance_to( me.position ); f.body.dist_ = d; q.n += 1; if d > 60. and q.n % 24 or d > 25. and q.n % 4: continue
+		var f = q.f; var d: float = f.pos.distance_to( me.position ); f.body.dist_ = d; f.body.near_( d, me.zoom_() ); q.n += 1; if d > 60. and q.n % 24 or d > 25. and q.n % 4: continue
 		q.t -= dt * ( 24. if d > 60. else 4. if d > 25. else 1. ); if q.t < 0.: q.t = randf_range( 1.5, 4. ); q.look = randf_range( -26., 26. )
 		f.aiming = false; f.low = .55; f.ayaw = lerpf( f.ayaw, float( q.yaw ) + float( q.look ), 1. - exp( -dt * 3. ) ); f.apitch = 2.; f.pitch = 2.; f.vel = Vector3.ZERO; f.update( minf( dt * ( 24. if d > 60. else 4. if d > 25. else 1. ), .05 ) )
 	# the sound of many people, from where most of them are

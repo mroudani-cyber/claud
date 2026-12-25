@@ -41,11 +41,13 @@ func setup( n: String, parent: Node3D, first := false ):
 		chains.append( c_ )
 	if q.has( "shield" ): sh = { c = v( q.shield.c ), n = v( q.shield.n ), up = v( q.shield.up ), T = int( q.shield.T ), off = q.shield.off, b = int( bones[ "sw0" ] ) }
 	seen_ = first; node = Node3D.new(); parent.add_child( node ); mi = MeshInstance3D.new(); mi.mesh = Folk.live_mesh( n, sheet ); mi.set_instance_shader_parameter( "row", row ); node.add_child( mi )
-	wear()
+	wear(); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; shade = double( n, node, row ); shade.custom_aabb = AABB( Vector3( -.8, -.1, -.8 ), Vector3( 1.6, 2.1, 1.6 ) )
 	if first:  # he does not see his own head, but it throws its shadow
-		row2 = line(); shade = MeshInstance3D.new(); shade.mesh = Folk.live_mesh( n, sheet, 1 ); shade.set_instance_shader_parameter( "row", row2 ); shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; node.add_child( shade ); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		row2 = line(); shade.set_instance_shader_parameter( "row", row2 )
 		for b in q.bones:
 			if b in [ "head", "neck", "nvg" ] or b.begins_with( "nape" ) or b.begins_with( "neck" ) or b.begins_with( "pl" ): hidden.append( int( bones[ b ] ) )
+static func double( n: String, host: Node3D, r: int ) -> MeshInstance3D:  # what the lamps see of him: a hundredth of his triangles
+	var s := MeshInstance3D.new(); s.mesh = Folk.live_mesh( n, sheet, 2 ); s.set_instance_shader_parameter( "row", r ); s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; host.add_child( s ); return s
 func light( l: Dictionary ):
 	if room == l: return
 	room = l; Folk.dress( mi, name, l, away )
@@ -56,6 +58,8 @@ func far( on: bool ):
 		away = a; mi.mesh = Folk.live_mesh( name, sheet, a ); Folk.dress( mi, name, room, a )
 		if on: undress()
 		else: wear()
+func near_( d: float, zoom: float ):  # how much of him is drawn: all of it only where it can be seen
+	var e := d / maxf( zoom, 1. ); far( e > ( 6.2 if away else 7.4 ) )
 func gone(): undress(); node.queue_free(); idle.append( row ); if row2 >= 0: idle.append( row2 )
 func fk():
 	P[ 0 ] = root

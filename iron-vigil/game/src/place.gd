@@ -3,10 +3,14 @@ extends Node3D
 static var mats: Dictionary = {}
 static var shaders: Dictionary = {}
 static var tex: Dictionary = {}
-const Raw := preload( "res://src/raw.gd" ); const SOUL := 1 << 10; var lattice := true; var js: Dictionary; var b: PackedByteArray; var lc: Texture2DArray; var ld: Texture2DArray; var grids := {}; var rooms := {}; var doors: Array[Node3D] = []; var lamps: Array = []; var cache := {}; var own := {}; var caught: Array[ReflectionProbe] = []; var lods := {}; var all := {}; var lampon := {}; var hold := {}; var skins: Array[MeshInstance3D] = []
+const Raw := preload( "res://src/raw.gd" ); const SOUL := 1 << 10; const MOVE := 1 << 19; var shades: Array = []; var bits := {}; static var dull: StandardMaterial3D; static var dull2: StandardMaterial3D; var lattice := true; var js: Dictionary; var b: PackedByteArray; var lc: Texture2DArray; var ld: Texture2DArray; var grids := {}; var rooms := {}; var doors: Array[Node3D] = []; var lamps: Array = []; var cache := {}; var own := {}; var caught: Array[ReflectionProbe] = []; var lods := {}; var all := {}; var lampon := {}; var hold := {}; var skins: Array[MeshInstance3D] = []
+static var half := false   # weaker cards: every sheet at half its size, a quarter of the memory
+static func thin( im: Image ) -> Image:
+	if not half or im == null or im.get_width() < 1024 or not im.has_mipmaps(): return im
+	var o := im.get_mipmap_offset( 1 ); return Image.create_from_data( im.get_width() / 2, im.get_height() / 2, true, im.get_format(), im.get_data().slice( o ) )
 static func sheet( n: String ) -> Texture2D:
 	if not tex.has( n ):
-		var f := "res://tex/c/%s.res" % n; tex[ n ] = ImageTexture.create_from_image( load( f ) ) if ResourceLoader.exists( f ) else null
+		var f := "res://tex/c/%s.res" % n; tex[ n ] = ImageTexture.create_from_image( thin( load( f ) ) ) if ResourceLoader.exists( f ) else null
 		if tex[ n ] == null: push_error( "no sheet " + n )
 	return tex[ n ]
 func v3( a ) -> Vector3: return Vector3( a[ 0 ], a[ 1 ], a[ 2 ] )
@@ -95,13 +99,30 @@ func build( n: String ) -> Node3D:
 		( hold[ int( s.dyn ) ] if s.dyn >= 0 else self ).add_child( mi ); if not rooms.has( s.room ): rooms[ s.room ] = []
 		rooms[ s.room ].append( mi )
 		if s.lamp >= 0: lamps[ int( s.lamp ) ].skins.append( mi )
+		shades.resize( skins.size() )
+		if s.dyn >= 0:
+			mi.layers = 1
+			if mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and js.name != "varen": var c_ := copy( s, A, far_ ); c_.layers = MOVE; c_.reparent( hold[ int( s.dyn ) ], false ); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			elif js.name == "varen": mi.layers = 1 | MOVE
+		elif js.has( "things" ) and js.name != "varen" and mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF: shades[ -1 ] = copy( s, A, far_ )
 	for i in js.lights.size():
 		var l: Dictionary = js.lights[ i ]
-		if l.kind == "key" and l.lumen > .05: var o := OmniLight3D.new(); o.position = v3( l.pos ); o.light_color = lin( v3( l.color ) ); o.light_energy = l.lumen / ( 4 * PI ) / 100. / PI * lum_( v3( l.color ) ) * lum_( v3( l.color ) / lum_( v3( l.color ) ) * WB ); o.omni_range = 7.; o.omni_attenuation = 2.; o.light_size = l.size; o.shadow_enabled = true; o.shadow_bias = .03; o.shadow_normal_bias = .6; o.light_specular = 1.; add_child( o ); if l.lamp != null: lamps[ int( l.lamp ) ].lights.append( o )
+		if l.kind == "key" and l.lumen > .05: var o := OmniLight3D.new(); o.position = v3( l.pos ); o.light_color = lin( v3( l.color ) ); o.light_energy = l.lumen / ( 4 * PI ) / 100. / PI * lum_( v3( l.color ) ) * lum_( v3( l.color ) / lum_( v3( l.color ) ) * WB ); o.omni_range = 7.; o.omni_attenuation = 2.; o.light_size = l.size; o.shadow_enabled = true; o.set_meta( "sh", true ); o.shadow_caster_mask = bit( l.room ) | SOUL | MOVE | 2 if js.has( "things" ) and js.name != "varen" else 0xFFFFF; o.shadow_bias = .03; o.shadow_normal_bias = .6; o.light_specular = 1.; add_child( o ); if l.lamp != null: lamps[ int( l.lamp ) ].lights.append( o )
 		if l.kind == "area": tv( l )
 	if n == "vik1":   # the bare plate outside was only there to throw light back up; outside.gd puts real land there
 		for i in js.surf.size(): if js.surf[ i ].room == "out" and js.surf[ i ].mat == "asphalt" and skins[ i ] != null: skins[ i ].visible = false
 	print( "%s ready in %d ms" % [ n, Time.get_ticks_msec() - t ] ); return self
+func bit( room: String ) -> int:  # every room has a layer of its own, on which only the plain copies for its lamps lie
+	if not bits.has( room ): var n := bits.size() % 16; bits[ room ] = 1 << ( n + 2 if n < 8 else n + 3 )
+	return bits[ room ]
+func copy( s: Dictionary, A: Array, far_: Dictionary ) -> MeshInstance3D:  # what a lamp sees of a skin: only where it is, and coarser. A lamp looks six ways at once, so this is what counts
+	if dull == null: dull = StandardMaterial3D.new(); dull.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; dull2 = dull.duplicate(); dull2.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var I_: PackedInt32Array = A[ Mesh.ARRAY_INDEX ]
+	for e in far_: if e <= .009 and far_[ e ].size() < I_.size(): I_ = far_[ e ]
+	var a := []; a.resize( Mesh.ARRAY_MAX ); a[ Mesh.ARRAY_VERTEX ] = A[ Mesh.ARRAY_VERTEX ]; a[ Mesh.ARRAY_INDEX ] = I_; var me := ArrayMesh.new(); me.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, a ); var mi := MeshInstance3D.new(); mi.mesh = me; mi.material_override = dull2 if mats[ s.mat ].kind == "leaf" else dull; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; mi.layers = bit( s.room ); add_child( mi ); return mi
+func gone_( i: int, v0: int, z: PackedByteArray ):  # a thing is taken out of the room's skin, and out of its copy
+	RenderingServer.mesh_surface_update_vertex_region( skins[ i ].mesh.get_rid(), 0, v0 * 12, z )
+	if shades[ i ] != null: RenderingServer.mesh_surface_update_vertex_region( shades[ i ].mesh.get_rid(), 0, v0 * 12, z ); shades[ i ].visible = false; shades[ i ].visible = true   # the lamps look again
 func lum_( c: Vector3 ) -> float: return maxf( c.x, maxf( c.y, c.z ) )
 static var WB := Vector3( .81, 1.05, 1.82 )   # what the eye takes for white; by day something else ( city.gd )
 func lin( c: Vector3 ) -> Color: c = c / lum_( c ) * WB; c /= lum_( c ); return Color( c.x, c.y, c.z ).linear_to_srgb()   # the engine turns it back

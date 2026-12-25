@@ -21,9 +21,9 @@ func flesh( q: Dictionary, host: Node3D ):  # gives it its own skins and takes t
 		for k in vn: V[ k ] -= q.mid
 		A[ Mesh.ARRAY_VERTEX ] = V; A[ Mesh.ARRAY_NORMAL ] = part( s.N, v0, vn, 12 ).to_vector3_array(); A[ Mesh.ARRAY_TANGENT ] = part( s.T, v0, vn, 16 ).to_float32_array(); A[ Mesh.ARRAY_TEX_UV ] = part( s.U, v0, vn, 8 ).to_vector2_array(); A[ Mesh.ARRAY_COLOR ] = part( s.C, v0, vn, 16 ).to_color_array(); var F := part( s.F, int( p[ 3 ] ) * 3, int( p[ 4 ] ) * 3, 4 ).to_int32_array()
 		for k in F.size(): F[ k ] -= v0
-		A[ Mesh.ARRAY_INDEX ] = F; var me := ArrayMesh.new(); me.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, A ); var mi := MeshInstance3D.new(); mi.mesh = me; mi.material_override = pl.stuff( s.mat, "PV", s.room ); host.add_child( mi ); q.skins.append( mi ); mi.set_meta( "mat", s.mat ); if pl.mats[ s.mat ].kind in [ "glow", "glass", "lace" ]: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		A[ Mesh.ARRAY_INDEX ] = F; var me := ArrayMesh.new(); me.add_surface_from_arrays( Mesh.PRIMITIVE_TRIANGLES, A ); var mi := MeshInstance3D.new(); mi.mesh = me; mi.material_override = pl.stuff( s.mat, "PV", s.room ); mi.layers = 1 | pl.MOVE; host.add_child( mi ); q.skins.append( mi ); mi.set_meta( "mat", s.mat ); if pl.mats[ s.mat ].kind in [ "glow", "glass", "lace" ]: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if s.lamp >= 0: pl.lamps[ int( s.lamp ) ].skins.append( mi )
-		var old: MeshInstance3D = pl.skins[ int( p[ 0 ] ) ]; var z := PackedByteArray(); z.resize( vn * 12 ); RenderingServer.mesh_surface_update_vertex_region( old.mesh.get_rid(), 0, v0 * 12, z )
+		var z := PackedByteArray(); z.resize( vn * 12 ); pl.gone_( int( p[ 0 ] ), v0, z )
 	if q.t.stuff == "tv":
 		q.glow = []
 		for o in pl.get_children():
@@ -123,7 +123,9 @@ static func area_( p: PackedVector2Array ) -> float:
 # ---- what swings from its top
 func hang( q: Dictionary ):
 	var n := Node3D.new(); var top: Vector3 = pl.v3( q.t.top ); add_child( n ); n.position = top; q.node = n; q.top = top; q.len = maxf( .25, ( top.y - pl.v3( q.t.lo ).y ) * ( .85 if q.t.stuff == "lamp" else .5 ) ); q.w = Vector2.ZERO; q.wv = Vector2.ZERO; q.big = 1.1 if q.t.stuff == "lamp" else .35; hung.append( q )
-	for p in q.t.parts: var mi: MeshInstance3D = pl.skins[ int( p[ 0 ] ) ]; var mt := mi.transform; mi.reparent( n, false ); mi.transform = Transform3D( mt.basis, mt.origin - top )
+	for p in q.t.parts:
+		var mi: MeshInstance3D = pl.skins[ int( p[ 0 ] ) ]; var mt := mi.transform; if pl.shades[ int( p[ 0 ] ) ] != null: pl.shades[ int( p[ 0 ] ) ].queue_free(); pl.shades[ int( p[ 0 ] ) ] = null; mi.layers = 1 | pl.MOVE
+		mi.reparent( n, false ); mi.transform = Transform3D( mt.basis, mt.origin - top )
 	if q.t.lamp >= 0: for o in pl.lamps[ int( q.t.lamp ) ].lights: var ot: Transform3D = o.transform; o.reparent( n, false ); o.transform = Transform3D( ot.basis, ot.origin - top )
 	var b := AnimatableBody3D.new(); b.sync_to_physics = false; b.collision_layer = 16; b.collision_mask = 0; b.set_meta( "kind", KIND.get( q.t.stuff, "cloth" ) if q.t.stuff != "lamp" else "metal" ); b.set_meta( "swing", q.i ); b.position = q.mid - top
 	for h in q.t.hulls: var s := CollisionShape3D.new(); var c := ConvexPolygonShape3D.new(); c.points = pl.cut( h ).to_vector3_array(); s.shape = c; b.add_child( s )
@@ -134,7 +136,7 @@ func step( dt: float, air: Callable ):
 	for q in hung:
 		var a: Vector3 = air.call( q.mid ) if air.is_valid() else Vector3.ZERO; var f: float = .10 if q.t.stuff == "lamp" else 1.3
 		q.wv += ( Vector2( a.x, a.z ) * f - q.w * 9.8 / q.len - q.wv * ( .22 if q.t.stuff == "lamp" else 2.2 ) ) * dt; q.w += q.wv * dt; if q.w.length() > q.big: q.w = q.w.limit_length( q.big ); q.wv *= -.2
-		if q.wv.length() + q.w.length() > .0004: q.node.basis = Basis( Vector3( q.w.y, 0, -q.w.x ).normalized(), q.w.length() ) if q.w.length() > 1e-4 else Basis()
+		if q.w.distance_to( q.get( "was", Vector2( 9, 9 ) ) ) > .0025: q.was = q.w; q.node.basis = Basis( Vector3( q.w.y, 0, -q.w.x ).normalized(), q.w.length() ) if q.w.length() > 1e-4 else Basis()
 func near_feet( p: Vector3, v: Vector3 ):  # small things on the floor are kicked along; broken glass cracks underfoot
 	if v.length() < .4: return
 	var s := PhysicsShapeQueryParameters3D.new(); var c := CapsuleShape3D.new(); c.radius = .20; c.height = .5; s.shape = c; s.transform = Transform3D( Basis(), p + Vector3( 0, .25, 0 ) + v.normalized() * .1 ); s.collision_mask = 16 | 32

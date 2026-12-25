@@ -12,7 +12,7 @@ func setup( n: String, parent: Node3D ):
 	for b in q.at: at[ b ] = Body.v( q.at[ b ] )
 	for b in q.pts: pts[ b ] = Body.v( q.pts[ b ] )
 	for g in q.grips: var x: Dictionary = q.grips[ g ]; grips[ g ] = { w = Body.v( x.W ), f = Body.v( x.f ), p = Body.v( x.p ), fl = PackedFloat32Array( x.flex + x.spread ) }
-	mi.mesh = Folk.live_mesh( n, Body.sheet ); mi.custom_aabb = AABB( Vector3( -.7, -.7, -.7 ), Vector3( 1.4, 1.4, 1.6 ) ); mi.set_instance_shader_parameter( "row", row ); node.add_child( mi ); parent.add_child( node ); rounds = K.mag; spare = K.mag * 6
+	mi.mesh = Folk.live_mesh( n, Body.sheet ); mi.custom_aabb = AABB( Vector3( -.7, -.7, -.7 ), Vector3( 1.4, 1.4, 1.6 ) ); mi.set_instance_shader_parameter( "row", row ); node.add_child( mi ); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var sh := Body.double( n, node, row ); sh.custom_aabb = AABB( Vector3( -.3, -.3, -.5 ), Vector3( .6, .6, 1.3 ) ); parent.add_child( node ); rounds = K.mag; spare = K.mag * 6
 func light( l: Dictionary ):
 	if room == l: return
 	room = l; Folk.dress( mi, name, l )

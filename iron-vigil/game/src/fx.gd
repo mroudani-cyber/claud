@@ -16,7 +16,7 @@ func setup( place: Node3D ):
 	mats.puff.set_shader_parameter( "sa", layers( a ) ); mats.puff.set_shader_parameter( "sb", layers( b ) )
 	many( "chip", shard(), 260, "res://fx/chip.gdshader" ); many( "case", hull( .0048, .044 ), 60, "res://fx/chip.gdshader" ); many( "case9", hull( .0049, .019 ), 40, "res://fx/chip.gdshader" )
 	for n in [ "case", "case9" ]: mats[ n ].set_shader_parameter( "metal", 1. ); mats[ n ].set_shader_parameter( "rough", .26 )
-	light = OmniLight3D.new(); light.light_color = Color( 1., .70, .42 ); light.omni_range = 9.; light.omni_attenuation = 2.; light.light_energy = 0.; light.shadow_enabled = true; light.light_specular = 1.; light.visible = false; add_child( light )
+	light = OmniLight3D.new(); light.light_color = Color( 1., .70, .42 ); light.omni_range = 9.; light.omni_attenuation = 2.; light.light_energy = 0.; light.shadow_enabled = true; light.shadow_caster_mask = 0xFFFFF & ~1 if pl.js.has( "things" ) and pl.js.name != "varen" else 0xFFFFF; light.light_specular = 1.; light.visible = false; add_child( light )
 static func shard() -> ArrayMesh:  # a broken bit, nine corners
 	var r := RandomNumberGenerator.new(); r.seed = 5; var p := []; for i in 6: var a := TAU * i / 6.; p.append( Vector3( cos( a ) * r.randf_range( .6, 1.2 ), r.randf_range( -.25, .25 ), sin( a ) * r.randf_range( .35, .8 ) ) )
 	var st := SurfaceTool.new(); st.begin( Mesh.PRIMITIVE_TRIANGLES ); var u := Vector3( .1, .5, 0 ); var d := Vector3( -.1, -.4, .1 )
