@@ -107,8 +107,20 @@ static var WB := Vector3( .81, 1.05, 1.82 )   # what the eye takes for white; by
 func lin( c: Vector3 ) -> Color: c = c / lum_( c ) * WB; c /= lum_( c ); return Color( c.x, c.y, c.z ).linear_to_srgb()   # the engine turns it back
 func tv( l: Dictionary ):
 	var o = ClassDB.instantiate( "AreaLight3D" ); var z := v3( l.dir ); o.transform = Transform3D( Basis( v3( l.ux ), -z.cross( v3( l.ux ) ), -z ), v3( l.pos ) ); o.set_meta( "l", l ); o.name = "tv"; o.light_specular = 0.; o.light_color = lin( v3( l.color ) ); o.light_energy = l.lumen / 100. / ( PI * PI ) * lum_( v3( l.color ) ) * lum_( v3( l.color ) / lum_( v3( l.color ) ) * WB ); o.area_size = Vector2( l.shape[ 0 ], l.shape[ 1 ] ) * 2.; o.area_attenuation = 2.; o.area_range = 9.; o.shadow_enabled = false; add_child( o ); if l.lamp != null: lamps[ int( l.lamp ) ].lights.append( o )
+func free_( lo: Vector3, hi: Vector3 ) -> Vector3:  # where a room is looked at from: right under a lamp the lamp would fill half of what is seen, and stand on every wall
+	var m := ( lo + hi ) / 2. - Vector3( 0, .05, 0 ); var best := m; var bs := -1e9
+	for i in 7:
+		for k in 7:
+			var c := Vector3( lerpf( lo.x, hi.x, .26 + .08 * i ), m.y, lerpf( lo.z, hi.z, .26 + .08 * k ) ); var near := 1.5
+			for l in js.lights: var q := v3( l.pos ); if q.y > lo.y and q.y < hi.y and q.x > lo.x and q.x < hi.x and q.z > lo.z and q.z < hi.z: near = minf( near, c.distance_to( q ) )
+			for o in js.col:   # nor from inside a cupboard
+				var w_: Array = o.m; var r := c - Vector3( w_[ 9 ], w_[ 10 ], w_[ 11 ] ); var out := 0.
+				for x in 3: out = maxf( out, absf( r.x * w_[ x * 3 ] + r.y * w_[ x * 3 + 1 ] + r.z * w_[ x * 3 + 2 ] ) - o.d[ x ] / 2. )
+				if out < .3: near -= 2.; break
+			var s := near - .22 * c.distance_to( m ); if s > bs: bs = s; best = c
+	return best
 func mirrors( size := 256 ):  # what each room looks like from its middle, for reflections
-	for g in js.probes: var p := ReflectionProbe.new(); var lo := v3( g.lo ) - Vector3.ONE * .06; var hi := v3( g.hi ) + Vector3.ONE * .06; p.position = ( lo + hi ) / 2; p.size = hi - lo; p.origin_offset = Vector3( 0, -.05, 0 ) if g.room != "roof" else Vector3( 4.5, lo.y + 1.7, 3. ) - p.position; p.box_projection = true; p.blend_distance = .05; p.cull_mask = 0xFFFFF & ~SOUL; p.interior = not ( g.room in [ "roof", "out" ] or js.name == "varen" ); p.ambient_mode = ReflectionProbe.AMBIENT_DISABLED; p.enable_shadows = false; p.max_distance = 30; p.set_meta( "room", g.room ); caught.append( p ); p.update_mode = ReflectionProbe.UPDATE_ONCE; p.reflection_mask = 1 if g.room in [ "out", "street", "bridge" ] else 0xFFFFF; add_child( p )
+	for g in js.probes: var p := ReflectionProbe.new(); var lo := v3( g.lo ) - Vector3.ONE * .06; var hi := v3( g.hi ) + Vector3.ONE * .06; p.position = ( lo + hi ) / 2; p.size = hi - lo; p.origin_offset = free_( lo, hi ) - p.position if g.room != "roof" else Vector3( 4.5, lo.y + 1.7, 3. ) - p.position; p.box_projection = true; p.blend_distance = .05; p.cull_mask = 0xFFFFF & ~SOUL; p.interior = not ( g.room in [ "roof", "out" ] or js.name == "varen" ); p.ambient_mode = ReflectionProbe.AMBIENT_DISABLED; p.enable_shadows = false; p.max_distance = 30; p.set_meta( "room", g.room ); caught.append( p ); p.update_mode = ReflectionProbe.UPDATE_ONCE; p.reflection_mask = 1 if g.room in [ "out", "street", "bridge" ] else 0xFFFFF; add_child( p )
 static var fuses: Image; static var fuset: ImageTexture
 static func fuse( i: int, k: float ):  # power of room number i for things that move
 	if fuses == null: fuses = Image.create( 64, 1, false, Image.FORMAT_R8 ); fuses.fill( Color.WHITE ); fuset = ImageTexture.create_from_image( fuses ); RenderingServer.global_shader_parameter_set( "power", fuset.get_rid() )

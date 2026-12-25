@@ -206,6 +206,7 @@ void fragment() {
 	float gr = smoothstep( .52, .12, sh ) * ( .35 + .65 * n3( wp * 9. ) ) * ( 1. - metal ); alb *= mix( vec3( 1. ), vec3( .66, .60, .52 ), gr * .55 ); ro = mix( ro, min( 1., ro + .15 ), gr );
 #endif
 	float sf0 = f0;
+	if( VIEWPORT_SIZE.x == 256. && VIEWPORT_SIZE.y == 256. ) ro = max( ro, .75 );   // a room is being taken for its reflections: the glare on a worktop belongs to where one stands, not to the worktop
 #if defined( KIND_SOLID ) && ( defined( LM ) || defined( VL ) )
 	if( open > .5 && wet > .001 ) {  // water darkens what soaks it up, fills the low places and lies as a mirror
 #ifdef LM
@@ -258,6 +259,7 @@ void fragment() {
 #ifdef KIND_GLOW
 	float g = COLOR.a; ALBEDO = mul; EMISSION = g < .004 ? vec3( 0. ) : tint * exp2( g * 16. - 4. ) * LAMP;
 	EMISSION *= mix( .72, 1.08, ndv ) * wb;
+	if( VIEWPORT_SIZE.x == 256. && VIEWPORT_SIZE.y == 256. ) EMISSION *= min( 1., 1.6 / max( .001, max( EMISSION.r, max( EMISSION.g, EMISSION.b ) ) ) );   // a lamp a thousand times brighter than the room would be strewn over it when the picture is blurred; its glint is added apart
 #endif
 #ifdef KIND_LEAF
 	BACKLIGHT = alb * thru * 2.; vec3 bk = vec3( 0. );

@@ -22,7 +22,11 @@ Every room is looked at from two corners (`./tour.sh <out> 960 540`), every scen
 | Living rooms | Curtain blew through the armchair | fixed: stops at what stands before it, a real draught |
 | Title screen | Camera never set up, restart after the end broken | fixed |
 | Export | Second file missing from the installer; 1.3 GB of unused street air in memory | fixed |
-| Beds | Hem of the blankets is jagged | open |
+| Beds | Hem of the blankets is jagged | fixed: a sewn edge is stiffer than the cloth |
 | Brandt | Hair like a cap | open, with the new heads |
 | Enemies | Wear the Knight's armour, painted | open: own dark kit |
 | Knight | Plates overlap by 5 to 10 mm when crouching and sprinting | open |
+| Reflections | Smears of light on walls, ceilings, fridge; cloth looked like wet leather | fixed: rooms are taken from a free place, without glare and with the lamps held down |
+| Kitchen clock | Square paper behind it, showed 2:41 | fixed |
+| Soldiers | Both sides could stand with blocked barrels for ever; ran out of rounds | fixed: he looks for a place from which he can shoot |
+| Fallen soldiers | A limb may slide for some seconds before it rests (at most 9 s) | open, small |

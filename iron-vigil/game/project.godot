@@ -20,6 +20,7 @@ lights_and_shadows/directional_shadow/size=4096
 lights_and_shadows/positional_shadow/atlas_size=8192
 lights_and_shadows/positional_shadow/soft_shadow_filter_quality=4
 reflections/specular_occlusion/enabled=false
+reflections/sky_reflections/ggx_samples=128
 reflections/reflection_atlas/reflection_size=256
 reflections/reflection_atlas/reflection_count=20
 environment/screen_space_reflection/half_size=false
