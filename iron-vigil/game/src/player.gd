@@ -19,9 +19,37 @@ func told( w: String, d: Dictionary ):
 		"drop": wait.append( [ .42, "magdrop" ] )
 		"cloth", "magout", "magnew", "magin", "seat", "release", "catch", "draw": ears.own( w if w != "magnew" else "cloth", { cloth = -16., magnew = -18., draw = -10. }.get( w, -7. ) )
 func shake( a: float ): tiltv += Vector3( randf_range( -1., 1. ), randf_range( -1., 1. ), randf_range( -1., 1. ) ) * a * 60.
+# ---- the machine
+var ride: Node3D; var uses := []; var mount := 1.; var from_ := Transform3D(); var quiet_ := 9.; var maydown := true   # uses: { n = Node3D, off, r, say, do, on } what else a hand or a word can be laid on
+func sit( b: Node3D ):
+	if ride != null or b.carried: return
+	ride = b; b.rider = true; me.ride = b; mount = 0.; from_ = cam.global_transform; collision_mask = 0; v = Vector3.ZERO; ty = cy; tp = clampf( tp, -30., 25. ); ears.own( "cloth", -9. ); ears.own( "armour", -12. ); b.solid.collision_layer = 2; me.reset = true; crouch = 0.; low = 0.; lean = 0.
+func rise():
+	if ride == null or absf( ride.u ) > 1.6 or not maydown: return
+	var b := ride; var B := Basis( Vector3.UP, deg_to_rad( b.yaw ) ); var best := b.position + Vector3( 0, .05, 0 )
+	for d in [ Vector3( .78, 0, -.35 ), Vector3( -.78, 0, -.35 ), Vector3( .78, 0, -1.3 ), Vector3( -.78, 0, -1.3 ), Vector3( 0, 0, -1.7 ), Vector3( 0, 0, 1.9 ) ]:
+		var p: Vector3 = b.position + B * d; var h := ray( p + Vector3( 0, 1.2, 0 ), p - Vector3( 0, .6, 0 ) ); if h.is_empty(): continue
+		var s := PhysicsShapeQueryParameters3D.new(); var c := CapsuleShape3D.new(); c.radius = .27; c.height = 1.75; s.shape = c; s.transform = Transform3D( Basis(), h.position + Vector3( 0, .92, 0 ) ); s.collision_mask = 1 | 64; s.exclude = [ get_rid() ]; if get_world_3d().direct_space_state.intersect_shape( s, 1 ).is_empty(): best = h.position + Vector3( 0, .02, 0 ); break
+	position = best; yy = best.y; yv = 0.; from_ = cam.global_transform; mount = 0.; me.body.carry += best - b.position; me.body.rush = Vector3.ZERO; ride = null; me.ride = null; b.rider = false; b.u = 0.; b.solid.collision_layer = 3; collision_mask = 1 | 8 | 64; velocity = Vector3.ZERO; v = Vector3.ZERO; cap.height = 1.8; cs.position = Vector3( 0, .9, 0 ); me.gun.node.visible = true; me.reset = true; ears.own( "cloth", -9. )
+func on_bike( dt: float ):
+	for x in act:
+		if x == "use": rise()
+	act.clear(); if ride == null: return
+	var L: Vector2 = want.look; want.look = Vector2.ZERO; quiet_ = 0. if L.length() > .02 else quiet_ + dt; var held := health <= 0.; var dy: float = ride.step( dt, 0. if held else want.move.y, 0. if held else want.move.x, want.sprint ); var home_: float = ride.yaw - ride.steer * 14.; ty += L.x + dy; var off := wrapf( ty - home_, -180., 180. )
+	if quiet_ > .8 and absf( ride.u ) > 1.: off *= exp( -dt * 1.8 ); tp = lerpf( tp, 9.5, 1. - exp( -dt * 1.2 ) )
+	ty = home_ + clampf( off, -118., 118. ); tp = clampf( tp + L.y, -50., 48. ); ay = lerp_angle( deg_to_rad( ay ), deg_to_rad( ty ), 1. - exp( -dt * 22. ) ) * 180. / PI; ap = lerpf( ap, tp, 1. - exp( -dt * 22. ) ); cy = ay; cp = ap; cyv = 0.; cpv = 0.
+	me.body.carry += ride.position - position; me.body.rush = ride.fwd() * ride.u; position = ride.position; yy = position.y; velocity = ride.fwd() * ride.u; v = velocity; cap.height = 1.35; cs.position = Vector3( 0, 1.05, 0 ) + ride.global_basis * Vector3( 0, 0, -.25 ); me.yaw = cy; me.pitch = cp; me.ayaw = ay; me.apitch = ap; me.vel = velocity; stamina = clampf( stamina + dt / 9., 0., 1. ); me.tired = move_toward( me.tired, 0., dt * .1 )
+	if absf( ride.u ) > 3.: tiltv += Vector3( randf_range( -1., 1. ), randf_range( -.4, .4 ), randf_range( -.6, .6 ) ) * minf( absf( ride.u ), 14. ) * .32
+	me.update( dt ); eye_( dt, fov + 9. * clampf( absf( ride.u ) / 20., 0., 1. ) )
+func eye_( dt: float, f: float ):  # the last bit: shaking, sitting down, getting up
+	var a := Fighter.spring( tilt, tiltv, Vector3.ZERO, 15., .55, dt ); tilt = a[ 0 ]; tiltv = a[ 1 ]; hurtt += dt; if hurtt > 5.: health = move_toward( health, 1., dt * .22 )
+	var E := me.eye * Transform3D( Basis( Vector3.UP, PI ), Vector3.ZERO ); E.basis = ( E.basis * Basis.from_euler( tilt * .0045 ) ).orthonormalized(); mount = minf( 1., mount + dt / .75 )
+	if mount < 1.: var k := Fighter.ease_( mount ); E = Transform3D( Basis( from_.basis.get_rotation_quaternion().slerp( E.basis.get_rotation_quaternion(), k ) ), from_.origin.lerp( E.origin, k ) + Vector3( 0, .10 * sin( k * PI ), 0 ) )
+	cam.global_transform = E; cam.fov = f; scope.step( me, dt ); look_for()
 func use():
 	if near_.is_empty(): return
 	match near_.k:
+		"own": near_.q.do.call()
 		"door":
 			var q: Dictionary = near_.q; var sd: float = doors.side( q, cam.global_position ); var away: Vector3 = q.n.get_parent_node_3d().global_basis * q.base.z; var gone_: float = ( position - q.n.global_position ).dot( away )
 			if q.a < 45. and not ( q.lock and not q.broken ) and gone_ > 0. and gone_ < 1.12: backd = away; backt = clampf( ( 1.22 - gone_ ) / 2.4 + .12, .15, .6 )   # it comes towards him: a step back
@@ -39,6 +67,7 @@ func _physics_process( dt: float ):
 	for w in wait: w[ 0 ] -= dt; if w[ 0 ] <= 0.: if w[ 1 ] is String and w[ 1 ] != "do": ears.at( w[ 1 ], position + Vector3( 0, .05, 0 ), -8. )
 	for w in wait: if w[ 0 ] <= 0. and w[ 1 ] == "do": w[ 2 ].call()
 	wait = wait.filter( func( w ): return w[ 0 ] > 0. )
+	if ride != null: on_bike( dt ); return
 	for a in act:
 		match a:
 			"reload": me.reload()
@@ -79,8 +108,7 @@ func _physics_process( dt: float ):
 		fresh = true
 	else: fresh = false
 	ap += me.apitch - ap; ay += me.ayaw - ay; tp = clampf( tp + ( me.apitch - tp ) * ( 1. if want.fire else 0. ), -78., 72. ) if false else tp
-	me.update( dt ); tick_gun( dt ); a = Fighter.spring( tilt, tiltv, Vector3.ZERO, 15., .55, dt ); tilt = a[ 0 ]; tiltv = a[ 1 ]; hurtt += dt; if hurtt > 5.: health = move_toward( health, 1., dt * .22 )
-	var E := me.eye * Transform3D( Basis( Vector3.UP, PI ), Vector3.ZERO ); E.basis = E.basis * Basis.from_euler( tilt * .0045 ); cam.global_transform = E; cam.fov = lerpf( fov, fov * ( .80 if me.gun and me.gun.name == "rifle" else .84 ), smoothstep( 0., 1., me.aim ) ) + 3.5 * me.spr; scope.step( me, dt ); look_for()
+	me.update( dt ); tick_gun( dt ); eye_( dt, lerpf( fov, fov * ( .80 if me.gun and me.gun.name == "rifle" else .84 ), smoothstep( 0., 1., me.aim ) ) + 3.5 * me.spr )
 func shot( s: Dictionary ):
 	shots.fire( cam.global_position.lerp( s.from, .0 ) + s.dir * .25 if me.aim > .8 and cam.global_position.distance_to( s.from ) > .2 and not ray( cam.global_position, s.from, 2 ).is_empty() else s.from, ( s.dir + Vector3( randf() - .5, randf() - .5, randf() - .5 ) * .0009 ).normalized(), me.gun.K, [ get_rid() ] ); fx.flash( s.T, s.from, me.gun.name, me.gun.hot ); shotn += 1; tp += .10 * me.gun.K.rise * ( 1. - .3 * crouch ) * -1.; ty += randf_range( -.10, .08 ) * me.gun.K.rise
 	ears.own( me.gun.name, -3. ); ears.own( "rifle_room", -9. if me.gun.name == "rifle" else -15., 1. if me.gun.name == "rifle" else 1.15 ); threadt = .5
@@ -89,6 +117,11 @@ func tick_gun( dt: float ):
 func flat_( x: Vector3 ) -> Vector3: return Vector3( x.x, 0, x.z ).normalized()
 func look_for():  # what can be used here
 	near_ = {}; var p := cam.global_position; var d := -cam.global_basis.z; var best := .30
+	if ride != null: if absf( ride.u ) < 1.6 and maydown: near_ = { k = "down", say = "Get off" }
+	if ride != null: return
+	for q in uses:
+		if not q.on or not is_instance_valid( q.n ): continue
+		var h: Vector3 = q.n.global_transform * ( q.off as Vector3 ); var k := h - p; var fl := Vector2( k.x, k.z ).length(); if fl < float( q.r ) and flat_( k ).dot( flat_( d ) ) > .45: near_ = { k = "own", q = q, p = h, say = q.say }; return
 	var here: String = pl.where( position )
 	for q in doors.all:
 		if here != q.m.room and here != q.m.room2 or absf( doors.mid( q ).y - p.y ) > 1.5: continue

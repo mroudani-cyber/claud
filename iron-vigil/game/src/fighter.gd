@@ -85,7 +85,29 @@ func shoot() -> Dictionary:  # -> where the bullet starts and which way, or noth
 	since = 0.; burst += 1; var a := ( 1. - .35 * aim - .18 * crouch ) * ( 1.32 if gun.name == "pistol" else 1. ); var P: float = gun.K.bullet * gun.K.v0 * 1.35; var m: float = gun.K.mass + 3.6 * calm; gun.fire(); var held_ := clampf( burst / 6., 0., 1. )
 	rpv += Vector3( randf_range( -.05, .05 ), randf_range( .02, .10 ), -P / m ) * a * 1.08; var up: float = 78. * gun.K.rise * a * lerpf( 1.1, .72, held_ ); rav += Vector3( -up * randf_range( .85, 1.15 ), randf_range( -.42, .36 ) * up, randf_range( -.5, .9 ) * up * .8 ); crv += Vector3( -13. * randf_range( .7, 1.2 ) * a, randf_range( -7., 7. ), randf_range( -9., 9. ) ) * gun.K.kick; apitch -= .16 * a * gun.K.rise * lerpf( 1., .5, held_ ); ayaw += randf_range( -.07, .06 ) * a
 	var T := body.node.global_transform * tg; var d := ( T.basis * Vector3( 0, .066 / 50. if gun.name == "rifle" else .030 / 25., 1. ) ).normalized(); return { from = T * gun.pts.muzzle, dir = d, T = T }
+# ---- on the machine: everything is said in its own space: seat, bars, pegs; the head stays level and looks where he looks
+var ride: Node3D; var rlean := 0.; var hang_ := 0.; var saw := Vector3.ZERO; var sawv := Vector3.ZERO
+func riding( dt: float ):
+	t += dt; since += dt; aim = 0.; spr = 0.; trigger = false; var s: Dictionary = ride.seat(); var N := ride.global_transform; body.node.transform = N; pos = N.origin; var iv := N.basis.transposed()
+	var q := spring( saw, sawv, Vector3( clampf( s.a * .030, -.10, .10 ), s.lean * .55, clampf( s.u / 22., 0., 1. ) ), 6.5, .8, dt ); saw = q[ 0 ]; sawv = q[ 1 ]   # his trunk goes back with the pull, forward with the brake, into the curve
+	var lx := 15. + 11. * saw.z - rad_to_deg( saw.x ) * 1.0; var side := rad_to_deg( saw.y ) * .10; var br := sin( t * TAU * .26 ); body.root = s.seat + Vector3( -saw.y * .05, .155, -.02 ); body.G[ Body.PEL ] = Body.rv( lx * .30 - 6., 0., side )
+	for x in [ [ Body.BEL, .55 ], [ Body.WAI, .85 ], [ Body.CHE, 1.1 ] ]: body.G[ x[ 0 ] ] = Body.rv( lx * float( x[ 1 ] ) + .5 * br, wrapf( yaw - ride.yaw, -180., 180. ) * .10 * float( x[ 1 ] ), side * 1.6 * float( x[ 1 ] ) )
+	var lv := Basis.from_euler( Vector3( deg_to_rad( pitch ), deg_to_rad( yaw ), float( s.lean ) * .42 ), EULER_ORDER_YXZ ); var H := ( iv * lv ).orthonormalized(); body.G[ Body.HEA ] = H; body.G[ Body.NEC ] = Basis( body.G[ Body.CHE ].get_rotation_quaternion().slerp( H.get_rotation_quaternion(), .5 ) ); body.fk(); var E := body.at( Body.HEA, body.J[ Body.HEA ] + eo )
+	eye = N * Transform3D( iv * lv * Body.rv( cr.x * .5 + hurt * 2. ), E ); var a := spring( cr, crv, Vector3.ZERO, 19., .5, dt ); cr = a[ 0 ]; crv = a[ 1 ]
+	for e in 2:
+		var x := 1. if e == 0 else -1.; var peg: Vector3 = s.pegs[ e ] + Vector3( x * .035, .105, -.075 ); var fb := Body.rv( 6., x * 9. ); var pole := Vector3( x * .30, .55, 1. )
+		if e == 0 and s.foot > 0.:   # a foot on the ground when it stands
+			var k := ease_( s.foot ); var gd := iv * ( Vector3( N.origin.x, N.origin.y + body.J[ Body.L + Body.FOO ].y + .02, N.origin.z ) + Basis( Vector3.UP, deg_to_rad( ride.yaw ) ) * Vector3( .33, 0, -.16 ) - N.origin ); peg = peg.lerp( gd, k ) + Vector3( .10, .05, 0 ) * sin( k * PI ); fb = Basis( fb.get_rotation_quaternion().slerp( ( iv * Basis( Vector3.UP, deg_to_rad( ride.yaw + 14. ) ) ).orthonormalized().get_rotation_quaternion(), k ) )
+		body.leg( e, peg, fb, pole )
+		var T: Basis = s.turn; var tw: float = 0. if e == 0 else -deg_to_rad( 24. ) * s.gas; var R := T * Basis( Vector3( 1, 0, 0 ), tw ); var f := R * Vector3( -x * .10, -.42, .90 ); var pm := R * Vector3( 0, -.90, -.42 ); var w: Vector3 = s.grips[ e ] - f.normalized() * .086 - pm.normalized() * .034 + T * Vector3( x * .004, 0, 0 )
+		body.flex[ e ] = PackedFloat32Array( BAR ); if s.brake > .05: for i in 6: body.flex[ e ][ i ] = lerpf( BAR[ i ], [ 30., 44., 22., 32., 48., 24. ][ i ], s.brake )
+		body.arm( e, w, body.hand_basis( e, f, pm ), T * Vector3( x * .75, -.62, -.35 ) )
+	if gun != null: gun.magt = Transform3D(); gun.node.visible = gun.name == "rifle"; var C := body.G[ Body.CHE ]; tg = Transform3D( C * Body.rv( -62., 0., 90. ) * Basis( Vector3( 0, 0, 1 ), PI * .5 ), body.P[ Body.CHE ] + C * Vector3( .10, .02, -.255 ) ); gun.node.transform = tg; gun.step( dt )
+	body.props = {}; body.write(); if gun != null: gun.write()
+	reset = true; gp = Vector3( -.09, -.45, .1 ); gpv = Vector3.ZERO; act = {}
+const BAR := [ 62, 74, 40, 66, 78, 42, 68, 80, 44, 70, 78, 44, 36, 40, 26, 0, 0, 0, 0, 0 ]
 func update( dt: float ):
+	if ride != null: riding( dt ); return
 	t += dt; since += dt; if since > .28: burst = 0
 	if reset: ly = ayaw; lp = apitch
 	body.node.transform = Transform3D( Basis( Vector3.UP, deg_to_rad( yaw ) ), pos ); var N := body.node.transform; var lv := N.basis.transposed() * vel; aim = move_toward( aim, 1. if aiming and not sprint and lo < .5 and act.get( "n", "" ) != "swap" else 0., dt * 5.2 ); spr = move_toward( spr, 1. if sprint and not busy() else 0., dt * 4.6 ); lo = move_toward( lo, low, dt * 5. );

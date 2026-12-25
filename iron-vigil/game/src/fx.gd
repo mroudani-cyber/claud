@@ -37,8 +37,11 @@ func lit( l: Dictionary ):  # the room whose air it is
 		if n == "spark": continue
 		var m: ShaderMaterial = mats[ n ]; for i in 3: m.set_shader_parameter( "p%d" % i, l.t[ i ] )
 		m.set_shader_parameter( "plo", l.lo ); m.set_shader_parameter( "phi", l.hi ); m.set_shader_parameter( "pn", l.n ); m.set_shader_parameter( "have", 1. ); if l.has( "who" ): m.set_shader_parameter( "pr", l.who )
+var most := 160
+func many_( n: int ):  # more smoke at a time
+	if n > most: most = n; mm.puff.visible_instance_count = 0; mm.puff.instance_count = n; mm.puff.visible_instance_count = 0
 func puff( kind: int, p: Vector3, dir: Vector3, s0: float, s1: float, life: float, al: float, c: Color, hot := 0., v := Vector3.ZERO, f0 := 0., f1 := 63. ):
-	if puffs.size() >= 160: puffs.pop_front()
+	if puffs.size() >= most: puffs.pop_front()
 	puffs.append( { k = kind, p = p, d = dir.normalized(), s0 = s0, s1 = s1, l = life, t = 0., a = al, c = Color( c.r, c.g, c.b, hot ), v = v, f0 = f0, f1 = f1, r = signf( randf() - .5 ) } )
 func spark( p: Vector3, v: Vector3, life: float, c: Color, hot := 14., g := 9.8, w := .0006 ):
 	if sparks.size() >= 220: sparks.pop_front()

@@ -145,11 +145,13 @@ func cling():
 	var now := clock if by_hand else Time.get_ticks_usec() / 1e6; var o := row * W * 4; var t0 := Time.get_ticks_usec()
 	if task >= 0 and WorkerThreadPool.is_task_completed( task ): WorkerThreadPool.wait_for_task_completion( task ); task = -1; done_()
 	if task < 0 and ( by_hand or last2 < 0. or now - last2 >= ( .0125 if dist_ < 4. else .021 if dist_ < 9. else .05 ) and ( dist_ < 24. or fix.is_empty() ) ):
-		var dt := clampf( now - last2, 0., .05 ) if last2 >= 0. else 0.; last2 = now; var T := node.global_transform; var n := int( q.cling.bones ); var A := data.slice( o, o + n * 12 )
+		var dt := clampf( now - last2, 0., .05 ) if last2 >= 0. else 0.; last2 = now; var T := node.global_transform; var air := wind - rush * .24; var n := int( q.cling.bones ); var A := data.slice( o, o + n * 12 )
 		for g in q.cling.guns: var x: Transform3D = props.get( g, Transform3D( Basis(), Vector3( 0, -40, 0 ) ) ); for i in 3: A.append_array( [ x.basis.x[ i ], x.basis.y[ i ], x.basis.z[ i ], x.origin[ i ] ] )
-		boxt -= 1; if boxt <= 0: boxt = 6; around_( T )
+		boxt -= 1; if boxt <= 0: boxt = 6; around_( T ); if rush != Vector3.ZERO: boxes.clear()
+		if carry != Vector3.ZERO: for i in range( 0, boxes.size(), 15 ): for k in 3: boxes[ i + 3 + 4 * k ] -= carry[ k ]
+		T.origin -= carry
 		var B := PackedFloat32Array(); for i in 3: B.append_array( [ T.basis.x[ i ], T.basis.y[ i ], T.basis.z[ i ], T.origin[ i ] ] )
-		B.append_array( [ dt, clampi( ceili( dt / .0032 ), 1, 8 ), wind.x, wind.y, wind.z, 0. ] ); B.append_array( boxes ); job = { A = A, B = B }
+		B.append_array( [ dt, clampi( ceili( dt / .0032 ), 1, 8 ), air.x, air.y, air.z, 0. ] ); B.append_array( boxes ); job = { A = A, B = B }
 		if keep: fed.append( [ A, B.slice( 0, 18 ) ] )
 		if by_hand or dt == 0.: work( job, solver, cl_, cm.size() ); done_()
 		else: task = WorkerThreadPool.add_task( work.bind( job, solver, cl_, cm.size() ), true )
@@ -157,9 +159,10 @@ func cling():
 	spent = Time.get_ticks_usec() - t0
 # ---- what hangs from him: scarf, plume, belt end, coat tails, cables. Chains of points with weight; they lag, swing, lie against the body, feel the wind
 var chains := []; var last_ := -1.; static var wind := Vector3( .5, 0., .3 ); static var clock := 0.; static var by_hand := false
+var carry := Vector3.ZERO; var rush := Vector3.ZERO   # on the machine: how far it has carried him ( cloth moves with him ), and how fast the air comes
 func hang():
 	if chains.is_empty(): return
-	var now := clock if by_hand else Time.get_ticks_usec() / 1e6; var dt := clampf( now - last_, 0., .05 ) if last_ >= 0. else 0.; last_ = now; var T := node.global_transform; var n := clampi( ceili( dt / .0085 ), 1, 5 ); var h := dt / n
+	var now := clock if by_hand else Time.get_ticks_usec() / 1e6; var dt := clampf( now - last_, 0., .05 ) if last_ >= 0. else 0.; last_ = now; var T := node.global_transform; T.origin -= carry; var air := wind - rush * .24; var n := clampi( ceili( dt / .0085 ), 1, 5 ); var h := dt / n
 	# what they may not go into: trunk, thighs, head - as round bars in the world
 	var bars := [ [ T * at( PEL, J[ PEL ] + Vector3( 0, -.05, 0 ) ), T * at( CHE, J[ CHE ] + Vector3( 0, .16, 0 ) ), .165 ], [ T * at( L + THI, J[ L + THI ] ), T * at( L + THI, J[ L + SHA ] ), .105 ], [ T * at( R + THI, J[ R + THI ] ), T * at( R + THI, J[ R + SHA ] ), .105 ], [ T * at( HEA, J[ HEA ] + Vector3( 0, .06, -.01 ) ), T * at( HEA, J[ HEA ] + Vector3( 0, .10, .02 ) ), .135 ] ]
 	for c in chains:
@@ -172,7 +175,7 @@ func hang():
 		for s in n:
 			var base := from.lerp( p0, float( s + 1 ) / n ); var keep: float = exp( -float( c.drag ) * h )
 			for k in range( 1, np ):
-				var gust: Vector3 = wind * ( .7 + .5 * sin( now * 2.1 + k * .7 + x[ k ].x ) ) * c.drag * .55; var vel: Vector3 = ( x[ k ] - o[ k ] ) * keep; o[ k ] = x[ k ]; x[ k ] += vel + ( Vector3( 0, -9.81, 0 ) + gust ) * h * h
+				var gust: Vector3 = air * ( .7 + .5 * sin( now * 2.1 + k * .7 + x[ k ].x ) ) * c.drag * .55; var vel: Vector3 = ( x[ k ] - o[ k ] ) * keep; o[ k ] = x[ k ]; x[ k ] += vel + ( Vector3( 0, -9.81, 0 ) + gust ) * h * h
 			x[ 0 ] = base
 			for it in 5:
 				for k in range( 1, np ):

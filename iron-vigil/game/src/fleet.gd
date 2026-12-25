@@ -37,3 +37,35 @@ static func hulls( o: Node3D, layer: int, parts: Array ) -> AnimatableBody3D:  #
 	for n in parts:
 		var c := CollisionShape3D.new(); var me: ArrayMesh = ( P[ n ].get_child( 0 ) as MeshInstance3D ).mesh; c.shape = me.create_convex_shape( true, true ); c.position = o.to_local( P[ n ].global_position ) if o.is_inside_tree() else P[ n ].position; bd.add_child( c )
 	return bd
+
+# ---- the shade under it: how much of the sky each bit of ground still sees ( the exact share a rectangle takes, seen from below )
+static func share( a: float, b: float, h: float ) -> float: var x := a / h; var y := b / h; var p := sqrt( 1. + x * x ); var r := sqrt( 1. + y * y ); return ( x / p * atan( y / p ) + y / r * atan( x / r ) ) / TAU
+static func shade( o: Node3D, plates: Array, w: float, l: float ) -> Decal:  # plates: [ x0, x1, z0, z1, height above ground ]
+	var N := 48; var M := 96; var W := w + 1.7; var L := l + 1.7; var i := Image.create( N, M, false, Image.FORMAT_RGBA8 ); var c := Image.create( N, M, false, Image.FORMAT_RGBA8 )
+	for k in M:
+		for j in N:
+			var x := ( ( j + .5 ) / N - .5 ) * W; var z := ( ( k + .5 ) / M - .5 ) * L; var open_ := 1.
+			for q in plates: var h: float = q[ 4 ]; open_ *= 1. - clampf( share( q[ 1 ] - x, q[ 3 ] - z, h ) - share( q[ 0 ] - x, q[ 3 ] - z, h ) - share( q[ 1 ] - x, q[ 2 ] - z, h ) + share( q[ 0 ] - x, q[ 2 ] - z, h ), 0., 1. )
+			var e := smoothstep( 0., .16, minf( minf( j + .5, N - j - .5 ) / N, minf( k + .5, M - k - .5 ) / M ) ); i.set_pixel( j, k, Color( 0, 0, 0, clampf( ( 1. - open_ ) * .94 * e, 0., .94 ) ) ); c.set_pixel( j, k, Color( 0., .9, 0., 1. ) )
+	var d := Decal.new(); d.texture_albedo = ImageTexture.create_from_image( i ); d.texture_orm = ImageTexture.create_from_image( c ); d.size = Vector3( W, .7, L ); d.upper_fade = .25; d.lower_fade = .25; d.cull_mask = 1; d.normal_fade = .3; o.add_child( d ); return d
+const PLATES := { percheron = [ [ -.05, .05, -1.10, -.55, .05 ], [ -.05, .05, .62, 1.15, .05 ], [ -.17, .17, -.55, .45, .30 ] ], hauler = [ [ -1.22, 1.22, -4.6, 4.25, .95 ], [ .85, 1.2, 2.6, 3.5, .06 ], [ -1.2, -.85, 2.6, 3.5, .06 ], [ .75, 1.22, -3.55, -1.3, .07 ], [ -1.22, -.75, -3.55, -1.3, .07 ] ], guntruck = [ [ -.98, .98, -2.6, 2.7, .42 ], [ .75, 1.05, -1.85, -1.2, .05 ], [ -1.05, -.75, -1.85, -1.2, .05 ], [ .75, 1.05, 1.4, 2.05, .05 ], [ -1.05, -.75, 1.4, 2.05, .05 ] ], tank = [ [ -1.75, 1.75, -3.7, 3.4, .55 ], [ 1.08, 1.68, -2.8, 2.6, .05 ], [ -1.68, -1.08, -2.8, 2.6, .05 ] ] }
+# ---- a tank's belts: links laid round the wheels
+static func belt( W: Array ) -> PackedVector2Array:  # the line round the wheels ( z, y ), closed, evenly spaced
+	var pts := PackedVector2Array()
+	for q in W: for k in 48: pts.append( Vector2( q[ 0 ], q[ 1 ] ) + Vector2.from_angle( TAU * k / 48. ) * ( float( q[ 2 ] ) + .028 ) )
+	return Geometry2D.convex_hull( pts )
+static func treads( o: Node3D, pl: Node3D ):
+	var q: Dictionary = o.get_meta( "q" ); var t: Dictionary = q.meta.track; var line := belt( t.w ); var len_ := 0.
+	for i in line.size() - 1: len_ += line[ i ].distance_to( line[ i + 1 ] )
+	var n := roundi( len_ / float( t.pitch ) ); var a := []
+	for sd in [ 1., -1. ]:
+		var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = mesh( "tank", "link" ).duplicate(); var i := 0
+		for s in q.parts.link.s: m.mesh.surface_set_material( i, stuff( pl, s.mat ) ); i += 1
+		m.instance_count = n; var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.position.x = float( t.z ) * sd; mi.layers = Place.SOUL; o.add_child( mi ); a.append( m )
+	o.set_meta( "belt", { line = line, len = len_, n = n, m = a, at = [ 0., 0. ] } ); lay( o, 0, 0. ); lay( o, 1, 0. )
+static func lay( o: Node3D, e: int, run: float ):  # run: metres this side has gone
+	var b: Dictionary = o.get_meta( "belt" ); var st: float = b.len / b.n; var line: PackedVector2Array = b.line; b.at[ e ] = run; var s := fposmod( -run, st ); var i := 0; var had := 0.; var seg := line[ 0 ].distance_to( line[ 1 ] )
+	for k in int( b.n ):
+		var w := s + k * st
+		while w > had + seg and i < line.size() - 2: had += seg; i += 1; seg = line[ i ].distance_to( line[ i + 1 ] )
+		var p := line[ i ].lerp( line[ i + 1 ], clampf( ( w - had ) / maxf( seg, 1e-5 ), 0., 1. ) ); var d := ( line[ i + 1 ] - line[ i ] ).normalized(); var z := Vector3( 0, d.y, d.x ); var y := Vector3( 0, d.x, -d.y ); b.m[ e ].set_instance_transform( k, Transform3D( Basis( y.cross( z ), y, z ), Vector3( 0, p.y, p.x ) ) )
