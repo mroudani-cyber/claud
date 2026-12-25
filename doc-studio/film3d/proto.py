@@ -39,11 +39,11 @@ class Proto:
             a=1-E((t-.45)/.75)
             if a>0: k=2*9.0*TAN;I.append(s.q('plate',0,0,k*1.002,-4.0,a,nz=1))
             # hunters:   in the picture → gone → up again behind him, on “his friends” → away on “one life”
-            for i,(gx,gy,gw,gz) in enumerate(((-2.55,-.42,1.42,.75),(-1.72,.42,1.18,-.5),(-.98,.98,.98,-1.3),(1.02,.98,.98,-1.35),(1.76,.40,1.18,-.55),(2.62,-.42,1.42,.70))):
+            for i,(gx,gy,gw,gz) in enumerate(((-3.32,-.40,1.78,.75),(-1.98,.46,1.22,-.5),(-.98,.98,.98,-1.3),(1.02,.98,.98,-1.35),(2.02,.44,1.22,-.55),(3.36,-.40,1.78,.70))):
                 n=f'h{i}';z0=(.5,-.6,-1.2,-1.2,-.6,.5)[i];x,y,w=s.on(n,z0);d=E((t-.42-.05*abs(i-2.5))/.75)
                 if d<1: I.append(s.q(n,x,y-d*4.9,w,z0,nz=1))
                 o=(2,1,0,0,1,2)[i]*.11+(.05 if i>2 else 0);u=out((t-2.02-o)/.62,3);v=E((t-4.18-o*.45)/.50);c=smooth((t-2.9)/1.5,2)
-                if 0<u and v<1: I.append(s.q(n,gx*(1-.10*c),gy-(1-u)*4.2-v*4.6,gw*(1+.05*c),gz+.25*c,roll=(-1 if i<3 else 1)*.03*c))
+                if 0<u and v<1: I.append(s.q(n,gx*(1-(.035 if i in(0,5) else .10)*c),gy-(1-u)*4.2-v*4.6,gw*(1+.05*c),gz+.25*c,roll=(-1 if i<3 else 1)*.03*c))
             sh=E((t-1.3)/.8)*(1-E((t-4.2)/.4));P,X,Y,N=s.r.o;gz=s.r.ground(P[0],P[1])
             if sh>0: I.append(dict(tex=ST.shade(s.g).t,o=A3(P[0],P[1],gz+.03),x=X*1.05,y=N*-.55,kind=3,a=.55*sh,dw=0,pr=.02))
             x,y,w=s.on('dream',0.);e=smooth((t-.4)/1.8,2.);v=E((t-4.26)/.55)
@@ -74,7 +74,7 @@ class Proto:
     BUSY=((.36,1.35),(1.98,3.0),(4.15,6.95),(7.40,8.55))
     def frame(s,t):
         n=9 if any(a<=t<=b for a,b in s.BUSY) else 1;L=[s.one(min(t+.5*i/n/FPS,7.249) if t<7.25 else t+.5*i/n/FPS,1/FPS/n) for i in range(n)];b=R3.finish(sum(L)/n,int((t+T0)*FPS))
-        if s.g.h==1080 and t<4.3: b=np.ascontiguousarray(b);caption(b,'DreamXD, “Minecraft Manhunt UNEDITED 6 Hunters” · YouTube',t+.3)
+        if s.g.h==1080 and t<4.3: b=np.ascontiguousarray(b);caption(b,'Picture: DreamXD, YouTube',t+.3)
         return b
 if __name__=='__main__':
     m=sys.argv[1]
