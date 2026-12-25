@@ -196,7 +196,7 @@ void fragment() {
 #ifdef KIND_FACE
 	e *= pow( vec3( b.a ), vec3( .75, 1., 1.1 ) );
 #endif
-#if defined( FOLK ) && !defined( KIND_HAIR ) && !defined( KIND_GLOW )
+#if ( defined( FOLK ) && !defined( KIND_HAIR ) || defined( WHEELS ) ) && !defined( KIND_GLOW )
 	float oc = mix( .10, 1., COLOR.a ); e *= oc; sh = oc;
 #else
 	float oc = 1.;

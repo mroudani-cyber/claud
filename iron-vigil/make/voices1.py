@@ -80,4 +80,4 @@ if __name__ == '__main__':
 		for n, f in ex.map( lambda n: take( n, R ), ns ):
 			if f is None: print( n, 'NO TAKE' ); continue
 			t = work( n, f ); O[ n ] = dict( who=WHO[ n[ 0 ] ] if far( n ) else '', say=L[ n ][ 2 ], t=t ); print( n, t, 's', flush=True )
-	p = os.path.join( HERE, '..', 'game', 'vo.json' ); A = json.load( open( p ) ) if os.path.exists( p ) else {}; A.update( O ); json.dump( { k: A[ k ] for k in L if k in A }, open( p, 'w' ), indent=0, ensure_ascii=False )
+	p = os.path.join( HERE, '..', 'game', 'vo.json' ); A = json.load( open( p ) ) if os.path.exists( p ) else {}; A.update( O ); json.dump( A, open( p, 'w' ), indent=0, ensure_ascii=False )

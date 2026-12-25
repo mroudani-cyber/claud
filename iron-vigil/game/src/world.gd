@@ -4,7 +4,7 @@ const Place := preload( "res://src/place.gd" ); const Solid := preload( "res://s
 var pl: Node3D; var fx: Node3D; var shots: Node3D; var ears: Node3D; var doors: Node3D; var me: CharacterBody3D; var env: Environment; var exp_ := -1.; var T := 0.; var glass := {}; var loose: Node3D; var panes: Node3D; var cloths: Node3D; var vents := []; var odd := false
 const HOUSE := [ "vik1", "salt14" ]
 func setup( place: String, at: Vector3, yaw: float ):
-	place_ = place; if place == "salt14": City.light()
+	place_ = place; if place in [ "salt14", "varen" ]: City.light()
 	pl = Place.new(); add_child( pl ); pl.build( place ); Solid.build( pl ); pl.mirrors(); doors = Doors.new(); add_child( doors ); doors.setup( pl ); ears = Ears.new(); add_child( ears ); ears.setup(); fx = Fx.new(); add_child( fx ); fx.setup( pl ); fx.lit( pl.room_light() ); fx.hear = func( n, p, db ): ears.at( n, p, db )
 	loose = Loose.new(); add_child( loose ); loose.fx = fx
 	loose.hear = func( n, p, db ): ears.at( n, p, db )
@@ -14,6 +14,7 @@ func setup( place: String, at: Vector3, yaw: float ):
 	env = Environment.new(); env.background_mode = Environment.BG_COLOR; env.background_color = Color( .004, .005, .007 ); env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color.BLACK; env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED; env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_white = 8.; env.ssao_enabled = true; env.ssao_radius = .35; env.ssao_intensity = 1.6; env.ssao_light_affect = .15; env.ssao_ao_channel_affect = 0.; env.glow_enabled = true; env.glow_intensity = .16; env.glow_hdr_threshold = 1.2; var w := WorldEnvironment.new(); w.environment = env; add_child( w )
 	me.scope.setup( self, me.cam, env )
 	if place == "salt14" and not OS.has_environment( "NOCITY" ): city = City.new(); add_child( city ); city.setup( env, OS.has_environment( "QUICK" ) )
+	elif place == "varen": city = City.new(); add_child( city ); city.setup( env, false, pl )
 	elif place in HOUSE:
 		out = Outside.new(); add_child( out ); out.setup( env, Vector2( 0., 11. ), Vector2( 0., 10.4 ) ); out.thunder = func( at_, wait, dist ): late.append( [ T + wait, at_, dist ] )
 # ---- the others

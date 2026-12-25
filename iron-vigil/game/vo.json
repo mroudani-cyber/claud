@@ -323,5 +323,210 @@
 "who": "",
 "say": "He's down! Watch it!",
 "t": 1.68
+},
+"q20": {
+"who": "QUEEN",
+"say": "Knight, this is Queen. The Directorate thinks we burned their people. Their tanks were waiting. They crossed the north road nine minutes ago.",
+"t": 10.02
+},
+"k20": {
+"who": "REHN",
+"say": "How long until they are here?",
+"t": 1.88
+},
+"q21": {
+"who": "QUEEN",
+"say": "Twenty minutes. There are four thousand people in these streets, and one bridge still standing. Get them over the Kastell.",
+"t": 8.5
+},
+"k21": {
+"who": "REHN",
+"say": "Who holds the bridge?",
+"t": 1.11
+},
+"q22": {
+"who": "QUEEN",
+"say": "Rook. He has six men, and a very loud voice.",
+"t": 4.48
+},
+"k22": {
+"who": "REHN",
+"say": "That's enough.",
+"t": 0.83
+},
+"q23": {
+"who": "QUEEN",
+"say": "I'm sending you something faster than your feet. Green truck, middle of the street. Be kind to the crew. They drove through the fire.",
+"t": 9.28
+},
+"o01": {
+"who": "OSKAR",
+"say": "Commander! Mind the ramp. She weighs more than my first house.",
+"t": 4.12
+},
+"i01": {
+"who": "IDA",
+"say": "Straps are off. Easy... easy... I have the front.",
+"t": 4.91
+},
+"o02": {
+"who": "OSKAR",
+"say": "Three hundred and forty kilos. New battery. And she brakes now. Last time she did not brake.",
+"t": 6.25
+},
+"k23": {
+"who": "REHN",
+"say": "Last time, somebody shot the brake.",
+"t": 2.37
+},
+"i02": {
+"who": "IDA",
+"say": "We know. We found the bullet. Oskar wears it round his neck.",
+"t": 3.66
+},
+"o03": {
+"who": "OSKAR",
+"say": "For luck. Sir... what happened up there? At the hall?",
+"t": 4.24
+},
+"k24": {
+"who": "REHN",
+"say": "I'll tell you when I know. Your box is empty now. Take people back with you.",
+"t": 4.78
+},
+"i03": {
+"who": "IDA",
+"say": "You heard him! Doors stay open! Children first!",
+"t": 3.19
+},
+"q24": {
+"who": "QUEEN",
+"say": "The square, Knight. Halberd is shooting into the crowd. They want the street empty, for themselves.",
+"t": 7.61
+},
+"k25": {
+"who": "REHN",
+"say": "They can have the street. Not the people.",
+"t": 2.74
+},
+"k26": {
+"who": "REHN",
+"say": "The square is clear. Send them through.",
+"t": 2.78
+},
+"q25": {
+"who": "QUEEN",
+"say": "Gun truck! North side of the square. Get behind stone!",
+"t": 3.99
+},
+"k27": {
+"who": "REHN",
+"say": "I see it.",
+"t": 0.65
+},
+"q26": {
+"who": "QUEEN",
+"say": "That was the last of Halberd. Now the bad news. Tanks, west end. They are coming through the square.",
+"t": 7.28
+},
+"r20": {
+"who": "ROOK",
+"say": "Rook here, boss. The bridge is packed. Old people, prams, a man with a cello. I need four minutes!",
+"t": 6.98
+},
+"k28": {
+"who": "REHN",
+"say": "You get four.",
+"t": 0.9
+},
+"q27": {
+"who": "QUEEN",
+"say": "Infantry in front of the tanks. They are not Halberd, Tomas. They are soldiers. They think you did it.",
+"t": 8.08
+},
+"k29": {
+"who": "REHN",
+"say": "I know what they think.",
+"t": 1.05
+},
+"r21": {
+"who": "ROOK",
+"say": "Halfway! Keep them off the street, boss!",
+"t": 2.28
+},
+"r22": {
+"who": "ROOK",
+"say": "Last hundred! That's everybody! Get out of there, boss! Now!",
+"t": 3.89
+},
+"k30": {
+"who": "REHN",
+"say": "Moving.",
+"t": 0.61
+},
+"r23": {
+"who": "ROOK",
+"say": "Everybody's over. The charges are set. On your word.",
+"t": 3.14
+},
+"k31": {
+"who": "REHN",
+"say": "Do it.",
+"t": 0.4
+},
+"q28": {
+"who": "QUEEN",
+"say": "Four thousand and eleven. Rook counted them.",
+"t": 3.7
+},
+"k32": {
+"who": "REHN",
+"say": "Who is missing?",
+"t": 0.78
+},
+"q29": {
+"who": "QUEEN",
+"say": "Elin was on the list for the hall. She wasn't in it. Vale sent a plane for her, one hour before.",
+"t": 8.1
+},
+"k33": {
+"who": "REHN",
+"say": "Then he knew.",
+"t": 0.91
+},
+"q30": {
+"who": "QUEEN",
+"say": "Then he knew.",
+"t": 0.72
+},
+"crowd_0": {
+"who": "",
+"say": "It's the Vigil! It's the Vigil! Go, go!",
+"t": 3.24
+},
+"crowd_1": {
+"who": "",
+"say": "This way! To the bridge!",
+"t": 2.07
+},
+"crowd_2": {
+"who": "",
+"say": "Take my hand! Don't let go!",
+"t": 2.02
+},
+"crowd_3": {
+"who": "",
+"say": "Has anybody seen my son? Emil! Emil!",
+"t": 3.74
+},
+"crowd_4": {
+"who": "",
+"say": "Keep moving! Do not stop!",
+"t": 1.83
+},
+"crowd_5": {
+"who": "",
+"say": "Thank you. Thank you!",
+"t": 1.53
 }
 }
