@@ -4,7 +4,7 @@ static func phone() -> bool: return OS.has_feature( "mobile" ) or OS.has_environ
 const BONE := Color( .94, .95, .93 ); const LIT := Color( 1., .80, .48 )
 const B := { fire = [ -250, -250, 104, "" ], aim = [ -470, -150, 74, "" ], reload = [ -96, -420, 56, "Reload" ], swap = [ -96, -600, 60, "" ], crouch = [ -650, -100, 56, "Crouch" ], kick = [ -452, -330, 56, "Kick" ], nvg = [ -96, -760, 52, "Night" ], left = [ 96, -640, 50, "" ], right = [ 236, -640, 50, "" ], fire2 = [ 110, -470, 62, "" ], use = [ -660, -300, 74, "" ], stop = [ 84, 78, 46, "" ], more = [ -640, -470, 52, "" ] }
 var main: Node; var f: Font; var stick := -1; var look := -1; var s0 := Vector2.ZERO; var s1 := Vector2.ZERO; var on := {}; var glow := {}; var go := Vector2.ZERO; var run := false; var fire := false; var aim := false; var crouch := false; var lean := 0.; var turned := Vector2.ZERO; var shotn := 0
-func _ready(): set_anchors_preset( Control.PRESET_FULL_RECT ); mouse_filter = Control.MOUSE_FILTER_IGNORE; f = main.font( "Medium" )
+func _ready(): set_anchors_and_offsets_preset( Control.PRESET_FULL_RECT ); mouse_filter = Control.MOUSE_FILTER_IGNORE; f = main.font( "Medium" )
 func at( n: String ) -> Vector2: var q: Array = B[ n ]; return Vector2( q[ 0 ] if q[ 0 ] > 0 else size.x + q[ 0 ], q[ 1 ] if q[ 1 ] > 0 else size.y + q[ 1 ] )
 func there( n: String ) -> bool:
 	var m = main.w.me; match n:
@@ -74,5 +74,5 @@ func _draw():
 			"stop": for i in [ -1, 1 ]: draw_line( o + Vector2( i * 8, -14 ), o + Vector2( i * 8, 14 ), c, 5., true )
 			"more": say( o + Vector2( 0, 10 ), "%dx" % roundi( m.scope.want ), 28, c )
 			"use": draw_arc( o, r * .86, 0, TAU, 40, Color( LIT, .9 ), 3., true ); say( o + Vector2( 0, 9 ), m.near_.say, 27, BONE )
-		if B[ n ][ 3 ] != "": say( o + Vector2( 0, r * .62 ), B[ n ][ 3 ], 17, Color( BONE, .75 ) )
+		if B[ n ][ 3 ] != "": say( o + Vector2( 0, r * .62 ), B[ n ][ 3 ], 21, Color( BONE, .75 ) )
 	if g: var o := at( "fire" ); say( Vector2( o.x, o.y - 128 ), "%d / %d" % [ g.rounds, g.spare ], 32, Color( BONE, .95 ) )

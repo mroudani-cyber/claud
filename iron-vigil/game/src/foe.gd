@@ -220,7 +220,7 @@ func lim( h: HingeJoint3D, a: float, b: float ): h.set_flag( HingeJoint3D.FLAG_U
 func ragdoll( dt: float ):
 	if still: return
 	ragt += dt; var c: RigidBody3D = parts[ 0 ].b; var hip := c.global_position; me.body.node.global_transform = Transform3D( Basis(), Vector3( hip.x, hip.y - .2, hip.z ) ); var I := me.body.node.global_transform.affine_inverse(); var quiet := true
-	for p in parts: p.b.angular_damp = lerpf( 9., 1.6, clampf( ragt / .7, 0., 1. ) ); if p.b.linear_velocity.length() > .05: quiet = false   # the last strength leaves him
+	for p in parts: p.b.angular_damp = lerpf( 9., 1.6, clampf( ragt / .7, 0., 1. ) ) + 6. * smoothstep( 1.8, 4., ragt ); p.b.linear_damp = 5. * smoothstep( 1.8, 4., ragt ); if p.b.linear_velocity.length() > .05: quiet = false   # the last strength leaves him
 	for r in rag: var T: Transform3D = I * ( r[ 1 ] as RigidBody3D ).global_transform * r[ 2 ]; me.body.G[ r[ 0 ] ] = T.basis.orthonormalized(); me.body.P[ r[ 0 ] ] = T.basis * me.body.J[ r[ 0 ] ] + T.origin
 	me.body.root = me.body.P[ 0 ]; me.body.write()
 	if ragt > 3. and quiet or ragt > 9.:

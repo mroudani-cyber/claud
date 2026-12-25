@@ -22,7 +22,7 @@ func _ready():
 	tell = lab( "", "Regular", 21, Color( .90, .92, .92, .9 ) ); tell.position = Vector2( 64, 56 ); hud.add_child( tell )
 	menu = Control.new(); menu.set_anchors_preset( Control.PRESET_FULL_RECT ); ui.add_child( menu ); var sh := TextureRect.new(); var gt := GradientTexture2D.new(); var gr := Gradient.new(); gr.set_color( 0, Color( 0, 0, 0, .82 ) ); gr.set_color( 1, Color( 0, 0, 0, .12 ) ); gt.gradient = gr; sh.texture = gt; sh.set_anchors_preset( Control.PRESET_FULL_RECT ); sh.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; sh.stretch_mode = TextureRect.STRETCH_SCALE; menu.add_child( sh )
 	head = lab( "IRON VIGIL", "Thin", 92 ); head.position = Vector2( 120, 150 ); menu.add_child( head ); box = VBoxContainer.new(); box.position = Vector2( 124, 340 ); box.add_theme_constant_override( "separation", 8 ); menu.add_child( box )
-	var v := lab( "Test build 0.2", "Regular", 18, Color( .8, .82, .84, .7 ) ); v.set_anchors_and_offsets_preset( Control.PRESET_BOTTOM_LEFT ); v.offset_left = 126; v.offset_top = -80; menu.add_child( v ); menu.visible = false
+	var v := lab( "Test build 0.2.1", "Regular", 18, Color( .8, .82, .84, .7 ) ); v.set_anchors_and_offsets_preset( Control.PRESET_BOTTOM_LEFT ); v.offset_left = 126; v.offset_top = -80; menu.add_child( v ); menu.visible = false
 	cover = ColorRect.new(); cover.color = Color( .010, .011, .013 ); cover.set_anchors_preset( Control.PRESET_FULL_RECT ); ui.add_child( cover ); note = lab( "Loading", "Light", 30 ); note.set_anchors_and_offsets_preset( Control.PRESET_CENTER ); note.offset_left = -500; note.offset_right = 500; note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; cover.add_child( note ); busy = note
 	seed( Time.get_ticks_usec() ); apply()
 func apply():
@@ -58,7 +58,7 @@ func key( k: int ) -> String: return OS.get_keycode_string( DisplayServer.keyboa
 func controls():
 	clear(); head.text = "Controls"
 	for q in [ [ "Left thumb", "Walk; push far to run" ], [ "Right thumb", "Look around" ], [ "Cartridges", "Fire. Keep the thumb there to turn while firing" ], [ "Cross", "Aim; then 2x to 6x beside it" ], [ "Yellow ring", "Open a door, switch a light" ], [ "Arrows on the left", "Lean round a corner" ], [ "Two rings", "Night vision" ] ] if hand else [ [ "%s %s %s %s" % [ key( KEY_W ), key( KEY_A ), key( KEY_S ), key( KEY_D ) ], "Walk" ], [ key( KEY_N ), "Night vision" ], [ "Shift", "Run" ], [ key( KEY_C ), "Crouch" ], [ "%s  %s" % [ key( KEY_Q ), key( KEY_E ) ], "Lean" ], [ "Right mouse", "Aim" ], [ "Left mouse", "Fire" ], [ key( KEY_R ), "Reload" ], [ key( KEY_F ), "Open or close a door" ], [ key( KEY_V ), "Kick" ], [ "1  2  or wheel", "Rifle, pistol" ], [ "Wheel while aiming", "Scope 2x to 6x" ], [ key( KEY_L ), "Lights in this room" ], [ "Esc", "Pause" ] ]:
-		var h := HBoxContainer.new(); var a := lab( q[ 0 ], "Medium", 24 ); a.custom_minimum_size.x = 260; h.add_child( a ); h.add_child( lab( q[ 1 ], "Regular", 24, Color( .84, .86, .86 ) ) ); box.add_child( h )
+		var h := HBoxContainer.new(); var z := 34 if hand else 24; var a := lab( q[ 0 ], "Medium", z ); a.custom_minimum_size.x = 370 if hand else 260; h.add_child( a ); h.add_child( lab( q[ 1 ], "Regular", z, Color( .84, .86, .86 ) ) ); box.add_child( h )
 	row( "Back", home )
 func play():
 	var first := state == "title"; state = "play"; w.seent = 0.; menu.visible = false; hud.visible = true; get_tree().paused = false; w.me.cam.current = true; Input.emulate_mouse_from_touch = not hand

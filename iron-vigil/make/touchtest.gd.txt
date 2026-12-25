@@ -1,0 +1,32 @@
+extends SceneTree
+# the telephone build with made-up thumbs : pictures of the menu and of play, and whether every button does its work
+var m; var n := 0; var t := 0.; var step := 0; var out := OS.get_environment( "OUTP" ); var log_ := []; var p0: Vector3; var y0 := 0.
+func _initialize(): get_root().size = Vector2i( 1170, 540 ); m = load( "res://main.tscn" ).instantiate(); get_root().add_child( m )
+func snap( s: String ): if DisplayServer.get_name() != "headless": get_root().get_texture().get_image().save_png( out + s + ".png" )
+func sz() -> Vector2: return get_root().get_visible_rect().size
+func tap( p: Vector2, i: int, down: bool ): var e := InputEventScreenTouch.new(); e.index = i; e.pressed = down; e.position = p * Vector2( get_root().size ) / sz(); Input.parse_input_event( e )
+func drag( p: Vector2, r: Vector2, i: int ): var e := InputEventScreenDrag.new(); e.index = i; var k := Vector2( get_root().size ) / sz(); e.position = p * k; e.relative = r * k; Input.parse_input_event( e )
+func ok( s: String, b: bool ): print( "ok    " if b else "FAULT ", s )
+func _process( dt: float ) -> bool:
+	if m.state == "load": return false
+	n += 1; t += dt; var P = m.pad; var me = m.w.me
+	match n:
+		3: ok( "phone mode", m.hand and P != null )
+		4: snap( "menu" ); m.settings()
+		8: snap( "set" ); m.controls()
+		12: snap( "con" ); m.home(); m.play(); m.ms.veil.color.a = 0.
+		60: print( "size ", P.size, " missing " ); p0 = me.position; y0 = me.ty; tap( Vector2( 250, 850 ), 0, true )
+		62: drag( Vector2( 250, 660 ), Vector2( 0, -190 ), 0 )
+		66: print( "stick ", P.stick, " s0 ", P.s0, " s1 ", P.s1, " go ", P.go, " run ", P.run, " size ", P.size, " on ", P.on, " held ", m.ms.dying, m.ms.over ); ok( "run asked for", me.want.sprint and me.want.move.y > .9 ); snap( "run" )
+		90: ok( "he went %.2f m" % me.position.distance_to( p0 ), me.position.distance_to( p0 ) > .05 ); tap( Vector2( 250, 660 ), 0, false )
+		94: ok( "stops", me.want.move == Vector2.ZERO ); tap( Vector2( 1500, 400 ), 1, true )
+		96: drag( Vector2( 1400, 400 ), Vector2( -100, 0 ), 1 )
+		100: ok( "turned %.1f degrees" % ( me.ty - y0 ), me.ty - y0 > 3. ); tap( Vector2( 1400, 400 ), 1, false ); tap( P.at( "aim" ), 2, true ); tap( P.at( "aim" ), 2, false )
+		104: ok( "aims", me.want.aim ); p0.x = me.me.gun.rounds; tap( P.at( "fire" ), 3, true )
+		130: snap( "aim" ); tap( P.at( "fire" ), 3, false ); ok( "fired %d" % ( p0.x - me.me.gun.rounds ), me.me.gun.rounds < p0.x )
+		134: ok( "fire stops", not me.want.fire ); tap( P.at( "more" ), 2, true ); tap( P.at( "more" ), 2, false )
+		138: ok( "scope %.0fx" % me.scope.want, me.scope.want != 4. ); tap( P.at( "crouch" ), 2, true ); tap( P.at( "crouch" ), 2, false ); tap( P.at( "aim" ), 4, true ); tap( P.at( "aim" ), 4, false )
+		142: ok( "crouch", me.want.crouch ); ok( "aim off", not me.want.aim ); tap( P.at( "swap" ), 2, true ); tap( P.at( "swap" ), 2, false ); tap( P.at( "nvg" ), 5, true ); tap( P.at( "nvg" ), 5, false )
+		290: ok( "pistol", me.me.gun.name == "pistol" ); ok( "goggles", m.w.nvg ); snap( "nvg" ); tap( P.at( "stop" ), 2, true ); tap( P.at( "stop" ), 2, false )
+		294: ok( "pause", m.state == "pause" and Input.emulate_mouse_from_touch ); snap( "pause" ); quit()
+	return false
