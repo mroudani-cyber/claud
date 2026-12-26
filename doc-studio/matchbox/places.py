@@ -205,5 +205,141 @@ def throne():
     for y in range(y0+5,y1,8):
         for s in(-1,1): lamp(0,'POINT',(s*(a-3.4),y+.5,6.2),330,(1,.62,.32),.3)
     lamp(1,'AREA',(0,0,10.6),900,(.80,.86,1.),16,to=(0,0,0));station('stand',(0,0,1.7),2,1.1);return dict(center=(0,-4,3))
-for f in(museum,maze,green,throne): setattr(Q,f.__name__,f)
+STONE.update(spr=D('spruce_planks',tint=(1.15,1.1,1.05)),slog=(('spruce_log_top','spruce_log','spruce_log_top'),{}),gst=D('stone_bricks',tint=(.72,.74,.80)),cave=D('stone',tint=(.82,.84,.90)),cob=D('cobblestone',tint=(.8,.82,.88)),pur=D('purple_concrete',tint=(1.5,1.2,1.6),emit=.35),qz=D('quartz_block_top'),bk=D('black_concrete',tint=(1.6,1.6,1.7)),note=D('note_block'),terr=D('terracotta',tint=(1.1,.85,.7)),grn=D('green_concrete',tint=(.8,.95,.6)),wat=D('blue_concrete',tint=(.75,1.2,1.6)),moss=D('oak_leaves',tint=(.40,.62,.20)),end=D('end_stone_bricks'),lamp=D('glowstone',emit=5.))
+for c_ in('lime','yellow','orange','blue','magenta','white'): STONE['w_'+c_]=D(c_+'_wool')
+def library():
+    """the hall with the shelves: tables, pillars, a gallery"""
+    world((.006,.005,.004),(.012,.010,.008),1);W={};P=[];f0=blocks_(STONE);a,y0,y1,h=17,-14,18,13;r=random.Random(9)
+    for x in range(-a,a+1):
+        for y in range(y0,y1+1):
+            W[x,y,-1]='spr';W[x,y,h]='gst'
+            for z in range(h):
+                if abs(x)==a or y in(y0,y1):
+                    q=x if y in(y0,y1) else y;W[x,y,z]='gst' if q%8 in(0,1) or z>10 else 'pla' if z in(5,) else 'shelf'
+    for x in(-11,-4,4,11):                                              # pillars and the gallery above
+        for z in range(h): W[x,y1-5,z]='gst'
+        for d in((1,0),(-1,0)): W[x+d[0],y1-5,0]=W[x+d[0],y1-5,h-1]='gst'
+    for x in range(-a+1,a):
+        for y in range(y1-4,y1): W[x,y,6]='pla'
+        if x%2==0: W[x,y1-5,7]='oak'
+        W[x,y1-5,6]='oak'
+    for (cx,cy) in((-9,-4),(-9,5),(9,-4),(9,5)):
+        for x in range(-2,3):
+            for y in range(-1,2): W[cx+x,cy+y,0]='slog' if abs(x)==2 else 'spr'
+        W[cx,cy,1]='lamp'
+        for x in(-1,1): W[cx+x,cy-2,0]='pla';W[cx+x,cy+2,0]='pla'
+    for (cx,cy) in((-14,1),(14,1)):
+        for y in range(-2,3):
+            for z in range(4): W[cx,cy+y,z]='shelf'
+    for x in range(-2,3):
+        for z in range(5): W.pop((x,y0,z),None)
+    corridor(W,0,y0-16,y0,3,5);voxels('w',W);S.faces=f0
+    for (cx,cy) in((-9,-4),(-9,5),(9,-4),(9,5)): lamp(0,'POINT',(cx+.5,cy+.5,2.6),300,(1,.62,.32),.3)
+    lamp(1,'AREA',(0,1,12.5),2300,(1.,.88,.72),18,to=(0,1,0));lamp(0,'AREA',(0,-10,9),500,(1,.80,.60),6,to=(0,6,1));station('stand',(0,0,1.7),2,1.1);return dict(center=(0,-4,3))
+SP=24;CELL=dict(jungle=(-1,1),greenhouse=(0,1),throneroom=(1,1),library=(-1,0),museum=(0,0),mazeroom=(1,0),cave=(-1,-1),kitchen=(0,-1),disco=(1,-1))
+def rooms9():
+    """all nine rooms as a model on a black table, joined by the orange corridors"""
+    world((.002,.002,.004),(.004,.004,.008),1);W={};P=[];f0=blocks_(STONE);r=random.Random(2);n=7
+    for nm,(i,j) in CELL.items():
+        ox,oy=i*SP,j*SP;F=dict(jungle='moss',greenhouse='terr',throneroom='til2',library='spr',museum='tile',mazeroom='dirt',cave='cave',kitchen='qz',disco='bk')[nm];B=dict(jungle='olive',greenhouse='grn',throneroom='brick',library='shelf',museum='con',mazeroom='bed',cave='cave',kitchen='qz',disco='bk')[nm]
+        for x in range(-n,n+1):
+            for y in range(-n,n+1):
+                for z in(-2,): W[ox+x,oy+y,z]='dark'
+                W[ox+x,oy+y,-1]=F
+                e=6 if y==n else max(0,min(6,y)) if abs(x)==n else 0
+                if abs(x)==n or y in(n,-n):
+                    for z in range(e): W[ox+x,oy+y,z]=B
+        q=lambda x,y,z,k: W.__setitem__((ox+x,oy+y,z),k)
+        if nm=='jungle':
+            for x in range(-n+1,n):
+                for y in range(-n+1,n):
+                    if abs(x+y*.5)<1.6: q(x,y,-1,'wat')
+                    elif r.random()<.16: P.append((ox+x,oy+y,0,'grass',S.GT))
+            for x,y in((-4,3),(4,4),(-3,-4)):
+                for z in range(4): q(x,y,z,'log')
+                for dx in range(-2,3):
+                    for dy in range(-2,3):
+                        for dz in range(3):
+                            if abs(dx)+abs(dy)+dz<4 and abs(x+dx)<n: W.setdefault((ox+x+dx,oy+y+dy,3+dz),'leaf')
+        if nm=='greenhouse':
+            for y in range(-5,6):
+                for x in(-5,-4,4,5):
+                    if y%4==0: q(x,y,0,'slog')
+                    else: q(x,y,-1,'dirt');P.append((ox+x,oy+y,0,'poppy' if (x+y)%3 else 'grass',None if (x+y)%3 else S.GT))
+            for x in(-5,0,5):
+                for y in(4,5): W.setdefault((ox+x,oy+y,5),'leaf');W.setdefault((ox+x,oy+y,4),'leaf')
+        if nm=='throneroom':
+            for y in range(-n+1,n): q(0,y,-1,'red');q(1,y,-1,'red');q(-1,y,-1,'red')
+            for x in range(-3,4):
+                for y in(4,5,6): q(x,y,0,'brick' if abs(x)>1 else 'red')
+            for x in(-1,0,1): q(x,6,1,'oak');[q(x,6,z,'red' if x==0 else 'oak') for z in range(2,5)]
+            for x in(-5,5):
+                for y in(-2,3): [q(x,y,z,'mos') for z in range(4)];q(x,y,4,'sh')
+        if nm=='library':
+            for cx,cy in((-3,2),(3,-2)):
+                for x in(-1,0,1): q(cx+x,cy,0,'slog')
+                q(cx,cy,1,'lamp')
+            for y in(-1,0,1,2): [q(5,y,z,'shelf') for z in range(3)]
+        if nm=='museum':
+            for x in range(-4,5):
+                for y in range(1,6): q(x,y,0,'ring' if abs(x)<4 and 1<y<5 else 'san')
+            for (x,y,z),k in rex().items(): W.setdefault((ox+round(x/4.4),oy+3+round(y/4.4),1+round(z/4.4)),'bone')
+            for x in(-5,5): [q(x,-3,z,'cop') for z in range(3)];q(x,-3,3,'bulb')
+        if nm=='mazeroom':
+            for x in range(-5,6):
+                for y in range(-5,6):
+                    if (x in(-5,5) or y in(-5,5) or (x in(-2,2) and abs(y)>1 and abs(y)<4) ) and not(abs(x)<=1 and y==-5) and not(x==5 and y==0) and not(x==-5 and y==1): [q(x,y,z,'bed') for z in range(2)]
+        if nm=='cave':
+            for k in range(60):
+                x,y=r.choice((-6,-5,-4,4,5,6)),r.randint(-6,6);[q(x,y,z,r.choice(('cave','cob'))) for z in range(r.randint(1,3))]
+            for x,y in((-3,5),(4,2),(-4,-3)): [q(x,y,z,'pur') for z in range(3)]
+        if nm=='kitchen':
+            for x in range(-n+1,n):
+                for y in range(-n+1,n): q(x,y,-1,'qz' if (x+y)%2 else 'bk')
+            for x in range(-6,7): q(x,6,0,'fu' if x in(-2,2) else 'qz')
+            for x in(-2,-1,0,1,2): q(x,1,0,'oak')
+        if nm=='disco':
+            C=['w_lime','w_yellow','w_orange','w_blue','w_magenta','red'];
+            for x in range(-5,6):
+                for y in range(-5,5): q(x,y,-1,C[((x//2)*7+(y//2)*3)%6])
+            for x in(-3,-2,2,3): [q(x,6,z,'note') for z in range(2)]
+            for x in(-6,6): [q(x,y,z,'pur') for y in(5,) for z in range(4)]
+    for (i,j) in CELL.values():                                          # corridors
+        for dx,dy in((1,0),(0,1)):
+            if (i+dx,j+dy) in CELL.values():
+                for q in range(n,SP-n+1):
+                    for w in range(-2,3):
+                        k=lambda z: ((i*SP+q*dx+w*dy),(j*SP+q*dy+w*dx),z)
+                        if n<q<SP-n: W[k(-1)]='con';W[k(-2)]='dark'
+                        if abs(w)==2 and n<q<SP-n: W[k(0)]='ora'
+                        elif abs(w)<2 and q in(n,SP-n): [W.pop(k(z),None) for z in range(4)]
+    voxels('w',W);plants('p',P);S.faces=f0
+    T=dict(jungle=(.80,1.,.62),greenhouse=(1.,.92,.70),throneroom=(1,.70,.45),library=(1,.74,.46),museum=(.70,.78,1.),mazeroom=(.74,.78,.92),cave=(.72,.70,1.),kitchen=(1,.97,.92),disco=(.95,.55,1.))
+    for nm,(i,j) in CELL.items(): lamp(0,'AREA',(i*SP-3,j*SP-6,13),1150 if nm in('mazeroom','museum','throneroom','disco') else 800,T[nm],5,to=(i*SP,j*SP,0))
+    lamp(1,'AREA',(0,-10,60),9000,(.80,.86,1.),70,to=(0,0,0));station('stand',(0,-20,12),2,1.1);return dict(center=(0,-4,3))
+def court():
+    """two sides that look the same, for the two suspects; one dark hall"""
+    world((.002,.002,.004),(.005,.005,.010),1);W={};f0=blocks_(STONE);a,y0,y1,h=24,-24,14,15
+    for x in range(-a,a+1):
+        for y in range(y0,y1+1):
+            W[x,y,-1]='til2' if (x//2+y//2)%5 else 'tile'
+            if abs(x)==a or y in(y0,y1):
+                for z in range(h): W[x,y,z]='dark' if (x if y in(y0,y1) else y)%4 else 'con'
+            W[x,y,h]='dark'
+    for s in(-1,1):
+        cx=s*8
+        for x in range(-3,4):
+            for y in range(4,11): W[cx+x,y,0]='ring' if abs(x)<3 and 4<y<10 else 'san'
+        for x in(-5,5):
+            for z in range(h): W[cx+x,10,z]='gst';W[cx+x,11,z]='gst'
+            W[cx+x,9,5]='cop';W[cx+x,9,4]='bulb'
+        for x in range(-4,5):
+            for z in range(h): W[cx+x,13,z]='slog' if x%2 else 'oak'
+    for z in range(h): W[0,12,z]=W[1,12,z]=W[-1,12,z]='brick'
+    voxels('w',W);S.faces=f0
+    for s in(-1,1):
+        for x in(-5,5): lamp(0,'POINT',(s*8+x+.5,8.2,4.5),340,(1,.62,.34),.3)
+        lamp(1,'AREA',(s*8,1,13),1500,(.86,.90,1.),5,to=(s*8,7,1))
+    lamp(1,'AREA',(0,-10,14),1500,(.70,.78,1.),24,to=(0,-6,0));station('stand',(0,-4,1.7),2,1.1);return dict(center=(0,0,3))
+for f in(museum,maze,green,throne,library,rooms9,court): setattr(Q,f.__name__,f)
 if __name__=='__main__': Q.main(sys.argv[1],int(sys.argv[2]),int(sys.argv[3]))
