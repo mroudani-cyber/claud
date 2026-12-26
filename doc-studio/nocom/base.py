@@ -133,22 +133,22 @@ def portal(x,y):
         W.lantern(x+s,y,z+6-(s>0)*2,1.)
 def lamp(x,y,z):
     W.put(x,y,z,pick('wall',x,y,z,.2));[W.post(x,y,z+q,'spruce_planks',.3) for q in(1,2,3)];W.box(x,y,z+3,(.4,.4,.7,1.5,.6,.9),'spruce_planks');W.lantern(x+1,y,z+2.7,1.5,.35)
-def build():
-    K.ground();TREES=[]
-    for x in range(-30,31):                                                # terrace and steps
+def build(people=True):
+    K.ground();TREES=[];GR=GT_=dict(TOP)
+    for x in range(-30,31) if people else ():                             # terrace and steps
         for y in range(-13,8):
             if TOP[x,y]==3 and fbm(x*.17,y*.17,33)>.60: W.put(x,y,3,pick('road',x,y,0))
-    hall();glasshouse(17,-1,25,9);portal(-21,5)
-    K.road([(0,4),(1,-6),(-3,-16),(4,-30),(10,-39)],1);K.road([(0,3),(-10,1),(-20,3)],1);K.road([(2,2),(12,0),(16,-3),(21,-3)],1)
-    field(6,-13,14,-6,F0);field(-16,-10,-7,-4,F0)
-    for x,y in((-8,1),(4,-9),(-6,-14),(15,2),(-15,2),(1,-24)): lamp(x,y,TOP[x,y]+1)
-    for i in range(9):                                                     # a jetty and a boat
+    if people: hall();glasshouse(17,-1,25,9);portal(-21,5)
+    if people: K.road([(0,4),(1,-6),(-3,-16),(4,-30),(10,-39)],1);K.road([(0,3),(-10,1),(-20,3)],1);K.road([(2,2),(12,0),(16,-3),(21,-3)],1)
+    if people: field(6,-13,14,-6,F0);field(-16,-10,-7,-4,F0)
+    for x,y in((-8,1),(4,-9),(-6,-14),(15,2),(-15,2),(1,-24)) if people else (): lamp(x,y,TOP[x,y]+1)
+    for i in range(9) if people else ():                                   # a jetty and a boat
         for a in(0,1): W.slab(-17-i,-17-a,2,'spruce_planks' if (i+a)%3 else 'dark_oak_planks',True)
         if i%3==0: [W.post(-17-i,-19+3*b,q,'spr',.4) for b in(0,1) for q in(0,1,2)]
-    W.lantern(-23,-19,3,1.);W.box(-24,-21,1,(0,0,0,3,1.4,.2),'spruce_planks');[W.box(-24,-21,1,a,'dark_oak_planks') for a in((0,0,.2,3,.18,.65),(0,1.22,.2,3,1.4,.65),(0,0,.2,.18,1.4,.65),(2.82,0,.2,3,1.4,.65))]
+    if people: W.lantern(-23,-19,3,1.);W.box(-24,-21,1,(0,0,0,3,1.4,.2),'spruce_planks');[W.box(-24,-21,1,a,'dark_oak_planks') for a in((0,0,.2,3,.18,.65),(0,1.22,.2,3,1.4,.65),(0,0,.2,.18,1.4,.65),(2.82,0,.2,3,1.4,.65))]
     for x in range(-105,106):
         for y in range(-40,150):
-            z,k=TOP[x,y],hill(x,y)[1];r=_h(x,y,55)
+            z,k=GR[x,y],hill(x,y)[1];r=_h(x,y,55)
             if .03<k<.97 and (x,y,z+1) not in W.G and not(-16<x<27 and y<22 and z<8):
                 if fbm(x*.13,y*.13,61)>.54 and r<.15:
                     for a in range(-2,3):

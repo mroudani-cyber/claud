@@ -36,6 +36,61 @@ def build(f,haze=None):
     """run a set function with the block world, then make it one mesh"""
     K.HAZE=haze;K.W.G.clear();K.W.P.clear();K.W.L.clear();K.PL.clear();K.VN.clear();f(K.W);K.emit()
     return K.W.L
+def grown(make0,make1,first,steps,haze=None):
+    """the same place before and after people. Every changed block gets a step, in the order of a search that spreads from the first odd block.
+    → show(step): what the copy holds so far"""
+    W=K.W;K.HAZE=haze
+    def run(f): W.G.clear();W.P.clear();W.L.clear();K.PL.clear();K.VN.clear();f();return dict(W.G),list(W.P),list(W.L),list(K.PL),list(K.VN)
+    A=run(make0);B=run(make1);cell=lambda p:(math.floor(p[0]),math.floor(p[1]),math.floor(p[2]+1e-6));A0,B0=A[0],B[0];sa,sb=set(A[1]),set(B[1])
+    ch={c for c in set(A0)|set(B0) if A0.get(c)!=B0.get(c)}|{cell(p) for p in sa^sb};todo=set(ch);step={};import heapq
+    near=lambda c:min(todo,key=lambda q:(q[0]-c[0])**2+(q[1]-c[1])**2+(q[2]-c[2])**2);n=0;order=[];c=near(first);H_=[(0,c)];todo.discard(c)
+    while H_:
+        d,c=heapq.heappop(H_);order.append(c)
+        for a in(-1,0,1):
+            for b in(-1,0,1):
+                for e in(-1,0,1):
+                    q=(c[0]+a,c[1]+b,c[2]+e)
+                    if q in todo: todo.discard(q);heapq.heappush(H_,(d+1+1.6*_h(*q)+2.2*(e>0),q))
+        if not H_ and todo: q=near(c);todo.discard(q);H_=[(d,q)]
+    N=len(order);step={c:1+int(steps*i/N) for i,c in enumerate(order)};INF=steps+9;R={}
+    def add(k0,k1,V,U,m): R.setdefault((k0,k1),[]).append((V,U,m))
+    SO=K.SOFT;hid=lambda k,n:n is not None and (n not in SO or k in SO) and not(n=='_water' and k!='_water')
+    allc=set(A0)|set(B0);sq=((0,0),(1,0),(1,1),(0,1))
+    for c in allc:
+        x,y,z=c;s0=step.get(c)
+        for (dx,dy,dz),q,w in S.DIR:
+            nb=(x+dx,y+dy,z+dz);s1=step.get(nb);cut=sorted({v for v in(s0,s1) if v})
+            for a,b in zip([0]+cut,cut+[INF]):
+                k=(B0 if (s0 and a>=s0) else A0).get(c)
+                if k is None or (k=='_water' and dz!=1): continue
+                o=(B0 if (s1 and a>=s1) else A0).get(nb)
+                if hid(k,o): continue
+                add(a,b,[(x+i,y+j,z+l-(.12 if k=='_water' else 0)) for i,j,l in q],sq,(k,1 if dz else 0))
+    for p in sa|sb:
+        x0,y0,z0,x1,y1,z1,k=p;o=cell(p);st=step.get(o,0);a,b=(x0,y0,z0),(x1,y1,z1);k0,k1=(0,INF) if p in sa and p in sb else ((st,INF) if p in sb else (0,st))
+        for (dx,dy,dz),q,w in S.DIR:
+            v=[tuple(b[i] if c[i] else a[i] for i in range(3)) for c in q];add(k0,k1,v,[(r[0]-o[0],r[1]-o[1]) if dz else (r[0]-o[0],r[2]-o[2]) if dy else (r[1]-o[1],r[2]-o[2]) for r in v],(k,1 if dz else 0))
+    ob=[];ms=[];ix={}
+    for (k0,k1),L in R.items():
+        if k0>=k1: continue
+        loc={};I=[]
+        for *_,m in L:
+            if m not in ix: ix[m]=K.material(*m)
+            I.append(loc.setdefault(ix[m].name,len(loc)))
+        nn=len(L);me=bpy.data.meshes.new('g');me.vertices.add(nn*4);me.vertices.foreach_set('co',np.asarray([l[0] for l in L],np.float32).ravel());me.loops.add(nn*4);me.loops.foreach_set('vertex_index',np.arange(nn*4,dtype=np.int32));me.polygons.add(nn);me.polygons.foreach_set('loop_start',np.arange(0,nn*4,4,dtype=np.int32));me.polygons.foreach_set('material_index',np.asarray(I,np.int32));me.uv_layers.new().data.foreach_set('uv',np.asarray([l[1] for l in L],np.float32).ravel())
+        [me.materials.append(bpy.data.materials[q]) for q in loc];me.update(calc_edges=True);ob.append((k0,k1,S.link(bpy.data.objects.new('g',me))))
+    pa,pb=set(A[3]),set(B[3]);under=lambda p:step.get((math.floor(p[0]),math.floor(p[1]),math.floor(p[2]))) or step.get((math.floor(p[0]),math.floor(p[1]),math.floor(p[2])-1)) or 0
+    PLn={}
+    for p in pa|pb: st=under(p);PLn.setdefault((0,INF) if p in pa and p in pb else ((st,INF) if p in pb else (0,st)),[]).append(p)
+    for (k0,k1),P in PLn.items():
+        P=[p for p in P if (B_/f'{p[3]}.png').exists()]
+        if P and k0<k1: ob.append((k0,k1,S.plants('pl',P,haze)))
+    print('changed blocks',N,'objects',len(ob),flush=True)
+    def show(k):
+        for a,b,o in ob:
+            h=not(a<=k<b)
+            if o.hide_render!=h: o.hide_render=h
+    show.order=order;show.step=step;show.lights=[(l,step.get(cell(l),0)) for l in B[2]];show.G1=B0;show.G0=A0;return show
 def cam(p,q,lens=35,focus=None,fstop=2.8,roll=0.,shift=(0,0)):
     o=S.sc.camera;o.location=p;R=(Vector(q)-Vector(p)).to_track_quat('-Z','Y')
     from mathutils import Quaternion
@@ -48,3 +103,13 @@ def draw(path,w,h,spp=None):
     r=S.sc.render;r.resolution_x,r.resolution_y=w,h;r.filepath=str(path)
     if spp: S.sc.eevee.taa_render_samples=spp
     bpy.ops.render.render(write_still=True)
+def main(setup,act,shot,end):
+    """PREFIX t t t: moments · frames DIR first last W H SPP: the real thing"""
+    c=setup();a=sys.argv
+    if a[1]=='frames':
+        D=Path(a[2]);D.mkdir(parents=True,exist_ok=True)
+        for n in range(int(a[3]),int(a[4])):
+            p=D/f'{n:05d}.png'
+            if not p.exists(): act(c,n/FPS);shot(c,n/FPS);draw(D/f'_{n:05d}.png',int(a[5]),int(a[6]),int(a[7]));(D/f'_{n:05d}.png').rename(p)
+    else:
+        for x in a[2:]: t=float(x);act(c,t);shot(c,t);q=time.time();draw(f'{a[1]}{x}.png',640,360,6);print(x,round(time.time()-q,1),flush=True)

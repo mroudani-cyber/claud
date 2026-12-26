@@ -52,17 +52,19 @@ class Actor:
     def pose(s,**k):
         """root: pos, yaw · hip: lift, lean(x), sway(y) · head: (pitch, roll, yaw) · ra la rl ll: (swing x, out y, twist z, elbow) · body: bend · look (x,y) −1…1 · lid 0 open…1 shut · brow raise, brow_tilt · mouth 0…1, wide"""
         g=k.get
-        if 'pos' in k: s.root.location=k['pos']
+        if 'pos' in k:
+            z=0.
+            if k.get('ground'):                                              # the lower foot stands on the floor
+                z=12*PX-max(6*PX*math.cos(k[l][0])+6*PX*math.cos(k[l][0]-k[l][3])+(1.4*PX*abs(math.sin(k[l][0]-k[l][3]))) for l in('rl','ll'));z=-z
+            s.root.location=(k['pos'][0],k['pos'][1],k['pos'][2]+z)
         if 'yaw' in k: s.root.rotation_euler=(0,0,k['yaw'])
         s.hip.location=(0,0,12*PX+g('lift',0));s.hip.rotation_euler=(g('lean',0),g('sway',0),g('twist',0));bb=g('bend',0)
-        top=s._bend(np.array([[0,0,12.]],np.float32),bb,12,1)[0]*PX;s.neck.location=top;hp=g('head',(0,0,0));s.neck.rotation_euler=(hp[0]-bb,hp[1],hp[2])
+        top=s._bend(np.array([[0,0,12.]],np.float32),-bb,12)[0]*PX;s.neck.location=top;hp=g('head',(0,0,0));s.neck.rotation_euler=(hp[0]+bb*.35,hp[1],hp[2])
         for key,o,V,way,h in s.G:
-            if key=='body': v=s._bend(V,bb,h,1)
+            if key=='body': v=s._bend(V,-bb,h)
             else:
-                a=g(key,(0,0,0,0));o.rotation_euler=(a[0],a[1],a[2]);v=V.copy();v[:,2]-=h;off=2. if key in('ra','la') else 0.;v[:,2]+=off
-                v=s._bend(v,a[3],h,-1,-4. if key in('ra','la') else -6.)
-                if key in('ra','la'):
-                    base=np.array(o.get('b0',o.location));o['b0']=base.tolist();r=Matrix.Rotation(-bb,3,'X')@Vector((0,0,0));o.location=Vector((base[0],top[1]*.83,top[2]-2*PX))
+                a=g(key,(0,0,0,0));arm=key in('ra','la');o.rotation_euler=(-a[0]+(bb*.6 if arm else 0),a[1],a[2]);v=V.copy();v[:,2]-=h-(2. if arm else 0.);v=s._joint(v,-a[3] if arm else a[3],4. if arm else 6.)
+                if arm: b0=np.array(o.get('b0',o.location));o['b0']=b0.tolist();o.location=Vector((b0[0]+a[4]*PX if len(a)>4 else b0[0],top[1]*.83,top[2]-2*PX))
             o.data.vertices.foreach_set('co',(v*PX).ravel());o.data.update()
         f=s.f;y=-4.;bl=g('lid',.0);lx,ly=g('look',(0,0));X=lambda px:(px-4);Z=lambda row:8-row
         if f.get('eye'):
@@ -76,13 +78,15 @@ class Actor:
         put=lambda o,x,zz,w,hh,dep:(setattr(o,'location',(x*PX,(y-dep/2)*PX,zz*PX)),setattr(o,'scale',(max(w,.001)*PX,(dep+.02)*PX,max(hh,.001)*PX)))
         sh=op>.04;put(s.mo,c,z0-hh/2,w if sh else 0,hh if sh else 0,.10);put(s.tee,c,z0-.12,(w-.5) if op>.3 else 0,.24 if op>.3 else 0,.13);put(s.jaw,c,z0-hh-.05,w if sh else 0,.24 if sh else 0,.16)
     @staticmethod
-    def _bend(V,a,h,way,mid=None):
-        """bend along the length: a soft arc of 4 px around the middle"""
+    def _bend(V,a,h):
+        """the back: a soft curve"""
         v=V.copy()
         if abs(a)<1e-4: return v
-        if way>0: L0,L1=h*.25,h*.85;t=v[:,2]
-        else: mid=mid if mid is not None else -h/2;L0,L1=-mid-2.4,-mid+2.4;t=-v[:,2]
-        r=(L1-L0)/a;q=np.clip((t-L0)/(L1-L0),0,1)*a;yy=v[:,1];s_=1 if way>0 else 1
-        zc=L0+np.minimum(np.maximum(t-L0,0),0);cy=r
-        ny=r-(r-yy)*np.cos(q);nz=L0+(r-yy)*np.sin(q);ex=np.maximum(t-L1,0);ny=ny+ex*math.sin(a);nz=nz+ex*math.cos(a);lo=t<=L0;ny=np.where(lo,yy,ny);nz=np.where(lo,t,nz)
-        v[:,1]=ny;v[:,2]=nz if way>0 else -nz;return v
+        L0,L1=h*.2,h*.9;t=v[:,2];yy=v[:,1];r=(L1-L0)/a;q=np.clip((t-L0)/(L1-L0),0,1)*a;ex=np.maximum(t-L1,0);ny=r-(r-yy)*np.cos(q)+ex*math.sin(a);nz=L0+(r-yy)*np.sin(q)+ex*math.cos(a);lo=t<=L0
+        v[:,1]=np.where(lo,yy,ny);v[:,2]=np.where(lo,t,nz);return v
+    @staticmethod
+    def _joint(V,a,mid):
+        """elbow and knee: two straight halves that meet in a clean fold, like in the game's own animations. a>0 folds towards +y"""
+        v=V.copy();t=-v[:,2];y=v[:,1].copy();u=np.unique(np.round(t,3));m=u[np.argmin(np.abs(u-mid))];k=math.tan(a/2);c,s_=math.cos(a),math.sin(a);lim=y*k
+        on=np.abs(t-m)<.01;up=(t<m)&~on;d=np.where(on,lim,np.maximum(t-m,lim));T=np.where(up,np.minimum(t,m-lim),0)
+        ly=y*c+d*s_;lt=m-y*s_+d*c;v[:,1]=np.where(up,y,ly);v[:,2]=-np.where(up,T,lt);return v

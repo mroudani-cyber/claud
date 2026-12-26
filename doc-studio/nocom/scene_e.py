@@ -48,18 +48,16 @@ def setup():
         if y<70: S.light('POINT',(x,y,z),130*e,(1,.56,.25),.12)
     for y in range(-20,80,14): S.light('AREA',(0,y,6.6),420,(1,.50,.36),6,to=(0,y,0))
     air((40,100,22),(0,38,4));return dict(p=Actor('Steve',(0,0,0),PI),key=S.light('AREA',(2.6,0,3.2),230,(1,.76,.58),1.0,to=(0,0,1)),rim=S.light('AREA',(-2.4,3.,2.6),300,(1,.40,.18),.8,to=(0,0,1)))
-def run(a,t,y,x=0.,sp=1.):
-    """a sprint: the whole body works, not only the legs"""
-    w=t*TAU*1.55*sp;s,c=math.sin(w),math.cos(w);h=abs(math.cos(w))
-    a.pose(pos=(x,y,-.0+.085*h),yaw=PI+.06*s,lift=0,lean=.26+.03*h,bend=.10+.05*h,sway=.04*s,twist=.12*s,head=(-.20-.05*h,-.03*s,-.12*s),
-     rl=(1.00*s,0,0,-.25-.95*max(0,-c)),ll=(-1.00*s,0,0,-.25-.95*max(0,c)),ra=(-1.05*s-.05,.10,0,1.15+.3*s),la=(1.05*s-.05,-.10,0,1.15-.3*s),look=(.25*math.sin(t*1.3),0),lid=max(blink(t,4),.12),brow=-.1,brow_tilt=-.12,mouth=.10+.10*h,wide=.3)
-SPEED=7.6
+def run(a,t,y,x=0.,f=2.05,yaw=PI):
+    """a sprint. f: full strides a second"""
+    w=t*TAU*f;s,c=math.sin(w),math.cos(w);th=lambda q:.22+.88*math.sin(q);kn=lambda q:.18+1.25*max(0,math.cos(q+.25))**1.3
+    a.pose(pos=(x,y,.05*abs(math.sin(w))),ground=1,yaw=yaw+.05*s,lean=.20,bend=.12,sway=.025*c,twist=.10*s,head=(-.20+.03*math.cos(2*w),0,-.13*s+.12*math.sin(t*.9)),
+     rl=(th(w),0,0,kn(w)),ll=(th(w+PI),0,0,kn(w+PI)),ra=(.05-.75*s,.10,-.12,1.45-.25*s),la=(.05+.75*s,-.10,.12,1.45+.25*s),look=(.3*math.sin(t*1.1),0),lid=blink(t,4),brow=-.05,brow_tilt=-.10,mouth=.12+.08*c,wide=.3)
+SPEED=5.6
 def act(c,t): y=-6+SPEED*t;run(c['p'],t,y);c['y']=y;c['key'].location=(2.6,y+2.2,3.2);c['rim'].location=(-2.6,y-2.4,2.8)
 def shot(c,t):
     y=c['y'];d=hand(t,.03)+Vector((0,0,.02*math.sin(t*TAU*3.1)))
     if t<2.6: q=smooth(seg(t,0,2.6));cam(Vector((2.7-.7*q,y+4.6-1.0*q,.55+.35*q))+d,(-.1,y-.2,1.25),26,(0,y,1.5),2.0,roll=.03)
     elif t<5.0: q=seg(t,2.6,5.);cam(Vector((-2.35,y-.2+1.3*q,1.75))+d,(.6,y+.45,1.5),34,(0,y,1.6),1.8)
     else: q=smooth(seg(t,5.,9.));cam(Vector((.5,y-4.4-2*q,2.0+2.2*q))+d,(0,y+9,1.5),26,(0,y,1.2),3.2)
-if __name__=='__main__':
-    c=setup()
-    for a in sys.argv[2:]: t=float(a);act(c,t);shot(c,t);t0=time.time();draw(f'{sys.argv[1]}{a}.png',640,360,6);print(a,round(time.time()-t0,1),flush=True)
+if __name__=='__main__': main(setup,act,shot,9.)
