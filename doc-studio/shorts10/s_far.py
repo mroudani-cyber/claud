@@ -53,7 +53,7 @@ def story(e,T):
         fi=e.tex('campfire_fire');fl=[('b',quad([(55+a*.6-.0,21.1,69+c*.6),(55-a*.6,21.1,69-c*.6),(55-a*.6,22.2,69-c*.6),(55+a*.6,22.2,69+c*.6)],[(0,1),(1,1),(1,0),(0,0)],fi,(0,1,0),(1,1,2.6))) for a,c in((.8,.8),(.8,-.8))]
         return dict(w=C,look='dusk',cam=(lerp((57.2,22.6,74.4),(54.6,23.4,74.8),ss(0,1,t/d)),lerp((55.6,21.9,68),(54,22.1,66),ss(b-.5,b+1.2,t)),50),ents=[place(human(e,'kurtmac',legs=(-88,-84),arms=(-30+8*math.sin(t*4),-14),head=(4,18*math.sin(t*1.2))),(56.8,20.35,67.6),-24),place(w,(57.7,21,68.9),-40)]+g+fl,lights=[((55,22.2,69),9.,(2.6,1.3,.5))],focus=(6.6,2.2))
     def end(t,d,G):
-        z=30+min(t,3.2)*4.3;s=1 if t<3.2 else 0;u=ss(.4,d,t);return dict(w=F,look='dusk',cam=(lerp((61.5,20.4,z-5.2),(62,27,20),u),lerp((60,22.5,z+6),(60,48,70),u),60),ents=[walk(e,G,(60.5,19,z),v=s)],shad=80,over=dict(FL,fogc=(.80,.62,.55),sunc=(3.2,2.0,1.1)))
+        z=30+min(t,3.2)*4.3;s=1 if t<3.2 else 0;u=ss(.4,d,t);return dict(w=F,look='dusk',cam=(lerp((61.5,20.6,z-5.2),(62.2,24.2,29.5),u),lerp((60,22.5,z+6),(60,31.5,70),u),60),ents=[walk(e,G,(60.5,19,z),v=s)],shad=80,over=dict(FL,fogc=(.80,.62,.55),sunc=(3.2,2.0,1.1)))
     a=T.at;t1=T.t0['far1'];q=(a(2)-0)/4
     e.world(F);wall=still(e,f_wall(1.,4,0),700,860)
     r_=dict(day=P,des=D,sno=S)

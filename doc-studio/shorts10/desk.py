@@ -33,7 +33,8 @@ class Desk:
         return f
 P_=PR;ph=lambda n,cap,**k:Image.open(PR.photo(('s_' if (PR.A/f'skin/s_{n}.png').exists() else '')+n,cap,**k))
 def doc(w,h,items,seed=0,tone=(238,231,214),holes=False): return Image.open(PR.page(w,h,items,tone,seed,holes))
-def mark(w,h,c=(255,214,40)): return Image.open(PR.marker(w,h,c))
+def mark(w,h,c=(255,196,0)):                                                  # see-through ink: the words under it stay black
+    i=Image.open(PR.marker(w,h,c)).convert('RGBA');i.putalpha(i.getchannel('A').point(lambda v:int(v*.45)));return i
 def ringp(w,h,seed=1,c=PR.RED,t=9): return Image.open(PR.ring(w,h,c,t,seed))
 def linep(w,h,p,seed=1,c=PR.RED,t=8,wig=2.5): return Image.open(PR.line(w,h,p,c,t,seed,wig))
 def wrd(s,f=PR.HAND,z=80,c=PR.INK): return Image.open(PR.word(s,f,z,c,a='c'))

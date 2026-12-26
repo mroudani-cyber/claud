@@ -1,6 +1,6 @@
 """what goes with each film: title, facts, credits"""
-T="The narrator is the channel owner's own voice, made with an AI voice tool."
-def mus(n): return f'Music: "{n}" by Scott Buckley, scottbuckley.com.au, CC BY 4.0'
+T="The narrator is an AI voice."
+def mus(n): return f'Music: "{n.replace("-"," ").title()}" by Scott Buckley, scottbuckley.com.au, CC BY 4.0'
 P=dict(
 far=('He Walked 14 Years in One Direction in Minecraft',"KurtJMac reached the Far Lands on October 4, 2025, after 853 episodes. The series raised more than $500,000 for charity.",'Wikipedia (Far Lands or Bust), GamesRadar','farlands',),
 hero=('The Painting That Made Herobrine Famous',"Copeland's 2010 stream was lost until July 2024, when a viewer uploaded a saved copy.",'Wikipedia (Herobrine), PC Gamer','herobrine'),

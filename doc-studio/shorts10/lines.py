@@ -54,9 +54,9 @@ L=[
 ('match2','It\'s the Matchbox video from Wifies. Every player gets one arrow for the whole game, and the killer already fired theirs.'),
 ('match3','So Gecko tells the other two to load their crossbows. The player on the left loads. The player on the right doesn\'t.'),
 ('match4','Less than two minutes later, the game is over. And the video never says who was standing on the right.'),
-('match5','I followed that one player through every round. The full video is on my channel.'),
+('match5','The full video follows that one player through every round. It\'s on the channel.'),
 ]
-SAY=[('Wifies','Wi-fies'),('Philza','Philzah'),('sammyuri','Sammy Yuri'),('im a squid kid','I\'m a squid kid'),('Gough','Goff'),('Herobrine','Hero-Bryne'),('Hypixel','High pixel'),('Alpha 1.1.1','Alpha one point one point one'),('3D','three D'),('USB','U S B')]
+SAY=[('Wifies','Wi-fies'),('Philza','Philzah'),('sammyuri','Sammy Yuri'),('im a squid kid','I\'m a squid kid'),('Gough','Goff'),('Herobrine','Herobrine'),('Hypixel','High pixel'),('Alpha 1.1.1','Alpha one point one point one'),('3D','three D'),('USB','U S B')]
 def spoken(s):
     for a,b in SAY: s=s.replace(a,b)
     return s
