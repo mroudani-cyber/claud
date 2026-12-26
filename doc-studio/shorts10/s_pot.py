@@ -18,8 +18,8 @@ def story(e,T):
             for i in range(10): q=(G*1.7+i*.37)%1.1;E.append(item(e,'potato',(x+math.sin(i*2.4)*1.1*q,21.5+2.4*q-2.6*q*q,zz-.4+math.cos(i*2.4)*.9*q+.9*q),.34,yaw=G*200+i*40))
             return dict(w=F,look='day',cam=((x+d_*2.7,23.6,zz+5.4),(x-d_*.1,21.9,zz-1.2),48),ents=E,shad=40,over=dict(sun=(.5,.6,.45)))
         return f
-    D=Desk(e,'dark_wooden_planks',.62);k=a(2,'he')-a(2);s=a(2,'But')-a(2);D.put('pp',doc(1200,520,[(600,150,'Hypixel SkyBlock',PR.SANS,110,PR.INK,'mm'),(600,330,'most potatoes farmed',Y,70,(90,84,78),'mm')],2),0,-1.75,3.5,-2).put('t',ph(TE,'Technoblade'),-.95,.55,1.8,-4,.25,'drop').put('s',ph(SQ,'im_a_squid_kid'),1.0,.5,1.8,4,s,'drop').put('n1',wrd('#1',z=150,c=PR.RED),1.0,1.95,.95,4,a(2,'already')-a(2),'drop',sh=0).put('p',PR.cut('item/potato',260,-12,tape=False),1.45,-1.0,1.0,0,.6,'drop',sh=0)
-    two=D.shot([(0,-.3,-.5,4.6,20,4),(s-.2,-.2,-.3,4.7,20,1),(s+.6,.05,.0,5.0,20,-3)])
+    D=Desk(e,'dark_wooden_planks',.62);k=a(2,'he')-a(2);s=a(2,'But')-a(2);D.put('pp',doc(1200,520,[(600,150,'Hypixel SkyBlock',PR.SANS,110,PR.INK,'mm'),(600,330,'most potatoes farmed',Y,70,(90,84,78),'mm')],2),0,-1.75,3.5,-2,k+.1,'drop').put('t',ph(TE,'Technoblade'),-.95,.38,1.75,-4,.25,'drop').put('s',ph(SQ,'im_a_squid_kid'),1.0,.33,1.75,4,s,'drop').put('n1',wrd('#1',z=150,c=PR.RED),1.0,1.72,.9,4,a(2,'already')-a(2),'drop',sh=0).put('p',PR.cut('item/potato',260,-12,tape=False),1.45,-1.0,1.0,0,k+.5,'drop',sh=0)
+    two=D.shot([(0,-.75,.35,3.5,20,5),(k,-.7,.35,3.6,20,4),(k+.7,-.15,.1,4.75,20,2),(s-.2,-.1,.1,4.6,20,1),(s+.6,.05,.25,4.9,20,-3)])
     def race(t,d,G):
         E=[]
         for sk,x,v in((TE,46.9,2.0),(SQ,50.1,2.0)):
@@ -31,7 +31,7 @@ def story(e,T):
         o=[]
         for i in range(n): f=i/n;y=H0*f;rad=R*(1-f)**.8+.25;an=i*2.39996;q=rad*(1-.12*r.random());o.append((cx+q*math.cos(an),4.15+y,30+q*math.sin(an),r.uniform(0,360),r.uniform(-50,50)))
         return o
-    HA=heap(27.6,330,1.9,4.12);HB=heap(32.4,400,1.9,5.0);pv=lambda h:[item(e,'potato',(0,0,0),.62,yaw=y,R=rot(p,y))[1] for _,_,_,y,p in h[:12]];PV=pv(HA);kc=a(4,'Squid')-a(4);kt=a(4,'Techno')-a(4)
+    HA=heap(27.6,330,1.9,4.12);HB=heap(32.4,400,1.9,5.0);pv=lambda h:[item(e,'potato',(0,0,0),.62,yaw=y,R=rot(p,y))[1] for _,_,_,y,p in h[:12]];PV=pv(HA);kc=.3;kt=a(4,'Techno')-a(4,'Squid')+.3
     def pack(h,n):
         o=[]
         for i,(x,y,z,_,_) in enumerate(h[:n]): v=PV[i%12].copy();v[:,:3]+=np.array([x,y,z]);o.append(v)
@@ -48,6 +48,6 @@ def story(e,T):
             if (x<43 or x>47) and r2.random()<.85: M.set(x,20,z,'grass');M.set(x,21,z,['poppy','dandelion','oxeye_daisy'][int(r2.integers(3))] if r2.random()<.6 else 'poppy')
     for x,z in((42,40),(48,40),(41,36),(49,36)): M.torch(x,21,z,13)
     def mem(t,d,G): k=T.at(5,'He')-T.at(5);return dict(w=M,look='dusk',cam=(lerp((45.5,23.6,52.5),(45.5,24.4,55.4),ss(0,1,t/d)),(45.5,24.2,38),48),ents=[place(human(e,TE,arms=(4,-4)),(45.5,23,38),0,1.15)]+[idle(e,V[i],(x,21,z),G,yaw=180,head=(-6,0),ph=i) for i,(x,z) in enumerate(((43.4,48.5),(47.7,48.2),(45.0,49.6)))],shad=45)
-    return [(0,farm(TE,45.2,60)),(a(2)-.05,two,('right',.24)),(a(3)-.05,race,('fade',.35)),(a(4)-.05,bars,('blocks',.45)),(a(5)-.05,king,('up',.26)),(a(5,'Techno')-.08,mem,('fade',.5))]
+    return [(0,farm(TE,45.2,60)),(a(2)-.05,two,('right',.24)),(a(3)-.05,race,('fade',.35)),(a(4,'Squid')-.3,bars,('blocks',.45)),(a(5)-.05,king,('up',.26)),(a(5,'Techno')-.08,mem,('fade',.5))]
 def NOTES(T):
     c,k=T.at(4,'Squid'),T.at(4,'Techno');F_='oswald-700.ttf';return [fnt(T.at(1,'five')-.05,T.at(2)-.1,None,270,F_,170,lambda t:[format(int(500e6*eo(T.at(1,'five'),T.at(1,'five')+1.4,t)),',')]),fnt(c,T.at(5)-.1,95,330,F_,84,lambda t:['%d million'%int(412*eo(c,c+1.7,t))]),fnt(k,T.at(5)-.1,600,330,F_,84,lambda t:['%d million'%int(500*eo(k,k+1.3,t))])]

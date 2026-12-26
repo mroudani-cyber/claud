@@ -40,8 +40,8 @@ def story(e,T):
     wide=snap(e,dict(w=w,look='studio',cam=((92,42,112),(55,17,40),50),over=AM['over'],shad=85),1000,900) if 0 else None
     D=Desk(e,'black_walnut_veneer_01',.70);k=a(2,'seven')-a(2);rd=a(2,'redstone')-a(2)
     scr(12);e.world(w);aa,_=e.frame(((88,40,118),(55,18,45),52),'studio',shad=85,over=AM['over'],pics=[('scr',S_,1.25)]);aa=develop(aa.astype(np.float32),None,dict(ex=1.1),1).astype(np.uint8);im=Image.fromarray(aa[400:1480]).resize((900,900),Image.LANCZOS);pr=PR.paper(952,952,(246,243,235),1);pr.paste(im,(26,26))
-    D.put('m',pr,.25,-1.1,3.2,3).put('s',ph('sammyuri','sammyuri'),-1.0,1.0,1.8,-6,.2,'drop').put('c',doc(700,620,[(350,240,'7',PR.SANS,330,PR.RED,'mm'),(350,500,'months',Y,84,PR.INK,'mm')],2),.95,1.2,1.7,5,k-.1,'drop').put('r',PR.cut('item/redstone',260,-10,tape=False),1.45,-.05,1.0,0,rd-.1,'drop',sh=0)
-    who=D.shot([(0,-.3,.0,4.6,20,4),(k,0,.0,5.0,20,0),(k+3,.05,.1,4.8,18,-3)])
+    D.put('m',pr,.25,-1.0,2.9,3).put('s',ph('sammyuri','sammyuri'),-.95,.7,1.6,-6,.2,'drop').put('c',doc(700,620,[(350,240,'7',PR.SANS,330,PR.RED,'mm'),(350,500,'months',Y,84,PR.INK,'mm')],2),.9,.95,1.6,5,k-.1,'drop').put('r',PR.cut('item/redstone',260,-10,tape=False),1.35,-.1,1.0,0,rd-.1,'drop',sh=0)
+    who=D.shot([(0,-.2,.35,4.5,20,4),(k,0,.35,4.9,20,0),(k+3,.05,.4,4.7,18,-3)])
     L_=studio(e,60);n=7
     for i in range(n): L_.fill((22+i*2+i%1,4,30),(22+i*2,4,30),'iron_block');L_.box((21.6+i*2,4.95,30.35),(23.6+i*2,5.05,30.65),'redstone_block')
     def step(t,d,G):
