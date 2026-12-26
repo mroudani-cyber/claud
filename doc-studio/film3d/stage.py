@@ -166,7 +166,10 @@ class Card3(Thing):
         if t>-.05 and s.done<lim:
             s.buf[...]=s.st0;cv=s.sf.getCanvas();s.base(cv);s.c.live(cv,max(0,min(t,lim)),max(s.d,.6));cv.restore();s.sf.flushAndSubmit() if hasattr(s.sf,'flushAndSubmit') else None;s.tx.up(s.buf);s.done=max(0.,t)
         I=[];hang=s.st['kind']=='stand'
-        if s.crt: q=s.st['w']*s.st['h'];r=s.st['w']/s.st['h']/(s.cw/s.chh);I.append(s.quad(s.tx,0,0,s.st['w']*1.02,s.st['h']*1.02,.004,kind=2,gain=1.0,pr=.01,uv=((1-r)/2,0,r,1)))
+        if s.crt:
+            r=s.st['w']/s.st['h']/(s.cw/s.chh);wide=type(s.o).__name__=='S' and r<.98
+            if wide: I+=[s.quad(s.tx,0,0,s.st['w']*1.02,s.st['h']*1.02,.002,kind=2,gain=0.,pr=.01,mul=(0,0,0)),s.quad(s.tx,0,0,s.st['w']*1.0,s.st['w']*s.chh/s.cw,.006,kind=2,gain=1.0,pr=.01)]      # an old set shows a wide picture whole, with black above and below: no word loses its first letter
+            else: I.append(s.quad(s.tx,0,0,s.st['w']*1.02,s.st['h']*1.02,.004,kind=2,gain=1.0,pr=.01,uv=((1-r)/2,0,r,1)))
         elif s.scr: I.append(s.quad(s.tx,0,0,s.cw*s.u,s.chh*s.u,.004,kind=2,gain=1.5 if s.sc.name=='cinema' else 1.15,pr=.01))
         else:
             u0=t+.42 if s.t0>s.sc.a+.1 else 9.                                    # laid down on its own cue, not lying there from the start

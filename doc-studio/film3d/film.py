@@ -276,6 +276,13 @@ PH=.70
 def mem():
     try: return int(open('/proc/self/statm').read().split()[1])*4096
     except OSError: return 0                                                # not Linux: there is memory enough, or the starter begins again
+# in the middle of a scene the film may look away for a few words: from, to, picture (plain cuts; the scene goes on underneath)
+AWAY=[(312.36,316.44,'w183'),(320.74,325.10,'w241'),(544.30,548.60,'w155')]
+def away(g,S,q):
+    L=[z for z in AWAY if q['a']-.3<=z[0]<q['e']]
+    if not L: return S
+    import plate as PLT;W=[(a,b,PLT.PlateScene(g,dict(a=a,e=b,seed=500+k,plate=dict(sid='',pic=n,key='',cap='',dim=.96,blur=15.,dust=.25,move=['push','slide','arc'][k%3],src=webcred(n))))) for k,(a,b,n) in enumerate(L)];f0,s0,x0=S.frame,S.src,S.free;at=lambda t:next((p for a,b,p in W if a<=t<b),None)
+    S.frame=lambda t,**k:(lambda p:p.frame(t) if p else f0(t,**k))(at(t));S.src=lambda t:(lambda p:p.src(t) if p else s0(t))(at(t));S.free=lambda:([p.free() for _,_,p in W],x0());return S
 class Film:
     def __init__(s,h=1080):
         s.Q,s.VC,s.MU,s.T=scenes();CA.DF=DF;CA.prepare(s.Q,s.VC);s.h=h;s.g=R3.GL(h*16//9,h);s.S={};s.win=s.g.x.texture((s.g.w,s.g.h),4,dtype='f2');s.win.filter=(R3.mg.LINEAR,R3.mg.LINEAR)
@@ -290,7 +297,7 @@ class Film:
                     except Exception: pass
                     x=x.nx
             elif s.Q[i]['room']=='proto': import proto as PT;s.S[i]=PT.ManhuntScene(s.g,s.Q[i],s.VC,DF);s.S[i].P.sub=s.sub
-            else: s.S[i]=(CA.CastScene if s.Q[i]['room']=='cast' else Scene3)(s.g,s.Q[i])
+            else: s.S[i]=(CA.CastScene if s.Q[i]['room']=='cast' else Scene3)(s.g,s.Q[i]);s.S[i]=away(s.g,s.S[i],s.Q[i])
         return s.S[i]
     sub=9
     def lin(s,t):
