@@ -173,21 +173,21 @@ class PlateScene:
                         for i in(0,2):
                             ci,zi=view(ht,i);co,zo=view(ho,i);k=zo/zi;xo,yo=co+(np.array([x,y])-ci)*k;q=sl(Qf,xo,yo,W*k,Hh*k)*al;O.append(q.sum()/tot);col=max(col,max(q[:,p:r].sum()/max(al[:,p:r].sum(),1) for p,r in lt));top=max(top,q[r0:rm].sum()/max(al[r0:rm].sum(),1));soft=max(soft,sl(Bf,xo,yo,W*k,Hh*k)[r0:r1].mean())
                         n,oc=min(O),max(O);v=(al>.3)&(sl(Qf,x,y,W,Hh)<.5);bl=sl(L,x,y,W,Hh)[r0:r1];g=float(sl(G,x,y,W,Hh)[r0:r1].mean());mb=float(bl.mean());leg=-g*18-float(bl.std())*1.8-max(0,mb-.55)*2-abs(fx)*.5-abs(fy-.10)*.7-(1-kc)*2.5
-                        sc=leg-max(0,.045-n)*60-max(0,oc-.15)*14-max(0,col-.38)*9-max(0,top-.05)*9-soft*110
+                        sc=leg-max(0,.035-n)*60-max(0,oc-.15)*14-max(0,col-.25)*18-max(0,top-.05)*9-soft*110
                         if best is None or sc>best[0]: best=(sc,ht,x,y,W,Hh,oc,col,mb,Q,n,soft)
                         fl=leg-oc*14-abs(abs(fx)-.05)*.3
                         if free is None or fl>free[0]: free=(fl,ht,x,y,W,Hh,0,0,mb,Q*0,0,0,fx,fy,ww/z,hh/z)
                     if P.get('pos'): break
         s.behind='figure'
-        if best is None or P.get('item') or best[0]<-2.6:          # nothing solid in this picture: a turning game item takes that place
-            s.behind='item';_,ht,x,y,W,Hh,_,_,mb,Q,_,_,fx,fy,wz,hz_=free;P.setdefault('item','ender_eye');best=free;ik=P.get('isize',.185);it=spin(item(P['item'],320),.5)[...,3];it=it.astype(np.float32)/255;bi=None;cc,zc=view(.93,1);cw,zw=view(ht,1)
+        if best is None or P.get('item') or best[0]<-2.6 or best[10]<.018:          # nothing solid in this picture: a turning game item takes that place
+            s.behind='item';_,ht,x,y,W,Hh,_,_,mb,Q,_,_,fx,fy,wz,hz_=free;P.setdefault('item',(['ender_eye','ender_pearl'] if s.a<790 else ['clock_16','cooked_beef','ender_eye'])[int(s.a)%(2 if s.a<790 else 3)]);best=free;ik=P.get('isize',.185);it=spin(item(P['item'],320),.5)[...,3];it=it.astype(np.float32)/255;bi=None;cc,zc=view(.93,1);cw,zw=view(ht,1)
             for sd in(1,-1):
                 for u_ in np.arange(-.02,.10,.02):
                     for v_ in np.arange(.02,.16,.02):
                         jx=fx+sd*(wz/2+u_);jy=fy-hz_/2-v_+.02;kw=ik*1.3
                         if abs(jx)+ik*.55>.475 or jy-ik*.55*16/9<-.47 or (jx-ik*.6<-.02 and jy-ik*.5*16/9<-.29): continue
                         x0,x1=(jx-kw/2-(fx-wz/iw/2))/(wz/iw)*aw,(jx+kw/2-(fx-wz/iw/2))/(wz/iw)*aw;Hz=wz/iw*asp;y0,y1=((fy+Hz/2)-(jy+kw*8/9))/Hz*ah,((fy+Hz/2)-(jy-kw*8/9))/Hz*ah
-                        m=cv2.warpAffine(it,np.float32([[(x1-x0)/it.shape[1],0,x0],[0,(y1-y0)/it.shape[0],y0]]),(aw,ah))*al;c_=m.sum()/tot;lm=max(m[:,p:r].sum()/max(al[:,p:r].sum(),1) for p,r in lt);sc=-abs(c_-.06)*20-max(0,lm-.42)*8-(.15 if sd!=s.sg else 0)
+                        m=cv2.warpAffine(it,np.float32([[(x1-x0)/it.shape[1],0,x0],[0,(y1-y0)/it.shape[0],y0]]),(aw,ah))*al;c_=m.sum()/tot;lm=max(m[:,p:r].sum()/max(al[:,p:r].sum(),1) for p,r in lt);sc=-abs(c_-.06)*20-max(0,lm-.30)*14-(.15 if sd!=s.sg else 0)
                         if bi is None or sc>bi[0]: bi=(sc,jx,jy,c_,lm)
             s.ip=bi[1:3] if bi else (.27*s.sg,-.12);best=(best[0],ht,x,y,W,Hh,bi[3] if bi else 0,bi[4] if bi else 0,mb,Q,0,0)
         s.score,s.ht,x,y,W,Hh,s.oc,s.co,bl,Q=best[:10];s.rc=(x,y,W,Hh);s.ink=P.get('ink') or (0.05 if bl*s.dim>.60 else 1.);s.tm=s.e_.up((cv2.GaussianBlur(Q.astype(np.float32),(0,0),.8)*255).astype(np.uint8),False)
