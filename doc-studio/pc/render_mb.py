@@ -1,5 +1,5 @@
 """The Player on the Right, drawn by this computer's own graphics card.  RENDER.bat runs it; nothing is installed and nothing outside this folder is touched"""
-import sys,os,subprocess,time,json,shutil,tarfile
+import sys,os,subprocess,time,json,shutil,tarfile,zipfile
 from pathlib import Path
 R=Path(__file__).resolve().parent;D=R/'film/doc-studio/matchbox';J=json.loads((R/'job.json').read_text());OUT=R/'pieces';OUT.mkdir(exist_ok=True);LOG=R/'log.txt'
 log=open(LOG,'a',encoding='utf-8',buffering=1)
@@ -27,6 +27,15 @@ def unpack():
             e=p.communicate()[1];n=len(list((D/'out/clips'/v.stem).glob('*.jpg')))
             if p.returncode or n!=J['clips'][v.stem]: log.write(e.decode(errors='replace'));stop(f'the recording {v.name} did not unpack ({n} of {J["clips"][v.stem]} pictures).')
             (R/'data/clips'/(v.stem+'.ok')).touch()
+def ending():
+    """the second download: found beside this folder, in it or in Downloads, and unpacked over it"""
+    global J
+    if J.get('whole'): return
+    for z in [*R.glob('*Ending*.zip'),*R.parent.glob('*Ending*.zip'),*R.parent.parent.glob('*Ending*.zip'),*(Path.home()/'Downloads').glob('*Ending*.zip')]:
+        try:
+            with zipfile.ZipFile(z) as f: f.extractall(R)
+        except Exception as e: say('Could not open',z.name,'-',e);continue
+        J=json.loads((R/'job.json').read_text());say('Added the ending from',z.name);return
 def card():
     r=subprocess.run([sys.executable,'-c',"import sys,moderngl as m;c=m.create_context(standalone=True,**({'backend':'egl'} if sys.platform=='linux' else {}));print(c.info['GL_RENDERER'],'| OpenGL',c.version_code)"],env=E,capture_output=True,text=True)
     if r.returncode: log.write(r.stdout+r.stderr);stop('Windows could not open the graphics card. Update the NVIDIA driver and try again.')
@@ -34,7 +43,7 @@ def card():
 def main():
     if sys.platform=='win32':
         import ctypes;ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)                                              # the PC does not fall asleep while this runs
-    unpack();c=card();say('The graphics card in use:',c)
+    ending();unpack();c=card();say('The graphics card in use:',c)
     if sys.platform=='win32' and 'NVIDIA' not in c: say('This is not the NVIDIA card. It works, but slower. Windows Settings > Display > Graphics: add python\\python.exe from this folder and choose High performance.')
     W=int(os.environ.get('WORKERS',J['workers']));jobs=[tuple(x) for x in J['pieces']];only=os.environ.get('ONLY')
     if only: jobs=[x for x in jobs if f'{x[0]}-{x[1]}' in only.split(',')]
@@ -61,6 +70,7 @@ def main():
     r=subprocess.run([shutil.which('ffmpeg',path=E['PATH']),'-v','error','-y','-f','concat','-safe','0','-i',str(l),*a,'-c','copy','-movflags','+faststart',str(dst)],env=E,cwd=R,capture_output=True)
     if r.returncode: log.write(r.stderr.decode(errors='replace'));stop('the pieces could not be joined.')
     say(f'\nFINISHED in {e/60:.0f} minutes: "{dst.name}", {dst.stat().st_size/1e6:.0f} MB, in this folder.')
+    if not J.get('whole') and not only: say('This is the film up to the end of round four. When you have Matchbox-Ending.zip, put it in this folder and start RENDER.bat again: only the rest is drawn.')
 if __name__=='__main__':
     try: main()
     except KeyboardInterrupt: say('stopped by hand')

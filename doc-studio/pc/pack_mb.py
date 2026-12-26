@@ -5,7 +5,7 @@ P=Path(__file__).resolve().parent;D=P.parent;M=D/'matchbox';K=Path(os.environ['M
 import cues,cues2
 from cues2 import Cue
 shutil.rmtree(T,ignore_errors=True);(T/'data/clips').mkdir(parents=True);Z=T/'film/doc-studio';link=lambda a,b:(b.parent.mkdir(parents=True,exist_ok=True),shutil.copyfile(a,b))
-E1=int(cues.END*24) if hasattr(cues,'END') else int(143.60225*24);L=[('p1',E1)]+[(p,int(Cue(p).END*24)) for p in('p2','p3','p4','p5')]
+E1=int(cues.END*24) if hasattr(cues,'END') else int(143.60225*24);L=[('p1',E1)]+[(p,int(Cue(p).END*24)) for p in(('p2','p3','p4','p5') if final else ('p2','p3'))]
 if final:
     miss=[j[1] for p in('p2','p3','p4','p5') for j in Cue(p).J if j[0]=='v' and j[1] not in cues2._w];assert not miss,miss
 F=[f for f in json.loads((K/'files.json').read_text()) if not any(q in f for q in('assets/rooms/','/out/vo/','assets/mc/'))]
@@ -25,16 +25,18 @@ for q in sorted(py.rglob('*')):
     if q.is_file() and not skip.search('/'+n): link(q,T/'python'/n)
 (T/'RENDER.bat').write_bytes((P/'RENDER.bat').read_bytes().replace(b'render_pc.py',b'render_mb.py').replace(b'MC Case - film',b'The Player on the Right'))
 for n in('render_mb.py','mb_work.py'): link(P/n,T/n)
-if final:
+if 1:
     A=[]
     for p,n in L:
         w=wave.open(str(M/('out/p1.wav' if p=='p1' else f'out/mix/{p}.wav')));assert w.getframerate()==48000 and w.getnchannels()==2;a=np.frombuffer(w.readframes(w.getnframes()),np.int16).reshape(-1,2)
         assert abs(len(a)/48000-n/24)<.2,(p,len(a)/48000,n/24);A.append(np.concatenate([a[:n*2000],np.zeros((max(0,n*2000-len(a)),2),np.int16)]))
     a=np.concatenate(A);w=wave.open(str(K/'all.wav'),'wb');w.setnchannels(2);w.setsampwidth(2);w.setframerate(48000);w.writeframes(a.tobytes());w.close();sp.run(['ffmpeg','-v','error','-y','-i',str(K/'all.wav'),'-c:a','aac','-b:a','256k',str(T/'data/sound.m4a')],check=True)
-J=[(p,j,min(240,n-j*240)) for p,n in L for j in range(math.ceil(n/240))];(T/'job.json').write_text(json.dumps(dict(name='The Player on the Right.mp4',workers=5,pieces=J,clips=cl)))
-print(L,'film',sum(n for _,n in L)/24,'pieces',len(J))
-if final:
-    z=zipfile.ZipFile(str(T)+'.zip','w',zipfile.ZIP_DEFLATED,compresslevel=6)
-    for q in sorted(T.rglob('*')):
-        if q.is_file(): z.write(q,f'{T.name}/{q.relative_to(T).as_posix()}',zipfile.ZIP_STORED if q.suffix in('.xz','.mp4','.m4a','.png') else None)
-    z.close();print('zip',round(Path(str(T)+'.zip').stat().st_size/1e6),'MB')
+J=[(p,j,min(240,n-j*240)) for p,n in L for j in range(math.ceil(n/240))];(T/'job.json').write_text(json.dumps(dict(whole=final,name='The Player on the Right.mp4' if final else 'The Player on the Right - to round four.mp4',workers=5,pieces=J,clips=cl)))
+SMALL=[q for q in T.rglob('*') if q.is_file() and q.relative_to(T).parts[0] not in('python','data') or q==T/'data/sound.m4a'];print(L,'film',sum(n for _,n in L)/24,'pieces',len(J))
+def pack(o,Q,top):
+    z=zipfile.ZipFile(o,'w',zipfile.ZIP_DEFLATED,compresslevel=6)
+    for q in sorted(Q):
+        if q.is_file() and q.name!='RENDER.bat' or top: q.is_file() and z.write(q,f'{top}{q.relative_to(T).as_posix()}',zipfile.ZIP_STORED if q.suffix in('.xz','.mp4','.m4a','.png') else None)
+    z.close();print(Path(o).name,round(Path(o).stat().st_size/1e6),'MB')
+if final: pack(str(T.parent/'Matchbox-Ending.zip'),SMALL,'')
+pack(str(T.parent/f'{T.name}.zip'),T.rglob('*'),T.name+'/')
