@@ -8,10 +8,11 @@ def E(u,a=2.2,b=2.7): u=clamp(u);return 0. if u<=0 else 1. if u>=1 else u**a/(u*
 # what the eye should see → what the film curve needs to get there
 _x=np.linspace(0,1,4096);_o=np.maximum.accumulate(R3.CUR.ravel()[:4096] if R3.CUR.ndim==1 else R3.CUR[:,0]);LIN=(np.interp((lambda v:v*.72+.28*v*v*(3-2*v))(np.arange(256)/255.)**1.10*.97,_o+np.arange(4096)*1e-9,_x)**2.2*8).astype(np.float32)
 WEB=H_/'assets/web'
+CROP={'w321':(.09,0,.91,.82)}                                              # parts of a picture that would raise questions stay out
 @functools.lru_cache(8)
 def load(n):
     """a picture and how far away things in it roughly are.  The distances are smoothed until nothing in them has an edge: the picture sways like a real space, and no outline is ever cut, doubled or painted over"""
-    a=cv2.imread(str(WEB/f'{n[1:]}.jpg')) if n[0]=='w' and n[1:].isdigit() else K.still(n)[...,:3];h,w=a.shape[:2];t=min(w/16,h/9);a=a[int(h/2-t*4.5):int(h/2+t*4.5),int(w/2-t*8):int(w/2+t*8)];f=1920/a.shape[1]
+    a=cv2.imread(str(WEB/f'{n[1:]}.jpg')) if n[0]=='w' and n[1:].isdigit() else K.still(n)[...,:3];h,w=a.shape[:2];x0,y0,x1,y1=CROP.get(n,(0,0,1,1));a=a[int(y0*h):int(y1*h),int(x0*w):int(x1*w)];h,w=a.shape[:2];t=min(w/16,h/9);a=a[int(h/2-t*4.5):int(h/2+t*4.5),int(w/2-t*8):int(w/2+t*8)];f=1920/a.shape[1]
     a=cv2.resize(a,(1920,1080),interpolation=cv2.INTER_AREA if f<1 else cv2.INTER_LANCZOS4)
     if f>1.2: b=cv2.bilateralFilter(a,5,14,4);a=cv2.addWeighted(b,1.45,cv2.GaussianBlur(b,(0,0),2.),-.45,0)
     d=cv2.resize(DP.of(a),(320,180),interpolation=cv2.INTER_AREA).astype(np.float32)/255;d=cv2.GaussianBlur(d,(0,0),17);d=(d-d.min())/max(.15,d.max()-d.min());return a,cv2.resize(d,(640,360),interpolation=cv2.INTER_CUBIC).clip(0,1)
@@ -25,7 +26,7 @@ void main(){vec2 q=U-.5;q.y*=.5625;float cr=cos(roll),sr=sin(roll);q=vec2(q.x*cr
  c=vec4(col,z);}'''
 F2='''#version 330
 in vec2 U;out vec4 c;uniform sampler2D C;uniform sampler2D T3;uniform float hf,B,t,dust,ta,lum;uniform vec2 px;uniform vec4 r3;uniform vec2 dr;
-float K(float z){return z>5.?0.:min(abs(z-hf),.75)*B;}
+float K(float z){return z>1.02?0.:min(abs(z-hf),.75)*B;}
 float hs(float n){return fract(sin(n*127.1)*43758.5453);}
 void main(){vec4 a=texture(C,U);float k0=K(a.a);vec4 s=vec4(a.rgb,1.);
  for(int i=1;i<40;i++){float r=sqrt(float(i)/40.)*B*.75;float g=float(i)*2.39996;vec2 u=U+vec2(cos(g),sin(g))*r*px;vec4 b=texture(C,u);float k=K(b.a);if(b.a<a.a-.02)k=min(k,k0);
@@ -146,7 +147,7 @@ class PlateScene:
             v=P.get('v');fm=P.get('fmt','{:,.0f}');s.val=(lambda k:fm.format(v*k)) if v is not None and P.get('how')=='count' else None
             s.w=Head(P['key'],P.get('cap',''),P['style'],P['how'],P.get('size') or .46);s.place();s.tw=g.x.texture((s.w.W,s.w.H),4);s.tw.swizzle='BGRA';s.tw.repeat_x=s.tw.repeat_y=False
         s.cap=None
-        if P.get('cap') and not P.get('key'):
+        if 0:
             a,x,y,ad=K.word(P['cap'],P.get('capstyle','ui'),46,.005);b=np.repeat((np.pad(np.clip(a,0,1),8)*255).astype(np.uint8)[...,None],4,2);s.cap=(s.e_.up(b,False),b.shape[1]/1920,b.shape[0]/1080)
     def cam(s,t):
         u=clamp((t-s.a+.1)/(s.d+.3));e=lerp(u,1-(1-u)**2.,.6);z=lerp(s.z0,s.z1,e);sw=np.array([s.sg*lerp(s.s0,s.s1,e),lerp(.006,-.004,e)]);m=(1-z)/2-.022*z*abs(s.ro)-np.abs(sw)*.5-.002;p=np.array([s.sg*lerp(s.p0,s.p1,e),lerp(-.006,.006,e)]);m=np.maximum(m,0);return z,.5+np.clip(p,-m,m),sw

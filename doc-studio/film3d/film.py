@@ -1,6 +1,6 @@
 """python film.py plan | still OUT T.. | sheet A B STEP OUT | clip A B OUT | part A B DIR       one 3-D film from script + voice timings"""
 import os;os.environ.setdefault("LP_NUM_THREADS","1");os.environ.setdefault("OPENCV_IO_ENABLE_OPENEXR","1")
-import copy,sys,math,time,json,subprocess,os,numpy as np,cv2
+import copy,re,sys,math,time,json,subprocess,os,numpy as np,cv2
 from pathlib import Path
 from stage import *
 import actors as AC,cast as CA,trans as TR
@@ -259,8 +259,11 @@ class Versus3(Thing):
 # ───────────── the film
 _cap={}
 from webcred import webcred
+def channel(txt):
+    m=re.match(r'^(?:Stills and thumbnails: |Still: )?(.*?)(?:, “.*”)?\s*[·/] YouTube$',txt or '');return m.group(1) if m and 'as uploaded' not in m.group(1) else ''
 def caption(b,txt,t):
-    """where every picture comes from: small, always in the same place"""
+    """nothing is written at the bottom, except whose YouTube channel a picture is from: the name alone.  Everything else is in the end credits"""
+    txt=channel(txt)
     if not txt: return b
     if txt not in _cap: a,_,_,_=K.word(txt,'ui',30,.01);p=np.pad(a,14);_cap[txt]=(a,cv2.GaussianBlur(p,(0,0),6))
     a,sh=_cap[txt];q=out((t-.2)/.5);x,y=76,1012;h,w=a.shape;w=min(w,1760);r=b[y-14:y+h+14,x-14:x+w+14].astype(np.float32);r*=(1-.62*q*sh[:,:w+28,None]);r[14:-14,14:-14]=r[14:-14,14:-14]*(1-a[:,:w,None]*.92*q)+a[:,:w,None]*.92*q*np.float32([226,236,240]);b[y-14:y+h+14,x-14:x+w+14]=r;return b

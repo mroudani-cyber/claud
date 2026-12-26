@@ -98,6 +98,7 @@ Licensed under Creative Commons: By Attribution 4.0 https://creativecommons.org/
 
 Narrated with a synthetic voice. Not an official Minecraft product; not approved by or associated with Mojang or Microsoft.
 {webc()}
+Charts, game interfaces and the boat jump were rebuilt for this film.
 Stills belong to their creators and are shown for commentary and criticism.
 
 ## Before you publish

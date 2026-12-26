@@ -14,6 +14,7 @@ CLIPS={
         (23.4,.51,.93),(30.10,.51,.93),(30.105,.50,.60),(31.2,.50,.60),(32.6,.50,.82),(36.3,.50,.86)],src=[(23.9,36.3,'Data: Dart Spark’s team')]),
  'boat':dict(hook=['The boat was in','two places at once.'],cut=[(664.92,677.76),(681.72,703.35)],music=('the-vision',4.,0.),keys=[(664,.5,.6),(703,.5,.6)]),
 }
+CLIPS['uncut-yt']=dict(CLIPS['uncut'],end='1dc3221140f7',line='Full story soon on this channel')
 class Src:
     """the film, frame by frame: the intro, then whatever has been captured so far (best first)"""
     def __init__(s): s.c={}
@@ -33,7 +34,7 @@ class Clip:
     def __init__(s,name):
         s.name=name;s.q=CLIPS[name];s.S=[];t=0
         for a,b in s.q['cut']: s.S.append((t,a,b));t+=b-a
-        s.body=t+.10;s.T=s.body+.25+json.load(open(VO/f'{END}.json'))['duration']+.55;s.src=Src();D=json.load(open(H.parent/'film3d/out/words.json'));I=json.load(open(H.parent/'intro/assets/vo_words.json'));L=(H.parent/'intro/line.txt').read_text().split()
+        s.body=t+.10;s.T=s.body+.25+json.load(open(VO/f"{s.q.get('end',END)}.json"))['duration']+.75;s.src=Src();D=json.load(open(H.parent/'film3d/out/words.json'));I=json.load(open(H.parent/'intro/assets/vo_words.json'));L=(H.parent/'intro/line.txt').read_text().split()
         ws=[(w[1]+.1,w[2]+.1,L[i]) for i,w in enumerate(I) if i<len(L)] if len(I)==len(L) else [(w[1]+.1,w[2]+.1,w[0]) for w in I]
         s.voice=D['voice'];ws+=[tuple(w) for w in D['words']];s.W=[(t+x-a,t+min(y,b)-a,w) for t,a,b in s.S for x,y,w in ws if a-.02<=x<b-.05]
         s.te=s.body+.25
@@ -77,7 +78,7 @@ class Clip:
         return np.clip(o,0,255).astype(np.uint8)
     def card(s,o,t):
         """the face, looking left and right, then the name"""
-        if s.av is None: s.av=brand.badge(620);s.nm=K.word(NAME,'uib',150);s.l2=K.word('Full story soon on YouTube','ui',58)
+        if s.av is None: s.av=brand.badge(620);s.nm=K.word(NAME,'uib',150);s.l2=K.word(s.q.get('line','Full story soon on YouTube'),'ui',58)
         u=out((t-.10)/.55,3)
         if u>0:
             e=1-2.718**(-t*4)*np.cos(t*9) if t<2 else 1.;k=.35+.65*e;r=5*np.sin(t*2.1)*clamp(t/1.2);M=cv2.getRotationMatrix2D((310,310),r,k);M[0,2]+=W/2-310;M[1,2]+=700-310;p=cv2.warpAffine(s.av,M,(W,HT),flags=cv2.INTER_LINEAR);a=p[...,3:]/255*clamp(u*3);o=o*(1-a)+p[...,:3]*clamp(u*3)
@@ -91,7 +92,7 @@ class Clip:
             if a<15: x=pcm(H.parent/'intro/assets/vo.mp3',a-.1,b-.1);lay(x*.12/lv(x),t+max(0,.1-a))
             for tv,k,p,q in s.voice:
                 if a-.3<=tv<b-.05: x=pcm(VO/f'{k}.mp3',p,min(q,p+b-tv));lay(x*.12/lv(x),max(t,t+tv-a))
-        x=pcm(VO/f'{END}.mp3',0,12);lay(x*.12/lv(x),s.te)
+        x=pcm(VO/f"{s.q.get('end',END)}.mp3",0,12);lay(x*.12/lv(x),s.te)
         vo=sosfilt(butter(2,70/(SR/2),'high',output='sos'),vo).astype(np.float32);tr,off,db=s.q['music'];r=subprocess.run(['ffmpeg','-v','error','-ss',str(off),'-t',str(s.T),'-i',str(H.parent/f'dream/assets/mus/SB_{tr}.mp3'),'-ac','2','-ar',str(SR),'-f','f32le','-'],capture_output=True,check=True).stdout;mu=np.frombuffer(r,np.float32).reshape(-1,2)[:N].copy();mu=np.pad(mu,((0,N-len(mu)),(0,0)));mu*=.075/np.sqrt(np.mean(mu**2)+1e-9)*10**(db/20)
         talk=(np.abs(vo)>.03).astype(np.float32);pr=uniform_filter1d(np.clip(uniform_filter1d(talk,int(.5*SR))*3,0,1),int(.15*SR));mu*=(1-.62*pr)[:,None];k=int(1.1*SR);mu[-k:]*=np.cos(np.linspace(0,np.pi/2,k))[:,None];mu[:2400]*=np.linspace(0,1,2400)[:,None]
         import scipy.io.wavfile as w;o=np.stack([vo,vo],1)+mu;raw=H/f'out/{s.name}.raw.wav';w.write(raw,SR,(o/np.abs(o).max()*.9).astype(np.float32));m=subprocess.run(['ffmpeg','-hide_banner','-nostats','-i',str(raw),'-af','ebur128','-f','null','-'],capture_output=True,text=True).stderr;I=float(re.findall(r'I:\s+(-?[\d.]+) LUFS',m)[-1]);f=H/f'out/{s.name}.wav'
