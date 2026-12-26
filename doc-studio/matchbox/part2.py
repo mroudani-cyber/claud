@@ -34,10 +34,10 @@ def six(g,t):
             f=max(0,t-DROP-.11*i);z=-4.9*f*f;h=1.93
             if z<-h: b=f-math.sqrt(h/4.9);v=2.4;z=-h+max(0,v*b-4.9*b*b)*(b<v/4.9)
             P+=arrowat(a+[.12*min(f,1.),0,z+.05*math.sin(t*2+i)*(f==0)],(1,0,-.25*min(1,f*2)),k*(1-smooth(seg(f,1.1,1.6)))+.001,(min(t,DROP)-T2)*.6)
-    I+=say(g,w,'Season one: one arrow a round',(-.4,-1.2,4.25),.62,t,at('f3a','first',0,-.2),S('=rules1',.0),gap=.016)
+    I+=say(g,w,'Season one: one arrow a round',(-.4,-1.2,5.35),.60,t,at('f3a','first',0,-.2),S('=rules1',.0),gap=.016)
     I+=screenat(g,w,'rules1',1.75+t-S('=rules1'),(0.,-.6,4.6),4.6,V.at(E('=rules1'))[:3],t,S('=rules1',-.4),S('f3b',.4),'MATCHBOX, rules of season one')
-    I+=say(g,w,'Season two: one arrow a game',(-.4,-1.2,4.25),.62,t,at('f3b','one',0,-.1),E('f3b',.2),gap=.016)
-    I+=say(g,w,'Round five',(3.5,-3.4,3.45),.50,t,at('f4','later',0,-.1),gap=.03)
+    I+=say(g,w,'Season two: one arrow a game',(-.4,-1.2,5.35),.60,t,at('f3b','one',0,-.1),E('f3b',.2),gap=.016)
+    I+=say(g,w,'One arrow, round five',(3.7,-3.4,4.0),.38,t,at('f4','later',0,-.1),gap=.03)
     return w.shot(V,t,I,P,8,0.,g0=(1.9,)*3,g1=(1.8,)*3,depth=True),w
 # ───────────── 3  the model of the nine rooms
 def R_at(n,x=0,y=0): 

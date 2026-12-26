@@ -62,7 +62,7 @@ L=[
 # round five
 ('j1','Round five has four players left, and two of them say they are North.'),
 ('j2','Gecko meets the first one in the middle of the maze, and they agree on the code from round two.'),
-('j3','A few minutes later, another player is standing there. The sign says, I just got swapped. The next one says, I am North.'),
+('j3','A few minutes later, another player is standing there. The sign says, I was just swapped here. The next one says, I am North.'),
 ('j4','One of these two is the Spark. Gecko cannot tell which, and neither can we.'),
 ('j5','Then both of them pull out a crossbow. One arrow crosses the room, and the name above the player who is hit is North.'),
 ('j6','The other player fired it. North is dead in the next meeting, and the Spark has used the only arrow they will ever have.'),

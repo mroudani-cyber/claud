@@ -53,7 +53,7 @@ class Cue:
             elif len(e)>2: a,b=bounds(e);s.J.append(('v',e[2],t,a,b));d=b-a;s.C.setdefault('_'+k,(e[2],a))
             else: d=length(k);s.J.append(('v',k,t,0,d))
             s.C[k]=(round(t,3),round(t+d,3));t+=d
-        s.END=round(t+tail,3);s.part=part
+        s.END=round(t+(8. if part=='p5' else tail),3);s.part=part
     def S(s,k,d=0.): return s.C[k][0]+d
     def E(s,k,d=0.): return s.C[k][1]+d
     def at(s,k,word,n=0,d=0.):
