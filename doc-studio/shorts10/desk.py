@@ -33,8 +33,8 @@ class Desk:
         return f
 P_=PR;ph=lambda n,cap,**k:Image.open(PR.photo(('s_' if (PR.A/f'skin/s_{n}.png').exists() else '')+n,cap,**k))
 def doc(w,h,items,seed=0,tone=(238,231,214),holes=False): return Image.open(PR.page(w,h,items,tone,seed,holes))
-def mark(w,h,c=(255,196,0)):                                                  # see-through ink: the words under it stay black
-    i=Image.open(PR.marker(w,h,c)).convert('RGBA');i.putalpha(i.getchannel('A').point(lambda v:int(v*.45)));return i
+def mark(w,h,c=(255,214,60)):                                                  # real ink: it multiplies with the paper, so the words under it stay black (pictures named hl)
+    i=np.asarray(Image.open(PR.marker(w,h,c)).convert('RGBA'),np.float32);a=i[...,3:]/255*.9;return Image.fromarray(np.dstack([255*(1-a)+i[...,:3]*a,np.where(i[...,3:]>4,255,0)]).astype(np.uint8))
 def ringp(w,h,seed=1,c=PR.RED,t=9): return Image.open(PR.ring(w,h,c,t,seed))
 def linep(w,h,p,seed=1,c=PR.RED,t=8,wig=2.5): return Image.open(PR.line(w,h,p,c,t,seed,wig))
 def wrd(s,f=PR.HAND,z=80,c=PR.INK): return Image.open(PR.word(s,f,z,c,a='c'))

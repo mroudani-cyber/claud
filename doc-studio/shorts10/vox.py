@@ -118,8 +118,8 @@ class Eng:
         for n,q,*g in pics:
             q=np.asarray(q,float);uv=[(0,1),(1,1),(1,0),(0,0)];v=np.zeros((6,15),'f4');
             for j,i in enumerate((0,1,2,0,2,3)): v[j,:3]=q[i];v[j,3:5]=uv[i];v[j,12:]=g[2] if len(g)>2 and g[2] is not None else 1;v[j,6:9]=np.cross(q[1]-q[0],q[3]-q[0])/(np.linalg.norm(np.cross(q[1]-q[0],q[3]-q[0]))+1e-9)
-            s.qb.write(v.tobytes());s.pics[n].use(0);s.Q['gain'].value=g[0] if g else 1.;s.Q['op'].value=g[1] if len(g)>1 else 1.;s.Q['rev'].value=g[3] if len(g)>3 else 2.;s.Q['lamp'].value=tuple(lamp[0]) if lamp else (0,0,0,0);s.Q['lampc'].value=tuple(lamp[1]) if lamp else (1,1,1);s.qv.render(vertices=6)
-        c.disable(mg.BLEND)
+            s.qb.write(v.tobytes());s.pics[n].use(0);s.Q['gain'].value=g[0] if g else 1.;s.Q['op'].value=g[1] if len(g)>1 else 1.;s.Q['rev'].value=g[3] if len(g)>3 else 2.;ink=str(n).endswith('_hl');c.blend_func=(mg.DST_COLOR,mg.ZERO) if ink else (mg.SRC_ALPHA,mg.ONE_MINUS_SRC_ALPHA);s.Q['gain'].value=1. if ink else s.Q['gain'].value;s.Q['lamp'].value=tuple(lamp[0]) if lamp and not ink else (0,0,0,0);s.Q['lampc'].value=tuple(lamp[1]) if lamp else (1,1,1);s.qv.render(vertices=6)
+        c.blend_func=(mg.SRC_ALPHA,mg.ONE_MINUS_SRC_ALPHA);c.disable(mg.BLEND)
         if s.fm: c.copy_framebuffer(s.fb,s.fm)
         a=np.frombuffer(s.tx.read(),'f2').reshape(s.h,s.w,4)[::-1,:,:3].astype(np.float32);z=np.frombuffer(s.dt.read(),'f4').reshape(s.h,s.w)[::-1] if s.wantz else None;s.M=M;return a,(2*900*.05/(900.05-(2*z-1)*899.95) if z is not None else None)
     wantz=False
