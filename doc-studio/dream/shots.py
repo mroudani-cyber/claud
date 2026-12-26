@@ -168,7 +168,7 @@ class X(Shot):
         text(c,'PART '+['','ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINE'][s.n],0,-z*.62,'sans',30,GRN,out(seg(t,.2,.9)),.5,tr=9);w=360*ease(seg(t,.5,1.5));c.drawRect(skia.Rect.MakeXYWH(-w/2,z*.62,w,4),paint(GRN));c.restore();dust(c,t);c.drawRect(skia.Rect.MakeWH(W,H),paint(0xFF000000,1-seg(t,0,.35)))
 class Title(Shot):
     tr='flash'
-    def __init__(s): s.dur=9.;s.sfx='title'
+    def __init__(s): s.dur=5.2;s.sfx='title'
     def draw(s,c,t,d):
         c.clear(0xFF040405);p=t/d;e=ease(seg(t,.2,3.4));macro(c,t,lerp(33,15,e),W/2,lerp(H*.5,H*.80,e),t*20+94733,a=out(seg(t,.1,.8)),blur=0)
         for i,(x,y,z,col) in enumerate((('HE CALLED IT UNCUT.',H*.36,170,INK),('THE GAME KEPT A CLOCK.',H*.56,170,GRN))): q=ease(seg(t,1.9+i*1.3,2.8+i*1.3));z=fit(x,'big',z,W*.8);text(c,x,W/2,y+(1-q)*24,'big',z*(1+.03*p),col,q,.5,sh=24)
@@ -526,24 +526,24 @@ class R(Shot):
             c.drawRect(skia.Rect.MakeXYWH(0,H-380,W,380),skia.Paint(Shader=skia.GradientShader.MakeLinear([(0,H-380),(0,H-130)],[0,0xF2000000])));zq=fit(q,'ital',84,W-260);a=out(seg(t,.8,1.4));text(c,q,W/2,H-150+(1-a)*24,'ital',zq,INK,a,.5,sh=12)
         credit(c,'Dream (u/dreamistaken), Reddit, October 10, 2026. Capture: scriptline',t)
 # ── scoreboard
-SC=[('Speedrun game was modified','ADMITTED',RED),('He knew at the time','NOT PROVEN',AMB),('“Uncut” means no cuts','FALSE, BY HIS OWN ACCOUNT',RED),('Cuts disguised from viewers','HIS OWN WORD',RED),('Boat clutch is one take','THE CLOCK SAYS NO',RED),('Manhunt is scripted','UNKNOWN',AMB)]
+SC=[('His game was modified','Admitted',RED),('He knew at the time','Not proven',AMB),('The uncut videos are uncut','No, he says so himself',RED),('The cuts were hidden','“Disguise”',RED),('The boat clutch is one take','No, by the clock',RED),('Manhunt is scripted','Unknown',AMB)]
 class SCORE(Shot):
     M={0:(0,None),1:(2,0),2:(2,0),3:(2,1),4:(2,1),5:(3,2),6:(4,3),7:(5,4),8:(6,5)}
     def __init__(s,n): s.k=n;s.n,s.h=s.M[n];s.sfx='stamp' if s.h is not None else 'thud'
     def draw(s,c,t,d):
         bg(c,'neutral',t);dust(c,t,a=.6);hx,hy=handheld(t,.5);p=t/max(d,.1);L=SC if s.k in(0,4,5,6,7,8) else SC[:2];h=118;y0=-len(L)*h/2-10
         with plane(c,Cam(hx,hy,-10+40*p),(0,48,0),(3,-5+3*p,0)):
-            text(c,'THE SCORE',-820,y0-46,'big',76,INK)
+            text(c,'What we know',-820,y0-46,'big',76,INK)
             for i,(a,b,col) in enumerate(L):
                 e=out(seg(t,i*.06,.5+i*.06)) if s.k in(0,1) else 1;y=y0+i*h;on=i==s.h;known=i<s.n and not(s.k==1);R=skia.Rect.MakeXYWH(-820,y,1640,h-14);c.drawRoundRect(R,8,8,paint(0xFF1B1E24 if not on else 0xFF2A2F38,.95*e));text(c,a,-784,y+68,'sans',42,INK,e*(1 if on or known else .55))
                 if known:
                     q=out(seg(t,.25,.5),3) if on and s.k not in(4,) else 1;z=lerp(1.9,1,q);c.save();c.translate(780,y+52);c.scale(z,z);text(c,b,0,18,'big',fit(b,'big',54,560),col,q,1);c.restore()
 class TWO(Shot):
     def __init__(s,n): s.n=n;s.sfx='thud'
-    A2=['A NUMBER THAT CAN’T BE LUCK','HE CALLS IT CLICKBAIT','IT WAS A MOD. HE DIDN’T KNOW.'];B2=['A CLOCK THAT CAN’T BE CONTINUOUS','“SOME GENUINE CUTS”']
+    A2=['1 in 7.5 trillion','“Clickbait”','A mod he didn’t know about'];B2=['Time missing from the videos','Some cuts were real']
     def draw(s,c,t,d):
         bg(c,'neutral',t);dust(c,t,a=.5);p=t/max(d,.1);hx,hy=handheld(t,.5);n=s.n
-        for j,(yr,L,col,look) in enumerate((('2020',s.A2,RED,'case'),('2026',s.B2+['“A MOD.”'] if 0 else [s.B2[0],'IT WAS A SCREENSHOT MOD',s.B2[1]],GRN,'def'))):
+        for j,(yr,L,col,look) in enumerate((('2020',s.A2,RED,'case'),('2026',s.B2+['“A MOD.”'] if 0 else [s.B2[0],'A screenshot mod',s.B2[1]],GRN,'def'))):
             on=n+1 if j==0 else {3:2,4:3}.get(n,0)
             with plane(c,Cam(hx,hy,40*p),(-470 if j==0 else 470,0,0),(0,7 if j==0 else -7,0)):
                 c.drawRoundRect(skia.Rect.MakeXYWH(-430,-400,860,800),16,16,paint(0xFF14171C,.94));text(c,yr,0,-250,'big',170,INK if on or j==0 else MUT,1 if on else .3,.5,sh=12)
@@ -552,7 +552,7 @@ class TWO(Shot):
 class Credits(Shot):
     tr='fade'
     def __init__(s): s.dur=48;s.sfx=None
-    L=[('h','HE CALLED IT UNCUT. THE GAME KEPT A CLOCK.'),('',''),('h2','INVESTIGATIONS CREDITED'),('','Minecraft Speedrunning Team (Geosquare and others) · MinecrAvenger · danhem9'),('','Dart Spark, Fanda and team: “Dream’s ‘UNCUT’ Manhunts Are a Lie” · dartjs.com/joltcracker'),('','masterwyatt · scriptline · reefwon · Cheeseburger · Patches · Trash Bandit Files'),('','Stand-up Maths · Karl Jobst · Christopher Norton · repeater64'),('','Internet Anarchist: “The Never-Ending Downfall of Dream”'),('',''),('h2','DREAM’S SIDE, IN HIS OWN WORDS'),('','Statement of May 30, 2021, via PC Gamer and Happy Mag'),('','“The Truth” (2023), via Dexerto · “How Minecraft Manhunt is Made” (2026), via Dexerto'),('','Reddit reply of October 10, 2026 · WIRED interview (2023), via Patches'),('',''),('h2','DOCUMENTS'),('','Dream Investigation Results · Critique of Dream Investigation Results · Response to Critique'),('','Wikipedia · Guinness World Records · Know Your Meme'),('',''),('h2','OUR OWN WORK'),('','4,587 published readings recomputed · 4 billion runs simulated · 46 clock breaks found independently'),('','We checked the published data, not every frame of the original recordings.'),('',''),('h2','IMAGES'),('','Stills and thumbnails belong to their creators and are shown for commentary and criticism.'),('','Minecraft textures © Mojang Studios. Not an official Minecraft product.'),('',''),('h2','MUSIC'),('','Scott Buckley (www.scottbuckley.com.au) and Kevin MacLeod (incompetech.com). Released under CC BY 4.0'),('','{MUSIC}'),('',''),('','Narrated with a synthetic voice.'),('','Dream has not been found by any court or by Mojang to have done anything unlawful.'),('','He was not contacted for this film. If something here is wrong, it will be corrected.')]
+    L=[('h','THE DREAM INVESTIGATION'),('',''),('h2','INVESTIGATIONS CREDITED'),('','Minecraft Speedrunning Team (Geosquare and others) · MinecrAvenger · danhem9'),('','Dart Spark, Fanda and team: “Dream’s ‘UNCUT’ Manhunts Are a Lie” · dartjs.com/joltcracker'),('','masterwyatt · scriptline · reefwon · Cheeseburger · Patches · Trash Bandit Files'),('','Stand-up Maths · Karl Jobst · Christopher Norton · repeater64'),('','Internet Anarchist: “The Never-Ending Downfall of Dream”'),('',''),('h2','DREAM’S SIDE, IN HIS OWN WORDS'),('','Statement of May 30, 2021, via PC Gamer and Happy Mag'),('','“The Truth” (2023), via Dexerto · “How Minecraft Manhunt is Made” (2026), via Dexerto'),('','Reddit reply of October 10, 2026 · WIRED interview (2023), via Patches'),('',''),('h2','DOCUMENTS'),('','Dream Investigation Results · Critique of Dream Investigation Results · Response to Critique'),('','Wikipedia · Guinness World Records · Know Your Meme'),('',''),('h2','OUR OWN WORK'),('','4,587 published readings recomputed · 4 billion runs simulated · 46 clock breaks found independently'),('','We checked the published data, not every frame of the original recordings.'),('',''),('h2','IMAGES'),('','Stills and thumbnails belong to their creators and are shown for commentary and criticism.'),('','Minecraft textures © Mojang Studios. Not an official Minecraft product.'),('',''),('h2','MUSIC'),('','Scott Buckley (www.scottbuckley.com.au) and Kevin MacLeod (incompetech.com). Released under CC BY 4.0'),('','{MUSIC}'),('',''),('','Narrated with a synthetic voice.'),('','Dream has not been found by any court or by Mojang to have done anything unlawful.'),('','He was not contacted for this film. If something here is wrong, it will be corrected.')]
     def draw(s,c,t,d):
         c.clear(0xFF050506);bg(c,'neutral',t,.5);hh=sum({'h':130,'h2':74}.get(k,50) for k,_ in s.L);y=H*.62-(t/(d-3.5))*(hh+H*.10)*1.0
         for k,x in s.L:

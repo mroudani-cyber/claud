@@ -134,10 +134,16 @@ class Card3(Thing):
         if k=='S' and c.hud: s.ends=s.d*.42+.8
         sg=1 if s.r.random()<.5 else -1;flat=s.st['kind']=='flat'
         for i,(fr,x,y,z,ro) in enumerate(c.poses):
-            n_=len(c.poses);fw=max(1920/z*u*1.12,min(s.c.w*u*1.02,1920/z*u*1.5) if i==0 and not scr else 0)*((1.42 if n_>1 else 1.26) if i==0 else 1.04)*(1 if not scr else 1.12)*(1.45 if s.crt and i==0 else (1.55 if isinstance(c,C.Photo) else 1.32) if scr and i==0 and s.sc.name=='cinema' else 1)
+            n_=len(c.poses);fw=max(1920/z*u*1.12,min(s.c.w*u*1.02,1920/z*u*1.5) if i==0 and not scr else 0)*((1.42 if n_>1 else 1.26) if i==0 else .84 if k=='D' and not scr else 1.04)*(1 if not scr else 1.12)*(1.45 if s.crt and i==0 else (1.55 if isinstance(c,C.Photo) else 1.32) if scr and i==0 and s.sc.name=='cinema' else 1)
+            yw=pt=0.
+            if k in('D','P','R','Q') and not scr and n_>1 and i==0:                    # papers are not all read the same way: from far, along a line, down the page, or low across it
+                va=(s.sc.seed+int(s.t0*7)+len(s.sc.th)*2)%4;x1,y1=c.poses[1][1:3]
+                if va==1: fw*=.62;x,y=x1-s.chh*.42*sg,y1-s.chh*.05;yw,pt=9,-3
+                elif va==2: fw*=.66;x,y=x1*.6,y1-s.chh*.40;yw,pt=-7,3
+                elif va==3: fw*=.88;x,y=x1,y1+s.chh*.16;yw,pt=6,11
             if len(c.poses)>1 and fr<.06: fr=fr+(.0 if i==0 else .05)
             lx,ly=max(0,s.cw/2-fw/u/2),max(0,s.chh/2-fw/u*.28)+.10*fw/u;x,y=(clamp(x,-lx,lx),clamp(y,-ly,ly)) if not scr else (x,y)      # never look past the edge of the sheet
-            s.pose(fr,x*u,-y*u,fw,sg*((15 if i==0 else 5) if not flat else 3)*(1 if not scr else .8),(-2 if i==0 else 1) if not flat else 12-5*i,-sg*(1.2 if i==0 else .6),.20 if n_==1 and s.sc.name!='cinema' else .30 if n_==1 else .10,0)
+            s.pose(fr,x*u,-y*u,fw,sg*((15+yw if i==0 else 5) if not flat else 3+yw*.6)*(1 if not scr else .8),(-2+pt if i==0 else 1) if not flat else 12-5*i+pt*.6,-sg*(1.2 if i==0 else .6),.20 if n_==1 and s.sc.name!='cinema' else .30 if n_==1 else .10,0)
     def rect(s): return s.P+s.N*.03,s.N,s.cw*s.u,s.chh*s.u
     def items(s,t):
         t-=s.t0;lim=min(s.ends,s.d+.5)
@@ -159,7 +165,7 @@ class Card3(Thing):
             if u0<=0: return I
             e=out(u0/.5,3);lz=(1-e)*.16*s.st['w'];al=clamp(u0/.16)
             if not hang: w,h=s.c.w*s.u,s.c.h*s.u;I.append(s.quad(shade(s.g),w*.018+lz*.3,-h*.035-lz*.5,w*(1.16+.2*(1-e)),h*(1.20+.2*(1-e)),.008,kind=3,a=.72*al*(.4+.6*e),dw=0,pr=.0))
-            I.append(s.quad(s.tx,0,0,s.cw*s.u,s.chh*s.u,.03+lz+.0025*(s.st['ix'] if s.st['kind']=='flat' else 0) if not hang else 0,kind=0,a=al,gain=1.,back=.05 if hang else .02,pr=.02))
+            I.append(s.quad(s.tx,0,0,s.cw*s.u,s.chh*s.u,.03+lz+.0025*(s.st['ix'] if s.st['kind']=='flat' else 0) if not hang else 0,kind=0,a=al,gain=.62 if s.sc.name=='study' and type(s.o).__name__ in('D','P','R','Q') else 1.,back=.05 if hang else .02,pr=.02))
             if hang:
                 if not hasattr(s,'wire'): s.wire=s.T(np.full((4,4,4),(26,24,22,255),np.uint8))
                 top=s.sc.ceil-s.P[2]-s.c.h*s.u/2

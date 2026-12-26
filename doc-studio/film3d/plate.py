@@ -35,7 +35,7 @@ def load(n):
     ok=cv2.GaussianBlur((M[ry,rx]==0).astype(np.float32),(0,0),3)[...,None]*np.clip(1.25-ds/90,0,1)[...,None];mir=A8[ry,rx].astype(np.float32);mir=cv2.blur(mir,(3,3));b2=lo_*(1-ok)+mir*ok;k=cv2.GaussianBlur(M.astype(np.float32),(0,0),1.2)[...,None];b2=b2*k+A8*(1-k)
     return a,d,b2.astype(np.uint8),cv2.resize(cv2.GaussianBlur(bd,(0,0),2),(800,450))
 F1='''#version 330
-in vec2 U;out vec4 c;uniform sampler2D C;uniform sampler2D D;uniform sampler2D G;uniform sampler2D GD;uniform sampler2D T1;uniform sampler2D T2;
+in vec2 U;out vec4 c;uniform sampler2D C;uniform sampler2D D;uniform sampler2D G;uniform sampler2D GD;uniform sampler2D T1;uniform sampler2D T2;uniform sampler2D M;
 uniform vec3 cam;uniform vec2 at;uniform float s0,A,dim,roll;uniform vec3 haze;uniform float hz;uniform vec4 r1,r2;uniform vec4 t1,t2;uniform vec3 gr;
 vec2 P(float s,vec2 q){return at+cam.xy*(s-s0)+q*cam.z*(1.-A*s)/(1.-A*s0);}
 float Hh(vec2 p){return textureLod(D,vec2(p.x,1.-p.y),0.).r;}
@@ -49,8 +49,8 @@ void main(){vec2 q=U-.5;q.y*=.5625;float cr=cos(roll),sr=sin(roll);q=vec2(q.x*cr
  else{z=.2;for(int i=0;i<4;i++){p=P(z,q);z=textureLod(GD,vec2(p.x,1.-p.y),0.).r;}col=texture(G,vec2(p.x,1.-p.y)).rgb;}
  col*=gr*dim*mix(.80,1.06,smoothstep(0.,.8,z));col=mix(col,haze,hz*(1.-z)*(1.-z));float ze=z;
  // the words, each at its own distance
- vec4 w=word(T1,r1,P(t1.x,q));float k=1.-smoothstep(t1.x-.012,t1.x+.012,z);w*=k*t1.y;col=col*(1.-w.a)+w.rgb*t1.z;if(w.a>.35)ze=t1.x;
- w=word(T2,r2,P(t2.x,q));k=1.-smoothstep(t2.x-.012,t2.x+.012,z);w*=k*t2.y;col=col*(1.-w.a)+w.rgb*t2.z;if(w.a>.35)ze=t2.x;
+ vec4 w=word(T1,r1,P(t1.x,q));float k=hit?1.-smoothstep(.35,.65,textureLod(M,vec2(p.x,1.-p.y),0.).r):1.;w*=k*t1.y;col=col*(1.-w.a)+w.rgb*t1.z;if(w.a>.35)ze=t1.x;
+ w=word(T2,r2,P(t2.x,q))*t2.y;col=col*(1.-w.a)+w.rgb*t2.z;if(w.a>.35)ze=t2.x;
  c=vec4(col,ze);}'''
 F2='''#version 330
 in vec2 U;out vec4 c;uniform sampler2D C;uniform sampler2D T3;uniform float hf,B,t,dust,ta,lum;uniform vec2 px;uniform vec4 r3;uniform vec2 dr;
@@ -128,7 +128,8 @@ class PlateScene:
         near=d>np.percentile(d,62);yy,xx=np.mgrid[0:450,0:800];w=(d**2)*np.exp(-(((xx-400)/330)**2+((yy-235)/210)**2));cx,cy=(w*xx).sum()/w.sum()/800,1-(w*yy).sum()/w.sum()/450;s.hs=float((w*d).sum()/w.sum());s.at=np.array(P.get('at') or (lerp(.5,cx,.45),lerp(.5,cy,.35)))
         sg=P.get('dir') or (1 if s.seed%2 else -1);s.sg=sg;mv=P.get('move') or ['push','slide','back','arc'][s.seed%4];s.mv=mv
         s.z0,s.z1={'push':(.92,.72),'slide':(.84,.80),'back':(.70,.88),'arc':(.86,.74)}[mv];s.c0,s.c1={'push':(.016,-.016),'slide':(.075,-.062),'back':(-.03,.022),'arc':(.055,-.045)}[mv];s.y0,s.y1={'push':(.0,.012),'slide':(.012,.0),'back':(-.03,.015),'arc':(-.04,.022)}[mv]
-        s.ro=P.get('roll',r.uniform(.4,1.3)*sg);s.w=None;s.t0=P.get('t',0.);s.dim=P.get('dim',.80)
+        s.hb=float(np.percentile(d,18));s.hb=min(s.hb,s.hs-.18);sep=clamp(.026+.014*s.d,.040,.085);k=sep*(s.z0+s.z1)/2/(abs(s.c1-s.c0)*(s.hs-s.hb));m_=(s.c0+s.c1)/2;s.c0,s.c1=[clamp((c-m_)*k,-.10,.10) for c in(s.c0,s.c1)];s.sep=sep
+        s.ro=P.get('roll',r.uniform(.4,1.3)*sg);s.w=None;s.tm=None;s.t0=P.get('t',0.);s.dim=P.get('dim',.80)
         if P.get('key'):
             v=P.get('v');fm=P.get('fmt','{:,.0f}');s.val=(lambda k:fm.format(v*k)) if v is not None and P.get('how')=='count' else None
             s.w=Word(P['key'],P['style'],P['how'],300,P.get('track',{'ui':-.02,'osw':.02,'fine':-.01}.get(P['style'],0)));s.place();s.tw=g.x.texture((s.w.W,s.w.H),4);s.tw.swizzle='BGRA';s.tw.repeat_x=s.tw.repeat_y=False
@@ -144,42 +145,71 @@ class PlateScene:
         A=lerp(.17,.29,e) if s.z1<s.z0 else lerp(.31,.20,e);cx=s.sg*lerp(s.c0,s.c1,e)+m(.7);cy=lerp(s.y0,s.y1,e)+m(.9);far=1/(1-A*s.hs);mx=max(s.hs,1-s.hs);z=min(z,(.985-2*max(abs(cx),abs(cy))*mx)/far)/(1+.022*abs(s.ro))
         at=s.at.copy();H2=z*far*.5*(1+.022*abs(s.ro));lx,ly=H2+abs(cx)*mx+.006,H2+abs(cy)*mx+.006;at=np.array([clamp(at[0],min(lx,.5),max(1-lx,.5)),clamp(at[1],min(ly,.5),max(1-ly,.5))]);return A,cx,cy,z,at
     def place(s):
-        """where the word is easy to read, and really tucked behind something"""
-        P=s.P;d=s.dm;t=s.a+min(s.d*.62,s.t0+s.w.end+.2);best=None;w=s.w;asp=(w.H/w.W)*(16/9);iw=w.w/w.W;ih=(w.up+w.dn)/w.H;im=cv2.resize(load(P['pic'])[0],(800,450),interpolation=cv2.INTER_AREA);L=im.astype(np.float32).mean(2)/255;G=np.abs(cv2.Laplacian(cv2.GaussianBlur(L,(0,0),1.5),cv2.CV_32F));G=cv2.blur(G,(9,9))
-        cap=P.get('size') or clamp(.060*len(w.txt)+.05,.22,.50);cap=min(cap,.30/((w.up+w.dn)/w.w*16/9));hz=sorted({clamp(s.hs-.14,.08,.9),clamp(s.hs-.07,.08,.9),clamp(s.hs+.06,.1,.95),clamp(s.hs-.26,.06,.9),clamp(s.hs-.38,.05,.9),.5*s.hs,float(np.percentile(d,55))+.04})
-        for ht in P.get('ht') and [P['ht']] or hz:
-            c,z=s.view(ht,t);bx=None
-            if P.get('item'): ip=P.get('ipos',(.23*s.sg,-.13));ik=P.get('isize',.26);bx=(c[0]+ip[0]*z,c[1]+ip[1]*z,ik*z*.5,ik*z*.5*16/9)
-            W=cap*z/iw;Hh=W*asp;ww,hh=W*iw,Hh*ih
-            for fx in(-.26,-.20,-.14,-.07,0,.07,.14,.20,.26):
-                for fy in(-.10,-.04,.02,.08,.14,.20,.26,.31):
-                    if P.get('pos'): fx,fy=P['pos']
-                    if abs(fx)+cap/2>.455 or fy+hh/z/2>.43: continue
-                    x,y=c+np.array([fx,fy])*z;X0,X1,Y0,Y1=[int(v) for v in((x-ww/2)*800,(x+ww/2)*800,(1-y-hh/2)*450,(1-y+hh/2)*450)]
-                    if X0<2 or Y0<2 or X1>797 or Y1>447: continue
-                    q=d[Y0:Y1,X0:X1]>ht+.012;oc=float(q.mean());n=max(2,len(w.txt.replace(' ','')));col=max(float(b.mean()) for b in np.array_split(q,n,1));lo=float(q[:max(1,len(q)//2)].mean());v=~q;bl=L[Y0:Y1,X0:X1];top=float(q[:max(1,int(len(q)*.62))].mean());sc=-abs(oc-.08)*3.0-max(0,col-.22)*9-top*7-(9 if bx and x-ww/2<bx[0]+bx[2] and x+ww/2>bx[0]-bx[2] and y-hh/2<bx[1]+bx[3] and y+hh/2>bx[1]-bx[3] else 0)-float(G[Y0:Y1,X0:X1][v].mean() if v.any() else 9)*16-float(bl[v].std() if v.any() else 1)*1.4-max(0,float(bl[v].mean() if v.any() else 1)-.55)*1.6-float((np.abs(d[Y0:Y1,X0:X1]-ht)<.035).mean())*2.2-abs(fx)*.6-abs(fy-.12)*.8-(.5 if oc<.02 else 0)
-                    if best is None or sc>best[0]: best=(sc,ht,x,y,W,Hh,oc,col,float(bl[v].mean()) if v.any() else .5)
-        if best is None: best=(-9,.9,*s.view(.9,t)[0],cap*.8,cap*.8*asp,0,0,.5)
-        _,s.ht,x,y,W,Hh,s.oc,s.co,bl=best;s.rc=(x,y,W,Hh);s.ink=P.get('ink') or (0.05 if bl*s.dim>.60 else 1.)
+        """one rule for every word: it stands behind something solid, a little of it is hidden, every letter can be read, and it never leaves the frame"""
+        P,w,d=s.P,s.w,s.dm;w.draw(99.);al=cv2.resize(w.buf[...,3],(240,max(24,int(240*w.H/w.W))),interpolation=cv2.INTER_AREA).astype(np.float32)/255;w.done=False;w.buf[:]=0;ah,aw=al.shape
+        asp=(w.H/w.W)*(16/9);iw=w.w/w.W;ih=(w.up+w.dn)/w.H;ed=[int((w.pad+x)/w.W*aw) for x in(*w.X,w.w)];lt=[(max(0,p),max(p+1,q)) for p,q,c in zip(ed[:-1],ed[1:],w.txt) if c!=' '];rw=np.where(al.max(1)>.1)[0];r0,r1=rw[0],rw[-1]+1;rm=r0+int((r1-r0)*.45)
+        im=cv2.resize(load(P['pic'])[0],(800,450),interpolation=cv2.INTER_AREA);L=im.astype(np.float32).mean(2)/255;G=cv2.blur(np.abs(cv2.Laplacian(cv2.GaussianBlur(L,(0,0),1.5),cv2.CV_32F)),(9,9))
+        cap=P.get('size') or clamp(.060*len(w.txt)+.05,.22,.50);cap=min(cap,.30/((w.up+w.dn)/w.w*16/9));T=[min(s.a+s.t0+.15,s.e-.1),s.e-.04];T.insert(1,(T[0]+T[1])/2);V={};D9,E9=cv2.dilate(d,np.ones((7,7))),cv2.erode(d,np.ones((7,7)));cr=(D9-E9>.11);tot=al.sum()
+        def view(h,i):
+            if (h,i) not in V: V[h,i]=s.view(h,T[i])
+            return V[h,i]
+        def sl(M,x,y,W_,H_):
+            """the part of a map that lies under the word's box"""
+            A_=np.float32([[W_*800/aw,0,(x-W_/2)*800],[0,H_*450/ah,(1-y-H_/2)*450]]);return cv2.warpAffine(M,A_,(aw,ah),flags=cv2.INTER_LINEAR|cv2.WARP_INVERSE_MAP,borderMode=cv2.BORDER_REPLICATE)
+        best=None;free=None
+        for kc in(1.,.86,.72):
+            if best and best[0]>-2.2: break
+            for f in P.get('ht') and [None] or (.45,.6,.75,.88):
+                ht=P.get('ht') or s.hb+f*(s.hs-s.hb);Q=cv2.morphologyEx((d>ht+.03).astype(np.uint8),cv2.MORPH_OPEN,np.ones((13,13)));Q=cv2.morphologyEx(Q,cv2.MORPH_CLOSE,np.ones((9,9)));bad=(cv2.morphologyEx(Q,cv2.MORPH_GRADIENT,np.ones((3,3)))>0)&~cr;Qf,Bf=Q.astype(np.float32),bad.astype(np.float32);c,z=view(ht,1);W=cap*kc*z/iw;Hh=W*asp;ww,hh=W*iw,Hh*ih;ho=float(d[Q>0].mean()) if Q.any() else s.hs
+                for fx in np.arange(-.27,.271,.045):
+                    for fy in np.arange(-.12,.34,.035):
+                        if P.get('pos'): fx,fy=P['pos']
+                        x,y=c+np.array([fx,fy])*z;ok=True;hid=0;col=0;top=0;soft=0
+                        for i in range(3):
+                            ci,zi=view(ht,i);sx,sy=(x-ci[0])/zi,(y-ci[1])/zi
+                            if abs(sx)+ww/zi/2>.462 or sy+hh/zi/2>.445 or sy-hh/zi/2<-.27: ok=False;break
+                        if not ok: continue
+                        O=[]
+                        for i in(0,2):
+                            ci,zi=view(ht,i);co,zo=view(ho,i);k=zo/zi;xo,yo=co+(np.array([x,y])-ci)*k;q=sl(Qf,xo,yo,W*k,Hh*k)*al;O.append(q.sum()/tot);col=max(col,max(q[:,p:r].sum()/max(al[:,p:r].sum(),1) for p,r in lt));top=max(top,q[r0:rm].sum()/max(al[r0:rm].sum(),1));soft=max(soft,sl(Bf,xo,yo,W*k,Hh*k)[r0:r1].mean())
+                        n,oc=min(O),max(O);v=(al>.3)&(sl(Qf,x,y,W,Hh)<.5);bl=sl(L,x,y,W,Hh)[r0:r1];g=float(sl(G,x,y,W,Hh)[r0:r1].mean());mb=float(bl.mean());leg=-g*18-float(bl.std())*1.8-max(0,mb-.55)*2-abs(fx)*.5-abs(fy-.10)*.7-(1-kc)*2.5
+                        sc=leg-max(0,.045-n)*60-max(0,oc-.15)*14-max(0,col-.38)*9-max(0,top-.05)*9-soft*110
+                        if best is None or sc>best[0]: best=(sc,ht,x,y,W,Hh,oc,col,mb,Q,n,soft)
+                        fl=leg-oc*14-abs(abs(fx)-.05)*.3
+                        if free is None or fl>free[0]: free=(fl,ht,x,y,W,Hh,0,0,mb,Q*0,0,0,fx,fy,ww/z,hh/z)
+                    if P.get('pos'): break
+        s.behind='figure'
+        if best is None or P.get('item') or best[0]<-2.6:          # nothing solid in this picture: a turning game item takes that place
+            s.behind='item';_,ht,x,y,W,Hh,_,_,mb,Q,_,_,fx,fy,wz,hz_=free;P.setdefault('item','ender_eye');best=free;ik=P.get('isize',.185);it=spin(item(P['item'],320),.5)[...,3];it=it.astype(np.float32)/255;bi=None;cc,zc=view(.93,1);cw,zw=view(ht,1)
+            for sd in(1,-1):
+                for u_ in np.arange(-.02,.10,.02):
+                    for v_ in np.arange(.02,.16,.02):
+                        jx=fx+sd*(wz/2+u_);jy=fy-hz_/2-v_+.02;kw=ik*1.3
+                        if abs(jx)+ik*.55>.475 or jy-ik*.55*16/9<-.47 or (jx-ik*.6<-.02 and jy-ik*.5*16/9<-.29): continue
+                        x0,x1=(jx-kw/2-(fx-wz/iw/2))/(wz/iw)*aw,(jx+kw/2-(fx-wz/iw/2))/(wz/iw)*aw;Hz=wz/iw*asp;y0,y1=((fy+Hz/2)-(jy+kw*8/9))/Hz*ah,((fy+Hz/2)-(jy-kw*8/9))/Hz*ah
+                        m=cv2.warpAffine(it,np.float32([[(x1-x0)/it.shape[1],0,x0],[0,(y1-y0)/it.shape[0],y0]]),(aw,ah))*al;c_=m.sum()/tot;lm=max(m[:,p:r].sum()/max(al[:,p:r].sum(),1) for p,r in lt);sc=-abs(c_-.06)*20-max(0,lm-.42)*8-(.15 if sd!=s.sg else 0)
+                        if bi is None or sc>bi[0]: bi=(sc,jx,jy,c_,lm)
+            s.ip=bi[1:3] if bi else (.27*s.sg,-.12);best=(best[0],ht,x,y,W,Hh,bi[3] if bi else 0,bi[4] if bi else 0,mb,Q,0,0)
+        s.score,s.ht,x,y,W,Hh,s.oc,s.co,bl,Q=best[:10];s.rc=(x,y,W,Hh);s.ink=P.get('ink') or (0.05 if bl*s.dim>.60 else 1.);s.tm=s.e_.up((cv2.GaussianBlur(Q.astype(np.float32),(0,0),.8)*255).astype(np.uint8),False)
     def zbuf(s): return np.frombuffer(s.e_.fa.read(components=4,dtype='f2'),np.float16).reshape(s.g.h,s.g.w,4)[::-1,:,3].astype(np.float32)
     def frame(s,t,**k):
         g,x,e=s.g,s.g.x,s.e_;u=t-s.a;A,cx,cy,z,at=s.cam(t);p=e.p1;f=lambda P,n,v:P.__setitem__(n,v) if n in P else None;x.disable(mg.DEPTH_TEST);x.disable(mg.BLEND)
         for i,n in enumerate(('C','D','G','GD')): s.tx[i].use(i);f(p,n,i)
-        f(p,'T1',4);f(p,'T2',5);e.no.use(4);e.no.use(5);f(p,'t1',(.5,0.,1.,0.));f(p,'t2',(.5,0.,1.,0.));f(p,'r1',(0,0,1,1));f(p,'r2',(0,0,1,1));hf=s.hs
+        f(p,'T1',4);f(p,'T2',5);f(p,'M',6);(s.tm or e.no).use(6);e.no.use(4);e.no.use(5);f(p,'t1',(.5,0.,1.,0.));f(p,'t2',(.5,0.,1.,0.));f(p,'r1',(0,0,1,1));f(p,'r2',(0,0,1,1));hf=s.hs
         if s.w:
             tw=u-s.t0
             if s.w.draw(tw,s.val): s.tw.write(s.w.buf)
             s.tw.use(4);x_,y_,W,Hh=s.rc
             if s.w.how=='slide': x_+=(1-out(clamp((tw+.12)/.8),3))*(s.at[0]-x_)*1.0
-            f(p,'r1',(x_,y_,W,Hh));f(p,'t1',(s.ht,clamp((tw+.12)/.25),2.1*s.ink if s.ink<.5 else 2.55,0.));q=ss(clamp((tw-.05)/.7));hf=lerp(s.hs,lerp(s.hs,s.ht,.80),q) if s.P.get('rack',1) else s.hs
+            f(p,'r1',(x_,y_,W,Hh));f(p,'t1',(s.ht,clamp((tw+.12)/.25)*(1-ss(clamp((t-s.e+.02)/.20))),2.1*s.ink if s.ink<.5 else 2.55,0.));q=ss(clamp((tw-.05)/.7));hf=lerp(s.hs,lerp(s.hs,s.ht,.80),q) if s.P.get('rack',1) else s.hs
         else: hf=lerp(s.P.get('hf',.15),s.hs,ss(clamp((u-.10)/.8)))
         if s.P.get('item'):
-            a=spin(s.it,u*1.5+.5);s.ti.write(a);s.ti.use(5);h=.93;c,z_=s.view(h,t);ix,iy=s.P.get('ipos',(.23*s.sg,-.13));k=s.P.get('isize',.26);en=out(clamp((u+.05)/.7),3);f(p,'r2',(c[0]+ix*z_,c[1]+(iy+.012*math.sin(t*1.7)-(1-en)*.5)*z_,k*z_*1.3,k*z_*1.3*16/9));f(p,'t2',(h,1.,1.0,0.))
+            a=spin(s.it,.42*math.sin(u*1.1+.4)*(1 if s.w else 1)+(1-out(clamp((u-s.t0+.6)/1.1),3))*4.);s.ti.write(a);s.ti.use(5);h=.93;c,z_=s.view(h,t);ix,iy=getattr(s,'ip',(.23*s.sg,-.13));k=s.P.get('isize',.185);en=out(clamp((u-s.t0+.55)/.7),3);f(p,'r2',(c[0]+ix*z_,c[1]+(iy+.012*math.sin(t*1.7)-(1-en)*.5)*z_,k*z_*1.3,k*z_*1.3*16/9));f(p,'t2',(h,1.,1.0,0.))
         f(p,'cam',(cx,cy,z));f(p,'at',tuple(at));f(p,'s0',s.hs);f(p,'A',A);f(p,'dim',s.dim);f(p,'roll',math.radians(s.ro*(1-.5*clamp(u/s.d))));f(p,'haze',tuple(s.P.get('haze',(.34,.40,.46))));f(p,'hz',s.P.get('hz',.07));f(p,'gr',tuple(s.P.get('gr',(1.03,1.,.95))))
         e.fa.use();e.v1.render(mg.TRIANGLE_STRIP);e.fb.use();p=e.p2;e.a.use(0);f(p,'C',0);f(p,'T3',1);f(p,'hf',hf);f(p,'B',s.P.get('blur',20.)*g.h/1080);f(p,'px',(1/g.w,1/g.h));f(p,'t',float(u+s.seed*3.1));f(p,'dust',s.P.get('dust',.5));f(p,'dr',(cx*1.2,cy*1.2))
-        if s.cap: s.cap[0].use(1);w,h=s.cap[1:];cu=u-s.P.get('ct',.45);f(p,'r3',(.0396,.105,w,h));f(p,'ta',ss(clamp(cu/.35)));f(p,'lum',2.3)
+        if s.cap: s.cap[0].use(1);w,h=s.cap[1:];cu=u-s.P.get('ct',.45);f(p,'r3',(.0396,.105,w,h));f(p,'ta',ss(clamp(cu/.35))*(1-ss(clamp((t-s.e+.02)/.20))));f(p,'lum',2.3)
         else: e.no.use(1);f(p,'ta',0.);f(p,'r3',(2,2,1,1));f(p,'lum',1.)
         e.v2.render(mg.TRIANGLE_STRIP);return np.frombuffer(e.fb.read(components=4,dtype='f2'),np.float16).reshape(g.h,g.w,4)[::-1,:,:3].astype(np.float32)
     def src(s,t): return s.P.get('src',''),t-s.a
     def free(s):
-        for k in(*s.tx,getattr(s,'tw',None),getattr(s,'ti',None),s.cap and s.cap[0]): k and k.release()
+        for k in(*s.tx,s.tm,getattr(s,'tw',None),getattr(s,'ti',None),s.cap and s.cap[0]): k and k.release()

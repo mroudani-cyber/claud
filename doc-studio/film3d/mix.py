@@ -38,7 +38,7 @@ def build(limit=None):
         elif how=='hit': hush(a-1.1,a-.02,a-.01,.10)
     for q in S:                                                            # the music holds its breath before the big words
         s=q['o'];k=type(s).__name__
-        if getattr(s,'style',None)=='slam' or (k=='HIST' and s.m=='gap') or (k=='R' and s.k=='disguise') or (k=='FALL' and s.m=='land') or (k=='MATCH' and s.done) or (k=='CLOCK' and s.m=='boat') or getattr(s,'say','').startswith('came out at one'): hush(q['a']-.9,q['a']+.1,q['a']+1.8,.10)
+        if getattr(s,'style',None)=='slam' or (k=='HIST' and s.m=='gap') or (k=='R' and s.k=='disguise') or (k=='FALL' and s.m=='land') or (k=='MATCH' and s.done) or (k=='CLOCK' and s.m=='boat') or getattr(s,'say','').startswith('was one in seven'): hush(q['a']-.9,q['a']+.1,q['a']+1.8,.10)
     out=np.stack([vo,vo],1)+mu*du[:,None];out[-int(.5*SR):]*=np.linspace(1,0,int(.5*SR))[:,None];out[:int(15.4*SR)]=0
     import scipy.io.wavfile as w;raw=H/'out/raw.wav';w.write(raw,SR,(out/np.abs(out).max()*.95).astype(np.float32));m=subprocess.run(['ffmpeg','-hide_banner','-nostats','-i',str(raw),'-af','ebur128','-f','null','-'],capture_output=True,text=True).stderr;I=float(m.split('Integrated loudness:')[1].split('I:')[1].split('LUFS')[0])
     subprocess.run(['ffmpeg','-y','-v','error','-i',str(raw),'-af',f'volume={-14.2-I:.2f}dB,aresample=192000,alimiter=limit=0.82:attack=4:release=90:level=false,aresample={SR}','-c:a','pcm_s16le',str(H/'out/mix.wav')],check=True);print('mix',TT)
