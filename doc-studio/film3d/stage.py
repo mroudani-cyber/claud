@@ -247,7 +247,7 @@ class Rain3(Thing):
         if k=='ITEMS':
             s.L=dict(goal=['ender_eye'],two=['ender_pearl','blaze_rod'],blaze=['blaze_rod'])[s.o.m];s.lab=[]
             for n in s.L: a,_,_,_=K.word({'ender_eye':'eyes of ender open the final door','ender_pearl':'ENDER PEARL','blaze_rod':'BLAZE ROD'}[n],'mc',150);s.lab.append((s.T(K.solid(a,0xFFF6F1E6)),a.shape[1],a.shape[0]))
-            s.pose(0,0,-.04*W_,W_*(1.1 if len(s.L)>1 else .92),10,3,-1.3);return
+            s.pose(.02*W_ if len(s.L)>1 else 0,0,-.04*W_,W_*(1.26 if len(s.L)>1 else .92),6 if len(s.L)>1 else 10,3,-1.3);return
         q=np.random.default_rng(5);s.pearl=set(q.choice(262,42,replace=False).tolist());s.P_=[(q.uniform(-1.1,1.1),q.uniform(-1.4,.9),q.uniform(0,1),q.uniform(0,6.3),q.uniform(.8,1.5)) for _ in range(262)]
         if s.many: s.fair=s.o.m=='fair';s.pose(0,0,0,W_*1.12,5,2,-.6)
         else: s.pose(0,0,0,W_*1.12,-9,2,1.3)
