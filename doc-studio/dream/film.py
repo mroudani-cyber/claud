@@ -6,8 +6,11 @@ from voice import key,VO
 H_=Path(__file__).parent;OUT=H_/'out';OUT.mkdir(exist_ok=True);SR=48000;FPS=30
 def pcm(p):
     c=Path(str(p)+'.npy')
-    if not c.exists(): r=subprocess.run(['ffmpeg','-v','error','-i',str(p),'-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True,check=True).stdout;np.save(c,np.frombuffer(r,np.float32))
-    return np.load(c)
+    if c.exists(): return np.load(c)
+    r=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',str(p),'-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True,check=True).stdout,np.float32);t=c.with_name(f'{c.stem}.{os.getpid()}.npy')
+    try: np.save(t,r);os.replace(t,c)                                        # whole or not at all: several workers may want it at once
+    except OSError: t.unlink(missing_ok=True)
+    return r
 def letters(s): return re.sub(r'[^a-z0-9]','',s.lower())
 def marks(raw,js):
     cut=[];n=0

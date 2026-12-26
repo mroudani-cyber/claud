@@ -21,7 +21,9 @@ def paint(c=INK,a=1.,**k):
 _F={'big':'anton.ttf','cond':'bebas-neue.ttf','serif':'newsreader.ttf','ital':'newsreader-i.ttf'}
 _SYS={'sans':'/usr/share/fonts/opentype/inter/Inter-SemiBold.otf','reg':'/usr/share/fonts/opentype/inter/Inter-Medium.otf','heavy':'/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf','mono':'/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-Bold.ttf'}
 @functools.lru_cache(None)
-def face(n): return skia.Typeface.MakeFromFile(str(A/_F[n] if n in _F else _SYS[n]))
+def face(n):
+    if n not in _F and not Path(_SYS[n]).exists(): return skia.Typeface.MakeFromFile(str(A/'fonts'/Path(_SYS[n]).name))
+    return skia.Typeface.MakeFromFile(str(A/_F[n] if n in _F else _SYS[n]))
 @functools.lru_cache(512)
 def font(n,s): f=skia.Font(face(n),s);f.setSubpixel(True);f.setEdging(skia.Font.Edging.kAntiAlias);return f
 def tw(s,n,z,tr=0): return font(n,z).measureText(s)+tr*max(0,len(s)-1)

@@ -6,6 +6,7 @@ from num2words import num2words
 import say as S,librosa
 m=WhisperModel('small.en',device='cpu',compute_type='int8',cpu_threads=1)
 def norm(t):
+    t=re.sub(r'(\d) +,(\d)',r'\1,\2',t);t=re.sub(r'\$(\d[\d,]*(?:\.\d+)?(?: (?:thousand|million|billion))?)',r'\1 dollars',t)
     t=t.replace('%',' percent ').replace('$','')
     def f(q):
         s=q.group().replace(',','');k=re.match(r'(\d+)(st|nd|rd|th)$',s)

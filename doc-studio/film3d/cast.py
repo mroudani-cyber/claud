@@ -1,9 +1,9 @@
 """Dream's hands in the baked rooms: they take something and hold it up."""
-import json,math,sys,subprocess,hashlib,numpy as np,cv2
+import json,math,os,sys,subprocess,hashlib,numpy as np,cv2
 from pathlib import Path
 import r3d as R3
 from kit import clamp,lerp,out
-H=Path(__file__).parent;OUT=H/'out/cast';VO=H.parent/'dream/assets/vo';FPS=24;PRE,POST=1.25,.6;BV='/tmp/claude-0/s/926879003119/scratchpad/bv/bin/python'
+H=Path(__file__).parent;OUT=H/'out/cast';VO=H.parent/'dream/assets/vo';FPS=24;PRE,POST=1.25,.6;BV=os.environ.get('BLENDER_PY','/tmp/claude-0/s/926879003119/scratchpad/bv/bin/python')
 ACT=dict(talk=(0,0),walk=(0,1.25),run=(0,-4.2))                         # metres a second, along y
 class H_:
     """a shot with an actor. kind: host | hands"""
@@ -45,13 +45,14 @@ def drive(VC,a,n,seed,gest):
         if not gs or e-gs[-1][0]>1.1: gs.append((e-.12,G[len(gs)%len(G)]))
     if gs: gs.append((max(gs[-1][0]+1.5,ws[-1][1] if ws else 0),'rest'))
     return dict(fps=FPS,o=o.round(3).tolist(),w=w.round(3).tolist(),r=r.round(3).tolist(),emph=em,gest=gs,seed=seed)
+IDS=json.loads((OUT/'ids.json').read_text()) if os.environ.get('CAST_READY') else {}      # on another computer: the figures come ready made
 def jobs(Q,VC):
     J=[]
     for q in Q:
         if q['room']!='cast': continue
         x=q['S'][0];o=x['o'];a=x['a']-PRE;n=int(math.ceil((x['e']-x['a']+PRE+POST)*FPS))+2;d=dict(kind=o.kind,n=n,item=o.item,cache=str(OUT),lag=int(PRE*FPS*.55),top=dict(nether='nether_bricks',snow='spruce_planks',desert='acacia_planks').get(o.place,'dark_oak_planks'))
         if o.kind=='host' or o.item in ACT: d['drive']=drive(VC,a,n,int(x['a']*7)%997,o.gest)
-        k=hashlib.md5((json.dumps(d,sort_keys=True)+''.join((H.parent/'cine'/f).read_text() for f in('tools.py','hands.py','export.py'))).encode()).hexdigest()[:12];d['id']=k;d['out']=str(OUT/f'{k}.npz');q['cast']=k;J.append(d)
+        k=hashlib.md5((json.dumps(dict(d,cache=''),sort_keys=True)+''.join((H.parent/'cine'/f).read_text() for f in('tools.py','hands.py','export.py'))).encode()).hexdigest()[:12];k=IDS.get(str(int(x['a']*FPS)),k);d['id']=k;d['out']=str(OUT/f'{k}.npz');q['cast']=k;J.append(d)
     return J
 def prepare(Q,VC):
     OUT.mkdir(parents=True,exist_ok=True);J=[j for j in jobs(Q,VC)];M=[j for j in J if not Path(j['out']).exists()]

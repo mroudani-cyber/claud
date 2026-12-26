@@ -273,6 +273,9 @@ def caption(b,txt,t):
     if txt not in _cap: a,_,_,_=K.word(txt,'ui',30,.01);p=np.pad(a,14);_cap[txt]=(a,cv2.GaussianBlur(p,(0,0),6))
     a,sh=_cap[txt];q=out((t-.2)/.5);x,y=76,1012;h,w=a.shape;w=min(w,1760);r=b[y-14:y+h+14,x-14:x+w+14].astype(np.float32);r*=(1-.62*q*sh[:,:w+28,None]);r[14:-14,14:-14]=r[14:-14,14:-14]*(1-a[:,:w,None]*.92*q)+a[:,:w,None]*.92*q*np.float32([226,236,240]);b[y-14:y+h+14,x-14:x+w+14]=r;return b
 PH=.70
+def mem():
+    try: return int(open('/proc/self/statm').read().split()[1])*4096
+    except OSError: return 0                                                # not Linux: there is memory enough, or the starter begins again
 class Film:
     def __init__(s,h=1080):
         s.Q,s.VC,s.MU,s.T=scenes();CA.DF=DF;CA.prepare(s.Q,s.VC);s.h=h;s.g=R3.GL(h*16//9,h);s.S={};s.win=s.g.x.texture((s.g.w,s.g.h),4,dtype='f2');s.win.filter=(R3.mg.LINEAR,R3.mg.LINEAR)
@@ -327,7 +330,7 @@ if __name__=='__main__':
         for a in range(int(sys.argv[3]),int(sys.argv[4]),L):
             b=min(a+L,int(sys.argv[4]),int(F.T*FPS));p=D/f'{a:06d}.mp4';lk=D/f'{a:06d}.lock'
             if b<=a or p.exists(): continue
-            if int(open('/proc/self/statm').read().split()[1])*4096>float(os.environ.get('MAXMEM','3.0'))*2**30: sys.exit(7)                 # fresh start: run.sh begins again
+            if mem()>float(os.environ.get('MAXMEM','3.0'))*2**30: sys.exit(7)                 # fresh start: run.sh begins again
             try: os.close(os.open(lk,os.O_CREAT|os.O_EXCL))
             except FileExistsError: continue
             t0=time.time();e=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','bgr24','-s','1280x720' if PV and not HI else '1920x1080','-r',str(FPS),'-i','-','-c:v','libx264','-preset','veryfast','-crf','20' if PV and not HI else '21' if HI else '17','-g','48','-threads','1','-vf','scale=out_color_matrix=bt709:out_range=tv','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709',str(p)+'.tmp.mp4'],stdin=subprocess.PIPE)

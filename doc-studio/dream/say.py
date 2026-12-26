@@ -24,13 +24,14 @@ if __name__=='__main__':
     n,k=int(sys.argv[1]),int(sys.argv[2]);import engines;say=engines.load(WHO,int(sys.argv[3]) if len(sys.argv)>3 else 1);idle=0
     while idle<40:
         did=0;L=[]
-        for b,i,g in jobs():                                                # always from the top: a take that failed the check comes first
+        J=jobs();J.sort(key=lambda x:(not path(x[0],x[1]).with_suffix('.try').exists(),-len(x[2]))) if WHO=='warm' else 0          # equally long lines together: nobody waits for the longest
+        for b,i,g in J:                                                     # always from the top: a take that failed the check comes first
             p=path(b,i);q=p.with_suffix('.try');a=int(q.read_text()) if q.exists() else 0
             if p.exists(): continue
             try: os.close(os.open(p.with_suffix('.lock'),os.O_CREAT|os.O_EXCL))
             except FileExistsError: continue
             L.append((b,i,g,p,a))
-            if len(L)>=(5 if WHO=='warm' else 1): break
+            if len(L)>=(int(os.environ.get('GROUP','10')) if WHO=='warm' else 1): break
         if L:
             t=time.time();T=[p.with_suffix('.tmp.wav') for *_,p,a in L];z=sum(1000*b+10*i+a for b,i,g,p,a in L);dur=say([spoken(x[2]) for x in L],z,T) if len(L)>1 else say(spoken(L[0][2]),z,T[0]);did=len(L)
             for (b,i,g,p,a),x in zip(L,T): os.replace(x,p);p.with_suffix('.lock').unlink(missing_ok=True)

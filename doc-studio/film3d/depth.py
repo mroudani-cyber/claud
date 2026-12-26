@@ -1,9 +1,12 @@
 """how far away everything in a picture is: Depth Anything V2 small (Apache 2.0) → assets/depth/<hash>.png, 0 far … 255 near"""
-import cv2,numpy as np,hashlib
+import cv2,json,os,numpy as np,hashlib
 from pathlib import Path
 H=Path(__file__).parent;OUT=H/'assets/depth';OUT.mkdir(parents=True,exist_ok=True);_n=None
-def of(im):
+IDX=OUT/'names.json';N=json.loads(IDX.read_text()) if IDX.exists() else {}
+def of(im,name=None):
+    if name and name in N and (OUT/(N[name]+'.png')).exists() and os.environ.get('CAST_READY'): return cv2.imread(str(OUT/(N[name]+'.png')),0)      # another computer: the picture may differ in the last bit, its distances do not
     a=np.ascontiguousarray(cv2.resize(im[...,:3],(910,518),interpolation=cv2.INTER_AREA));f=OUT/(hashlib.md5(a.tobytes()).hexdigest()[:16]+'.png')
+    if name and N.get(name)!=f.stem: N[name]=f.stem;t=IDX.with_suffix(f'.{os.getpid()}');t.write_text(json.dumps({**(json.loads(IDX.read_text()) if IDX.exists() else {}),**N}));t.replace(IDX)
     if f.exists(): return cv2.imread(str(f),0)
     global _n
     if _n is None:

@@ -1,6 +1,6 @@
 """The film camera: real rooms with computed light, drawn with OpenGL.
 one frame = mirror pass (wet floors) → colour+depth → lens (depth of field) → shutter (motion blur from the camera's own path) → film finish"""
-import os;os.environ.setdefault('LP_NUM_THREADS','1');os.environ.setdefault('OPENCV_IO_ENABLE_OPENEXR','1')
+import os,sys;os.environ.setdefault('LP_NUM_THREADS','1');os.environ.setdefault('OPENCV_IO_ENABLE_OPENEXR','1')
 import moderngl as mg,numpy as np,cv2,json,math,functools
 from pathlib import Path
 HERE=Path(__file__).parent;W,H=1920,1080;FOV=2*math.atan(18/28);cv2.setNumThreads(1)
@@ -14,12 +14,10 @@ uniform sampler2D T;uniform sampler2D A;uniform sampler2D B;uniform sampler2D E;
 vec3 env(vec3 d,float r){vec2 q=vec2(atan(d.x,d.y)/6.2831853+.5,.5-asin(clamp(d.z,-1.,1.))/3.1415927);return textureLod(E,q,r*6.).rgb;}
 void main(){
  vec4 t=hasT==1?texture(T,U*scale):vec4(1);if(cut==1&&t.a<.5)discard;
- vec3 a=t.rgb*tint;vec3 lm=max(texture(A,L).rgb*g0+texture(B,L).rgb*g1,vec3(.13,.10,.08)*amin*(.6+.4*dot(normalize(N),normalize(vec3(.4,-.7,.6)))));vec3 V=normalize(P-eye);vec3 n=normalize(N);if(dot(n,V)>0.)n=-n;
- float f=pow(1.-clamp(dot(-V,n),0.,1.),5.);vec3 F0=mix(vec3(.04),a,metal);float gl=1.-rough;vec3 F=F0+(max(vec3(gl),F0)-F0)*f;
- a=mix(vec3(dot(a,vec3(.3,.5,.2))),a,asat);vec3 col=a*lm*(1.-metal);float gg=dot(g0+g1,vec3(.1667));vec3 r=env(reflect(V,n),rough)*gg;
- if(wet>0.&&n.z>.9){vec2 s=gl_FragCoord.xy/vec2(textureSize(R,0))*WETK;float lum=dot(t.rgb,vec3(.333));vec2 o=(vec2(lum)-.25)*.010;r=textureLod(R,s+o,1.+rough*5.+lum*2.).rgb;F=vec3(clamp(.10+.75*f,0.,1.)*wet*(1.15-lum));}
- else r*=clamp(dot(lm,vec3(.6))+.15,0.,1.4);
- col+=r*F*spec+emit*gg*1.3;float d=length(P-eye);float k=fogk*(1.-exp(-pow(d/fogd,1.5)));col=mix(col,fogc,k);c=vec4(col*expo,1);}'''
+ vec3 a=t.rgb*tint;vec3 lm=max(texture(A,L).rgb*g0+texture(B,L).rgb*g1,vec3(.13,.10,.08)*amin*(.6+.4*dot(normalize(N),normalize(vec3(.4,-.7,.6)))));
+ a=mix(vec3(dot(a,vec3(.3,.5,.2))),a,asat);vec3 col=a*lm*(1.-metal);float gg=dot(g0+g1,vec3(.1667));
+ col+=emit*gg*1.3;                                                          // no reflections at all: nothing is computed for them
+ float d=length(P-eye);float k=fogk*(1.-exp(-pow(d/fogd,1.5)));col=mix(col,fogc,k);c=vec4(col*expo,1);}'''
 VQ='''#version 330
 in vec2 q;out vec2 U;out vec3 P;out vec2 S;uniform mat4 M;uniform vec3 o,x,y;uniform vec4 uv;uniform float flip;
 void main(){U=vec2(uv.x+(q.x*.5+.5)*uv.z,uv.y+(.5-q.y*.5)*uv.w);S=q*.5+.5;P=o+x*q.x+y*q.y;gl_Position=M*vec4(P,1);gl_ClipDistance[0]=P.z*flip+.0005;}'''
@@ -36,9 +34,11 @@ VF='#version 330\nin vec2 q;out vec2 U;void main(){U=q*.5+.5;gl_Position=vec4(q,
 FL='''#version 330
 in vec2 U;out vec4 c;uniform sampler2D C;uniform sampler2D D;uniform float focus,ap,near,far,mx;uniform vec2 px;
 float Z(vec2 u){float d=texture(D,u).r*2.-1.;return 2.*near*far/(far+near-d*(far-near));}
+const vec2 O[44]=vec2[44](OFFS);const float R[44]=float[44](RADS);
 float K(float z){return clamp(ap*(1./focus-1./z),-mx,mx);}
-void main(){float z0=Z(U),k0=abs(K(z0));vec4 s=vec4(texture(C,U).rgb,1.);float ga=2.39996;
- float r0=mx;for(int i=1;i<44;i++){float r=sqrt(float(i)/44.);float a=float(i)*ga;vec2 o=vec2(cos(a),sin(a))*r*r0;vec2 u=U+o*px;float z=Z(u);float k=abs(K(z));if(z>z0+.02*z0)k=min(k,k0*1.0);
+void main(){float z0=Z(U),k0=abs(K(z0));if(k0<.5){c=vec4(texture(C,U).rgb,0.);return;}                 // already sharp
+ vec4 s=vec4(texture(C,U).rgb,1.);float ga=2.39996;
+ float r0=mx;for(int i=1;i<44;i++){float r=R[i];vec2 o=O[i]*r0;vec2 u=U+o*px;float z=Z(u);float k=abs(K(z));if(z>z0+.02*z0)k=min(k,k0*1.0);
   float w=smoothstep(r*r0-1.,r*r0+1.,k)/(1.+k*k*.12);vec3 t=texture(C,u).rgb;w*=1.+.35*min(dot(t,vec3(.33)),4.);s+=vec4(t*w,w);}
  c=vec4(s.rgb/s.a,smoothstep(.55,1.7,max(k0,0.)));}'''
 FB='''#version 330
@@ -46,6 +46,7 @@ in vec2 U;out vec4 c;uniform sampler2D C;uniform sampler2D S;uniform sampler2D D
 void main(){float d=texture(D,U).r;vec4 h=Q*vec4(U*2.-1.,d*2.-1.,1);vec2 v=(h.xy/h.w*.5+.5-U)*amt;float L=length(v*res);
  vec3 s=vec3(0);float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;int m=int(clamp(L/3.,1.,n));if(L>res.x*.16)v*=res.x*.16/L;
  for(int i=0;i<m;i++){vec2 u=U+v*((float(i)+.5+(m>1?j:0.))/float(m)-.5);vec4 b=texture(S,u);s+=mix(texture(C,u).rgb,b.rgb,b.a);}c=vec4(s/float(m),1);}'''
+_r=[math.sqrt(i/44) for i in range(44)];FL=FL.replace('OFFS',','.join('vec2(%.7f,%.7f)'%(math.cos(i*2.39996)*r,math.sin(i*2.39996)*r) for i,r in enumerate(_r))).replace('RADS',','.join('%.7f'%r for r in _r)).replace('float ga=2.39996;','')
 def persp(fov,a,n,f): t=1/math.tan(fov/2);return np.array([[t,0,0,0],[0,t*a,0,0],[0,0,(f+n)/(n-f),2*f*n/(n-f)],[0,0,-1,0]],np.float64)
 def look(eye,tgt,roll=0,up=(0,0,1)):
     e,t=np.array(eye,float),np.array(tgt,float);f=t-e;f/=np.linalg.norm(f);u=np.array(up,float)
@@ -55,10 +56,12 @@ VS_='#version 330\nin vec2 q;out vec2 u;void main(){u=q;gl_Position=vec4(q,0.,1)
 FS_='''#version 330
 in vec2 u;out vec4 c;uniform mat4 I;uniform vec3 a,b,sun;uniform float ex;
 void main(){vec4 p=I*vec4(u,1,1),q=I*vec4(u,-1,1);vec3 d=normalize(p.xyz/p.w-q.xyz/q.w);float h=clamp(d.z,0.,1.);vec3 s=mix(b,a,smoothstep(0.,.55,h));s+=vec3(1.,.85,.6)*pow(max(dot(d,sun),0.),90.)*.5;c=vec4(s*ex,1);}'''
+def here(p):                                                                  # the project may live in another folder than the one the rooms were baked in
+    p=str(p).replace('\\','/');return str(HERE.parent/p.split('/doc-studio/',1)[1]) if '/doc-studio/' in p else p
 WILD=('day','desert','snow','mesa','nether','theend','night')
 class GL:
     def __init__(s,w=W,h=H):
-        s.w,s.h=w,h;s.x=x=mg.create_context(standalone=True,backend='egl');s.P=x.program(vertex_shader=VS,fragment_shader=FS.replace('WETK','vec2(textureSize(R,0))/vec2(%d.,%d.)'%(w,h)));s.Q=x.program(vertex_shader=VQ,fragment_shader=FQ);s.L=x.program(vertex_shader=VF,fragment_shader=FL);s.B=x.program(vertex_shader=VF,fragment_shader=FB)
+        s.w,s.h=w,h;s.x=x=mg.create_context(standalone=True,**({'backend':'egl'} if sys.platform=='linux' else {}));s.P=x.program(vertex_shader=VS,fragment_shader=FS.replace('WETK','vec2(textureSize(R,0))/vec2(%d.,%d.)'%(w,h)));s.Q=x.program(vertex_shader=VQ,fragment_shader=FQ);s.L=x.program(vertex_shader=VF,fragment_shader=FL);s.B=x.program(vertex_shader=VF,fragment_shader=FB)
         s.K=x.program(vertex_shader=VS_,fragment_shader=FS_);q=x.buffer(np.float32([-1,-1,1,-1,-1,1,1,1]).tobytes());s.vk=x.vertex_array(s.K,[(q,'2f','q')]);s.vq=x.vertex_array(s.Q,[(q,'2f','q')]);s.vl=x.vertex_array(s.L,[(q,'2f','q')]);s.vb=x.vertex_array(s.B,[(q,'2f','q')])
         T=lambda a,b,c=4,d='f2':x.texture((a,b),c,dtype=d)
         s.ct,s.dt=T(w,h),x.depth_texture((w,h));s.dt.compare_func='';s.fb=x.framebuffer([s.ct],s.dt);s.mw,s.mh=w//4,h//4;s.mt=T(s.mw,s.mh);s.fm=x.framebuffer([s.mt],x.depth_renderbuffer((s.mw,s.mh)));s.lt=T(w//2,h//2);s.fl=x.framebuffer([s.lt]);s.ot=T(w,h);s.fo=x.framebuffer([s.ot])
@@ -75,7 +78,7 @@ class GL:
         s.rooms[name]=Room(s,name);return s.rooms[name]
 class Room:
     def __init__(s,g,name):
-        s.g=g;O=HERE/f'assets/rooms/{name}';z=np.load(O/'mesh.npz');J=json.loads((O/'room.json').read_text());s.J=J;s.meta=J['meta'];s.st=J['stations'];[q.update(pos=[.08,q['pos'][1],2.10],w=1.35) for q in s.st if name=='evidence' and q['kind']=='light'];s.mats=J['mats'];M=z['M'];o=np.argsort(M,kind='stable');V,N,U,L=[z[k].reshape(-1,3,z[k].shape[1])[o].reshape(-1,z[k].shape[1]) for k in('V','N','U','L')];M=M[o];L=L.copy();L[:,1]=1-L[:,1]
+        s.g=g;O=HERE/f'assets/rooms/{name}';z=np.load(O/'mesh.npz');J=json.loads((O/'room.json').read_text());s.J=J;s.meta=J['meta'];s.st=J['stations'];[q.update(pos=[.08,q['pos'][1],2.10],w=1.35) for q in s.st if name=='evidence' and q['kind']=='light'];s.mats=J['mats'];[m.__setitem__(k,here(m[k])) for m in s.mats for k in('tex','nor') if m.get(k)];M=z['M'];o=np.argsort(M,kind='stable');V,N,U,L=[z[k].reshape(-1,3,z[k].shape[1])[o].reshape(-1,z[k].shape[1]) for k in('V','N','U','L')];M=M[o];L=L.copy();L[:,1]=1-L[:,1]
         for i in np.unique(M):                                                # things whose light did not bake
             q=np.repeat(M==i,3);l=L[q][::7];x=np.clip((l*z['LM'].shape[1]).astype(int),0,z['LM'].shape[1]-1)
             if max(float(a[x[:,1],x[:,0]].astype(np.float32).mean()) for a in z['LM'])<.0004: s.mats[i]['amin']=1.
@@ -139,7 +142,7 @@ def draw(g,sc,M,eye,mirror,back=None):
 def render(g,sc,cam1=None,shutter=.5,flt=True):
     """→ float32 rgb, linear, h×w×3.  cam = (view matrix, eye)"""
     V,eye=sc.cam;P=persp(FOV,g.w/g.h,g.near,g.far);M=P@V;x=g.x
-    if sc.wet>0 and any(sc.room.mats[i]['rough']<.5 for i in sc.room.wet):
+    if 0 and any(sc.room.mats[i]['rough']<.5 for i in sc.room.wet):
         zf=sc.room.zf;R=np.diag([1.,1,-1,1]);R[2,3]=2*zf;g.fm.use();g.fm.clear(*[c*1. for c in sc.fog[0]],1,depth=1.);x.front_face='ccw';e2=np.array([eye[0],eye[1],2*zf-eye[2]]);draw(g,sc,M@R,e2,True);g.mt.build_mipmaps();g.mt.filter=(mg.LINEAR_MIPMAP_LINEAR,mg.LINEAR);g.mt.repeat_x=g.mt.repeat_y=False
     g.fb.use();g.fb.clear(*sc.fog[0],1,depth=1.);sk=sc.room.meta.get('sky')
     if sk: x.disable(mg.DEPTH_TEST);K=g.K;g.K['I']=tuple(np.linalg.inv(P@np.block([[V[:3,:3],np.zeros((3,1))],[np.zeros((1,3)),np.ones((1,1))]])).T.ravel());K['a'],K['b'],K['sun'],K['ex']=tuple(sk[0]),tuple(sk[1]),(.48,-.62,.62),sc.expo;g.fb.depth_mask=False;g.vk.render(mg.TRIANGLE_STRIP);g.fb.depth_mask=True

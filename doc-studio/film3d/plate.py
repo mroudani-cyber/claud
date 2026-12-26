@@ -15,7 +15,7 @@ def load(n):
     a=cv2.imread(str(WEB/f'{n[1:]}.jpg')) if n[0]=='w' and n[1:].isdigit() else K.still(n)[...,:3];h,w=a.shape[:2];x0,y0,x1,y1=CROP.get(n,(0,0,1,1));a=a[int(y0*h):int(y1*h),int(x0*w):int(x1*w)];h,w=a.shape[:2];t=min(w/16,h/9);a=a[int(h/2-t*4.5):int(h/2+t*4.5),int(w/2-t*8):int(w/2+t*8)];f=1920/a.shape[1]
     a=cv2.resize(a,(1920,1080),interpolation=cv2.INTER_AREA if f<1 else cv2.INTER_LANCZOS4)
     if f>1.2: b=cv2.bilateralFilter(a,5,14,4);a=cv2.addWeighted(b,1.45,cv2.GaussianBlur(b,(0,0),2.),-.45,0)
-    d=cv2.resize(DP.of(a),(320,180),interpolation=cv2.INTER_AREA).astype(np.float32)/255;d=cv2.GaussianBlur(d,(0,0),17);d=(d-d.min())/max(.15,d.max()-d.min());return a,cv2.resize(d,(640,360),interpolation=cv2.INTER_CUBIC).clip(0,1)
+    d=cv2.resize(DP.of(a,'plate:'+n),(320,180),interpolation=cv2.INTER_AREA).astype(np.float32)/255;d=cv2.GaussianBlur(d,(0,0),17);d=(d-d.min())/max(.15,d.max()-d.min());return a,cv2.resize(d,(640,360),interpolation=cv2.INTER_CUBIC).clip(0,1)
 F1='''#version 330
 in vec2 U;out vec4 c;uniform sampler2D C;uniform sampler2D D;uniform sampler2D T1;uniform vec3 cam;uniform vec2 at,sw;uniform float dim,roll;uniform vec4 r1;uniform vec4 t1;uniform vec3 gr;uniform vec4 shd;
 void main(){vec2 q=U-.5;q.y*=.5625;float cr=cos(roll),sr=sin(roll);q=vec2(q.x*cr-q.y*sr,q.x*sr+q.y*cr);q.y/=.5625;
@@ -25,20 +25,26 @@ void main(){vec2 q=U-.5;q.y*=.5625;float cr=cos(roll),sr=sin(roll);q=vec2(q.x*cr
  vec2 u=(U-r1.xy)/r1.zw+.5;if(u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.){vec4 w=texture(T1,vec2(u.x,1.-u.y))*t1.y;col=col*(1.-w.a)+w.rgb*t1.z;if(w.a>.01)z=9.;}
  c=vec4(col,z);}'''
 F2='''#version 330
-in vec2 U;out vec4 c;uniform sampler2D C;uniform sampler2D T3;uniform float hf,B,t,dust,ta,lum;uniform vec2 px;uniform vec4 r3;uniform vec2 dr;
+in vec2 U;out vec4 c;uniform sampler2D C;uniform sampler2D T3;flat in vec4 Du[16];uniform float hf,B,ta,lum;uniform vec2 px;uniform vec4 r3;
+const vec3 O[40]=vec3[40](OFFS);
 float K(float z){return z>1.02?0.:min(abs(z-hf),.75)*B;}
-float hs(float n){return fract(sin(n*127.1)*43758.5453);}
 void main(){vec4 a=texture(C,U);float k0=K(a.a);vec4 s=vec4(a.rgb,1.);
- for(int i=1;i<40;i++){float r=sqrt(float(i)/40.)*B*.75;float g=float(i)*2.39996;vec2 u=U+vec2(cos(g),sin(g))*r*px;vec4 b=texture(C,u);float k=K(b.a);if(b.a<a.a-.02)k=min(k,k0);
+ for(int i=1;i<40;i++){float r=O[i].z*B*.75;if(r>k0+2.5)break;vec2 u=U+O[i].xy*r*px;vec4 b=texture(C,u);float k=K(b.a);if(b.a<a.a-.02)k=min(k,k0);
   float w=smoothstep(r-1.,r+1.,k)/(1.+k*k*.10);w*=1.+.5*min(dot(b.rgb,vec3(.33)),4.);s+=vec4(b.rgb*w,w);}
  vec3 col=s.rgb/s.a;
- for(int i=0;i<16;i++){float n=float(i)+3.;float z=hs(n);float sp=mix(.004,.02,z);vec2 o=vec2(fract(hs(n+20.)+t*sp*(hs(n+7.)-.3)+dr.x*(z*2.-.6)),fract(hs(n+40.)+t*sp*.8+dr.y*(z*2.-.6)));vec2 e=(U-o)*vec2(1.7778,1.);float R=mix(.0016,.011,z*z);float m=smoothstep(R,R*.72,length(e));col+=m*dust*mix(.55,.10,z)*vec3(1.,.93,.8);}
+ for(int i=0;i<16;i++){vec4 g=Du[i];vec2 e=(U-g.xy)*vec2(1.7778,1.);if(dot(e,e)<g.z*g.z)col+=smoothstep(g.z,g.z*.72,length(e))*g.w*vec3(1.,.93,.8);}
  col*=1.-ta*.50*smoothstep(.34,.06,U.y)*smoothstep(1.,.25,U.x);
  vec2 u=(U-r3.xy)/r3.zw;if(u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.){vec4 w=texture(T3,vec2(u.x,1.-u.y))*ta;col=col*(1.-w.a)+w.rgb*lum;}
  c=vec4(col,1);}'''
+F2=F2.replace('OFFS',','.join('vec3(%.7f,%.7f,%.7f)'%(math.cos(i*2.39996),math.sin(i*2.39996),math.sqrt(i/40)) for i in range(40)))
+V2='''#version 330
+in vec2 q;out vec2 U;flat out vec4 Du[16];uniform float t,dust;uniform vec2 dr;
+float hs(float n){return fract(sin(n*127.1)*43758.5453);}
+void main(){U=q*.5+.5;gl_Position=vec4(q,0,1);                                 // the dust: worked out once a frame, not once a pixel
+ for(int i=0;i<16;i++){float n=float(i)+3.;float z=hs(n);float sp=mix(.004,.02,z);Du[i]=vec4(fract(hs(n+20.)+t*sp*(hs(n+7.)-.3)+dr.x*(z*2.-.6)),fract(hs(n+40.)+t*sp*.8+dr.y*(z*2.-.6)),mix(.0016,.011,z*z),dust*mix(.55,.10,z));}}'''
 class Eng:
     def __init__(s,g):
-        x=s.x=g.x;s.g=g;s.p1,s.p2=x.program(vertex_shader=R3.VF,fragment_shader=F1),x.program(vertex_shader=R3.VF,fragment_shader=F2);q=s.vb=x.buffer(np.float32([-1,-1,1,-1,-1,1,1,1]).tobytes());s.v1,s.v2=x.vertex_array(s.p1,[(q,'2f','q')]),x.vertex_array(s.p2,[(q,'2f','q')])
+        x=s.x=g.x;s.g=g;s.p1,s.p2=x.program(vertex_shader=R3.VF,fragment_shader=F1),x.program(vertex_shader=V2,fragment_shader=F2);q=s.vb=x.buffer(np.float32([-1,-1,1,-1,-1,1,1,1]).tobytes());s.v1,s.v2=x.vertex_array(s.p1,[(q,'2f','q')]),x.vertex_array(s.p2,[(q,'2f','q')])
         s.a=x.texture((g.w,g.h),4,dtype='f2');s.a.repeat_x=s.a.repeat_y=False;s.fa=x.framebuffer([s.a]);s.b=x.texture((g.w,g.h),4,dtype='f2');s.fb=x.framebuffer([s.b]);s.no=x.texture((1,1),4,b'\0'*4)
     def up(s,a,lin=True):
         """bytes → what the film curve wants, so that a picture comes out the way it went in"""
