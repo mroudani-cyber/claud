@@ -17,7 +17,8 @@ for f in(M/'out/vo').glob('*.wav'):                                             
 for f in(M/'out/vo').glob('*.json'): link(f,Z/'matchbox/out/vo'/f.name)
 with tarfile.open(T/'data/textures.tar.xz','w:xz',preset=3) as t: t.add(D/'dream/assets/mc','film/doc-studio/dream/assets/mc')
 for w in('pack','rooms','tools'): link(K/f'{w}.tar.xz',T/'data'/{'pack':'python-packages','rooms':'rooms','tools':'video-tool'}[w].__add__('.tar.xz'))
-names=(K/'names').read_text().split();cl={}
+names=(K/'names').read_text().split();cl={};early=''.join((M/f).read_text() for f in('part1.py','part2.py','part3.py','kit2.py','kitmb.py','world.py'));LATE=[c for c in names if f"'{c}'" not in early]
+if not final: names=[c for c in names if c not in LATE]
 for c in names: link(K/f'clips/{c}.mp4',T/f'data/clips/{c}.mp4');cl[c]=len(list((M/'out/clips'/c).glob('*.jpg')))
 py=next((K.parent/'pckit/dl/py').glob('cpython-3.13.*windows*'));skip=re.compile(r'/(test|tests|idlelib|tkinter|ensurepip|tcl|include|libs|__pycache__|Doc|turtledemo|lib2to3|pip|bin)(/|$)|\.pdb$|\.pyi$|\.lib$|\.h$|\.lock$')
 for q in sorted(py.rglob('*')):
@@ -32,7 +33,7 @@ if 1:
         assert abs(len(a)/48000-n/24)<.2,(p,len(a)/48000,n/24);A.append(np.concatenate([a[:n*2000],np.zeros((max(0,n*2000-len(a)),2),np.int16)]))
     a=np.concatenate(A);w=wave.open(str(K/'all.wav'),'wb');w.setnchannels(2);w.setsampwidth(2);w.setframerate(48000);w.writeframes(a.tobytes());w.close();sp.run(['ffmpeg','-v','error','-y','-i',str(K/'all.wav'),'-c:a','aac','-b:a','256k',str(T/'data/sound.m4a')],check=True)
 J=[(p,j,min(240,n-j*240)) for p,n in L for j in range(math.ceil(n/240))];(T/'job.json').write_text(json.dumps(dict(whole=final,name='The Player on the Right.mp4' if final else 'The Player on the Right - to round four.mp4',workers=5,pieces=J,clips=cl)))
-SMALL=[q for q in T.rglob('*') if q.is_file() and q.relative_to(T).parts[0] not in('python','data') or q==T/'data/sound.m4a'];print(L,'film',sum(n for _,n in L)/24,'pieces',len(J))
+SMALL=[q for q in T.rglob('*') if q.is_file() and q.relative_to(T).parts[0] not in('python','data') or q==T/'data/sound.m4a' or q.parent==T/'data/clips' and q.stem in LATE];print(L,'film',sum(n for _,n in L)/24,'pieces',len(J))
 def pack(o,Q,top):
     z=zipfile.ZipFile(o,'w',zipfile.ZIP_DEFLATED,compresslevel=6)
     for q in sorted(Q):

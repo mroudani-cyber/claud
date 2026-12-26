@@ -11,7 +11,7 @@ def unpack():
     """first start only: the packed parts, then the recordings back into single pictures"""
     if (R/'data').exists():
         free=shutil.disk_usage(R).free/1e9
-        if free<6: stop(f'only {free:.1f} GB free on this drive. The film needs 6 GB.')
+        if free<float(os.environ.get('NEED','6')): stop(f'only {free:.1f} GB free on this drive. The film needs 6 GB.')
     for a in sorted((R/'data').glob('*.tar.xz')):
         if (R/'data'/(a.name+'.ok')).exists(): continue
         say('Unpacking',a.name.split('.')[0],'…')
@@ -43,6 +43,7 @@ def card():
 def main():
     if sys.platform=='win32':
         import ctypes;ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)                                              # the PC does not fall asleep while this runs
+        k=ctypes.windll.kernel32;h=k.GetStdHandle(-10);k.SetConsoleMode(h,0x0081)                                              # a click in the window no longer freezes it
     ending();unpack();c=card();say('The graphics card in use:',c)
     if sys.platform=='win32' and 'NVIDIA' not in c: say('This is not the NVIDIA card. It works, but slower. Windows Settings > Display > Graphics: add python\\python.exe from this folder and choose High performance.')
     W=int(os.environ.get('WORKERS',J['workers']));jobs=[tuple(x) for x in J['pieces']];only=os.environ.get('ONLY')
