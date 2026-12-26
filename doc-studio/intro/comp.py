@@ -49,6 +49,30 @@ def marks(img,t):
             l=np.zeros((h,w),np.uint8) if i==0 else l;wd=math.dist(P[0],P[1])*0+(15+3.5*math.sin(i*.09+1))*s*(.335/max(.2,abs(cam[1]-C.PRINT[1])));cv2.line(l,tuple(int(c*z) for c in P[i]),tuple(int(c*z) for c in P[i+1]),255,max(1,round(wd)),cv2.LINE_AA,3)
         g=np.random.default_rng(3).random((h//3+1,w//3+1),np.float32);g=cv2.resize(cv2.GaussianBlur(g,(0,0),1.1),(w,h));a=(cv2.GaussianBlur(l,(0,0),.9*s).astype(np.float32)/255*(.95+.5*(g-.5)))[:,:,None];a=np.clip(a,0,.94);img=img*(1-a)+(img*np.float32([.05,.05,.55])+np.float32([.012,.010,.30]))*a
     return img
+PULL=((10.95,0),(11.75,1),(11.50,2),(12.0,3),(11.22,4))      # when each thread is pulled tight
+_J=[]
+def threads(img,t):
+    """the red threads of the board: loose, pulled tight one after another, shaken once more when the pen goes round the hunger bar"""
+    if t<9.5:return img
+    if not _J:
+        import json;sys.path.insert(0,str(H.parent/'film'));import thread;_J.extend([json.load(open(H/'threads.json')),thread])
+    h,w=img.shape[:2];s=w/1920;cam=C.room2(t);z=16
+    def draw(off,y0,rad):
+        m=np.zeros((h,w),np.float32)
+        for (a,b),(tp,i) in zip(_J[0],PULL):
+            ev=[(t-tp,1.)]+([(t-12.82,.45*(1 if i%2 else -1)),(t-13.72,.35)] if i!=4 else [(t-12.05,-.4)]);q=_J[1].shape((a[0],-a[2]),(b[0],-b[2]),ev,.15,.030,60);u=np.linspace(0,1,60);P=[];R=[]
+            for (x,v),k in zip(q,u):
+                yy=y0 if y0 is not None else a[1]+(b[1]-a[1])*k-.004*4*k*(1-k);p=C.project(cam,(x+off[0]*4*k*(1-k)**.5*.6 if off[0] else x,yy,-v+off[1]*min(1,6*min(k,1-k))));P.append(p);R.append(None if p is None else rad*C.LENS/36*1920/max(.05,abs(yy-cam[1])))
+            if any(p is None for p in P):continue
+            for p,q_,r in zip(P,P[1:],R):                                 # thin lines keep their weight: drawn at 3x where they need it
+                wd=max(1.35,2*r*s);l=max(1,round(wd))
+                x0,y0_=int(min(p[0],q_[0])*s)-l-3,int(min(p[1],q_[1])*s)-l-3;x1,y1=int(max(p[0],q_[0])*s)+l+4,int(max(p[1],q_[1])*s)+l+4;x0,y0_=max(0,x0),max(0,y0_);x1,y1=min(w,x1),min(h,y1)
+                if x1<=x0 or y1<=y0_:continue
+                Y,X=np.mgrid[y0_:y1,x0:x1].astype(np.float32);ax,ay=p[0]*s,p[1]*s;dx,dy=q_[0]*s-ax,q_[1]*s-ay;g=np.clip(((X-ax)*dx+(Y-ay)*dy)/max(1e-6,dx*dx+dy*dy),0,1);D=np.hypot(X-ax-g*dx,Y-ay-g*dy);m[y0_:y1,x0:x1]=np.maximum(m[y0_:y1,x0:x1],np.clip(wd/2+.5-D,0,1)*min(1,wd))
+        return m
+    lt=cv2.resize(cv2.GaussianBlur(cv2.resize(img,(w//8,h//8),interpolation=cv2.INTER_AREA),(0,0),w/8*.03),(w,h)).mean(2)
+    sh=cv2.GaussianBlur(draw((-.012,-.020),.078,.0013),(0,0),max(.6,w/1920*2.2*(.335/max(.2,abs(cam[1]-C.PRINT[1])))))[:,:,None];img=img*(1-.55*sh)
+    m=draw((0,0),None,.0013)[:,:,None];return img*(1-m)+np.float32([.035,.035,1.])*np.clip(lt*2.0,.03,.75)[:,:,None]*m
 _F=None
 _W={}
 def walltype(img,t):
@@ -69,13 +93,13 @@ def flat(q,f):
 def tv(q,f):
     t=f/C.FPS
     r2,a=wall(q,f) if f>=320 or (f>=262 and f%2) else load(q,'room2',f);h,w=r2.shape[:2]
-    if t>11.4:return marks(r2,t)
+    if t>11.4:return threads(marks(r2,t),t)
     Q=quad(C.room2(t),C.TVc,C.TVw,C.TVh,w/1920);img=np.zeros((h,w,3),np.float32)
     if Q is not None:
         import flat as _f;P=_f.S3[:,166:1114];on=E(t,8.45,9.6,.4,.4);hh,ww=P.shape[:2];v,u=np.mgrid[0:hh,0:ww].astype(np.float32);u=u/ww*2-1;v=v/hh*2-1;S=np.linalg.norm(Q[1]-Q[0])
         vg=(1-.55*np.clip(u*u*.5+v*v*.5,0,1)**1.6)*(1-.16*(np.sin(v*math.pi*120)>0)*min(1,S/700));gl=.022*np.exp(-((u+.45)**2+(v+.55)**2)/.10)
         P=P*(1+(vg-1)*on)[:,:,None]*(1+1.0*on)+(gl*on)[:,:,None]+.010*on*np.float32([1.2,1,.8]);src=np.float32([[0,0],[ww,0],[ww,hh],[0,hh]]);img=cv2.warpPerspective(P.astype(np.float32),cv2.getPerspectiveTransform(src,Q),(w,h),flags=cv2.INTER_AREA,borderMode=cv2.BORDER_REPLICATE)
-    spill=cv2.GaussianBlur(img*(1-a),(0,0),w*.012)*.5*E(t,8.6,9.6);return marks(img*(1-a)+r2*a+spill*a,t)
+    spill=cv2.GaussianBlur(img*(1-a),(0,0),w*.012)*.5*E(t,8.6,9.6);return threads(marks(img*(1-a)+r2*a+spill*a,t),t)
 def frame(q,f):
     t=f/C.FPS
     if f<=75:

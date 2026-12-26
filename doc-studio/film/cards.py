@@ -146,6 +146,7 @@ class Versus(Card):
             c.save();c.translate(X,10);trace(c,ring(860,520,s.sd),q,0xFFC9281D,13,a=.95);c.restore()
 # ───────────── pictures
 def cred(id_):
+    if id_[0]=='w' and id_[1:].isdigit(): from webcred import webcred;return webcred(id_)
     try: import refs;return refs.credit(id_,O.CRED.get(id_,''))
     except ImportError: return O.CRED.get(id_,'')+' / YouTube'
 class Photo(Card):
@@ -369,13 +370,20 @@ class Two(Card):
                 q=out((t-.05-(i*.45 if n==3 and j else 0))/.4) if (i==on-1 or (n==3 and j)) and not(j==0 and n>2) else 1;y=-60+i*165
                 if q>0: c.save();c.translate(x-(1-q)*80,y);c.rotate([-1,1.2,-.6][i]);c.drawRect(R_(-385,-62,770,124),paint([0xFF9E2219,0xFF23682F][j],.94*q));tx(c,l,0,24,'caps',74,0xFFFCF4E4,.5,q,fit=715);c.restore()
 class Line(Card):
-    """a red string with pins: the camera walks along it"""
-    def setup(s): L=s.o.L;n=len(L);s.n=n;s.g=880;s.w=(n-1)*s.g+700;s.h=640;s.poses=[(i/n*.92,(i-(n-1)/2)*s.g,0,1.22 if i<n-1 else 1.12,s.r.uniform(-2.5,2.5)) for i in range(n)];s.yy=[s.r.uniform(-70,70) for _ in L]
-    def bake(s,c):
-        for i,(a,b) in enumerate(s.o.L): x=(i-(s.n-1)/2)*s.g;y=s.yy[i];put(c,paper(640,400,['f4ecd9','efe2c4','f7f3ea'][i%3],s.sd+i,torn=12),x,y+90,16,.58,rot=s.r.uniform(-3,3));tx(c,a,x,y+110,'poster',170,INK_,.5,worn=1,fit=560);tx(c,b,x,y+212,'italic',76,INK_,.5,fit=570)
+    """a red thread from pin to pin: the camera walks along it.  each length hangs loose until the walk gets there, then it is pulled tight, swings past and comes to rest; the sheets hang from their pins and swing with it"""
+    def setup(s):
+        L=s.o.L;n=len(L);s.n=n;s.g=880;s.w=(n-1)*s.g+700;s.h=640;s.poses=[(i/n*.92,(i-(n-1)/2)*s.g,0,1.22 if i<n-1 else 1.12,s.r.uniform(-2.5,2.5)) for i in range(n)];s.yy=[s.r.uniform(-70,70) for _ in L];s.ro=[s.r.uniform(-3,3) for _ in L];s.C=[]
+        for i,(a,b) in enumerate(L):
+            q=np.zeros((560,800,4),np.uint8);sf=skia.Surface.MakeRasterDirect(skia.ImageInfo.Make(800,560,skia.kBGRA_8888_ColorType,skia.kPremul_AlphaType),q);c=sf.getCanvas();c.translate(400,102);put(c,paper(640,400,['f4ecd9','efe2c4','f7f3ea'][i%3],s.sd+i,torn=12),0,178,16,.58);tx(c,a,0,198,'poster',170,INK_,.5,worn=1,fit=560);tx(c,b,0,300,'italic',76,INK_,.5,fit=570);sf.flushAndSubmit();s.C.append(skia.Image.fromarray(q.copy(),colorType=skia.kBGRA_8888_ColorType))
+    def live(s,c,t,d):
+        from thread import shape,swing
+        T=[i/s.n*.92*d for i in range(s.n)];X=[(i-(s.n-1)/2)*s.g for i in range(s.n)]
+        for i in range(s.n):
+            ev=[(t-T[i]+.35,1. if i%2 else -1.)]+([(t-T[i+1]+.62,-.55)] if i+1<s.n else []);c.save();c.translate(X[i],s.yy[i]-88);c.rotate(s.ro[i]+swing(ev));c.drawImage(s.C[i],-400,-102,SMP);c.restore()
         for i in range(s.n-1):
-            x0,x1=[(q-(s.n-1)/2)*s.g for q in(i,i+1)];p=skia.Path();p.moveTo(x0,s.yy[i]-88);p.quadTo((x0+x1)/2,(s.yy[i]+s.yy[i+1])/2-20,x1,s.yy[i+1]-88);c.save();c.translate(7,15);c.drawPath(p,paint(0xFF000000,.4,w=7,blur=5));c.restore();c.drawPath(p,paint(0xFFB3201A,1,w=7));c.drawPath(p,paint(0xFFFF8A7A,.5,w=2))
-        for i in range(s.n): pin(c,(i-(s.n-1)/2)*s.g,s.yy[i]-88)
+            ev=[(t-T[i+1]+.62,1.),(t-T[i+1]-.30,.5)]+([(t-T[i+2]+.55,-.6)] if i+2<s.n else []);q=shape((X[i],s.yy[i]-88),(X[i+1],s.yy[i+1]-88),ev,.15,.035);p=skia.Path();p.addPoly([(float(x),float(y)) for x,y in q],False)
+            c.save();c.translate(7,15);c.drawPath(p,paint(0xFF000000,.4,w=7,blur=5));c.restore();c.drawPath(p,paint(0xFFB3201A,1,w=7));c.drawPath(p,paint(0xFFFF8A7A,.5,w=2))
+        for i in range(s.n): pin(c,X[i],s.yy[i]-88)
 class Seed(Card):
     """a world grows out of one number"""
     def setup(s): s.w,s.h=1640,980;s.im=mapart(1500,760,int(s.sd)%50+1,20);y,x=np.mgrid[0:760,0:1500].astype(np.float32);s.D=np.hypot((x-750)/750,(y-380)/520)*.8+.35*noise(760,1500,s.sd,9,5);r=s.r.uniform(-3,3);s.poses=[(0,0,260,1.55,r),(.18,0,0,1.0,0)];s.src='Illustration: example seed and terrain'
@@ -482,7 +490,7 @@ class Title(Card):
 class Roll(Card):
     """end credits on one long sheet"""
     def setup(s):
-        s.L=[(k,x.replace('{MUSIC}',s.st.music)) for k,x in s.o.L];s.Z={'h':150,'h2':96};s.R=[]
+        s.L=[(k,x.replace('{MUSIC}',s.st.music).replace('{PICS}',getattr(s.st,'pics',''))) for k,x in s.o.L];s.Z={'h':150,'h2':96};s.R=[]
         for k,x in s.L: s.R+=[(k,l) for l in (wrap(x,'fine',56,1420) if k=='' and x else [x])]
         s.h=sum(s.Z.get(k,74) for k,_ in s.R)+500;s.w=1660;y=s.h/2-330;s.poses=[(0,0,-y,1.12,-1),(.03,0,-y,1.08,0)];s.scroll=(-y,y)
     def live(s,c,t,d):

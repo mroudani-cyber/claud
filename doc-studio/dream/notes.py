@@ -16,7 +16,7 @@ IW=json.load(open(H.parent/'intro/assets/vo_words.json'));IT=(H.parent/'intro/li
 for l in re.findall(r'.{1,58}(?:\s|$)',' '.join(IT)):
     k=len(l.split());a,e=IW[min(j,len(IW)-1)][1],IW[min(j+k-1,len(IW)-1)][2];j+=k;n+=1;o.append(f'{n}\n{f(a+.1)} --> {f(e+.15)}\n{l.strip()}\n')
 nz=lambda w:re.sub(r'[^a-z0-9]','',w.lower())
-KEY={voice.one(t)[0]:t for t in voice.beats()};P={}
+KEY={voice.one(t)[0]:t for t in voice.beats()};P={};WT=[]
 for t,k,a,e in V: P.setdefault(k,[]).append((t,a,e))
 for k,pc in P.items():
     w=' '.join(x.strip() for x in KEY[k].split('|')).split();J=json.load(open(F3.DF.VO/f'{k}.json'))['words'];m=difflib.SequenceMatcher(None,[nz(x) for x in w],[nz(x['word']) for x in J],autojunk=False);A=[(-1,pc[0][1]),(len(w),pc[-1][2])]
@@ -24,20 +24,26 @@ for k,pc in P.items():
     A=sorted(dict(A).items());ts=[]
     for i in range(len(w)+1):                                              # the script's own spelling, at the times the words are really said
         lo=max(x for x in A if x[0]<=i);hi=min(x for x in A if x[0]>=i);v=lo[1] if hi[0]==lo[0] else lo[1]+(hi[1]-lo[1])*(i-lo[0])/(hi[0]-lo[0]);q=max((p for p in pc if p[1]<=v+.12),default=pc[0]);ts.append(q[0]+min(max(v,q[1]),q[2])-q[1])
+    WT+=[(round(ts[i],3),round(ts[i+1],3),x) for i,x in enumerate(w)]
     c=[];st=0
     for i,x in enumerate(w):
         c.append(x);rest=len(' '.join(w[i+1:]))
         if i==len(w)-1 or (len(' '.join(c))>54 and rest>12) or (x[-1] in '.?!' and len(' '.join(c))>22) or (x[-1]==',' and len(' '.join(c))>40 and rest>12): n+=1;o.append(f'{n}\n{f(ts[st])} --> {f(max(ts[st]+.4,ts[i+1]-.04))}\n{" ".join(c)}\n');c=[];st=i+1
-(OUT/'captions.srt').write_text('\n'.join(o))
-ch=[(q['t'],q['s'].x.replace('“','').replace('”','').title().replace('’T','’t').replace('Can’T','Can’t')) for q in F if type(q['s']).__name__=='X']
+(OUT/'captions.srt').write_text('\n'.join(o));json.dump(dict(words=sorted(WT),voice=[(t,k,a,e) for t,k,a,e in V]),open(OUT/'words.json','w'))                    # word times on the film's clock, for the short clips
+TT={'THE MASK':'From zero to 12 million subscribers','FORTY-TWO PEARLS':'The speedrun that was too lucky','“ABOUT SPEEDRUNNING”':'The day Dream admitted it','THE BOAT':'The boat landing that looked too good','THE HUNGER BAR':'How a hunger bar tells the time','FORTY-SIX':'46 jumps in time','HIS ANSWER':'Dream’s side of the story','WHAT WE DON’T KNOW':'What nobody can prove','THE CONCLUSION':'What we actually know'}
+ch=[(q['t'],TT[q['s'].x]) for q in F if type(q['s']).__name__=='X']
 C='\n'.join(['0:00 Introduction']+[f'{int(t//60)}:{int(t%60):02d} {x}' for t,x in ch]+[f'{int(F[-1]["t"]//60)}:{int(F[-1]["t"]%60):02d} Sources and credits'])
 u=lambda i:f'https://www.youtube.com/watch?v={i}'
+def webc():
+    import sys;sys.path.append(str(Path(__file__).parent.parent/'film3d'));from webcred import webcred
+    P=json.load(open(Path(__file__).parent.parent/'film3d/picks.json')).values();N=sorted({webcred(n).split(' / ')[0] for n in P if webcred(n) and webcred(n)!='Minecraft Wiki'},key=str.lower)
+    return 'PICTURES\nMinecraft Wiki (minecraft.wiki), and the Minecraft shader authors on Modrinth: '+', '.join(N)
 D=f'''# Upload kit
 
 ## Title options
-1. Dream's "Uncut" Videos Were Cut. Here's the Proof.
-2. The Dream Investigation: What the Hunger Bar Shows
-3. How the Hunger Bar Exposed Dream's "Uncut" Manhunts
+1. The 12 Missing Hours in Dream's "Uncut" Videos
+2. How a Hunger Bar Exposed Dream's "Uncut" Manhunts
+3. Dream Said These Videos Were Uncut. We Checked.
 
 ## Description (paste this)
 
@@ -91,6 +97,7 @@ MUSIC
 Licensed under Creative Commons: By Attribution 4.0 https://creativecommons.org/licenses/by/4.0/
 
 Narrated with a synthetic voice. Not an official Minecraft product; not approved by or associated with Mojang or Microsoft.
+{webc()}
 Stills belong to their creators and are shown for commentary and criticism.
 
 ## Before you publish

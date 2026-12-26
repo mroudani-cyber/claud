@@ -12,6 +12,11 @@ def unpre(im):
     a=im[...,3];m=(a>0)&(a<255)
     if m.any(): im=im.copy();q=im[m].astype(np.float32);q[:,:3]=np.minimum(q[:,:3]*255/q[:,3:],255);im[m]=q.astype(np.uint8)
     return im
+def thanks():
+    """the music and the pictures that are really in the film"""
+    import score,json;from webcred import webcred
+    N={webcred(n).split(' / ')[0] for n in json.load(open(HERE/'picks.json')).values() if webcred(n) and webcred(n)!='Minecraft Wiki'}
+    return ', '.join(dict.fromkeys('“'+' '.join(w if i and w in('to','in','with','of') else w.capitalize() for i,w in enumerate(c[1].split('-')))+'”' for c in score.CUES)),', '.join(sorted(N,key=str.lower))
 class Tex:
     """bgra picture on the card's side of the glass; updated only while something moves in it"""
     def __init__(s,g,im,prem=False):
@@ -113,7 +118,7 @@ class St:                                                                       
     def __init__(s,kind,seed,d): s.kind=kind;s.r=np.random.default_rng(seed);s.nT=s.nY=s.nS=0;s.d0=d;s.music=''
 class Card3(Thing):
     def setup(s):
-        import mix as MX;scr=s.st['kind']=='screen';k=type(s.o).__name__;st=St('navy' if scr else 'cork',int(s.r.integers(1,9999)),s.d);st.music=MX.music_names();st.nS=0 if k!='S' else [0,3,1][s.sc.next('s')%3];st.nY=0;s.c=c=C.make(s.o,st);s.scr=scr;s.crt=s.st.get('crt');s.src=c.src
+        import mix as MX;scr=s.st['kind']=='screen';k=type(s.o).__name__;st=St('navy' if scr else 'cork',int(s.r.integers(1,9999)),s.d);st.music,st.pics=thanks();st.nS=0 if k!='S' else [0,3,1][s.sc.next('s')%3];st.nY=0;s.c=c=C.make(s.o,st);s.scr=scr;s.crt=s.st.get('crt');s.src=c.src
         roll=scr and isinstance(c,C.Roll)
         if roll: c.w,c.h,c.poses=1920,1080,[(0,0,0,1.0,0)]
         if scr and isinstance(c,C.Ink) and not isinstance(c,C.Printout): c.theme=C.DARK

@@ -1,4 +1,4 @@
-import math,random,bpy,json
+import math,os,random,bpy,json
 import sets as S,cam as C
 from sets import *
 HY=6.0                                             # runner's distance line in every world
@@ -145,7 +145,8 @@ def room2():
     c1=card('dex',-.50,.37,.50,951/1498,-.035,1);c2=card('pcg',.52,.33,.42,1264/1498,.045,1);c3=card('clock',-.52,-.02,.50,1084/1872,.03,1);card('rep1',-.63,-.37,.27,a,-.06);c5=card('rep10',-.36,-.40,.27,a,.05,1);c6=card('crit',.66,-.20,.27,a,-.04,0);c7=card('reb',.44,-.37,.27,a,.05,1);c8=card('s4',.03,.44,.36,808/1368,-.05,1);c9=card('s1',-.05,-.43,.33,808/1368,.04,0);card('s3',.66,.02,.30,808/1368,-.03,2)
     fx,fz=C.PRINT[0]-cx,C.PRINT[2]-cz;c0=card('food',fx-.0655,fz,.50,816/2224,.035,3,curl=.012);card('s2',fx-.03,fz+.215,.30,808/1368,-.06,1)
     st=red
-    for p,q in((c1,c0),(c2,c0),(c3,c0),(c6,c0),(c8,c2)):curve((p,q),st)
+    if os.environ.get('THREADS'): [curve((p,q),st) for p,q in((c1,c0),(c2,c0),(c3,c0),(c6,c0),(c8,c2))]      # the threads move now: comp.py draws them (threads.json = where they are pinned)
+    __import__('json').dump([[list(p),list(q)] for p,q in((c1,c0),(c2,c0),(c3,c0),(c6,c0),(c8,c2))],open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'threads.json'),'w'))
     light('AREA',(1.7,-2.2,2.5),34,(1,.50,.24),.9,to=(-.2,0,.9));ch=model('mid_century_lounge_chair',(-.66,-1.36,-.16),math.pi+.35,1.04);light('AREA',(-1.5,-.55,1.9),16,(1,.62,.34),.5,to=(-.66,-1.36,.7))   # low enough to see the wall over it, with an edge of light
     def foc(t,p):
         k=C.E(t,10.2,11.5,.5,.6);return C.L(max(.05,C.TVc[1]-p[1]),abs(.07-p[1]),k)

@@ -1,6 +1,6 @@
 """python film.py plan | still OUT T.. | sheet A B STEP OUT | clip A B OUT | part A B DIR       one 3-D film from script + voice timings"""
 import os;os.environ.setdefault("LP_NUM_THREADS","1");os.environ.setdefault("OPENCV_IO_ENABLE_OPENEXR","1")
-import sys,math,time,json,subprocess,os,numpy as np,cv2
+import copy,sys,math,time,json,subprocess,os,numpy as np,cv2
 from pathlib import Path
 from stage import *
 import actors as AC,cast as CA,trans as TR
@@ -60,6 +60,10 @@ def scenes():
     worlds(o);seen={}
     for k,q in enumerate(o): q['a']=q['S'][0]['a'];q['e']=q['S'][-1]['e'];q['seed']=k+1;q['n']=seen.get(q['room'],0);seen[q['room']]=q['n']+1
     TR.choose(o,kind,OUT+('cast',))
+    for q in o:                                                             # a picture that has been on the board already: another one instead
+        for x in q['S']:
+            n=next((n for t,n in {592.6:'w308',606.6:'w447',1432.6:'w264',1515.5:'w227',1702.6:'w003'}.items() if type(x['o']).__name__=='S' and abs(x['a']-t)<1.),None)
+            if n: x['o']=copy.copy(x['o']);x['o'].n=f'th/{n}.jpg';x['o'].id=n
     return o,VC,MU,T
 # light moods: key colour/level, second light, haze
 MOOD=[((1.,1.,1.),(1.,.95,.88)),((1.08,.95,.80),(.80,.85,1.)),((.90,.97,1.05),(1.1,1.02,.92)),((1.12,.90,.72),(.75,.80,.95)),((.92,1.,.93),(.95,1.02,.90))]
@@ -232,7 +236,7 @@ class Chap3(Words3):
     def text(s):
         o=s.o
         if type(o).__name__=='Title': return 'HE CALLED IT UNCUT.','the game kept a clock',False
-        return o.x,'part '+['','one','two','three','four','five','six','seven','eight','nine'][o.n],False
+        return o.x,'',False
     def setup(s):
         super().setup();o=s.o;s.poses[0]['push']=.13;s.poses[0]['dist']*=1.12;s.num=None
         if 0: a,_,_,_=K.word(str(o.n),'poster',900);s.num=(s.T(K.solid(a,0xFFE9B64A)),a.shape[1],a.shape[0])
@@ -254,6 +258,7 @@ class Versus3(Thing):
     def rect(s): return s.W2[1].rect()
 # ───────────── the film
 _cap={}
+from webcred import webcred
 def caption(b,txt,t):
     """where every picture comes from: small, always in the same place"""
     if not txt: return b
@@ -268,7 +273,7 @@ class Film:
             for k in [k for k in s.S if abs(k-i)>1]: s.S.pop(k).free()
             if s.Q[i]['room']=='plate':
                 import plate as PLT;s.S[i]=PLT.PlateScene(s.g,s.Q[i])
-                try: s.S[i].P.setdefault('src',C.cred(s.Q[i]['plate']['pic'][:11]) if '-' in s.Q[i]['plate']['pic'] or len(s.Q[i]['plate']['pic'])>11 else '')
+                try: s.S[i].P.setdefault('src',webcred(s.Q[i]['plate']['pic']) or C.cred(s.Q[i]['plate']['pic'][:11]))
                 except Exception: pass
             elif s.Q[i]['room']=='proto': import proto as PT;s.S[i]=PT.ManhuntScene(s.g,s.Q[i],s.VC,DF);s.S[i].P.sub=s.sub
             else: s.S[i]=(CA.CastScene if s.Q[i]['room']=='cast' else Scene3)(s.g,s.Q[i])
@@ -281,7 +286,7 @@ class Film:
             if k>=len(s.Q): continue
             q=s.Q[k];tr=q['tr'];c=q['a'];a0,a1=c-TR.PRE[tr],c+TR.POST[tr]
             if tr!='cut' and a0<=t<a1 and (k or t>=c):
-                n=s.sub if tr in('turn','drop','tilt') else 1;L=[s.mid(k,tr,t+j/n/FPS*.6,c,n) for j in range(n)];return sum(L)/n,(k if t>=(a0 if tr in('turn','drop') else c) else k-1)
+                n=s.sub if tr in('turn','drop') else 1;L=[s.mid(k,tr,t+j/n/FPS*.6,c,n) for j in range(n)];return sum(L)/n,(k if t>=(a0 if tr in('turn','drop') else c) else k-1)
         return s.sc(i).frame(t),i
     def mid(s,k,tr,t,c,n):
         B=s.sc(k);u=t-c;B.dt=1/FPS/n
@@ -290,12 +295,6 @@ class Film:
         if tr=='pull': return B.frame(t,intro=lambda x:1-TR.E((x-c-.12)/1.6,1.8,2.7))
         A=s.sc(k-1);A.dt=B.dt
         if tr=='black': return A.frame(t)*(1-ss(clamp((u+.34)/.32))) if u<0 else B.frame(t)*ss(clamp((u-.04)/.38))
-        if tr=='depth':
-            b=B.frame(t);a=A.frame(t);z=A.zbuf();th=-.12+1.26*TR.E(clamp(u/TR.POST[tr]),1.6,1.8);m=np.clip((z-th+.10)/.20,0,1);m=(m*m*(3-2*m))[...,None];return b*(1-m)+a*m*(1-.25*(1-m))
-        if tr=='tilt':
-            f=lambda x:58*TR.E((x-c+.50)/.62,2.4,1.2) if x<c+.06 else 58*(1-TR.E((x-c-.0)/.70,1.0,2.6))
-            m=ss(clamp((u+.06)/.12));g=lambda x:58*TR.E((x-c+.50)/.56,2.6,1.);h=lambda x:58*(1-TR.E((x-c+.06)/.76,1.4,2.6))
-            return A.frame(t,tilt=g) if m<=0 else B.frame(t,tilt=h) if m>=1 else A.frame(t,tilt=g)*(1-m)+B.frame(t,tilt=h)*m
         ky=(k,tr);C=s.carry if getattr(s,'cky',None)==ky else TR.Carry(A,B,c-TR.PRE[tr]);s.cky,s.carry=ky,C;v=(t-c+TR.PRE[tr])/(TR.PRE[tr]+TR.POST[tr])
         rest=lambda:[q for T_ in B.th[1:] if t>T_.t0-1.3 and not getattr(T_,'shared',0) for q in T_.items(t)]
         if tr=='turn': return B.frame(t,extra=lambda x:rest()+C.turn(t,v))

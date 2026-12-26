@@ -157,7 +157,9 @@ def put(c,img,x,y,sh=16,k=.55,dx=.5,dy=.9,rot=0,mode=None,a=1.):
     if sh: s,p=shadow(img,int(sh),k);c.drawImageRect(s,skia.Rect.MakeXYWH(-w/2-p+sh*dx,-h/2-p+sh*dy,w+2*p,h+2*p),SMP)
     q=skia.Paint(AntiAlias=True,Alphaf=a);mode and q.setBlendMode(mode);c.drawImageRect(toimg(img,False),skia.Rect.MakeXYWH(-w/2,-h/2,w,h),SMP,q);c.restore()
 MULT=skia.BlendMode.kMultiply;PLUS=skia.BlendMode.kPlus;SCRN=skia.BlendMode.kScreen
-def still(name): return cv2.cvtColor(cv2.imread(str(DREAM/'assets/th'/f'{name}.jpg')),cv2.COLOR_BGR2BGRA)
+def still(name):
+    if name[0]=='w' and name[1:].isdigit(): a=cv2.imread(str(DREAM.parent/f'film3d/assets/web/{name[1:]}.jpg'));h,w=a.shape[:2];t=min(w/16,h/9);return cv2.cvtColor(cv2.resize(a[int(h/2-t*4.5):int(h/2+t*4.5),int(w/2-t*8):int(w/2+t*8)],(1280,720),interpolation=cv2.INTER_AREA),cv2.COLOR_BGR2BGRA)
+    return cv2.cvtColor(cv2.imread(str(DREAM/'assets/th'/f'{name}.jpg')),cv2.COLOR_BGR2BGRA)
 class Ty:
     """big words made of a material.  kind: ink chalk spray light cut strip tape photo pen typed foil"""
     def __init__(s,txt,kind,w,ink,acc,seed=0,pair=None,maxs=460,photo=None,lines=0,maxh=9999,step=.085):

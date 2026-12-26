@@ -1,40 +1,23 @@
 """How one thing becomes the next.  Nothing hangs in front of the shot and the camera never flies into a picture.
 cut    plain, on the word                                   turn   the thing keeps its place on the lens while the room changes, turns over, and is the next thing
 drop   the thing keeps its place, falls away; the next one comes up from below          pull   the next picture first fills the frame, then we see where it is
-tilt   up into the sky, down out of another one (outdoors)  depth  the next shot comes in through the picture, the background first, the figure last      black  a new part of the story        match  same object, same place on the lens"""
-import math,numpy as np,moves as MV
+black  a new part of the story        match  same object, same place on the lens"""
+import math,numpy as np,moves2 as MV
 from kit import clamp,lerp,out,ss
-PRE=dict(depth=0.,cut=0.,turn=.34,drop=.26,pull=0.,tilt=.50,black=.34,match=0.);POST=dict(depth=.62,cut=0.,turn=.52,drop=.62,pull=1.75,tilt=.70,black=.42,match=1.9)
+PRE=dict(cut=0.,turn=.34,drop=.26,pull=0.,black=.34,match=0.);POST=dict(cut=0.,turn=.52,drop=.62,pull=1.75,black=.42,match=1.9)
 PRE.update(MV.PRE);POST.update(MV.POST)
 def E(u,a=2.2,b=2.7): u=clamp(u);return 0. if u<=0 else 1. if u>=1 else u**a/(u**a+(1-u)**b)
 CARD={'S','D','P','R','Q','LINE','FOLDER','SEED','STREAMS','SCORE','TWO','TW','CODE','V','HUD'}
-AGAIN=122.                                                                 # seconds before the same move may come back
+# every designed move of the film: where the story turns, once each, and nothing comes back.  everything else is a plain cut on the word
+PLAN={23.5:'slide',70.5:'burn',90.1:'torch',141.6:'whip',208.9:'calendar',233.2:'blocks',278.1:'portal',311.9:'stack',421.8:'thread',491.6:'copier',527.3:'focus',555.6:'grid',618.1:'table',664.9:'water',703.5:'tear',744.7:'desk',802.8:'slap',850.2:'turn',913.4:'ink',977.7:'strip',
+1036.6:'wall',1059.5:'loupe',1100.7:'doors',1163.3:'cuts',1228.1:'prism',1301.9:'hotbar',1328.0:'fold',1419.2:'pull',1449.6:'dig',1527.4:'sheet',1711.1:'black',1783.6:'drop'}
 def choose(o,kind,OUT):
-    """a move belongs where the story goes on to something new; inside a thought it is a plain cut.  no move comes back within two minutes, and there is air between any two"""
-    seen={};last=-9.;nf=[0];r=np.random.default_rng(11)
-    def put(q,t): 
-        nonlocal last
-        q['tr']=t
-        if t!='cut':
-            seen[t]=q['a'];last=q['a']
-            if t in('table','desk','cuts'): q['fg']=nf[0];nf[0]+=1
+    left=dict(PLAN);assert len(set(PLAN.values()))==len(PLAN)
     for k,q in enumerate(o):
-        if not k: put(q,'match');continue
-        p=o[k-1];a,b=p['S'][-1]['o'],q['S'][0]['o'];ta,tb=type(a).__name__,type(b).__name__;wa,wb=p['room'] in OUT,q['room'] in OUT;la,lb=p['e']-p['a'],q['e']-q['a'];ok=lambda n:q['a']-seen.get(n,-999)>=AGAIN
-        if kind(b)=='chap' and tb!='Title': put(q,next((n for n in(['tilt'] if wa and wb else [])+['black','ink','wall'] if ok(n)),'cut'));continue
-        new=p['S'][-1]['beat']!=q['S'][0]['beat'];gap=q['a']-last
-        if (q.get('hook') and p.get('hook')) or q.get('hook') or kind(b)=='roll' or gap<6.5 or not(new or gap>13): put(q,'cut');continue
-        pl,ql=p['room']=='plate',q['room']=='plate';sp={'cast','proto','sea'};S_=p['room'] in sp or q['room'] in sp;tk=q['plate']['t'] if ql and q['plate'].get('key') else 9;C={}
-        def add(n,need_a,need_b,s):
-            if ok(n) and la>=need_a and lb>=need_b+(.6 if tk<9 else 0) and (tk>POST[n]*.55 or lb-POST[n]>2.2): C[n]=s+min(3.,(q['a']-seen.get(n,-300))/150)+r.uniform(0,.8)
-        add('table',2.4,3.0,1.3);add('desk',2.4,3.0,1.3);add('cuts',2.6,2.8,1.4 if p['room']!='cast' else -1);add('ink',1.6,2.2,.9 if ql or wb else .2);add('wall',1.8,2.2,.4);add('sheet',1.7,2.3,1.6 if tb in('D','P','R') or ta in('D','P','R') else .3)
-        if pl and not S_: add('depth',1.9,1.9,1.)
-        if wa and wb and not S_: add('tilt',2.2,2.2,.8)
-        if not S_ and not pl and not ql:
-            if ta in CARD and tb in CARD and q['room'] in('evidence','study'): add('turn',2.2,2.2,1.2)
-            if ta in CARD|{'T','N','Y'}: add('drop',2.2,2.2,.9)
-        if tb in('S','TW') and q['room'] in('evidence','study','desk','cinema'): add('pull',1.6,3.2,1.2)
-        put(q,max(C,key=C.get) if C else 'cut')
+        if not k: q['tr']='match';continue
+        t=next((t for t in left if abs(t-q['a'])<.35),None);q['tr']=left.pop(t) if t else 'cut';q['fg']=0
+        if t: p=o[k-1];assert p['e']-p['a']>PRE[q['tr']]+.2 and q['e']-q['a']>POST[q['tr']]+.3,(t,q['tr'])
+    if left: raise SystemExit(f'moves without a cut: {left}')
 # ── things carried from one room into another
 def basis(e,p,roll=0.):
     f=p-e;f=f/np.linalg.norm(f);r=np.cross(f,[0,0,1.]);r/=np.linalg.norm(r);u=np.cross(r,f);c,s=math.cos(roll),math.sin(roll);return np.stack([r*c+u*s,u*c-r*s,f])
