@@ -172,7 +172,7 @@ def build():
                         if (x+d[0],y+d[1],z-q) in W.G: break
                         VN.append((x+d[0],y+d[1],z-q,d))
                     break
-PL=[];VN=[]
+PL=[];VN=[];EXPO=.55;SUN=(7.5,(1,.60,.30),(.80,.42,-.36))
 HAZE=(300,(.86,.56,.40),.55)
 def material(k,face):
     """face 0 side, 1 top"""
@@ -220,9 +220,9 @@ def emit():
 CAM=dict(front=((-64,-82,36),(3,20,41),23),river=((-34,-27,8),(3,14,33),21),gate=((-10,-25,17),(1,16,37),26),yard=((-20,20,24.5),(6,36,38),20),high=((64,-46,62),(0,32,30),32))
 def main(out,w,h,spp,cam):
     t=time.time();S.reset();sc=S.sc=bpy.context.scene;S.world((.07,.17,.46),(1.0,.52,.26),1.15,(.36,(.50,.47,.62)));build();emit();print('built',round(time.time()-t,1),flush=True)
-    S.light('SUN',(0,0,0),7.5,(1,.60,.30),.012,to=(.80,.42,-.36))
+    S.light('SUN',(0,0,0),SUN[0],SUN[1],.012,to=SUN[2])
     for x,y,z,e in W.L: S.light('POINT',(x,y,z),55*e,(1,.55,.24),.2)
-    r=sc.render;r.engine='CYCLES';c=sc.cycles;c.samples=spp;c.max_bounces=4;c.diffuse_bounces=2;c.transparent_max_bounces=12;c.use_denoising=True;c.use_adaptive_sampling=True;c.adaptive_threshold=.05;c.sample_clamp_indirect=4;r.resolution_x,r.resolution_y=w,h;sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - Punchy';sc.view_settings.exposure=.55
+    r=sc.render;r.engine='CYCLES';c=sc.cycles;c.samples=spp;c.max_bounces=4;c.diffuse_bounces=2;c.transparent_max_bounces=12;c.use_denoising=True;c.use_adaptive_sampling=True;c.adaptive_threshold=.05;c.sample_clamp_indirect=4;r.resolution_x,r.resolution_y=w,h;sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - Punchy';sc.view_settings.exposure=EXPO
     for nm in cam.split(','):
         p,q,f=CAM[nm];cm=bpy.data.cameras.new('c');cm.lens=f;cm.clip_end=900;o=S.link(bpy.data.objects.new('c',cm));o.location=p;o.rotation_euler=(S.Vector(q)-S.Vector(p)).to_track_quat('-Z','Y').to_euler();sc.camera=o;r.filepath=out.replace('.png',f'-{nm}.png');bpy.ops.render.render(write_still=True);print(nm,round(time.time()-t,1),flush=True)
 if __name__=='__main__': main(sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]),sys.argv[5] if len(sys.argv)>5 else 'front')
