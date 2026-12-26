@@ -25,3 +25,16 @@ Working title: **The Players Who Watched Everyone on 2b2t**. About 15 minutes, s
 
 ## Shape
 1. One block is clicked, a million blocks away. The server answers. 2. A patch meant to help. 3. The spiral. 4. The limit, and the machine that follows. 5. A base's whole life in the database. 6. The cover stories. 7. July 2021. 8. Both sides. 9. Randar. 10. What is still not told.
+
+## Builds
+Rule from the user: the build follows from what the scene is about. Detail like professional builders everywhere, never a showpiece that the story does not need (no castle). castle.py was only a test; bricks.py (mixed stone, roofs, depth, lanterns, vines, trees) is what gets reused.
+- 1, 2: spawn, wrecked by years of players: craters, broken walls, leftover obsidian, no grass.
+- 3: one block far out in untouched land, then the spiral of clicked places seen from above.
+- 4: a nether highway: long tunnel, side walls, broken stretches, a lone traveller.
+- 5: a hidden base that people lived in: storage hall, farms, rooms, paths; it grows block by block as in the database.
+- 6, 7: the same base after a raid: empty chests, holes, burnt parts.
+- 9: a small mine: one block broken, one item drops (Randar).
+- 10: the empty land again.
+
+## Text
+Styles change with the meaning, not at random: solid, overlay, light, inverted, window, burned in (sheet sent, no pick yet). Minecraft font now and then, for what the game itself says (chat, coordinates, signs). No style twice in a row.
