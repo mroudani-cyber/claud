@@ -103,7 +103,7 @@ class Film:
         s.st=s.m.STYLE;s.G=[];g=[]
         for i,w in enumerate(s.T.words):
             g.append(w);nx=s.T.words[i+1] if i+1<len(s.T.words) else None;n=len(' '.join(x[1] for x in g))
-            if nx is None or w[1][-1] in '.,?!' and not (w[1][-1]==',' and n<9 and nx[2]-w[3]<.25) or n+len(nx[1])>s.st.get('len',18): s.G.append(g);g=[]
+            if nx is None or not(w[1][-1]==',' and nx[1][0].isdigit()) and w[1][-1] in '.,?!' and not (w[1][-1]==',' and n<9 and nx[2]-w[3]<.25) or n+len(nx[1])>s.st.get('len',18): s.G.append(g);g=[]
     def shot(s,k,t,n):
         t0,fn=s.S[k][:2];t1=s.S[k+1][0] if k+1<len(s.S) else s.T.end;q=fn(t-t0,t1-t0,t)
         if isinstance(q,np.ndarray): return q.astype(np.float32)

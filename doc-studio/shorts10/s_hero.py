@@ -30,7 +30,7 @@ def story(e,T):
         o=1.-ss(d-.75,d-.5,t);e.pic('tv',m);return dict(w=tv,look='studio',cam=(lerp((20,9.4,31),(20,9.4,36),ss(0,1,t/d)),(20,9.4,18),50),pics=[('tv',S,1.15*o)],lights=[((20,9,22),16.,tuple(o*np.array((.7,.8,1.1))))],over=dict(sunc=(.25,.25,.3),sky=(.10,.11,.15)),shad=30)
     def back(t,d,G):
         k=T.at(5,'Somebody')-T.at(5);on=ss(k,k+.12,t);n=int(t*24);m=rec.copy();u=1-ss(k+.1,k+.8,t);m[...,:3]=(m[...,:3]*(1-u)+static_noise(n,540,600)[...,:3]*u).astype(np.uint8);e.pic('tv',m);x=ss(0,k,t);z=25.6-1.2*x
-        return dict(w=tv2,look='studio',cam=(lerp((22.4,7.6,37),(21,8.8,33.5),ss(0,1,t/d)),(20,8.6,18),50),pics=[('tv',S,1.15*on)],lights=[((20,9,22),16.,tuple(.08+on*np.array((.7,.8,1.1))))],ents=[walkp(e,V[2],(18.2,4,z),G,180,v=1-ss(k-.3,k,t),head=(-14*on,0))],over=dict(sunc=(.35,.35,.42),sky=(.13,.14,.19)),shad=30)
+        return dict(w=tv2,look='studio',cam=(lerp((22.4,7.6,37),(21,8.8,33.5),ss(0,1,t/d)),(20,8.6,18),50),pics=[('tv',S,1.15*on)],lights=[((20,9,22),16.,tuple(.30+on*np.array((.7,.8,1.1))))],ents=[walkp(e,V[2],(18.2,4,z),G,180,v=1-ss(k-.3,k,t),head=(-14*on,0))],over=dict(sunc=(.35,.35,.42),sky=(.13,.14,.19)),shad=30)
     D=Desk(e,'black_walnut_veneer_01',.7);d0=np.random.default_rng(6);org=Image.new('RGBA',(620,1020),(120,150,170,255));do=ImageDraw.Draw(org);sc=cv2.resize(np.kron(d0.random((12,8)),np.ones((85,78))).astype(np.float32),(620,1020),interpolation=0)
     oa=np.zeros((1020,620,4),np.uint8);oa[...,3]=255;g_=np.linspace(0,1,17);cols=np.array([(150,186,214),(168,196,214),(120,150,90),(86,120,62)]);px=np.zeros((51,31,3));px[:]=cols[0];px[18:30]=cols[1]
     for x in range(31): h=int(27+4*math.sin(x*.4)+2*math.sin(x*1.1));px[h:]=cols[2];px[h+9:]=cols[3]

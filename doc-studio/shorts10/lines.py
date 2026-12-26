@@ -24,7 +24,7 @@ L=[
 ('alpha2','It\'s called Alpha 1.1.1. It had a bug that broke the picture, so it was replaced the same day.'),
 ('alpha3','There is a group that collects every old version. This one was a joke to them, because nobody thought they would find it.'),
 ('alpha4','Then they saw an old tweet. A player called Luna wrote about a Minecraft update, on that exact day.'),
-('alpha5','So they asked her. She checked her hard drive, and it wasn\'t there. Then she plugged in an old USB. And it was.'),
+('alpha5','So they asked Luna. It wasn\'t on the hard drive. But then Luna plugged in an old USB drive. And it was there.'),
 ('title1','Everybody who played old Minecraft has seen this place, and nobody could find it.'),
 ('title2','It\'s the picture behind the title screen. It\'s from a real world, but nobody knew the seed.'),
 ('title3','And there are eighteen quintillion seeds. So in 2020, some players looked at the clouds. The clouds showed them one exact line on the map.'),
@@ -46,9 +46,9 @@ L=[
 ('pot4','It ended in June 2020. Squid kid had about four hundred and twelve million. Techno had five hundred.'),
 ('pot5','The server gave him a crown, and made him the Potato King. Techno died in 2022. He has a memorial there now.'),
 ('red1','This student built a computer inside Minecraft, and it runs Minecraft.'),
-('red2','His name online is sammyuri. The processor took him about seven months, between classes. And it\'s all redstone.'),
+('red2','The name online is sammyuri. The processor took about seven months, between classes. And it\'s all redstone.'),
 ('red3','It does one step per second. Your phone does billions.'),
-('red4','Two other builders helped him, and they gave it a screen, a controller, and a small Minecraft in 3D.'),
+('red4','Then two other builders joined in, and they gave it a screen, a controller, and a small Minecraft in 3D.'),
 ('red5','But it\'s too slow to play. So they run the server thousands of times faster. And then you can really play it.'),
 ]
 SAY=[('Philza','Philzah'),('sammyuri','Sammy Yuri'),('im a squid kid','I\'m a squid kid'),('Gough','Goff'),('Hypixel','High pixel'),('Alpha 1.1.1','Alpha one point one point one'),('3D','three D'),('USB','U S B')]

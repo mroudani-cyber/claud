@@ -3,11 +3,24 @@ STYLE=dict(cf='jetbrains-mono-800.ttf',cz=58,len=20)
 MUSIC=('SB_machina',16,1.15)
 NF=48
 def mini(e):
-    """the small game on the screen: few pixels, two tones; walked through once and kept"""
+    """the small game on the screen: blocks in five plain tones, no pictures on them. rays walk through a small world; made once and kept"""
     f=H/'out/mini.npz'
     if f.exists(): return np.load(f)['a']
-    M=World(40,30,60);h=hills(40,60,5,8,7);land(M,h,flowers=0,seed=2);r=np.random.default_rng(1);[M.tree(int(x),int(z),4,y=h[int(x),int(z)]+1) for x,z in zip(r.integers(3,37,16),r.integers(3,57,16)) if abs(x-20)>3];e.world(M);o=[]
-    for i in range(NF): z=54-i*.55;y=max(h[20,int(z)],h[20,int(z)-2])+3.4;a,_=e.frame(((20.5,y,z),(20.5+3*math.sin(i*.13),y-1.4,z-9),60),'day',shad=40);g=develop(a.astype(np.float32),None,{},1)[480:1440];sky=(g[...,2]>g[...,1]*1.02)&(g[...,2]>g[...,0]*1.05);m=cv2.resize(g,(96,86),interpolation=cv2.INTER_AREA).mean(2);s_=cv2.resize(sky.astype(np.float32),(96,86),interpolation=cv2.INTER_AREA);q=np.digitize(m,np.percentile(m[s_<.5],[12,48,80])) if (s_<.5).any() else m*0;o.append(np.where(s_>.5,0,q+1).astype(np.uint8))
+    X_,Y_,Z_=40,24,70;g=np.zeros((X_,Y_,Z_),np.uint8);n=np.round(6+6*noise(X_,Z_,14,5)[:X_,:Z_]).astype(int);n[17:24]=np.minimum(n[17:24],8)
+    for x in range(X_):
+        for z in range(Z_): g[x,:n[x,z],z]=1
+    r=np.random.default_rng(2)
+    for x,z in((13,48),(26,44),(12,34),(28,32),(14,22),(25,18),(11,12),(29,8),(16,4)): y=n[x,z];g[x,y:y+4,z]=2;g[x-1:x+2,y+3:y+5,z-1:z+2]=3;g[x,y+5,z]=3
+    o=[];H2,W2=86,96;v,u=np.mgrid[0:H2,0:W2];u=(u+.5-W2/2)/(H2/2)*.62;v=-(v+.5-H2/2)/(H2/2)*.62
+    for i in range(NF):
+        p=np.array([20.5+1.2*math.sin(i*.12),11.6,64-i*.62]);yw=.32*math.sin(i*.10);d=np.stack([u*math.cos(yw)+math.sin(yw)*-1*-1,v-.18,-np.cos(yw)+u*math.sin(yw)],-1).reshape(-1,3);d=d/np.linalg.norm(d,axis=1,keepdims=True)+1e-9
+        c=np.floor(p)[None].repeat(len(d),0).astype(int);st=np.sign(d).astype(int);tm=((c+(st>0))-p)/d;td=np.abs(1/d);out=np.zeros(len(d),np.uint8);al=np.ones(len(d),bool)
+        for _ in range(90):
+            ax=tm.argmin(1);q=np.arange(len(d));t=tm[q,ax];c[q,ax]+=st[q,ax];tm[q,ax]+=td[q,ax];ok=((c>=0)&(c<[X_,Y_,Z_])).all(1)&al;b=np.zeros(len(d),np.uint8);b[ok]=g[c[ok,0],c[ok,1],c[ok,2]];h=b>0
+            if h.any():
+                w=p+d*t[:,None]-c;m=np.ones_like(w)*.5;m[:]=w;m[q,ax]=.5;ed=(np.abs(m-.5).max(1)>.5-np.clip(.012*t,.05,.16))&(t<22);s_=np.where(ax==1,4,np.where(ax==0,2,3));s_=np.where(b==2,1,np.where(b==3,np.maximum(1,s_-1),s_));s_=np.where(ed,np.maximum(1,s_-1),s_);out[h]=s_[h];al&=~h
+            if not al.any(): break
+        o.append(out.reshape(H2,W2))
     a=np.array(o);np.savez(f,a=a);return a
 def story(e,T):
     a=T.at;Y=PR.TYPE;SK=['sammyuri','Uwerta','StackDoubleFlow'];[e.skin(k) for k in SK];mi=mini(e)

@@ -34,7 +34,7 @@ def story(e,T):
     gold=[(x,y,z) for y in range(9) for x in range(-4+y//2,5-y//2) for z in range(-3+y//2,4-y//2)];mw=World(110,64,150);mw.__dict__.update(P.__dict__);
     C=World(110,64,150);C.b=P.b.copy();C.n=list(P.n);C.fill((49,21,60),(62,30,74),None);C.box((54.3,21,68.3),(55.7,21.12,69.7),'campfire_log_lit',glow=.6);C.lamps.append((55,21,69,15));C.box((49,21,66),(49.9,21.5,71),'oak_planks')
     def go(w,lk,z0,cam,**k):
-        if w is D: k=dict(k,ex=.62)
+        if w in(D,S): k=dict(k,ex=.62 if w is D else .70)
         def f(t,d,G): z=z0+t*4.3;p=(55.5,21,z);c=cam(t,d,z);return dict(w=w,look=lk,cam=c,ents=[walk(e,G,p)],**k)
         return f
     front=lambda t,d,z:((55.5+1.5-.5*t,21.9+.12*t,z+4.6-.1*t),(55.4,22.25,z),50)
@@ -63,9 +63,9 @@ def story(e,T):
     D1.put('map',m,0,0,4.6,2).put('kurt',ph('kurtmac','Kurt'),-.85,1.95,1.7,-7,.15,'drop')
     b=a(2,'It')-a(2);D1.put('route',linep(300,2000,[(150,1980),(120,1500),(185,1000),(130,500),(150,20)],3,t=15).transpose(Image.ROTATE_270),.02,.3,5.2,88,b,'draw',sh=0);D1.put('dist',wrd('12,550,821 blocks',z=120,c=PR.RED),-.62,-.2,2.5,86,a(2,'twelve')-a(2),'drop',sh=0)
     k=a(2,'where')-a(2);desk1=D1.shot([(0,-.6,2.0,4.3,22,-4),(b-.1,-.3,1.7,4.6,22,-2),(b+1.6,0,-1.1,5.4,30,3),(k+.2,0,-2.6,3.4,30,0)])
-    D2=Desk(e,'black_walnut_veneer_01',.75);t_=PR.TYPE;D2.put('qt',doc(1150,900,[(575,250,'“...impossible to reach',t_,76,PR.INK,'mm'),(575,355,'the Far Lands.”',t_,76,PR.INK,'mm'),(575,560,'Notch, creator of Minecraft',t_,46,(90,84,78),'mm')],3),.35,-.5,3.9,-3).put('hl',mark(720,92),.05,-.92,2.42,-3,a(3,'impossible')-a(3)-.1,'draw',sh=0,gain=.9).put('no',ph('notch','Notch'),-1.05,1.35,1.75,6,.2,'slide:left')
+    D2=Desk(e,'black_walnut_veneer_01',.75);t_=PR.TYPE;D2.put('qt',doc(1150,900,[(575,250,'“...impossible to reach',t_,76,PR.INK,'mm'),(575,355,'the Far Lands.”',t_,76,PR.INK,'mm'),(575,560,'Notch, creator of Minecraft',t_,46,(90,84,78),'mm')],3),.12,-.5,3.7,-3).put('hl',mark(720,92),.02,-1.19,2.5,-3,a(3,'impossible')-a(3)-.1,'draw',sh=0,gain=.9).put('no',ph('notch','Notch'),-1.05,1.35,1.75,6,.2,'slide:left')
     k3=a(3,'So')-a(3);cal=doc(700,760,[(350,110,'MARCH',PR.SANS,120,PR.RED,'mm'),(350,230,'2011',PR.SANS,70,PR.INK,'mm')]+[(85+88*(i%7),340+88*(i//7),str(i-1),PR.SANS,44,PR.INK,'mm') for i in range(2,33)],1)
-    D2.put('cal',cal,1.0,1.75,2.0,5,k3,'drop').put('ci',ringp(150,130,2,t=8),.77,1.86,.5,5,k3+1.1,'draw',sh=0)
+    D2.put('cal',cal,1.0,1.75,2.0,5,k3,'drop').put('ci',ringp(150,130,2,t=8),.26,1.95,.5,5,k3+1.1,'draw',sh=0)
     desk2=D2.shot([(0,-.2,.35,4.9,24,4),(k3-.2,-.1,.4,4.7,24,2),(k3+.7,.7,1.5,3.8,20,-3)])
     return [(0,go(P,'day',40,front)),(q*1.25,go(D,'day',60,side)),(q*2.1,go(S,'day',70,side)),(q*2.95,go(P,'dusk',85,side)),(a(2)-.08,desk1,('down',.28)),(a(2,'world')-.25,f_wall,('white',.35)),(a(3)-.05,desk2,('left',.24)),(a(4)-.05,camp,('fade',.35)),(a(5)-.05,end,('black',.5))]
 def NOTES(T): return [fnt(T.at(4,'gave',.6),T.at(5)-.1,None,280,'oswald-600.ttf',130,lambda t:['$'+format(int(500000*eo(T.at(4,'gave',.6),T.at(4,'dollars'),t)),',')])]
