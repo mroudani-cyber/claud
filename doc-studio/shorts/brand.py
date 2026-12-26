@@ -3,7 +3,7 @@ import sys,numpy as np,cv2
 from pathlib import Path
 H=Path(__file__).parent;sys.path[:0]=[str(H.parent/'film'),str(H.parent/'dream'),str(H)]
 import kit as K,faces as F
-NAME='McCase';LINE='Minecraft stories, and the evidence behind them.';INK=np.float32([10,10,10])
+NAME='MC Case';LINE='Minecraft stories, and the evidence behind them.';INK=np.float32([10,10,10])
 def ink(n=1080):
     """the drawing alone, 0..1, a little bigger in its frame so that it still reads at the size of a comment"""
     p=F.Pen();F.loupe(p);a=p.done(8);y,x=np.where(a>.2);cx,cy=(x.min()+x.max())/2,(y.min()+y.max())/2;r=max(x.max()-x.min(),y.max()-y.min())/2;k=n*.345/r
