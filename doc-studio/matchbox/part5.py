@@ -56,7 +56,7 @@ def layer(g,t):
     I+=say(g,w,'BlinderMC',(0,4,4.6),1.0,t,at('n4','channel',0,.2),T3,yaw=0.)+say(g,w,'the next story, not the Spark',(0,4,3.4),.52,t,at('n4','nothing',0,-.2),T3,yaw=0.)
     f=w.shot(PCm,t,I,P,8,0.,g0=(1.,)*3,g1=(1.,)*3);return f*smooth(seg(t,T2,T2+.35))
 # ───────────── 4  the museum, the last time
-EC=E('o2',2.0);CR=(('Footage','MATCHBOX, rounds one to six'),('','Wifies, Solving the M4TCHB0X Mystery 2'),('The code','BlinderMC'))
+EC=E('o2',2.0);CR=(('Footage','MATCHBOX, rounds one to six'),('','Wifies, Solving the M4TCHB0X Mystery 2'),('The code','BlinderMC22 and Rumblr'),('Music','Scott Buckley, CC BY 4.0'))
 PD=keys((T3-.1,(0,-29,17),(0,0,2)),(S('o1',1.2),(0,-28.6,8.4),(0,0,3)),(E('o1'),(0,-27.6,3.2),(0,-4,3.2)),(S('o2',.8),(-15.6,2.2,3.0),(-20,11,2.2)),(E('o2'),(-18.4,6.2,2.1),(-20.6,11.4,1.9)),(EC,(-18.8,6.8,2.05),(-20.7,11.4,1.95)),(END,(-18.9,7.0,2.05),(-20.7,11.4,1.95)))
 from PIL import Image,ImageDraw,ImageFont
 from functools import lru_cache

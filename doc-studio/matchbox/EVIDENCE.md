@@ -31,3 +31,9 @@ Points to Dice: 2–5, 9, 10. All of it is inference.
 Points to Snake: the round 4 story does not fit Gecko's path (Wifies); the Spark introduced themself as "Dice", which only a bad liar or a good imitator would do; a player could decide not to load.
 Limits: "in the back" can be a figure of speech; between 13:02 and 13:20 a swap is possible (2-minute cooldown is over); the right player could have had an arrow and not loaded it.
 Checked and dropped: Snake's "bribe" line. Gecko had told everyone about the offer in the round 4 meeting.
+
+## The advert in Wifies' video (nothing to do with the Spark)
+| # | Seen in the picture | Time | Source |
+|---|---|---|---|
+| 21 | Seven items in the hotbar: acacia log, flint and steel, yellow dye, purple candle, jack o'lantern, gilded blackstone, copper golem. First letters A F Y P J G C, two places on: C H A R L I E. | W 16:33 | read by viewers, checked here item by item |
+| 22 | The poster in the shop hides 5718, 204 and 480. The first two belong to older stories by Wifies, 480 to none so far. | W 16:40 | "Wifies Hid His Next ARG In M4TCHB0X Mystery 2", BlinderMC22 and Rumblr (v1J4VBUAEoc). The numbers were not found independently here. |
