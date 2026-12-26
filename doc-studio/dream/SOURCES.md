@@ -68,7 +68,7 @@ Licensed under Creative Commons: By Attribution 4.0 https://creativecommons.org/
 
 Narrated with a synthetic voice. Not an official Minecraft product; not approved by or associated with Mojang or Microsoft.
 PICTURES
-Minecraft Wiki (minecraft.wiki), and the Minecraft shader authors on Modrinth: Argon_Asia, Arthiya, AstraVX, BalintCsala, Bestsoft100, bitzzdev, Bogeeplays, corpoldroblox, DawnKiro, EasonBoy666, Eldeston, EXOYT, FENVEN, fuzetea_53, hotsuop, Hybred, in2bubble, Jokkr1, LoLip_p, MelodieCodes, Null, onepatchlater, QuirkyPlague, ratanjunior334, Rin, RRe36, Septonious, Shanezzki, sixthsurge, ThePlaneGuy45, VirtualAdi, vriska, What42, XLord-Heliukum, Xonk, xsoras
+Minecraft Wiki (minecraft.wiki), and the Minecraft shader authors on Modrinth: _GodlyCow, Argon_Asia, Arthiya, AstraVX, BalintCsala, Bestsoft100, bitzzdev, Bogeeplays, cedr0u, corpoldroblox, DawnKiro, EasonBoy666, Eldeston, EXOYT, FENVEN, fuzetea_53, hotsuop, Hybred, in2bubble, Jokkr1, LoLip_p, MelodieCodes, Null, onepatchlater, QuirkyPlague, ratanjunior334, Rin, RRe36, Septonious, Shanezzki, sixthsurge, ThePlaneGuy45, VirtualAdi, vriska, What42, XLord-Heliukum, Xonk, xsoras
 Charts, game interfaces and the boat jump were rebuilt for this film.
 Stills belong to their creators and are shown for commentary and criticism.
 
