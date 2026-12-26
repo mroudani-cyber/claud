@@ -41,7 +41,7 @@ class Clip:
         for a,b in s.q['cut']: s.S.append((t,a,b));t+=b-a
         s.body=t+.10;s.T=s.body+CARD;s.src=Src();D=json.load(open(H.parent/'film3d/out/words.json'));I=json.load(open(H.parent/'intro/assets/vo_words.json'));L=(H.parent/'intro/line.txt').read_text().split()
         ws=[(w[1]+.1,w[2]+.1,L[i]) for i,w in enumerate(I) if i<len(L)] if len(I)==len(L) else [(w[1]+.1,w[2]+.1,w[0]) for w in I]
-        s.voice=D['voice'];ws+=[tuple(w) for w in D['words']];s.W=[(t+x-a,t+min(y,b)-a,w) for t,a,b in s.S for x,y,w in ws if a-.05<=x<b-.05]
+        s.voice=D['voice'];ws+=[tuple(w) for w in D['words']];s.W=[(t+max(x,a+.03 if x<a-.05 else x)-a,t+min(y,b)-a,w) for t,a,b in s.S for x,y,w in ws if a-.05<=x<b-.05 or a-.35<=x<a and y>a+.1]   # a word marked early but heard after the cut counts too
         s.te=s.body+.25
         for t0,_,_ in s.S:                                                      # a sentence that starts on a cut starts with a capital
             k=next((i for i,w in enumerate(s.W) if w[0]>=t0-.06),None)
