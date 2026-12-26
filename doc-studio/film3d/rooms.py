@@ -284,6 +284,86 @@ def night():
             z=top[x,y]+1;Bk[x,y,z]='fence';Bk[x,y,z+1]='fence';Bk[x,y,z+2]='lamp'
     return biome(16,lambda x,y,h,r:'pod' if r.random()<.12 else 'grass','dirt',((.006,.012,.035),(.035,.060,.120)),(.35,(.016,.030,.070)),1.1,(.55,.70,1.),(48,36),1.3,dict(pod=(('podzol_top','podzol_side','dirt'),{}),dlogn=(('dark_oak_log_top','dark_oak_log','dark_oak_log_top'),{}),dleaf=('dark_oak_leaves',dict(tint=(.14,.32,.09),alpha=True)),fence=('dark_oak_planks',{}),lamp=('glowstone',dict(emit=9.))),[('grass',.14,S.GT),('red_mushroom',.01,None),('brown_mushroom',.012,None)],off=13,deco=deco,cloud=False,fog=(34,.8))
 # ───────────── export
+def blocks_(M_):
+    """block name → textures (top, side, bottom); what is not listed is looked up in the usual set"""
+    f0=S.faces
+    def fc(k,fog):
+        if k not in M_: return f0(k,fog)
+        t,q=M_[k];t=(t,)*3 if isinstance(t,str) else t;return tuple(mat(k+'_'+n+str(i if n!=t[0] else 0),S.B(n),**q) for i,n in enumerate(t))
+    S.faces=fc;return f0
+def den():
+    """a player's room, built of blocks: desk, screen, chair, bed, books, two windows on the night"""
+    world((.004,.008,.022),(.010,.018,.045),1);Bk={};D=lambda n:(n,{})
+    f0=blocks_(dict(fl=D('spruce_planks'),wa=D('dark_oak_planks'),st=D('stone_bricks'),lo=(('stripped_spruce_log_top','spruce_log','spruce_log_top'),{}),ce=D('spruce_planks'),bk=(('oak_planks','bookshelf','oak_planks'),{}),wo=D('red_wool'),ww=D('white_wool'),bn=(('barrel_top','barrel_side','barrel_bottom'),{}),ct=(('crafting_table_top','crafting_table_side','oak_planks'),{}),fu=(('furnace_top','furnace_front','furnace_top'),{}),lan=('sea_lantern',dict(emit=1.2))))
+    for x in range(-5,5):
+        for y in range(-7,5):
+            Bk[x,y,-1]='fl';Bk[x,y,4]='lo' if y%4==0 else 'ce'
+            for z in range(4):
+                if x in(-5,4) or y in(-7,4): Bk[x,y,z]='lo' if (x in(-5,4) and y in(-7,4,-2)) else 'st' if z==0 else 'wa'
+    for x,z in((-4,1),(-3,1),(-4,2),(-3,2),(2,1),(3,1),(2,2),(3,2)): Bk.pop((x,4,z))
+    for z in range(3): Bk[3,3,z] if 0 else None
+    for y in(-1,-2,-3):
+        for z in range(3): Bk[3,y,z]='bk'
+    for q in((-4,3,0),(-4,2,0)): Bk[q]='bn'
+    Bk[3,3,0]='ct';Bk[3,2,0]='fu';Bk[3,3,1]='bn'
+    v=voxels('w',Bk);S.faces=f0
+    wd=mat('wd',S.B('spruce_planks'));dk=mat('dk',S.B('stripped_spruce_log'));bl=mat('blk',S.B('black_concrete'));gr=mat('gry',S.B('gray_concrete'));rw=mat('rw',S.B('red_wool'));ww=mat('ww',S.B('white_wool'))
+    for i in range(4): box('top',(.95,1.15,.12),(-1.425+i*.95,3.30,.90),wd)
+    for x in(-1.75,1.75): box('leg',(.14,1.0,.84),(x,3.30,.42),dk)
+    box('mon',(2.06,.10,1.22),(0,3.49,1.72),bl);box('neck',(.16,.14,.40),(0,3.56,1.14),bl);box('foot',(.70,.34,.05),(0,3.50,.985),bl);box('kb',(.84,.26,.05),(0,2.98,.985),gr);box('ms',(.12,.18,.05),(.68,2.98,.985),gr)
+    box('seat',(.72,.66,.14),(0,2.02,.50),rw);box('post',(.12,.12,.44),(0,2.02,.22),bl);box('bk',(.66,.12,.50),(0,1.64,.92),rw);[box('ft',(.62,.10,.07),(0,2.02,.04),bl,rot=(0,0,a)) for a in(.785,-.785)]
+    for i,y in enumerate((-3.4,-4.3)): box('bed',(1.,.9,.34),(-3.4,y,.37),wd);box('mt',(1.,.9,.2),(-3.4,y,.62),rw if i else ww)
+    for x,y in((-1.7,.2),(2.3,-3.6)): box('ch',(.05,.05,.7),(x,y,3.66),bl);o=voxels('ln',{(0,0,0):'glow'},None,.34);o.location=(x-.17,y-.17,2.98);lamp(0,'POINT',(x,y,2.86),95,(1,.66,.34),.16)
+    lamp(0,'POINT',(2.9,2.6,2.6),30,(1,.62,.32),.12);lamp(1,'AREA',(0,3.36,1.72),46,(.62,.80,1),1.9,to=(0,0,1.5),sy=1.06);station('stand',(0,2.,1.7),2,1.1)
+    return dict(center=(0,0,1.7))
+def pdist(x,y): return max(x*math.cos(a)+y*math.sin(a) for a in[math.radians(-90+72*k) for k in range(5)])
+def pent():
+    """the Pentagon, built of blocks: five rings, ten corridors, a green courtyard"""
+    r=random.Random(5);Bk={};P=[];CY=10;D=lambda n:(n,{})
+    world((.16,.34,.72),(1.0,.80,.58),1.,(.32,(.62,.74,.92)))
+    f0=blocks_(dict(wall=D('quartz_block_side'),win=D('gray_concrete'),roof=D('light_gray_concrete'),rim=D('smooth_stone'),road=D('gray_concrete_powder'),line=D('white_concrete'),walk=D('smooth_stone'),park=D('light_gray_concrete_powder'),**{'c%d'%i:D(n) for i,n in enumerate(('red_concrete','white_concrete','black_concrete','blue_concrete','light_gray_concrete'))}))
+    top={}
+    for x in range(-62,63):
+        for y in range(-54,76):
+            X,Y=x+.5,y+.5-CY;d=pdist(X,Y);R=math.hypot(X,Y);h=max(0,int((R-52)*.30+1.2*math.sin(x*.21)+1.1*math.sin(y*.17)));g='grass'
+            if 33<=d<36: g='road'
+            elif abs(X)<2 and Y<-33: g='road'
+            elif 31.<=d<33: g='walk'
+            elif d<11 and (min(abs(X*math.cos(math.radians(-90+36*k))+Y*math.sin(math.radians(-90+36*k))) for k in range(5))<.8): g='walk'
+            elif 40<X<52 and abs(Y)<16 or -52<X<-40 and abs(Y)<16: g='park';h=0
+            if g in('road','walk'): h=0
+            Bk[x,y,h]=g;[Bk.__setitem__((x,y,h-q),'dirt') for q in(1,2)];top[x,y]=h
+            if 11<=d<30.5:
+                q=(d-11)%4;ang=math.degrees(math.atan2(Y,X))+90;sp=min(abs((ang-36*k+180)%360-180) for k in range(10));cor=math.radians(sp)*R<1.1
+                if q<2.9 or cor:
+                    H=6 if d>26 else 5
+                    for z in range(1,H+1): Bk[x,y,z]='wall'
+                    k=max(range(5),key=lambda k:X*math.cos(math.radians(-90+72*k))+Y*math.sin(math.radians(-90+72*k)));a=math.radians(72*k);tq=X*math.cos(a)+Y*math.sin(a)
+                    if int(math.floor(tq))%2==0:
+                        for z in range(2,H,2): Bk[x,y,z]='win'
+                    Bk[x,y,H+1]='rim' if (q<1.0 or q>=1.9) and not cor else 'roof'
+            elif d<2: [Bk.__setitem__((x,y,z),'wall') for z in(1,2)];Bk[x,y,3]='roof'
+            if g=='grass' and d<10 or g=='grass' and d>36:
+                q=r.random()
+                if q<.07: P.append((x,y,h+1,'grass',S.GT))
+    for x0 in(-52,41):
+        for i in range(0,11,4):
+            for j in range(-14,15,3):
+                if r.random()<.75:
+                    c='c%d'%r.randrange(5)
+                    for a in range(2): Bk[x0+i+a,CY+j,1]=c
+    for i in range(170):
+        x,y=r.randint(-60,60),r.randint(-52,73);d=pdist(x+.5,y+.5-CY)
+        if d<38.5 or 38<abs(x)<55 and abs(y-CY)<19 or abs(x)<5 and y<CY: continue
+        tree(Bk,x,y,top[x,y]+1,5+i%2,seed=i)
+    for x,y in((5,3),(-5,3),(4,-5),(-4,-5),(0,7)): tree(Bk,x,CY+y,1,4,seed=x)
+    voxels('w',Bk);plants('p',P);cl={}
+    for i in range(34):
+        cx,cy=r.randint(-90,90),r.randint(50,150)
+        for a in range(r.randint(3,8)):
+            for b in range(r.randint(2,6)): cl[cx+a+r.randint(0,2),cy+b,0]='cloud'
+    v=voxels('cl',cl,None,2.2);v.location=(0,-20,40);S.faces=f0;lamp(0,'SUN',(0,0,9),5.0,(1,.80,.54),.014,rot=(math.radians(62),0,math.radians(-46)));station('stand',(0,-30,4),9,4)
+    return dict(center=(0,-34,6),sky=((.16,.34,.72),(1.0,.82,.62)),fog=(70,.85))
 def info(m):
     N=m.node_tree.nodes if m and m.use_nodes else [];b=next((n for n in N if n.type=='BSDF_PRINCIPLED'),None);o=dict(name=m.name if m else '-',tex=None,nor=None,tint=[1,1,1],scale=[1,1],rough=.8,metal=0,emit=[0,0,0],alpha=0,near=0)
     if not b: return o
@@ -332,7 +412,7 @@ def main(name,res=2048,spp=96):
         B=basis(q);c=Vector(q['pos'])+B@Vector((0,-.004,0));b=len(PV);PV+=[tuple(c+B@Vector((x*q['w']/2,0,z*q['h']/2))) for x,z in((-1,-1),(1,-1),(1,1),(-1,1))];PF.append((b,b+1,b+2,b+3));x0,y0=(i%g)/g,(i//g)/g;e=.02/g;PU+=[(x0+e,y0+e),(x0+1/g-e,y0+e),(x0+1/g-e,y0+1/g-e),(x0+e,y0+1/g-e)]
         q['right']=list(B@Vector((1,0,0)));q['up']=list(B@Vector((0,0,1)));q['normal']=list(B@Vector((0,-1,0)));q['cell']=[i%g,i//g,g]
     wm=bpy.data.materials.new('probe');wm.use_nodes=True;pr=mesh('probes',PV,PF,PU,[wm]);[setattr(pr,a,False) for a in('visible_shadow','visible_diffuse','visible_glossy')]
-    bpy.context.view_layer.objects.active=al;al.select_set(True);pr.select_set(False);me.uv_layers.active=me.uv_layers['LM'];bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.smart_project(angle_limit=math.radians(60),island_margin=.0012,area_weight=0.,margin_method='FRACTION') if name not in('day','sea') else bpy.ops.uv.lightmap_pack(PREF_CONTEXT='ALL_FACES',PREF_PACK_IN_ONE=True,PREF_BOX_DIV=24,PREF_MARGIN_DIV=.15);bpy.ops.object.mode_set(mode='OBJECT');lm=np.empty(n*6,np.float32);me.uv_layers['LM'].data.foreach_get('uv',lm);print('unwrapped',flush=True)
+    bpy.context.view_layer.objects.active=al;al.select_set(True);pr.select_set(False);me.uv_layers.active=me.uv_layers['LM'];bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.smart_project(angle_limit=math.radians(60),island_margin=.0012,area_weight=0.,margin_method='FRACTION') if name not in('day','sea','pent') else bpy.ops.uv.lightmap_pack(PREF_CONTEXT='ALL_FACES',PREF_PACK_IN_ONE=True,PREF_BOX_DIV=24,PREF_MARGIN_DIV=.15);bpy.ops.object.mode_set(mode='OBJECT');lm=np.empty(n*6,np.float32);me.uv_layers['LM'].data.foreach_get('uv',lm);print('unwrapped',flush=True)
     sc.render.engine='CYCLES';c=sc.cycles;c.device='CPU';c.samples=spp;c.max_bounces=6;c.diffuse_bounces=4;c.use_adaptive_sampling=False;sc.render.bake.margin=6;sc.render.bake.use_clear=True;c.sample_clamp_indirect=3
     O=HERE/f'assets/rooms/{name}';O.mkdir(parents=True,exist_ok=True)
     def bk(o,ms,uv,r,tag):
