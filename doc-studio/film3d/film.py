@@ -202,8 +202,9 @@ class Scene3:
         i=s.th.index(T_)
         if i+1<len(s.th) and isinstance(T_,(Words3,Num3,Food3)):
             k=1-ss((t-s.th[i+1].t0+.55)/.35)
-            if k<=0: return []
-            for q in I: q['a']=q.get('a',1.)*k
+            if k<=0: return [q for q in I if q.get('keep') and t<s.th[i+1].t0+.05]
+            for q in I:
+                if not q.get('keep'): q['a']=q.get('a',1.)*k
         return I
     def items(s,t):
         I=s.beams(t) if s.name=='stage' else []

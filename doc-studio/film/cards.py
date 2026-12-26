@@ -348,7 +348,7 @@ def stamp(c,txt,x,y,col,t,al=1,w=560,rot=-3):
 class Score(Card):
     def setup(s): o=s.o;s.L=O.SC if o.k in(0,4,5,6,7,8) else O.SC[:2];s.w=1760;s.h=250+len(s.L)*128;r=s.r.uniform(-1.5,1.5);y=(-s.h/2+190+(o.h if o.h is not None else 0)*128+40);s.poses=[(0,0,0,min(1.02,H*.92/s.h),r)]+([(.06,120,y*.55,1.12,0)] if o.h is not None else [])
     def bake(s,c):
-        put(c,paper(s.w+110,s.h+80,'d9b777',s.sd,tx='Paper001'),16,-6,20,.6,rot=.6);put(c,paper(s.w,s.h,'f7f1e3',s.sd+1),0,14,10,.45);tx(c,'THE SCORE',-s.w/2+70,-s.h/2+138,'poster',112,INK_,worn=1);c.drawLine(-s.w/2+70,-s.h/2+172,s.w/2-70,-s.h/2+172,paint(INK_,.8,w=5))
+        put(c,paper(s.w+110,s.h+80,'d9b777',s.sd,tx='Paper001'),16,-6,20,.6,rot=.6);put(c,paper(s.w,s.h,'f7f1e3',s.sd+1),0,14,10,.45);tx(c,'WHAT WE KNOW SO FAR',-s.w/2+70,-s.h/2+138,'poster',112,INK_,worn=1);c.drawLine(-s.w/2+70,-s.h/2+172,s.w/2-70,-s.h/2+172,paint(INK_,.8,w=5))
         for i,(a,_,_) in enumerate(s.L): y=-s.h/2+262+i*128;c.drawRect(R_(-s.w/2+70,y-40,44,44),paint(INK_,.8,w=4));tx(c,a,-s.w/2+146,y,'typed',56,INK_);c.drawLine(-s.w/2+70,y+46,s.w/2-70,y+46,paint(0xFF7FA3BE,.6,w=2))
     def live(s,c,t,d):
         o=s.o
@@ -445,7 +445,9 @@ class Reply(Card):
         g=O.RG[s.o.k];s.w,s.h=1112*1.62,592*1.62;s.src='Dream (u/dreamistaken), Reddit, October 10, 2026. Capture: scriptline';im=still('lBauWJX3aAo_default')[64:656,84:1196];im=cv2.resize(im,None,fx=1.62,fy=1.62,interpolation=cv2.INTER_CUBIC);b=im[...,:3].astype(np.float32);b=(b+(b-cv2.GaussianBlur(b,(0,0),1.8))*.7)*1.22+6;im[...,:3]=np.clip(b,0,255);s.im=im;r=s.r.uniform(-2.5,2.5);s.g=None
         if g is None: s.poses=[(0,-60,-160,1.20,r),(.05,0,40,1.0,0)];s.q=''
         else:
-            (x,y,w,h),s.q=g;s.g=((x-84-556)*1.62,(y-64-296)*1.62,w*1.62,h*1.62);X,Y,w_,h_=s.g;s.poses=[(0,0,Y*.4,.96,r),(.08,X+w_/2,Y+h_/2+(130 if s.q else 0),min(1.06,W*.94/w_) if s.o.k!='disguise' else 1.12,0)]
+            (x,y,w,h),s.q=g;s.g=((x-84-556)*1.62,(y-64-296)*1.62,w*1.62,h*1.62);X,Y,w_,h_=s.g;s.poses=[(0,0,Y*.4,.96,r),(.08,X+w_/2,Y+h_/2+(130 if s.q else 0),min(1.06,W*.94/w_) if s.o.k!='disguise' else 1.0,0)]
+            if s.q:                                                                 # near an edge of the page the strip goes to the other side of the line
+                s.sx=max(-60,min(60,X+w_/2));s.up=Y+h_+70+260>s.h/2+60;s.poses[1]=(.08,s.sx,Y+h_/2+(-130 if s.up else 130),s.poses[1][3],0)
             if s.o.k=='scroll': s.poses=[(0,0,-330,1.04,r),(.02,0,Y+h_/2,1.04,0)]
         if s.q: z=92 if len(s.q)<60 else 76;s.L=wrap(s.q,'italic',z,1500);s.z=z
     def bake(s,c): put(c,paper(s.w+70,s.h+70,'f8f5ee',s.sd,con=1.1),0,0,22,.62);put(c,s.im,0,0,0);tapebit(c,-s.w/2,-s.h/2,-42);tapebit(c,s.w/2,-s.h/2,42)
@@ -453,9 +455,9 @@ class Reply(Card):
         if not s.g or s.o.k=='scroll': return
         x,y,w,h=s.g;q=out((t-.45)/.6);P=skia.Path();P.setFillType(skia.PathFillType.kEvenOdd);P.addRect(R_(-s.w/2,-s.h/2,s.w,s.h));P.addRect(R_(x-6,y-3,w+12,h+6));c.drawPath(P,paint(0xFF000000,.55*q));c.drawRect(R_(x-6,y-3,(w+12)*q,h+6),paint(0xFFFFE23A,.30))
         if s.q:
-            e=out((t-.7)/.45,4);hh=len(s.L)*s.z*1.12+90;Y=y+h+70+hh/2
+            e=out((t-.7)/.45,4);hh=len(s.L)*s.z*1.12+90;Y=y+h+70+hh/2 if not s.up else y-60-hh/2
             if e>0:
-                c.save();c.translate(x+w/2,Y+(1-e)*60);c.rotate(-1.1);c.saveLayerAlpha(None,int(255*clamp(e*2)));c.drawRect(R_(-810+8,-hh/2+18,1620,hh),paint(0xFF000000,.5,blur=16));c.drawRect(R_(-810,-hh/2,1620,hh),paint(0xFFF6F0E2))
+                c.save();c.translate(s.sx,Y+(1-e)*60);c.rotate(-1.1);c.saveLayerAlpha(None,int(255*clamp(e*2)));c.drawRect(R_(-810+8,-hh/2+18,1620,hh),paint(0xFF000000,.5,blur=16));c.drawRect(R_(-810,-hh/2,1620,hh),paint(0xFFF6F0E2))
                 for i,l in enumerate(s.L): tx(c,l,0,-hh/2+45+s.z*(.80+1.12*i),'italic',s.z,INK_,.5)
                 c.restore();c.restore()
 class Blank(Card):
@@ -483,6 +485,12 @@ class Roll(Card):
         s.L=[(k,x.replace('{MUSIC}',s.st.music)) for k,x in s.o.L];s.Z={'h':150,'h2':96};s.R=[]
         for k,x in s.L: s.R+=[(k,l) for l in (wrap(x,'fine',56,1420) if k=='' and x else [x])]
         s.h=sum(s.Z.get(k,74) for k,_ in s.R)+500;s.w=1660;y=s.h/2-330;s.poses=[(0,0,-y,1.12,-1),(.03,0,-y,1.08,0)];s.scroll=(-y,y)
+    def live(s,c,t,d):
+        """on a screen: light lines, rolling up at one speed, the last ones left standing for a moment"""
+        n=sum(s.Z.get(k,74) for k,_ in s.R);y=200-(n-160)*clamp((t-1.2)/max(1.,d-6.))
+        for k,x in s.R:
+            if x and -640<y<680: tx(c,x,0,y,{'h':'poster','h2':'typed'}.get(k,'fine'),{'h':104,'h2':46}.get(k,54),0xFFF2ECDF,.5,fit=1560)
+            y+=s.Z.get(k,74)
     def bake(s,c):
         put(c,paper(s.w,s.h,'f5eedd',s.sd),0,0,24,.6);y=-s.h/2+220
         for k,x in s.R:

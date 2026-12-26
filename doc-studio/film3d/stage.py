@@ -114,8 +114,10 @@ class St:                                                                       
 class Card3(Thing):
     def setup(s):
         import mix as MX;scr=s.st['kind']=='screen';k=type(s.o).__name__;st=St('navy' if scr else 'cork',int(s.r.integers(1,9999)),s.d);st.music=MX.music_names();st.nS=0 if k!='S' else [0,3,1][s.sc.next('s')%3];st.nY=0;s.c=c=C.make(s.o,st);s.scr=scr;s.crt=s.st.get('crt');s.src=c.src
+        roll=scr and isinstance(c,C.Roll)
+        if roll: c.w,c.h,c.poses=1920,1080,[(0,0,0,1.0,0)]
         if scr and isinstance(c,C.Ink) and not isinstance(c,C.Printout): c.theme=C.DARK
-        s.full=scr and (isinstance(c,(C.Photo,C.Ink)) and not isinstance(c,C.Printout));w,h=(1600,900) if scr and isinstance(c,C.Photo) else (1920,1080) if s.full else (c.w+150,c.h+150);s.cw,s.chh=w,h
+        s.full=scr and (roll or isinstance(c,(C.Photo,C.Ink)) and not isinstance(c,C.Printout));w,h=(1600,900) if scr and isinstance(c,C.Photo) else (1920,1080) if s.full else (c.w+150,c.h+150);s.cw,s.chh=w,h
         if scr and not s.full: h=max(h,w*9/16);w=h*16/9;s.cw,s.chh=w,h
         s.ps=min(1.15 if not scr else 1.,2900/max(w,h));pw,ph=int(w*s.ps),int(h*s.ps);s.buf=np.zeros((ph,pw,4),np.uint8);s.sf=skia.Surface.MakeRasterDirect(skia.ImageInfo.Make(pw,ph,skia.kBGRA_8888_ColorType,skia.kPremul_AlphaType),s.buf);cv=s.sf.getCanvas()
         def base(cv): cv.save();cv.scale(s.ps,s.ps);cv.translate(w/2,h/2)
@@ -144,6 +146,7 @@ class Card3(Thing):
             if len(c.poses)>1 and fr<.06: fr=fr+(.0 if i==0 else .05)
             lx,ly=max(0,s.cw/2-fw/u/2),max(0,s.chh/2-fw/u*.28)+.10*fw/u;x,y=(clamp(x,-lx,lx),clamp(y,-ly,ly)) if not scr else (x,y)      # never look past the edge of the sheet
             s.pose(fr,x*u,-y*u,fw,sg*((15+yw if i==0 else 5) if not flat else 3+yw*.6)*(1 if not scr else .8),(-2+pt if i==0 else 1) if not flat else 12-5*i+pt*.6,-sg*(1.2 if i==0 else .6),.20 if n_==1 and s.sc.name!='cinema' else .30 if n_==1 else .10,0)
+        if roll: s.poses[0].update(yaw=2.5,pit=0.,rate=-.10,push=.12,dist=s.poses[0]['dist']*.74)      # three quarters of a minute: hold still and let the lines move
     def rect(s): return s.P+s.N*.03,s.N,s.cw*s.u,s.chh*s.u
     def items(s,t):
         t-=s.t0;lim=min(s.ends,s.d+.5)
@@ -199,6 +202,13 @@ class Food3(Thing):
         elif m=='macro': s.pose(0,-W_*.12,s.lift,W_*.70,16,3,-1.5,.08)
         elif m=='repeat': s.lift+=s.k*.9;s.pose(0,0,s.lift-s.k*.9,W_*1.2,10,3,-1.4)
         else: s.pose(0,0,s.lift,W_*1.18,-11,3,1.4)
+    BG=['day_2','desert_2','snow_6','mesa_7','theend_0','night_5','desert_6','day_5','snow_4','mesa_3','theend_4']
+    def back(s):
+        """the bar lies over the game, as it does for the player: a world behind it, out of focus"""
+        w,h=s.st['w'],s.st['h'];n=s.BG[int(s.sc.a/6)%len(s.BG)];im=cv2.imread(str(HERE/f'assets/plates/{n}.png'))
+        if im is None: s.bg=0;return
+        im=cv2.resize(im,(960,540),interpolation=cv2.INTER_AREA);r=w/h;hh=min(540,int(960/r));ww=int(hh*r);im=im[(540-hh)//2:(540-hh)//2+hh,(960-ww)//2:(960-ww)//2+ww].astype(np.float32);im=cv2.GaussianBlur(im,(0,0),11);y,x=np.mgrid[0:hh,0:ww].astype(np.float32);v=1.05-.55*np.hypot(x/ww-.5,y/hh-.5)*1.3;L=max(1.,float(im.mean())/62);im=im*(v/L)[...,None]
+        s.bg=s.T(np.dstack([im,np.full((hh,ww),255,np.float32)]).clip(0,255).astype(np.uint8))
     def digits(s,x,y,h,txt,I,a=1.,g=1.2):
         w=h*190/300*.80;X=-w*len(txt)/2
         for ch in txt:
@@ -206,7 +216,11 @@ class Food3(Thing):
             if i>=0: I.append(s.quad(s.dg,x+X+w/2,y,w/.80,h,.05,kind=1 if s.sc.name!='day' else 0,gain=g if s.sc.name!='day' else .5,back=.5,a=a,uv=(0,i/13,1,1/13),dw=0,pr=.004))
             X+=w
     def items(s,t):
-        t-=s.t0;m=s.m;I=[];tk=int(O.fulltick(max(0,t),every=.34 if m=='jitter' else .5));W_=s.fw;code=None
+        t-=s.t0;m=s.m;I=[]
+        if s.st['kind']=='screen' and not s.sc.floor:
+            if not hasattr(s,'bg'): s.back()
+            if s.bg: I.append(s.quad(s.bg,0,0,s.st['w']*1.02,s.st['h']*1.02,.004,kind=2,gain=.95,pr=-3,keep=1,a=clamp((t+.5)/.4)))
+        tk=int(O.fulltick(max(0,t),every=.34 if m=='jitter' else .5));W_=s.fw;code=None
         if m=='repeat': n=int(max(0,t)/.75);ph=(max(0,t)/.75)%1;q=(94733//49+n%4)*49;of=[{'+':-1,'0':0,'-':1}[v] for v in C.jolt(q)[::-1]] if ph<.6 else [0]*10;rows=[0,-s.k*1.7]
         elif m=='decode': pr_=max(2.6,s.d/max(1,int(s.d/2.6))+.6);n=int(max(0,t)/pr_)%8;j=s.DJ[n*7+3];ph=max(0,t)%pr_;code=j['joltCode'][3:];of=[{'+':-1,'0':0,'-':1}[v] for v in code[::-1]];rows=[0]
         else: of=O.offs(tk,16);rows=[0]
