@@ -8,14 +8,13 @@ PRE=dict(cut=0.,turn=.34,drop=.26,pull=0.,black=.34,match=0.);POST=dict(cut=0.,t
 PRE.update(MV.PRE);POST.update(MV.POST)
 def E(u,a=2.2,b=2.7): u=clamp(u);return 0. if u<=0 else 1. if u>=1 else u**a/(u**a+(1-u)**b)
 CARD={'S','D','P','R','Q','LINE','FOLDER','SEED','STREAMS','SCORE','TWO','TW','CODE','V','HUD'}
-# every designed move of the film: where the story turns, once each, and nothing comes back.  everything else is a plain cut on the word
-PLAN={23.5:'slide',70.5:'burn',90.1:'torch',141.6:'whip',208.9:'calendar',233.2:'blocks',278.1:'portal',311.9:'stack',421.8:'thread',491.6:'copier',527.3:'focus',555.6:'grid',618.1:'table',664.9:'water',703.5:'tear',744.7:'desk',802.8:'slap',850.2:'turn',913.4:'ink',977.7:'strip',
-1036.6:'wall',1059.5:'loupe',1100.7:'doors',1163.3:'cuts',1228.1:'prism',1301.9:'hotbar',1328.0:'fold',1419.2:'pull',1449.6:'dig',1527.4:'sheet',1711.1:'black',1783.6:'drop'}
+# (number of the scene → move)  every designed move of the film: where the story turns, once each, and nothing comes back.  everything else is a plain cut on the word
+PLAN={2:'slide',10:'burn',15:'torch',23:'whip',37:'calendar',43:'blocks',53:'portal',58:'stack',78:'thread',91:'copier',101:'focus',106:'grid',116:'table',127:'water',132:'tear',143:'desk',155:'slap',162:'turn',173:'ink',185:'strip',199:'wall',203:'loupe',212:'doors',222:'cuts',236:'prism',251:'hotbar',259:'fold',274:'pull',278:'dig',297:'sheet',333:'black',348:'drop'}
 def choose(o,kind,OUT):
     left=dict(PLAN);assert len(set(PLAN.values()))==len(PLAN)
     for k,q in enumerate(o):
         if not k: q['tr']='match';continue
-        t=next((t for t in left if abs(t-q['a'])<.35),None);q['tr']=left.pop(t) if t else 'cut';q['fg']=0
+        t=k if k in left else None;q['tr']=left.pop(t) if t else 'cut';q['fg']=0
         if t: p=o[k-1];assert p['e']-p['a']>PRE[q['tr']]+.2 and q['e']-q['a']>POST[q['tr']]+.3,(t,q['tr'])
     if left: raise SystemExit(f'moves without a cut: {left}')
 # ── things carried from one room into another

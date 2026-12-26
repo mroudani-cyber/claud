@@ -1,13 +1,13 @@
 """Narration: one take per beat (Fish Audio official narrator 'Ethan', free model), then word timings from Whisper."""
-import re,json,subprocess,hashlib,sys,time,difflib
+import os,re,json,subprocess,hashlib,sys,time,difflib
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
-H=Path(__file__).parent;VO=H/'assets/vo';VO.mkdir(parents=True,exist_ok=True);SPEED=1;VOICE='adrian'      # who tells the film: every narrator has his own set of takes
+H=Path(__file__).parent;VO=H/'assets/vo';VO.mkdir(parents=True,exist_ok=True);SPEED=1;VOICE=os.environ.get('NARRATOR','cb')      # who tells the film: every narrator has his own set of takes
 def beats():
     return [t for t in re.findall(r'(?:^b\(|^ch\(\d,[\'"][^\n]*\n\s+)"((?:[^"\\]|\\.)*)"',open(H/'script.py').read(),re.M)]
 def text(t): return re.sub(r'\s+',' ',t.replace('|',' ')).strip()
 def curl(a,inp=None): return subprocess.run(['curl','-s','-m','150',*a],capture_output=True,input=inp)
-def key(t): return hashlib.md5((t+str(SPEED)+VOICE).encode()).hexdigest()[:12]
+def key(t): return hashlib.md5((t+str(SPEED)+(VOICE if VOICE!='ethan' else '')).encode()).hexdigest()[:12]
 def one(t):
     txt=re.sub(r'\s+',' ',t.replace('|',' ')).strip();k=key(txt);mp=VO/f'{k}.mp3';js=VO/f'{k}.json'
     for i in range(7):

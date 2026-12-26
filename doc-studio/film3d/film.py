@@ -31,11 +31,14 @@ def worlds(o):
         elif 'Title' in ty: w='day'
         else: w=min(pr,key=lambda w:(cnt[w]+(1.5 if w=='nether' else 0),(R3.WILD.index(w)*3+len(last))%7))
         q['room']=w;cnt[w]+=1;last.append(w)
+OTHER={(112, 0): 'w308', (115, 0): 'w447', (276, 0): 'w264', (293, 0): 'w227', (330, 0): 'w003'}                      # (scene, shot) → a picture that had been on the board before
 def scenes():
     """split every beat into runs of shots that share a room"""
-    S,VC,MU,T=plan();import plates;plates.assign(S,VC,DF);o=[];used=[];i=0;r=np.random.default_rng(3)
+    S,VC,MU,T=plan();import plates;plates.assign(S,VC,DF);o=[];used=[];i=0;r=np.random.default_rng(3);LAY=HERE/'layout.json';rec=os.environ.get('RECORD');keep=json.loads(LAY.read_text()) if LAY.exists() and not rec else None
     while i<len(S):
         b=S[i]['beat'];n=1
+        if keep:                                                            # the rooms were chosen once
+            R,m,hk=keep[len(o)];o.append(dict(room=R,S=S[i:i+m],**({'plate':S[i]['plate']} if R=='plate' else {}),**({'hook':1} if hk else {})));i+=m;continue
         if 'plate' in S[i]: o.append(dict(room='plate',S=S[i:i+1],plate=S[i]['plate'],**({'hook':1} if getattr(S[i]['o'],'hook',0) else {})));used.append('plate');i+=1;continue      # a keyword: the camera goes inside a picture
         if getattr(S[i]['o'],'hook',0):                                    # the opening of a part: every line its own close shot
             K_=kind(S[i]['o']);h=sum(1 for z in o if z.get('hook'));R='sea' if K_=='sea' else 'day' if K_ in('word','fall') else ['evidence','desk','study'][h%3] if K_ in('pic','food') else ['study','evidence'][h%2];o.append(dict(room=R,S=S[i:i+1],hook=1));used.append(R);i+=1;continue
@@ -57,12 +60,14 @@ def scenes():
                 if best is None or v>best[0]: best=(v,m,R)
         if best is None: best=(0,1,'hall' if 'hall' in AV else AV[0])
         _,m,R=best;o.append(dict(room=R,S=S[i:i+m]));used.append(R);i+=m
+    if rec: LAY.write_text(json.dumps([[q['room'],len(q['S']),q.get('hook',0)] for q in o]))
+    if keep: assert len(o)==len(keep) and i==len(S),(len(o),len(keep),i,len(S))
     worlds(o);seen={}
     for k,q in enumerate(o): q['a']=q['S'][0]['a'];q['e']=q['S'][-1]['e'];q['seed']=k+1;q['n']=seen.get(q['room'],0);seen[q['room']]=q['n']+1
     TR.choose(o,kind,OUT+('cast',))
     for q in o:                                                             # a picture that has been on the board already: another one instead
         for x in q['S']:
-            n=next((n for t,n in {592.6:'w308',606.6:'w447',1432.6:'w264',1515.5:'w227',1702.6:'w003'}.items() if type(x['o']).__name__=='S' and abs(x['a']-t)<1.),None)
+            n=next((n for t,n in OTHER.items() if t==(o.index(q),q['S'].index(x))),None)
             if n: x['o']=copy.copy(x['o']);x['o'].n=f'th/{n}.jpg';x['o'].id=n
     return o,VC,MU,T
 # light moods: key colour/level, second light, haze
