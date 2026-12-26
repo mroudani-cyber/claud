@@ -18,7 +18,7 @@ def letters(s,x0,x1,y0,tight=.048,tall=1.22):
 v=1-.42*np.clip(((np.mgrid[0:H,0:W][1]/W-.5)**2*3.2+(np.mgrid[0:H,0:W][0]/H-.5)**2*2.2),0,1)[...,None];
 
 # four depths: the wall, the white letters on it, the recordings before them a little out of focus, the player in front of everything
-pm=np.maximum(rd(sys.argv[1][:-4]+'_p.png')[...,3:],m);B=bl(a*(1-m)*pm,1.6)/np.maximum(bl((1-m)*pm,1.6),.02);pa=np.clip(bl(np.clip(pm,0,1),1.3),0,1);f=halo*.9
+pm=np.maximum(rd(sys.argv[1][:-4]+'_p.png')[...,3:],m);B=bl(a*(1-m)*pm,.8)/np.maximum(bl((1-m)*pm,.8),.02);pa=np.clip(bl(np.clip(pm,0,1),1.3),0,1);f=halo*.9
 l,lip,h=letters('THE SPARK',40,1240,66);yy=np.clip((np.mgrid[0:H,0:W][0]-66)/h,0,1).astype(np.float32)
 X_,Y_=np.meshgrid(np.arange(W,dtype=np.float32),np.arange(H,dtype=np.float32));r=(X_-W/2)/(W/2);A=np.sign(r)*np.abs(r)**1.7
 def lens(z,d):
@@ -30,7 +30,18 @@ def layer(d): q,w=lens(l,d),lens(lip,d);return np.maximum(q*face,w*grey*(1-q)+q*
 cR,cG,cB=(layer(-7),layer(-1),layer(7));o=np.stack([cR[0],cG[0],cB[0]],2);w=np.stack([cR[1],cG[1],cB[1]],2)
 f=np.clip(f+bl(l[...,None],34)*.20+bl(l[...,None],10)*.16,0,1);f=f*(1-w)+o
 near=np.clip(bl(np.roll(pm,10,0),11)*1.15,0,1);f=f*(1-near*.55*lip[...,None])               # the recordings and the player shade the letters behind them
-gl_=np.clip(bl(pm*(1-m),9)-pm,0,1)*np.array([1.,.06,.04],np.float32)*.55;f=f+gl_*(1-m)
+gl_=np.clip(bl(pm*(1-m),9)-pm,0,1)*np.where(X_[...,None]<W/2,np.array([.05,.40,1.],np.float32),np.array([1.,.06,.04],np.float32))*.55;f=f+gl_*(1-m)
 f=f*(1-pa)+np.clip(B,0,1)*v*.95*pa*(1-0);edge=np.clip(m-bl(m,6),0,1)*2.0;c=a*v+edge*bl(l[...,None],22)*.9;f=f+halo*.30*(1-m);f=f*(1-m)+c*m
+def sparks(n,s0,s1,soft,seed,keep):
+    """square, like everything in the game; they rise from the lower right"""
+    r=np.random.default_rng(seed);k=2;L=Image.new('L',(W*k,H*k),0);d=ImageDraw.Draw(L)
+    for _ in range(n):
+        x=W*(1-r.beta(1.1,1.7)*1.05);y=H*r.uniform(.05,1.02);z=r.uniform(s0,s1)*k;q=r.uniform(-.5,.5);P=[(x*k+z*(np.cos(q)*i-np.sin(q)*j),y*k+z*(np.sin(q)*i+np.cos(q)*j)) for i,j in((-1,-1),(1,-1),(1,1),(-1,1))]
+        if not keep(x,y): continue
+        d.polygon(P,fill=int(255*r.uniform(.45,1)))
+    l=np.asarray(L.resize((W,H),Image.LANCZOS)).astype(np.float32)[...,None]/255;return bl(l,soft) if soft else l
+face_=lambda x,y:not(600<x<905 and 190<y<520) and not(y<250 and x<1240) and not(x<250 and y<560) and not(x>850 and 260<y<480)
+for n,s0,s1,soft,sd in((70,1.2,2.6,.5,3),(26,2.6,4.4,.9,5)):
+    z=sparks(n,s0,s1,soft,sd,face_);f=f*(1-z*.9)+z*np.array([1.,.62,.26],np.float32)*1.25+(bl(z,7)*1.4+bl(z,20)*1.2)*np.array([1.,.20,.05],np.float32)
 hi=np.clip(a-.78,0,1)*1.6;f=f+bl(hi,7)*.5+bl(hi,26)*.75
 f=np.clip(f,0,1);g=f.mean(2,keepdims=True);f=np.clip(g+(f-g)*1.15,0,1);Image.fromarray((f*255).astype(np.uint8)).save(sys.argv[2],quality=95)
