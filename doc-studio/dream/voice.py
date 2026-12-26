@@ -2,7 +2,7 @@
 import os,re,json,subprocess,hashlib,sys,time,difflib
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
-H=Path(__file__).parent;VO=H/'assets/vo';VO.mkdir(parents=True,exist_ok=True);SPEED=1;VOICE=os.environ.get('NARRATOR','cb')      # who tells the film: every narrator has his own set of takes
+H=Path(__file__).parent;VO=H/'assets/vo';VO.mkdir(parents=True,exist_ok=True);SPEED=1;VOICE=os.environ.get('NARRATOR','warm')      # who tells the film: every narrator has his own set of takes
 def beats():
     return [t for t in re.findall(r'(?:^b\(|^ch\(\d,[\'"][^\n]*\n\s+)"((?:[^"\\]|\\.)*)"',open(H/'script.py').read(),re.M)]
 def text(t): return re.sub(r'\s+',' ',t.replace('|',' ')).strip()
