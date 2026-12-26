@@ -91,6 +91,16 @@ def grown(make0,make1,first,steps,haze=None):
             h=not(a<=k<b)
             if o.hide_render!=h: o.hide_render=h
     show.order=order;show.step=step;show.lights=[(l,step.get(cell(l),0)) for l in B[2]];show.G1=B0;show.G0=A0;return show
+def lamps(L,energy,col=(1,.55,.24),near=(0,0,0),shadows=4,size=.12):
+    """the lanterns of a set. only the ones next to the action throw shadows, and lanterns that hang together are one light"""
+    G=[]
+    for x,y,z,e in L:
+        for g in G:
+            if (g[0]/g[4]-x)**2+(g[1]/g[4]-y)**2+(g[2]/g[4]-z)**2<4: g[0]+=x;g[1]+=y;g[2]+=z;g[3]+=e;g[4]+=1;break
+        else: G.append([x,y,z,e,1])
+    G=[(a/n,b/n,c/n,e) for a,b,c,e,n in G];G.sort(key=lambda g:sum((g[i]-near[i])**2 for i in range(3)));R=[]
+    for i,(x,y,z,e) in enumerate(G): o=S.light('POINT',(x,y,z),energy*e,col,size);o.data.use_shadow=i<shadows;o.data.use_custom_distance=True;o.data.cutoff_distance=16;R.append(o)
+    print('lamps',len(L),'→',len(R),flush=True);return R
 def cam(p,q,lens=35,focus=None,fstop=2.8,roll=0.,shift=(0,0)):
     o=S.sc.camera;o.location=p;R=(Vector(q)-Vector(p)).to_track_quat('-Z','Y')
     from mathutils import Quaternion
