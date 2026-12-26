@@ -33,7 +33,11 @@ class World:
     def rail(s,x,y,z,k,d):
         s.post(x,y,z,k,.25)
         for h in(.38,.75): s.box(x,y,z,(0,.44,h,1,.56,h+.18) if d=='x' else (.44,0,h,.56,1,h+.18),k)
-    def lantern(s,x,y,z,e=1.,hang=0): s.box(x,y,z,(.31,.31,.0+.4*hang,.69,.69,.44+.4*hang),'_lamp');s.box(x,y,z,(.37,.37,.44+.4*hang,.63,.63,.56+.4*hang),'polished_blackstone');s.L.append((x+.5,y+.5,z+.4,e))
+    def lantern(s,x,y,z,e=1.,hang=0):
+        z+=.42*hang;s.box(x,y,z,(.36,.36,.05,.64,.64,.40),'_lamp');s.box(x,y,z,(.32,.32,0,.68,.68,.06),'polished_blackstone');s.box(x,y,z,(.32,.32,.38,.68,.68,.46),'polished_blackstone');s.box(x,y,z,(.41,.41,.46,.59,.59,.54),'polished_blackstone');s.box(x,y,z,(.485,.485,.54,.515,.515,.62+.5*(hang>0)),'polished_blackstone')
+        for a in(.32,.62):
+            for b in(.32,.62): s.box(x,y,z,(a,b,.06,a+.06,b+.06,.38),'polished_blackstone')
+        s.L.append((x+.5,y+.5,z+.9 if not hang else z-.12,e))
 def _dir(dx,dy): return ('e' if dx>0 else 'w') if abs(dx)>abs(dy) else ('n' if dy>0 else 's')
 # ───────────── parts of a castle
 def tower(W,cx,cy,z0,h,r,roof=1.,base=0,t0=0.,flag=None,win=True,gallery=True):

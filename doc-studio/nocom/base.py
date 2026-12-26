@@ -183,5 +183,5 @@ def material(k,f):
     return m0(k,f)
 K.material=material;K.SOFT.add('_glass')
 K.SUN=(7.,(1,.72,.46),(.46,.80,-.46));K.EXPO=.75
-K.CAM=dict(wide=((-30,-37,17),(1,8,10),25),front=((-3.4,-13,7.2),(2.2,10,10.2),21),inside=((-9.5,6.8,6.2),(4,17,7.6),19),green=((9,-19,8.5),(15,6,8.5),24))
+K.CAM=dict(wide=((-29,-35,16),(1,8,10),25),front=((-3.4,-13,7.2),(2.2,10,10.2),21),inside=((-7.2,7.4,6.6),(5.5,19,7.2),18),green=((9,-19,8.5),(15,6,8.5),24))
 if __name__=='__main__': K.main(sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]),sys.argv[5])
