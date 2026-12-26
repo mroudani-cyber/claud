@@ -132,7 +132,7 @@ class CastScene:
     def view(s,t,whip=None):
         at=s.pos(t);u=clamp((t-s.a+PRE)/(s.e-s.a+PRE+POST));sg=s.sd
         if s.o.kind=='host': d=1.36-.10*u;an=math.radians(sg*(13-4*u));e=at+np.array([math.sin(an)*d,-math.cos(an)*d,.72]);p=at+np.array([sg*.05,0,.575])
-        else: c=s.A.z['cam'][int(clamp(s.fr(t),0,len(s.A.z['cam'])-1))];fq=clamp(s.fr(t),0,len(s.A.z['cam'])-1.001);i=int(fq);c=s.A.z['cam'][i]*(1-fq+i)+s.A.z['cam'][min(i+1,len(s.A.z['cam'])-1)]*(fq-i);D=1.75;p=at+c[:3]+c[3:]*D;e=p-c[3:]*D*.86
+        else: c=s.A.z['cam'][int(clamp(s.fr(t),0,len(s.A.z['cam'])-1))];fq=clamp(s.fr(t),0,len(s.A.z['cam'])-1.001);i=int(fq);c=s.A.z['cam'][i]*(1-fq+i)+s.A.z['cam'][min(i+1,len(s.A.z['cam'])-1)]*(fq-i);D=1.75;p=at+c[:3]+c[3:]*D;e=p-c[3:]*D*1.28;p=p+np.array([0,0,.17])
         if whip: q=math.radians(whip(t));v=p-e;p=e+np.array([v[0]*math.cos(q)-v[1]*math.sin(q),v[0]*math.sin(q)+v[1]*math.cos(q),v[2]])
         return R3.look(e,p),e,float(np.linalg.norm(at+np.array([0,-.12 if s.o.kind=='host' or s.act else -.55,1.5 if s.act else .7 if s.o.kind=='host' else .45])-e))
     def frame(s,t,win=None,wina=1.,wini=-1,**kw):
