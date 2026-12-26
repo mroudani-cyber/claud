@@ -5,7 +5,7 @@ P=Path(__file__).resolve().parent;D=P.parent;T=Path(sys.argv[1]);sys.path.insert
 shutil.rmtree(T,ignore_errors=True);Z=T/'film/doc-studio';cp=lambda a,b:(b.parent.mkdir(parents=True,exist_ok=True),shutil.copyfile(a,b))
 F=set()
 for f in Path(os.environ['NCTR']).glob('tr_*.json'): F|=set(json.loads(f.read_text()))
-F={Path(f) for f in F if '__pycache__' not in f and '.lock' not in f};F|={*(D/'nocom').glob('*.py'),D/'nocom/out/vo/words.json',*(D/'nocom/out/pr').glob('*.png'),*(D/'intro/assets/fonts').iterdir(),*(D/'intro/assets/skin').glob('nc_*'),*(D/'intro/assets/skin').glob('P*.png'),D/'intro/assets/skin/Steve.png'}
+F={Path(f) for f in F if '__pycache__' not in f and '.lock' not in f};F|={*(D/'nocom').glob('*.py'),D/'nocom/out/vo/words.json',*(D/'nocom/out/pr').glob('*.png'),*(D/'intro/assets/fonts').iterdir(),*[q for k in('block','item','entity') for q in (D/'dream/assets/mc'/k).rglob('*')],*(D/'intro/assets/skin').glob('nc_*'),*(D/'intro/assets/skin').glob('P*.png'),D/'intro/assets/skin/Steve.png'}
 for f in F:
     if f.is_file(): cp(f,Z/f.relative_to(D))
 py=next(Path(os.environ['NCPY']).glob('cpython-3.13.*windows*'));skip=re.compile(r'/(test|tests|idlelib|tkinter|ensurepip|tcl|include|libs|__pycache__|Doc|turtledemo|lib2to3|pip|bin)(/|$)|\.pdb$|\.pyi$|\.lib$|\.h$|\.lock$')
