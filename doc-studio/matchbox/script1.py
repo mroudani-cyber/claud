@@ -1,0 +1,23 @@
+"""narration, one entry per breath: (id, words)"""
+L=[
+('a1','This is the museum. It is the last room anyone plays in, in the second season of Matchbox.'),
+('a2','Three players are still alive, and one of them is the killer.'),
+('a3','They all wear the same skin, and nobody has a name above their head.'),
+('a4','The player in front is called Gecko, and Gecko has asked the other two for one thing. If you still have your arrow, load your crossbow.'),
+('a5','The player on the left loads.'),
+('a6','The player on the right does not.'),
+('a7','Less than two minutes later, the round is over. There is no meeting, no vote, and no seventh video.'),
+('b1','On December twenty-first, Wifies published a fifty-one minute investigation of this game. It ends with two names, Dice and Snake, and no final answer.'),
+('b2','The video shows the crossbow on the left. It never says what that means for the player on the right.'),
+('b3','This film goes back to the original recordings, and follows that one player through the game.'),
+('c1','Seven players share one map, and a prize of one thousand dollars.'),
+('c2','One of them is secretly the Spark. Once in every round, the Spark can touch another player with an empty hand. When the round ends, that player is dead.'),
+('c3','One of them is the medic, who can protect one person a round.'),
+('c4','If the group votes the Spark out, everyone who is left shares the money. If the Spark reaches the last two, the Spark takes all of it.'),
+('d1','Two more rules decide this case. The first one is the swap.'),
+('d2','The Spark can trade places with a random player, anywhere on the map, and then has to wait two minutes to do it again.'),
+('d3','So if the person in front of you suddenly becomes somebody else, one of those two is the Spark.'),
+('e1','The second one is the arrow. Every player gets one, for the whole game.'),
+('e2','It does no damage. It shows the name of the person it hits. And once it is fired, that player has nothing left to load.'),
+('e3','In round five, the Spark fires. It takes less than a second, and it is the reason the test in the museum works.'),
+]
