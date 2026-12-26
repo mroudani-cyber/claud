@@ -4,8 +4,8 @@ A real clip at assets/clips/<video id>*.mp4 plays in place of that video's still
 import json,copy
 from pathlib import Path
 H=Path(__file__).parent;TT=json.loads((H.parent/'dream/data/titles.json').read_text())
-R=[('D','Contents',0,'rep','gMYw9LcLCb4_1'),('BARTER','explain',0,'half','gMYw9LcLCb4_3'),('D','Addressing Bias',0,'half','gMYw9LcLCb4_2'),
-('D','unfathomably small',0,'rep','6RGqs-Nyhq8_default'),('BARTER','one',1,'rep','VczZCoZ21jk_default'),('T','CLICKBAIT',0,'rep','gMYw9LcLCb4_default'),
+R=[('BARTER','explain',0,'half','gMYw9LcLCb4_3'),('D','Addressing Bias',0,'half','gMYw9LcLCb4_1'),
+('BARTER','one',1,'rep','VczZCoZ21jk_default'),('T','CLICKBAIT',0,'rep','gMYw9LcLCb4_default'),
 ('Q','disallowed modification',0,'half','rWiZqBjyMEA_default'),('T','MONTHS',0,'rep','G3Yzk-3SZfs_default'),
 ('P','dex_pay',0,'half','y9TgiCIw9lQ_3'),('HUD','wide',1,'half','4suO--caPRQ_2'),('T','46',0,'rep','hgXOkCjGBf4_1'),
 ('T','NOT ANNOUNCED',0,'rep','4suO--caPRQ_default'),('T','WHAT’S THE REST',0,'rep','hgXOkCjGBf4_2'),('V','THE CLAIM',0,'rep','h1t5c2UGWec_default'),

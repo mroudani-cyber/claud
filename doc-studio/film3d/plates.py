@@ -132,11 +132,11 @@ def assign(S,VC,DF):
     for t,k,a,e in VC:
         for w in json.load(open(DF.VO/f'{k}.json'))['words']:
             if a-.2<=w['start']<e: W.append((t+w['start']-a,re.sub(r'[^\w.’]','',w['word'].lower().replace("'",'’')).strip('.')))
-    R=rows();i=0;n=0;K_=json.loads(PICK.read_text()) if PICK.exists() else {};j=next((x for x,q in enumerate(S) if getattr(q['o'],'say','').startswith('One player tries')),-9)
+    miss=[];R=rows();i=0;n=0;K_=json.loads(PICK.read_text()) if PICK.exists() else {};j=next((x for x,q in enumerate(S) if getattr(q['o'],'say','').startswith('One player tries')),-9)
     for x_,q in enumerate(S):
         o=q['o'];k=type(o).__name__
         if k=='S' and getattr(o,'mv','')!='hud' and not j<=x_<=j+2 and q['e']-q['a']>.7:          # a plain picture: all of an opening, and every second one after it
-            h=getattr(o,'hook',0);n+=1;q['sid']=f's{n}';pic=K_.get(q['sid'],o.n[3:-4])
+            h=getattr(o,'hook',0);n+=1;q['sid']=f's{n}';pic=K_.get(q['sid'],o.n[3:-4]);miss=(miss+[q['sid']]) if q['sid'] not in K_ and pic not in FLAT and not h else miss
             if h or pic not in FLAT: q['plate']=dict(sid=q['sid'],pic=pic,key='',cap='',t=0.,hit=1,dim=.96,blur=15.,dust=.25,hz=.03,move=['push','arc','slide','back'][x_%4])
         if k not in('T','N','Y','X','Title','Black'): continue
         x=str(getattr(o,'x',None) or getattr(o,'v',None) or '');r=R[i];ok=(r['old']==k) if k in('Title','Black') else x.upper().startswith(r['old'].upper()) or x.split('.')[0]==r['old']
@@ -150,4 +150,5 @@ def assign(S,VC,DF):
         fm=p.get('fmt')
         if fm and 'N0' in fm: a,b=fm.split('N0');p['fmt']=('1 in ' if a else '')+'{:.0f} '+{'m':'million','b':'billion','min':'minutes'}[b]
         q['plate']=p
+    if K_ and miss: raise SystemExit(f'picks.json is out of step, no picture chosen for {miss}')
     assert i==len(R),('rows left over',R[i]['old']);return S

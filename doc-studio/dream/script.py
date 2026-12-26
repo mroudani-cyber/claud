@@ -55,7 +55,7 @@ b("Across those six streams, Dream made two hundred and sixty-two trades. | With
   BARTER('many'),BARS('exp'),BARS('pearl'))
 b("The blaze rods had the same problem. He killed three hundred and five blazes, which should have given him around a hundred and fifty-three rods, | and he got two hundred and eleven.",BARS('rodexp'),BARS('rod'))
 b("Two community members, known as MinecrAvenger and danhem nine, were the first to put these numbers together. In 2022, MinecrAvenger was banned for cheating as well. | But the numbers in this case were counted from Dream's own public streams. The leaderboard moderators, who are all volunteers, then spent about two months looking for another explanation.",
-  D('report',3,'The data were originally reported'),D('report',2,'Contents'))
+  D('report',3,'The data were originally reported'),D('report',3,'six consecutive livestreams'))
 b("On December 11th, they published a twenty-nine page report. | And a lot of that report is about being fair to him. | They corrected for the streams where he wasn't lucky, for every other runner who could have had the same luck, and for the chance that they only saw a pattern because they were looking for one. | All of those corrections made the result look better for Dream.",
   D('report',1,'Dream Investigation Results'),D('report',4,'these corrections inherently skew the analysis'),D('report',10,'Addressing Bias'),D('report',21,'extremely biased in'))
 b("Even after all of that, the chance that anybody in the whole community would ever get this lucky, | was one in seven point five trillion.",

@@ -203,7 +203,7 @@ class Food3(Thing):
         s.dg=s.T(S);l={'clock':'time since the game was launched','ticks':'this number decides every shake','repeat':'same seed, same shake','decode':'only one time fits this pattern'}.get(m);s.lb=None
         if l: a_,_,_,ad=K.word(l,'italic',120,.01);s.lb=(s.T(K.solid(a_,0xFFF6F1E6)),a_.shape[1]*W_/2100,a_.shape[0]*W_/2100)
         if m=='decode': s.src=c.src;s.ar=[s.T(K.solid(K.word(ch,'poster',300)[0],col)) for ch,col in(('+',0xFFF6F1E6),('–',0xFFF6F1E6),('0',0xFFF6F1E6))]
-        if m in('clock','ticks','decode'): s.lift+=W_*.17;s.lift=max(s.lift,W_*(.46 if m=='ticks' else .40)+s.sc.zf+.2-s.P[2]) if s.sc.floor else s.lift;s.pose(0,0,s.lift-W_*.13,W_*(1.42 if W_<s.st['w'] else 1.16),10,3,-1.2,.10)
+        if m in('clock','ticks','decode'): s.lift+=W_*.17;s.lift=max(s.lift,W_*(.46 if m=='ticks' else .40)+s.sc.zf+.2-s.P[2]) if s.sc.floor else s.lift;s.pose(0,0,s.lift-W_*(.175 if m=='ticks' else .13),W_*(1.42 if W_<s.st['w'] else 1.16),10,3,-1.2,.10)
         elif m=='macro': s.pose(0,-W_*.12,s.lift,W_*.70,16,3,-1.5,.08)
         elif m=='repeat': s.lift+=s.k*.9;s.pose(0,0,s.lift-s.k*.9,W_*1.2,10,3,-1.4)
         else: s.pose(0,0,s.lift,W_*1.18,-11,3,1.4)

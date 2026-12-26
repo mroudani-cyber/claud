@@ -500,7 +500,7 @@ class MENU(Shot):
         im=['th/Wt1J9FGGqOU_1.jpg','th/qvcnEsA2mL8_2.jpg'][s.seed%2];cyc=1.9;n=int(t/cyc);ph=t%cyc;op=.25<ph<1.25;sh=30 if n%2 else 0;hx,hy=handheld(t,.5);draw(c,im,(-60+hx+sh,-40+hy,W+120,H+80),blur=2.5);op and c.drawRect(skia.Rect.MakeWH(W,H),paint(0xFF000000,.62))
         if op: k=5.6;q=out(seg(ph,.25,.35));c.drawImageRect(tex('mc/gui/container/inventory.png',0,0,176,166),skia.Rect.MakeXYWH(W/2-88*k,H/2-83*k,176*k,166*k),NEAR,skia.Paint(Alphaf=q))
         if 1.25<ph<1.5: c.drawRect(skia.Rect.MakeWH(W,H),paint(RED,.30*(1-(ph-1.25)/.25)))
-        q=1 if ph>1.25 else 0;text(c,'CUT' if q else 'menu open' if op else '',W-130,190,'big',120,RED if q else INK,1,1,sh=16);text(c,'Illustration',102,1012,'sans',21,INK,.8,tr=1,sh=5);c.drawRect(skia.Rect.MakeXYWH(84,993,4,22),paint(AMB))
+        q=1 if ph>1.25 else 0;text(c,'CUT' if q else 'menu open' if op else '',W-130 if q else W/2+88*5.6+(W/2-88*5.6)/2,190,'big',120 if q else 78,RED if q else INK,1,1 if q else .5,sh=16);text(c,'Illustration',102,1012,'sans',21,INK,.8,tr=1,sh=5);c.drawRect(skia.Rect.MakeXYWH(84,993,4,22),paint(AMB))
 class LAG(Shot):
     look='cold'
     def __init__(s): s.sfx='glitch'

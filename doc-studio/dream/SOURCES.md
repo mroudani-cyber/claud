@@ -14,14 +14,14 @@ CHAPTERS
 0:00 Introduction
 1:32 From zero to 12 million subscribers
 4:01 The 2020 speedrun investigation
-8:55 Dream’s statement, May 2021
-10:54 The boat clutch, April 2021
-13:30 How a hunger bar tells the time
-16:25 46 jumps in the game clock
-22:15 Dream’s side of the story
-25:35 What the evidence does not show
-28:38 What we know
-30:56 Sources and credits
+9:07 Dream’s statement, May 2021
+11:08 The boat clutch, April 2021
+13:46 How a hunger bar tells the time
+16:42 46 jumps in the game clock
+22:41 Dream’s side of the story
+26:08 What the evidence does not show
+29:18 What we know
+31:38 Sources and credits
 
 WHAT WE CHECKED OURSELVES
 • 4,587 of 4,587 published hunger bar readings match Minecraft's own formula. If the time is shifted by a twentieth of a second, none of them match.

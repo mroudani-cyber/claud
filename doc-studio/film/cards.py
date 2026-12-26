@@ -205,7 +205,7 @@ class Doc(Card):
         for i,r in enumerate(o.R):
             q=ss((t-.55-i*.4)/.55)
             if q>0: c.drawRect(R_((r[0]-2-306)*z,(r[1]-.6-396)*z,(r[2]-r[0]+4)*z*q,(r[3]-r[1]+1.4)*z),paint(YEL if o.doc!='critique' else 0xFFB5F26A,.95,mode=MULT))
-        q=out((t-.9-len(o.R)*.4)/.5);x0=min(r[0] for r in o.R);y1=o.R[-1][3];x1=o.R[-1][2];trace(c,pen_path([((o.R[-1][0]-306)*z,(y1-396)*z+13),((x1-306)*z,(y1-396)*z+10)],s.sd,3),q,RED_,7,MULT,.85)
+        q=out((t-.9-len(o.R)*.4)/.5);x0=min(r[0] for r in o.R);y1=o.R[-1][3];x1=o.R[-1][2];trace(c,pen_path([((o.R[-1][0]-306)*z,(y1-396)*z+1.5*z+2),((x1-306)*z,(y1-396)*z+1.2*z+1)],s.sd,2),q,RED_,5,MULT,.85)
 # ───────────── charts and little machines from the first cut, now drawn in ink on paper
 LIGHT=dict(INK=INK_,MUT=0xFF6d655a,GRN=GRN_,RED=RED_,AMB=0xFFB46A08,PAP=INK_);BLUE=dict(INK=0xFFF2F6FF,MUT=0xFFA9C3E2,GRN=0xFFB6F27C,RED=0xFFFF7A66,AMB=0xFFFFD34A,PAP=0xFFFFFFFF);DARK=dict(INK=0xFFF6F3EC,MUT=0xFFA5A19a,GRN=0xFF9BE80C,RED=0xFFFF4438,AMB=0xFFFFB02E,PAP=0xFFFFFFFF)
 class _P:

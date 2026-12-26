@@ -60,6 +60,7 @@ def pens(txt,style,size,track):
     for i,c in enumerate(txt): o.append(x);a=K.word(txt[:i+1],style,size)[3] if style not in('mc','mcb') else K.word(txt[:i+1]+'.',style,size)[3]-K.word('.',style,size)[3];x=a+track*size*(i+1)
     return o,x
 class Word:
+    len_=1.05                    # how long a number counts; the finished number stays longer than the counting takes
     """the keyword, letter by letter"""
     def __init__(s,txt,style,how,size=300,track=.0):
         s.txt,s.style,s.how,s.size,s.track=txt,style,how,size,track;s.X,s.w=pens(txt,style,size,track);a=[K.word(c,style,size) for c in set(txt) if c!=' '];s.up=max(-q[2] for q in a);s.dn=max(q[2]+q[0].shape[0] for q in a);s.pad=int(size*.42);s.W=int(s.w+2*s.pad);s.H=int(s.up+s.dn+2*s.pad);s.buf=np.zeros((s.H,s.W,4),np.uint8);s.sf=skia.Surface.MakeRasterDirect(skia.ImageInfo.Make(s.W,s.H,skia.kBGRA_8888_ColorType,skia.kPremul_AlphaType),s.buf);s.n=len(txt);s.end={'type':.055*s.n+.3,'count':1.1}.get(how,.75+.045*s.n);s.done=False
@@ -67,8 +68,8 @@ class Word:
         """t = seconds since the word is said"""
         if s.done: return False
         c=s.sf.getCanvas();c.clear(0);c.save();c.translate(s.pad,s.pad+s.up);X=s.X;T=s.txt
-        if s.how=='count' and val is not None and t<1.05:
-            T=val(E(clamp((t+.1)/1.1),1.2,3.2));X,w=pens(T,s.style,s.size,s.track);c.translate((s.w-w)/2,0)
+        if s.how=='count' and val is not None and t<s.len_:
+            T=val(E(clamp((t+.1)/(s.len_+.05)),1.2,3.2));X,w=pens(T,s.style,s.size,s.track);c.translate((s.w-w)/2,0)
         for i,ch in enumerate(T):
             if ch==' ': continue
             im,x,y=glyph(ch,s.style,s.size);m=(s.n-1)/2;j={'rise':i,'fall':s.n-i,'turn':abs(i-m)*1.4,'open':0,'slide':0,'push':0,'type':0,'count':0,'wave':i*1.3}[s.how];u=out(clamp((t+.12-j*.045)/.60),3.2);a=clamp((t+.12-j*.045)/.22);dx=dy=0;k=kx=1.
@@ -151,7 +152,7 @@ class PlateScene:
         s.w=None;s.t0=P.get('t',0.);s.dim=P.get('dim',.86);s.behind='front';s.score=0.
         if P.get('key'):
             v=P.get('v');fm=P.get('fmt','{:,.0f}');s.val=(lambda k:fm.format(v*k)) if v is not None and P.get('how')=='count' else None
-            s.w=Head(P['key'],P.get('cap',''),P['style'],P['how'],P.get('size') or .46);s.place();s.tw=g.x.texture((s.w.W,s.w.H),4);s.tw.swizzle='BGRA';s.tw.repeat_x=s.tw.repeat_y=False
+            s.w=Head(P['key'],P.get('cap',''),P['style'],P['how'],P.get('size') or .46);[setattr(w,'len_',max(.45,min(1.05,(s.d-s.t0)*.4))) for w in s.w.L];s.place();s.tw=g.x.texture((s.w.W,s.w.H),4);s.tw.swizzle='BGRA';s.tw.repeat_x=s.tw.repeat_y=False
         s.cap=None
         if 0:
             a,x,y,ad=K.word(P['cap'],P.get('capstyle','ui'),46,.005);b=np.repeat((np.pad(np.clip(a,0,1),8)*255).astype(np.uint8)[...,None],4,2);s.cap=(s.e_.up(b,False),b.shape[1]/1920,b.shape[0]/1080)
