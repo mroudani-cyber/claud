@@ -285,7 +285,7 @@ class Film:
     def mid(s,k,tr,t,c,n):
         B=s.sc(k);u=t-c;B.dt=1/FPS/n
         if tr=='match': return B.frame(t,win=None,intro=lambda x:1-TR.E((x-c-.18)/1.7,1.9,2.6))
-        if tr in TR.MV.FN: A=s.sc(k-1);return TR.MV.draw(tr,A.frame(min(t,c+.45)),B.frame(max(t,c)),t,c,B.seed,s.sub,1/FPS,s.Q[k].get('fg',0))
+        if tr in TR.MV.FN: A=s.sc(k-1);return TR.MV.draw(tr,A.frame(min(t,c+.45)),B.frame(max(t,c)),t,c,getattr(B,'seed',k),s.sub,1/FPS,s.Q[k].get('fg',0))
         if tr=='pull': return B.frame(t,intro=lambda x:1-TR.E((x-c-.12)/1.6,1.8,2.7))
         A=s.sc(k-1);A.dt=B.dt
         if tr=='black': return A.frame(t)*(1-ss(clamp((u+.34)/.32))) if u<0 else B.frame(t)*ss(clamp((u-.04)/.38))

@@ -38,7 +38,7 @@ class Proto:
         if t<7.25:
             a=1-E((t-.45)/.75)
             if a>0: k=2*9.0*TAN;I.append(s.q('plate',0,0,k*1.002,-4.0,a,nz=1))
-            # hunters:   in the picture → gone → up again behind him, on “his friends” → away on “one life”
+            # hunters:   in the picture → gone → up again behind him, on “his friends” → away on “if he dies”
             for i,(gx,gy,gw,gz) in enumerate(((-3.32,-.40,1.78,.75),(-1.98,.46,1.22,-.5),(-.98,.98,.98,-1.3),(1.02,.98,.98,-1.35),(2.02,.44,1.22,-.55),(3.36,-.40,1.78,.70))):
                 n=f'h{i}';z0=(.5,-.6,-1.2,-1.2,-.6,.5)[i];x,y,w=s.on(n,z0);d=E((t-.42-.05*abs(i-2.5))/.75)
                 if d<1: I.append(s.q(n,x,y-d*4.9,w,z0,nz=1))
@@ -82,7 +82,7 @@ class Proto:
 class ManhuntScene:
     """the same ten seconds inside the film: its clock is bent so that every move stays on its word"""
     name='proto';th=()
-    KEY=(('one player',.28),('his friends',2.10),('one life',4.32),('no second',5.42),('he calls',7.28),('manhunt',8.0))
+    KEY=(('one player',.28),('his friends',2.10),('if he dies',4.32),('even once',5.42),('the series',7.28),('manhunt',8.0))
     def __init__(s,g,q,VC,DF):
         if not hasattr(g,'proto'): g.proto=Proto(g=g)
         s.P=g.proto;s.q=q;s.a,s.e=q['a'],q['e'];s.seed=1;W_=[]
