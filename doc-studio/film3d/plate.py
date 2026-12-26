@@ -116,12 +116,29 @@ def spin(a,ang):
     for j,z in enumerate(L[::-1] if c*s<0 else L):
         x=int(W/2-w/2+z*abs(s));m=b[...,3:]/255;top=j==n-1;f=(.80+.20*abs(c)) if top else .46;r=o[y0:y0+sz,x:x+w];r[...,:3]=r[...,:3]*(1-m)+b[...,:3]*f*m;r[...,3:]=r[...,3:]*(1-m)+255*m
     return o.astype(np.uint8)
+class Clip:
+    """a real clip that plays in the shot.  footage/clips.json: {"film time": ["file.mp4", second it starts at]}"""
+    def __init__(s,f,t0): s.v=cv2.VideoCapture(str(H_/'footage'/f));s.fps=s.v.get(5) or 30.;s.t0=t0;s.i=-1;s.im=None
+    def at(s,u):
+        n=int((s.t0+max(0,u))*s.fps)
+        if n<s.i or n>s.i+90: s.v.set(1,n);s.i=n-1
+        new=False
+        while s.i<n:
+            if not s.v.grab(): break
+            s.i+=1;new=True
+        if new:
+            ok,a=s.v.retrieve()
+            if ok: h,w=a.shape[:2];t=min(w/16,h/9);a=a[int(h/2-t*4.5):int(h/2+t*4.5),int(w/2-t*8):int(w/2+t*8)];s.im=cv2.resize(a,(1920,1080),interpolation=cv2.INTER_AREA if a.shape[1]>=1920 else cv2.INTER_CUBIC);return s.im
+def clips():
+    import json;f=H_/'footage/clips.json';return {float(k):v for k,v in json.loads(f.read_text()).items()} if f.exists() else {}
 class PlateScene:
     name='plate';th=()
     def __init__(s,g,q,VC=None,DF=None):
         if not hasattr(g,'plate'): g.plate=Eng(g)
         s.g=g;s.e_=g.plate;s.q=q;s.a,s.e=q['a'],q['e'];s.d=s.e-s.a;s.seed=q['seed'];P=s.P=q['plate'];s.r=np.random.default_rng(s.seed*7+1)
-        a,d=load(P['pic']);s.tx=[s.e_.up(a),s.e_.up((d*255).astype(np.uint8),False)];s.im=a;s.dm=d
+        c=next((v for k,v in clips().items() if abs(k-s.a)<1. and (H_/'footage'/v[0]).exists()),None);s.clip=Clip(*c[:2]) if c else None;a,d=load(P['pic'])
+        if s.clip: a=s.clip.at(0) if a is not None else a;a=load(P['pic'])[0] if a is None else a;d=d*0;P['move']='push';P['src']=c[2] if len(c)>2 else P.get('src','')
+        s.tx=[s.e_.up(a),s.e_.up((d*255).astype(np.uint8),False)];s.im=a;s.dm=d
         sg=s.sg=P.get('dir') or (1 if s.seed%2 else -1);mv=s.mv=P.get('move') or ['push','slide','back','arc'][s.seed%4];v=min(1.,.45+s.d*.10)      # a short shot moves less, the speed is the same
         s.z0,s.z1={'push':(.965,.965-.075*v),'slide':(.90,.90),'back':(.965-.065*v,.965),'arc':(.94,.94-.04*v)}[mv];s.p0,s.p1={'push':(-.010,.010),'slide':(-.034*v,.034*v),'back':(.008,-.008),'arc':(-.020*v,.020*v)}[mv];s.s0,s.s1={'push':(.006,-.010),'slide':(.020,-.020),'back':(-.010,.006),'arc':(.026,-.026)}[mv];s.ro=.35*sg if mv=='arc' else 0.
         s.w=None;s.t0=P.get('t',0.);s.dim=P.get('dim',.86);s.behind='front';s.score=0.
@@ -142,7 +159,9 @@ class PlateScene:
                 if best is None or c<best[0]: best=(c,x,y)
         c,x,y=best;x,y=P.get('x',x),P.get('y',y);W=cap/iw;s.score=-c;s.rc=(x,y,W,W*asp);s.box=(x,y,cap,hh);s.lum=float(im[max(0,int((1-y-hh/2)*180)):int((1-y+hh/2)*180),int((x-cap/2)*320):int((x+cap/2)*320)].mean())
     def frame(s,t,**k):
-        g,x,e=s.g,s.g.x,s.e_;u=t-s.a;z,at,sw=s.cam(t);p=e.p1;f=lambda P,n,v:P.__setitem__(n,v) if n in P else None;x.disable(mg.DEPTH_TEST);x.disable(mg.BLEND)
+        g,x,e=s.g,s.g.x,s.e_;u=t-s.a;
+        if s.clip and (n:=s.clip.at(u)) is not None: s.tx[0].release();s.tx[0]=e.up(n)
+        z,at,sw=s.cam(t);p=e.p1;f=lambda P,n,v:P.__setitem__(n,v) if n in P else None;x.disable(mg.DEPTH_TEST);x.disable(mg.BLEND)
         s.tx[0].use(0);s.tx[1].use(1);f(p,'C',0);f(p,'D',1);f(p,'T1',4);e.no.use(4);f(p,'t1',(0.,0.,1.,0.));f(p,'r1',(0,0,1,1));f(p,'shd',(.5,.5,1.,1.));q=0.
         if s.w:
             tw=u-s.t0

@@ -67,11 +67,11 @@ class Clip:
             for i,m_ in enumerate(s.hk): s.text(o,m_,(W-m_[3])/2,232+i*96,ha)
         for a,b,x in s.q.get('src',[]):
             tf=s.film(t_);q=clamp((tf-a)/.3)*clamp((b-tf)/.2)*(1-ss(end*1.3))
-            if q>0: m_=K.word(x,'ui',32);s.text(o,m_,(W-m_[3])/2,1650,q*.75)
+            if q>0: m_=K.word(x,'ui',32);s.text(o,m_,(W-m_[3])/2,1470,q*.75)
         for g,c in zip(s.G,s.cap):
             i=s.G.index(g);z0=g[0][0];z1=s.G[i+1][0][0] if i+1<len(s.G) else s.T;z1=min(z1,g[-1][1]+.7)
             if z0-.04<=t<z1-.045:
-                sp=22;wd=sum(q[3] for q in c)+sp*(len(c)-1);x=(W-wd)/2;y=1545 if end<=0 else 1470
+                sp=22;wd=sum(q[3] for q in c)+sp*(len(c)-1);x=(W-wd)/2;y=1405
                 for w,q in zip(g,c):
                     u=out((t-w[0]+.05)/.16);u>0 and s.text(o,q,x,y+(1-u)*14,u);x+=q[3]+sp
         return np.clip(o,0,255).astype(np.uint8)
