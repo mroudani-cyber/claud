@@ -118,7 +118,7 @@ def six(g,t):
     else: p,y,J=RP,.30,IDLE(t*.8,2.)
     P+=player('Steve',p,y,J)+(held(IT/'oak_sign.png',p,y,J) if ph3 else crossbow(p,y,J,0));I.append(shade(g,*p,.6,.6))
     if ph3 and gq>0: I+=trail(g,RWY,gq,ORA,.8,1.2)
-    I+=say(g,w,'from the corridor',RP+[-5.6,-1,4.0],1.2,t,at('k4','right',0,.2),S('k5',.2),yaw=0.)
+    I+=say(g,w,'from the corridor',RP+[-5.3,-1,4.0],1.08,t,at('k4','right',0,.2),S('k5',.2),yaw=0.)
     # the other one
     ld=smooth(seg(t,at('k5','loaded',0,0.),at('k5','loaded',0,.5)));JL=AIM(ld) if ld>0 and t<S('k8') else IDLE(t,1);P+=player('Steve',LP,-.35,JL)+crossbow(LP,-.35,JL,ld if t<S('k8') else 0,ld>0);I.append(shade(g,*LP,.6,.6))
     I+=say(g,w,'already inside',LP+[2,-1,4.2],1.35,t,at('k4','other',0,-.1),S('k5',.2),yaw=0.)
@@ -130,7 +130,7 @@ def six(g,t):
     I+=say(g,w,'Right',RP+[-.1,0,2.3],.55,t,at('k2','right',0,-.1),S('k3',.3),yaw=toward(RP,PF.at(E('k2'))[:3]))
     I+=screenat(g,w,'corr6',lerp(3.5,11.8,seg(t,S('k3',.4),E('k3'))),(-.1,-38.4,2.5),3.2,PF.at(E('k3'))[:3],t,S('k3',.4),S('k4',.4),R6_+', 4:45',fps=12)
     I+=say(g,w,'“Hey there Gecko”',(-.1,-38.5,3.66),.24,t,at('k3','hey',0,-.2),S('k4',.3),yaw=toward((-.1,-38.5),PF.at(E('k3'))[:3]))
-    I+=screenat(g,w,'run6',lerp(0,14,seg(t,S('k4'),E('k4'))),(0,-6,6.6),11,PF.at(at('k4','right'))[:3],t,at('k4','museum',0,-.4),S('k5',.3),R6_+', 6:07',fps=12,rim=.10)
+    I+=screenat(g,w,'run6',lerp(0,14,seg(t,S('k4'),E('k4'))),(0,-6,6.4),8.6,PF.at(at('k4','right'))[:3],t,at('k4','museum',0,-.4),S('k5',.3),R6_+', 6:07',fps=12,rim=.10)
     I+=screenat(g,w,'left',4.2+t-at('k5','left'),(-17.5,13.6,2.6),4.6,PF.at(E('k5'))[:3],t,at('k5','left',0,-.3),at('k6','right',0,.1),R6_+', 8:31',title='Left: loaded')
     I+=screenat(g,w,'right',4.5+(t-at('k6','right')),(17.5,13.6,2.6),4.6,PF.at(E('k6'))[:3],t,at('k6','right',0,-.2),S('k7',.5),R6_+', 8:31',title='Right: empty, 15 seconds',tk=.36)
     I+=say(g,w,'the code word goes left',(-7.5,-9,4.6),.95,t,at('k7','code',0,-.1),S('k8',.3),yaw=toward((-7.5,-9),PF.at(E('k7'))[:3]))
