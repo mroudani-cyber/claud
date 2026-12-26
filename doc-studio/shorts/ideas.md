@@ -5,3 +5,15 @@
 - Standing favourite: the Pentagon documents that spread through the Minecraft Earth Map Discord in 2023. https://www.nme.com/news/gaming-news/classified-u-s-documents-on-ukraine-war-spread-through-minecraft-discord-3429075
 - 2026-12-26: Microsoft and the makers of Bedrock's partnered servers: GamesBeat (23 December) reports that agreements about intellectual property were presented to some developers; talks still going on, not a formal policy. Read here only through a second report; find the GamesBeat original first. https://www.neoteo.com/en/microsoft-reportedly-presented-two-ip-deal-types-to-some-minecraft-bedrock-developers
 - 2026-12-26: a lobbyist called private Minecraft servers illegal at a hearing in California (29 June). Recording of the hearing needed. https://www.gamesradar.com/games/minecraft/private-minecraft-servers-are-illegal-game-industry-lobbyists-declare-as-another-stop-killing-games-effort-is-struck-down-in-california/
+
+## Ten next films, ranked (2026-12-26, YouTube views read the same day)
+1. Nocom on 2b2t: players tracked for about three years, about 15,000 bases found, data public. https://www.windowscentral.com/how-2b2t-minecraft-server-was-almost-toppled-exploit (FitMC, "The Fall of Minecraft's 2b2t": 7.3 M)
+2. The Pentagon papers on the Minecraft Earth Map Discord. https://www.snopes.com/news/2023/04/13/ukraine-war-plans-leak-discord-server/ (penguinz0: 2.6 M)
+3. Mirai: a fight between Minecraft server hosts, more than 300,000 devices. https://www.csoonline.com/article/3258748/the-mirai-botnet-explained-how-teen-scammers-and-cctv-cameras-almost-brought-down-the-internet.html
+4. The next Wifies story, 480 (BlinderMC22 and Rumblr: 502 K in days). Follow-up to the Matchbox film.
+5. Alpha 1.1.1, online for 3 h 25 min, found in 2021. https://www.pcgamer.com/minecraft-archivists-have-found-their-holy-grail (AntVenom: 1.1 M)
+6. The $16.5 M theft told by fern (4.9 M). Primary sources still to be found.
+7. WeedHack, malware in fake mods (link above).
+8. How Herobrine was made (Dream: 27.5 M). Primary sources still to be found.
+9. The Uncensored Library. https://rsf.org/en/news/rsf-opens-uncensored-library-digital-home-press-freedom-within-global-computer-game
+10. Who owns a Minecraft server: the lobbyist, the scanner, the Bedrock deals (links above).
