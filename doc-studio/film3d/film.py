@@ -303,6 +303,7 @@ class Film:
     def frame(s,t):
         a,i=s.lin(t);b=R3.finish(a,int(t*FPS));x,u=s.sc(i).src(t)
         if s.g.h==1080: caption(b,x,u)
+        elif os.environ.get('PREVIEW')=='2': b=cv2.resize(b,(1920,1080),interpolation=cv2.INTER_LANCZOS4);b=np.ascontiguousarray(cv2.addWeighted(b,1.35,cv2.GaussianBlur(b,(0,0),1.3),-.35,0));caption(b,x,u)      # the higher-resolution capture
         elif os.environ.get('PREVIEW'): b=np.ascontiguousarray(cv2.resize(b,(1920,1080),interpolation=cv2.INTER_CUBIC));caption(b,x,u);b=cv2.resize(b,(1280,720),interpolation=cv2.INTER_AREA)
         return b
 if __name__=='__main__':
@@ -314,13 +315,14 @@ if __name__=='__main__':
         F=Film(540)
         for t in map(float,sys.argv[3:]): t0=time.time();b=F.frame(t);cv2.imwrite(f'{sys.argv[2]}_{t:07.2f}.jpg',b,[1,92]);print(t,round(time.time()-t0,2),F.Q[next((k for k,q in enumerate(F.Q) if q['a']<=t<q['e']),0)]['room'],flush=True)
     if m=='work':                                                          # work DIR first last : takes free chunks until none is left; any number of workers
-        PV=os.environ.get('PREVIEW');F=Film(540 if PV else 1080);F.sub=4 if PV else 9;D=Path(sys.argv[2]);D.mkdir(parents=True,exist_ok=True);L=int(sys.argv[5]) if len(sys.argv)>5 else 120
+        PV=os.environ.get('PREVIEW');HI=PV=='2';F=Film(720 if HI else 540 if PV else 1080);F.sub=4 if PV else 9;D=Path(sys.argv[2]);D.mkdir(parents=True,exist_ok=True);L=int(sys.argv[5]) if len(sys.argv)>5 else 120
         for a in range(int(sys.argv[3]),int(sys.argv[4]),L):
             b=min(a+L,int(sys.argv[4]),int(F.T*FPS));p=D/f'{a:06d}.mp4';lk=D/f'{a:06d}.lock'
             if b<=a or p.exists(): continue
+            if int(open('/proc/self/statm').read().split()[1])*4096>float(os.environ.get('MAXMEM','3.0'))*2**30: sys.exit(7)                 # fresh start: run.sh begins again
             try: os.close(os.open(lk,os.O_CREAT|os.O_EXCL))
             except FileExistsError: continue
-            t0=time.time();e=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','bgr24','-s','1280x720' if PV else '1920x1080','-r',str(FPS),'-i','-','-c:v','libx264','-preset','veryfast','-crf','20' if PV else '17','-g','48','-threads','1','-vf','scale=out_color_matrix=bt709:out_range=tv','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709',str(p)+'.tmp.mp4'],stdin=subprocess.PIPE)
+            t0=time.time();e=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','bgr24','-s','1280x720' if PV and not HI else '1920x1080','-r',str(FPS),'-i','-','-c:v','libx264','-preset','veryfast','-crf','20' if PV and not HI else '21' if HI else '17','-g','48','-threads','1','-vf','scale=out_color_matrix=bt709:out_range=tv','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709',str(p)+'.tmp.mp4'],stdin=subprocess.PIPE)
             try:
                 for f in range(a,b): e.stdin.write(F.frame(f/FPS).tobytes())
             except Exception as x: import traceback;print('FAILED',a,f,flush=True);traceback.print_exc();e.kill();lk.unlink();continue
