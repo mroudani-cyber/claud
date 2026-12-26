@@ -1,6 +1,6 @@
 """the opening, about two and a half minutes.  part1.py sheet t0 t1 n OUT [cols] | render ss from to"""
 from kitmb import *
-from cues import C,END
+from cues import C,END,at
 S=lambda k,d=0.:C[k][0]+d
 E=lambda k,d=0.:C[k][1]+d
 def cap(g,w,txt,c,wd,yaw,t,size=.03):
@@ -12,14 +12,14 @@ G=np.array([0,-24.,0]);LP=np.array([-21.,11,0]);RP=np.array([21.,11,0]);PE=(9.,2
 _ly=toward(PE,(13.5,8,0));_n=np.array([math.sin(_ly),-math.cos(_ly),0]);INP=np.array(PE)+_n*(PEw*9/32/(18/28))
 AEND=E('a7',.35)
 PA=Path3([(-.5,(0,-63,2.0),(0,-20,2.5),0),(S('a1',2.1),(0,-40,2.),(0,-10,4.5),0),(S('a1',3.7),(-3.4,-27.5,2.7),(-1,4,12.),-2),(a2-.3,(-2.5,-28.,8.),(0,2,13),-1),(a2+1.7,(-3.4,-32,19.5),(-1.5,-8,0),0),(E('a2'),(-2.4,-31.5,18.),(-1.5,-8.5,0),0),
- (a3+.75,(-2.6,-19.6,2.3),(0,-24,1.5),1),(E('a3'),(1.9,-20.4,1.75),(0,-24,1.55),0),(a4+1.0,(3.2,-27.6,2.5),(-.2,-14,1.9),0),(E('a4'),(1.3,-28.3,2.5),(0,-10,2.3),0),(a5-.15,(-13.5,-8,3.2),(-20,10,2.),2),(a5+.8,(-18.2,4.4,2.2),(-19.0,12,2.2),0),(E('a5',.55),(-17.8,4.9,2.1),(-18.8,12,2.2),0),
+ (a3+.75,(-2.6,-19.6,2.3),(0,-24,1.5),1),(E('a3'),(1.9,-20.4,1.75),(0,-24,1.55),0),(a4+1.0,(3.2,-27.6,2.5),(-.2,-14,1.9),0),(E('a4'),(2.9,-28.4,2.5),(1.2,-10,2.3),0),(a5-.15,(-13.5,-8,3.2),(-20,10,2.),2),(a5+.8,(-18.2,4.4,2.2),(-19.0,12,2.2),0),(E('a5',.55),(-17.8,4.9,2.1),(-18.8,12,2.2),0),
  (a6-.1,(0,13.2,3.2),(14,13,2.4),-3),(a6+.75,(17.0,4.6,2.2),(19.0,12,2.2),0),(E('a6',.35),(17.3,5.0,2.1),(18.9,12,2.2),0),(a7+1.3,(14.,8.6,3.4),PE,0),(AEND-1.9,INP+_n*2.2+[0,0,.05],PE,0),(AEND-.35,INP,PE,0),(AEND+.5,INP,PE,0)],.13)
 def museum(g,t):
     w=W(g,'museum');x=w.x;I=[];P=[];e=PA.at(t)[:3]
-    if t<a4+2: I+=words(g,'Round six',(2,24,23.),4.6,t-S('a1',2.7),expo=x,gap=.05,dur=1.)
+    if t<a4+2: I+=words(g,'Round six',(2,24,23.),4.6,t-S('a1',2.3),expo=x,gap=.05,dur=1.)
     if a2-.5<t<a3+1: I+=words(g,'3 players left',(-3.2,-13.4,.06),1.7,t-a2-.9,flat=True,expo=x,gap=.03,dur=.7,mode='near')
-    if a3-.5<t<a4+1: I+=words(g,'Same skin, no names',(-.3,-33.,2.9),.74,t-a3-1.0,yaw=PI,expo=x,gap=.025,dur=.7)
-    if a4-.5<t<a5+.5: I+=words(g,'“Whoever has an arrow',(0,-17,1.24),.56,t-a4-2.2,expo=x,gap=.02,dur=.6)+words(g,'should load their crossbow”',(0,-17,.44),.56,t-a4-2.8,expo=x,gap=.02,dur=.6)+words(g,'Gecko, round five',(0,-17,.08),.2,t-a4-3.4,'ui',expo=x,gap=.01,dur=.5)
+    if a3-.5<t<a4+1: I+=words(g,'Same skin, no names',(.75,-33.,2.9),.64,t-a3-1.25,yaw=PI,expo=x,gap=.025,dur=.7)
+    if a4-.5<t<a5+.5: I+=words(g,'“Whoever has an arrow',(1.9,-17,1.24),.52,t-a4-2.2,expo=x,gap=.02,dur=.6)+words(g,'should load their crossbow”',(1.9,-17,.46),.52,t-a4-2.8,expo=x,gap=.02,dur=.6)+words(g,'Gecko, round five',(1.9,-17,.10),.2,t-a4-3.4,'ui',expo=x,gap=.01,dur=.5)
     JG=IDLE(t);P+=player('Steve',G,PI,JG)+held(IT/'oak_sign.png',G,PI,JG)
     pl=a5-.1;q=smooth(seg(t,pl+1.15,pl+1.5));lp=seg(t,pl,pl+1.15);J=AIM(q) if t>pl else IDLE(t,1);LY=-.35
     if t>pl and q<1: J={**J,'ra':(lerp(J['ra'][0],-.95,smooth(lp*3)*(1-q)),0,J['ra'][2]),'la':(lerp(J['la'][0],-.75,smooth(lp*3)*(1-q)),0,lerp(J['la'][2],-.35,1-q))}
@@ -27,9 +27,9 @@ def museum(g,t):
     JR=IDLE(t*.8,2.);RY=.30;P+=player('Steve',RP,RY,JR)+crossbow(RP,RY,JR,0)
     I+=[shade(g,*p,.6,.6) for p in(G,LP,RP)]
     for nme,p,k,cx,txt,ct in(('left',LP,a5,(3.5,2.6),'Left: loads','MATCHBOX round six, 8:31'),('right',RP,a6,(-3.5,2.6),'Right: does not load','MATCHBOX round six, 8:31')):
-        if k-1.2<t<a7+1.5:
-            c=np.array([p[0]+cx[0],p[1]+cx[1],2.55]);ee=PA.at(k+1.0)[:3];y=toward(c,ee);z=out(seg(t,k-.35,k+.45),4);I+=panel(g,clip(g,nme,3.4+t-a5 if nme=='left' else 5.2+t-a6),c,4.6,y,z)+(cap(g,w,ct,c,4.6,y,t-k-.4) if z>.9 else [])
-            I+=words(g,txt,c+np.array([0,0,1.52]),.42,t-k-.35,yaw=y,expo=x,gap=.02,dur=.6)
+        if k-1.2<t<a7-.1:
+            c=np.array([p[0]+cx[0],p[1]+cx[1],2.55]);ee=PA.at(k+1.0)[:3];y=toward(c,ee);z=out(seg(t,k-.35,k+.45),4)*(1-smooth(seg(t,a7-.55,a7-.12)));I+=panel(g,clip(g,nme,3.4+t-a5 if nme=='left' else 5.2+t-a6),c,4.6,y,z)+(cap(g,w,ct,c,4.6,y,t-k-.4) if z>.9 else [])
+            I+=words(g,txt,c+np.array([0,0,1.52]),.42,min(t-k-.35,(a7-.1-t)*1.5),yaw=y,expo=x,gap=.02,dur=.6)
     if t>a7-.4: I+=panel(g,clip(g,'end',t-AEND+11.75),PE,PEw,_ly,out(seg(t,a7-.2,a7+.7),4),rim=.07)+(cap(g,w,'MATCHBOX round six, 10:12',PE,PEw,_ly,t-a7-.7) if t<AEND-.6 else [])
     return w.shot(PA,t,I,P,8,0.,g0=(1.25,)*3,g1=(1.15,)*3)
 # ───────────── B  the other film, on a screen; then through it to the title
@@ -38,7 +38,7 @@ PB_=Path3([(AEND-.4,(0,YF,1.72),SR,0,Lz),(b1-1.1,(0,YF,1.72),SR,0,Lz),(b1+.5,(1.
 TT=np.array([22.6,4.9,0]);PT=Path3([(b2,(4,16,5.5),(18,11,2),0),(b3+.8,(6,17,4.2),(20,11,1.8),0),(THRU,(12.6,17.4,2.3),(21.6,9.6,2.0),0),(THRU+1.6,(16.4,16.0,1.6),(21.2,7.4,2.3),0),(BEND-.35,(17.4,15.3,1.7),(21.6,7.0,2.5),0),(BEND+.2,(17.4,15.4,4.5),(21.6,8.0,9),0)],.12)
 def title(g,t):
     w=W(g,'museum');J=IDLE(t,2.);J['head']=(.02,0,.35*smooth(seg(t,THRU+1.,THRU+2.4)));y0=toward(RP,(17.3,15.5,0));P=player('Steve',RP,y0+.25,J)+crossbow(RP,y0+.25,J,0);yw=toward(TT,(17.3,15.8,0))
-    d=smooth(seg(t,THRU+.1,THRU+1.2));I=[shade(g,*RP,.6,.6)]+words(g,'The Player',TT+[0,0,3.35],1.0,t-THRU-.35,yaw=yw,expo=w.x,gap=.04,dur=.9)+words(g,'on the Right',TT+[0,0,2.02],1.0,t-THRU-.7,yaw=yw,expo=w.x,gap=.04,dur=.9)+words(g,'Matchbox, season two',TT+[0,0,1.45],.27,t-THRU-1.4,'ui',yaw=yw,expo=w.x,gap=.014,dur=.6)
+    d=smooth(seg(t,THRU+.1,THRU+1.2));I=[shade(g,*RP,.6,.6)]+words(g,'The Player',TT+[0,0,3.35],1.0,t-THRU-.35,yaw=yw,expo=w.x,gap=.04,dur=.9)+words(g,'on the Right',TT+[0,0,2.02],1.0,t-THRU-.7,yaw=yw,expo=w.x,gap=.04,dur=.9)+words(g,'Matchbox, season two',TT+[1.15*math.cos(yw),1.15*math.sin(yw),1.45],.27,t-THRU-1.4,'ui',yaw=yw,expo=w.x,gap=.014,dur=.6)
     a=w.shot(PT,t,I,(),8,0.,[(P,[((-.55,.35,.6),(.95,.90,.86),.25),((0,0,1),(.30,.31,.40),.8)],False)],g0=(lerp(1.4,.55,d),)*3,g1=(lerp(1.2,.34,d),)*3);return a*(1-smooth(seg(t,BEND-.35,BEND)))
 def den(g,t):
     if t>=THRU: return title(g,t)
@@ -46,28 +46,28 @@ def den(g,t):
     if t<b1-.75: tx,m=clip(g,'end',t-AEND+11.75),1.
     elif t<q1-5.8: k=3043.85-(q1-t);tx,m=clip(g,'table',max(k,3034.3)-3030),smooth(seg(t,b1-.75,b1-.1))
     elif t<b2-.1: tx,m=clip(g,'missed',5.85+t-q1),1.
-    elif t<b3+.15: tx,m=clip(g,'zoom',1.0+(t-b2)*.95),1.
-    else: tx,m=screen(g,title(g,t)),smooth(seg(t,b3+.15,b3+.9));r=W(g,'den')
+    elif t<b3+.15: tx,m=clip(g,'zoom',4.0+(t-b2)*.55),1.
+    else: tx,m=screen(g,title(g,t)),smooth(seg(t,b3-.05,b3+.3));r=W(g,'den')
     I=[dict(kind=4,o=SR,x=(.9615,0,0),y=(0,0,.541),tex=tx,mul=(m,)*3)];u=t-b1
     if b1-.5<t<q1+.6: I+=words(g,'51 minutes, 2 suspects',(0,3.92,2.86),.205,u-.7,expo=x,gap=.02,dur=.6)+words(g,'Wifies, Solving the M4TCHB0X Mystery 2',(0,3.90,2.60),.088,u-1.6,'ui',expo=x,gap=.007,dur=.5)
-    if b2-.3<t<b3+1: I+=words(g,'The right player is not mentioned',(-.06,3.92,2.60),.145,t-b2-3.6,expo=x,gap=.016,dur=.6)
-    if b3-.2<t: I+=words(g,'Back to the original recordings',(-.04,3.92,2.55),.125,t-b3-.3,expo=x,gap=.012,dur=.6)
+    if b2-.3<t<b3+1: I+=words(g,'The right player is not mentioned',(-.06,3.92,2.60),.145,min(t-at('b2','never'),(b3-.02-t)*2),expo=x,gap=.016,dur=.6)
+    if b3-.2<t: I+=words(g,'Back to the original recordings',(-.04,3.92,2.55),.125,t-b3-.1,expo=x,gap=.012,dur=.6)
     if t>b2-.1 and t<b3+1: I=[q for q in I]
     P=[];return r.shot(PB_,t,I,P,2.2,0.,L=[((.35,-.9,.75),(1.15,.74,.42),.20),((0,1,.12),(.75,.98,1.3),.06)],g0=(2.5,2.4,2.3),g1=(2.6,)*3)
 # ───────────── C  the rules: seven players on the leaves
 c1,c2,c3,c4,d1,d2,d3,e1,e2,e3=[S(k) for k in('c1','c2','c3','c4','d1','d2','d3','e1','e2','e3')]
 GX=[-2.7+1.06*i for i in range(7)];GY=[14.+.55*abs(i-3)*.0+(.0 if i%2 else .75) for i in range(7)];ROW=[np.array([x,y,2.]) for x,y in zip(GX,GY)];SPK,VIC,MED,SAV=1,3,5,4
 WARM=[((-.4,-.7,.5),(1.6,.62,.20),.45),((0,0,1),(.62,.28,.14),.9)];GRN=[((-.4,-.7,.5),(.45,1.25,.60),.45),((0,0,1),(.22,.52,.30),.9)]
-hit=c2+6.3;dead=E('c2',-1.6)
-s2=E('c4',-5.2);JUMP=s2+.05;EMP=np.array([.5+.42*.5,12.7,4.35])
-PC=Path3([(BEND-.3,(.5,12,13.6),(.5,14.4,0),0),(c1+.5,(.5,7.,5.0),(.5,14,3.9),0),(E('c1'),(-.8,7.3,3.2),(.4,14.,3.9),0),(c2+1.6,(-2.9,9.9,3.3),(-1.2,14,3.75),1),(hit-.4,(-1.9,9.4,3.5),(.6,14,3.6),0),(dead,(-.6,9.3,3.2),(.9,13.8,3.3),-1),(E('c2',.2),(.2,9.4,3.3),(1.0,14,3.4),0),(c3+1.2,(5.2,9.6,3.2),(1.9,14.2,3.7),0),(E('c3'),(3.6,9.2,3.4),(1.6,14.2,3.7),0),(c4+1.2,(.4,6.8,3.6),(.5,14,4.0),0),(JUMP-.75,(.55,7.2,3.8),(.5,14,4.1),0),(JUMP,(EMP[0],12.40,4.36),(EMP[0],14,4.36),6),(JUMP+.3,(EMP[0],12.45,4.36),(EMP[0],14,4.36),6)],.12)
+hit=at('c2','touch');dead=at('c2','dead',0,-.35)
+s2=at('c4','if',1,-.15);JUMP=s2;EMP=np.array([.5+.42*.5,12.7,4.35])
+PC=Path3([(BEND-.3,(.5,12,13.6),(.5,14.4,0),0),(c1+.5,(.5,7.,5.0),(.5,14,3.9),0),(E('c1'),(-.8,7.3,3.2),(.4,14.,3.9),0),(c2+1.6,(-2.9,9.9,3.3),(-1.2,14,3.75),1),(hit-.4,(-1.9,9.4,3.5),(.6,14,3.6),0),(dead,(-.6,9.3,3.2),(.9,13.8,3.3),-1),(E('c2',.2),(.2,9.4,3.3),(1.0,14,3.4),0),(c3+1.2,(5.2,9.6,3.2),(1.9,14.2,3.7),0),(E('c3'),(3.6,9.2,3.4),(1.6,14.2,3.7),0),(c4+1.2,(.4,6.8,3.6),(.5,14,4.0),0),(JUMP-.85,(.55,7.2,3.8),(.5,14,4.1),0),(JUMP-.12,(EMP[0],12.53,4.36),(EMP[0],14,4.36),6),(JUMP+.3,(EMP[0],12.55,4.36),(EMP[0],14,4.36),6)],.12)
 def tag(g,w,txt,at,e,t,k=.34,z=2.25): p=np.array(at,float)+[0,0,z];return words(g,txt,p,k,t,yaw=toward(p,e),expo=w.x,gap=.02,dur=.6)
 def fall(P,at,q):
     """as in the game: tips over sideways, then is gone"""
     return [(p,v) for p,v in turn(P,AC.rot(0,-math.pi/2*q,0),at,1.,at)] if q>0 else P
 def rules(g,t):
     w=W(g,'green');x=w.x;e=PC.at(t)[:3];I=[];P=[];O=[]
-    go=smooth(seg(t,c2+3.6,hit-.5))-smooth(seg(t,hit+1.4,hit+3.2));dq=seg(t,dead,dead+.55)
+    go=smooth(seg(t,hit-2.2,hit-.35))-smooth(seg(t,hit+1.4,hit+3.2));dq=seg(t,dead,dead+.55)
     for i,p in enumerate(ROW):
         p=p.copy();yaw=0.;J=IDLE(t,i*1.7)
         if i==SPK:
@@ -93,8 +93,8 @@ def rules(g,t):
             i=L[n//2];home=np.array([.5+(n-4.5)*.42,12.7,4.35]);q1_=smooth(seg(t,c4+2.2+.06*n,c4+3.4+.06*n))-smooth(seg(t,JUMP-1.5+.02*n,JUMP-.7+.02*n));a=ROW[i]+[-.22+.44*(n%2),-.25,2.28];p=lerp(home,a,q1_)+np.array([0,-1.0*math.sin(math.pi*q1_),0]);k=.36*out(seg(t,c4+.6+.05*n,c4+1.1+.05*n),3);sp=(t*1.8+n*.5)*(1-smooth(seg(t,JUMP-1.2,JUMP-.4))) if n!=5 else (t*1.8+n*.5)%(2*math.pi)*(1-smooth(seg(t,JUMP-1.4,JUMP-.4)));P+=turn(item(IT/'emerald.png'),AC.rot(0,0,sp),p,max(k,.001))
     f=smooth(seg(t,c1-.35,c1+.4));a=w.shot(PC,t,I,P,8,0.,O,g0=(1.7,)*3,g1=(1.6,)*3);return a*f
 # ───────────── D  the throne room and the maze: one player stands still, the place around them changes
-A_=np.array([.5,15.7,2.]);B_=np.array([.5,1.,0.]);SW1=d2+1.0;SW2=d3+2.3;FIRE=E('e1',.25);IN=FIRE+1.15;HITE=E('e2',-3.6)
-KD=Path3([(JUMP-.1,(.05,-1.52,1.62),(.05,0,1.62),6),(JUMP+.25,(.05,-1.95,1.64),(.05,0,1.62),5),(JUMP+1.9,(.9,-6.6,1.9),(0,0,2.35),0),(d1-.6,(-2.2,-6.0,1.5),(0,0,2.3),0),(d1+2.4,(-4.4,-4.4,2.6),(.4,0,2.25),1),(E('d1'),(-3.4,-4.6,1.5),(.3,0,2.35),0),(SW1,(-1.7,-4.6,1.6),(.2,0,2.1),0),(SW1+2.2,(.6,-5.2,1.9),(1.5,0,2.05),0),(E('d2'),(3.6,-4.6,1.8),(1.9,0,2.05),0),(SW2,(1.6,-4.9,1.7),(.3,0,1.95),0),(SW2+2.,(.4,-5.3,1.9),(.35,0,2.0),0),(E('d3'),(-2.6,-4.6,1.5),(.3,0,2.05),0),(e1+1.2,(-1.5,-2.6,1.75),(.35,-.35,1.75),0),(FIRE-.1,(-.9,-2.5,1.55),(.45,-.6,1.7),0),(FIRE+.32,(-.5,-3.6,1.5),(0,-10,1.0),0),(IN,(0,-32.65,.3),(0,-37,.3),0),(IN+.3,(0,-32.65,.3),(0,-37,.3),0)],.06)
+A_=np.array([.5,15.7,2.]);B_=np.array([.5,1.,0.]);SW1=at('d2','trade');SW2=at('d3','becomes');FIRE=E('e1',.25);IN=FIRE+1.15;HITE=at('e2','and',0,.1)
+KD=Path3([(JUMP-.2,(.05,-1.27,1.62),(.05,0,1.62),6),(JUMP+.06,(.05,-1.28,1.62),(.05,0,1.62),6),(JUMP+.5,(.05,-2.1,1.64),(.05,0,1.65),5),(JUMP+1.9,(.9,-6.6,1.9),(0,0,2.35),0),(d1-.6,(-2.2,-6.0,1.5),(0,0,2.3),0),(d1+2.4,(-4.4,-4.4,2.6),(.4,0,2.25),1),(E('d1'),(-3.4,-4.6,1.5),(.3,0,2.35),0),(SW1,(-1.7,-4.6,1.6),(.2,0,2.1),0),(SW1+2.2,(.6,-5.2,1.9),(1.5,0,2.05),0),(E('d2'),(3.6,-4.6,1.8),(1.9,0,2.05),0),(SW2,(1.6,-4.9,1.7),(.3,0,1.95),0),(SW2+2.,(.4,-5.3,1.9),(.35,0,2.0),0),(E('d3'),(-1.9,-5.0,1.6),(.3,0,2.05),0),(e1+1.2,(-1.5,-2.6,1.75),(.35,-.35,1.75),0),(FIRE-.1,(-.9,-2.5,1.55),(.45,-.6,1.7),0),(FIRE+.32,(-.5,-3.6,1.5),(0,-10,1.0),0),(IN,(0,-32.65,.3),(0,-37,.3),0),(IN+.3,(0,-32.65,.3),(0,-37,.3),0)],.06)
 PEH=np.array([.5,-19.6,2.3])
 GOLD=[((-.4,-.7,.5),(1.1,.95,.70),.35),((0,0,1),(.42,.38,.34),.9)]
 def arrowat(p,d,k=.9):
@@ -109,16 +109,16 @@ def spot(g,t,room,base,who,dim=1.):
     if t>e1-.2: Q+=crossbow(o,0,J,q,t<FIRE)
     O=[(Q,L,False)]
     if who=='spark' and t<d1+.6:
-        for n in range(10): r=n*2*math.pi/10+t*.55;pp=o+np.array([1.02*math.cos(r),.9*math.sin(r)-.1,1.62+.05*math.sin(t*2+n)]) if n!=5 else None;z=smooth(seg(t,JUMP+.15,JUMP+1.4));n5=o+np.array([.05,-1.1,1.62]);pp=lerp(n5,o+np.array([1.02*math.cos(r),.9*math.sin(r)-.1,1.62+.05*math.sin(t*2+n)]),z) if n==5 else lerp(o+[0,0,1.6],pp,z);P+=turn(item(IT/'emerald.png'),AC.rot(0,0,(t-JUMP)*1.8*z),pp,.36*(1-smooth(seg(t,d1-.2,d1+.5)))+.001)
+        for n in range(10): r=n*2*math.pi/10+t*.55;pp=o+np.array([1.02*math.cos(r),.9*math.sin(r)-.1,1.62+.05*math.sin(t*2+n)]) if n!=5 else None;z=smooth(seg(t,JUMP+.3,JUMP+1.5));n5=o+np.array([.05,-1.1,1.62]);pp=lerp(n5,o+np.array([1.02*math.cos(r),.9*math.sin(r)-.1,1.62+.05*math.sin(t*2+n)]),z) if n==5 else lerp(o+[0,0,1.6],pp,z);P+=turn(item(IT/'emerald.png'),AC.rot(0,0,(t-JUMP)*1.8*z),pp,.36*(1-smooth(seg(t,d1-.2,d1+.5)))+.001)
     if room=='throne' and who=='spark':
         if t<d1+.2: I+=words(g,'Spark in the last two:',(.5,17.4,6.35),.42,t-JUMP-1.1,expo=x,gap=.014,dur=.6)+words(g,'takes it all',(.5,17.4,5.75),.42,t-JUMP-1.8,expo=x,gap=.014,dur=.6)
         else: I+=words(g,'Rule one: the swap',(.7,16.95,5.0),.36,t-d1-1.5,expo=x,gap=.02,dur=.6)
     if room=='maze':
-        c=o+np.array([2.6,1.5,2.05]);y=toward(c,V.at(SW1+3)[:3]);z=out(seg(t,SW1+1.0,SW1+1.8),4)*(1-smooth(seg(t,SW2-1.3,SW2-.7)));I+=panel(g,clip(g,'swap',clamp((t-SW1-1.6)*.9,0,4.9)),c,3.6,y,z)+(cap(g,w,'Wifies, round four: Gecko is swapped',c,3.6,y,t-SW1-1.7,.034) if z>.9 else [])
-        I+=words(g,'2 minutes until the next swap',c+np.array([0,0,1.18]),.205,t-SW1-4.6,yaw=y,expo=x,gap=.016,dur=.6) if z>.9 else []
+        c=o+np.array([2.6,1.5,2.05]);y=toward(c,V.at(SW1+3)[:3]);z=out(seg(t,SW1+1.0,SW1+1.8),4)*(1-smooth(seg(t,SW2-1.3,SW2-.7)));I+=panel(g,clip(g,'swap',clamp(1.75+(t-SW1-1.)*.9,0,4.9)),c,3.6,y,z)+(cap(g,w,'Wifies, round four: Gecko is swapped',c,3.6,y,t-SW1-1.7,.034) if z>.9 else [])
+        I+=words(g,'2 minutes until the next swap',c+np.array([0,0,1.18]),.205,t-at('d2','two',0,-.3),yaw=y,expo=x,gap=.016,dur=.6) if z>.9 else []
     if room=='throne' and who!='spark':
         r=out(seg(t,SW2+.5,SW2+1.0),3);P+=sign(g,['I just got','swapped'],o+np.array([1.25,.35,0]),-.22,1.,r) if t<e1+2 else []
-        if t<e1+.3: I+=words(g,'One of these two is the Spark',(.6,16.95,4.95),.29,t-SW2-1.6,expo=x,gap=.014,dur=.6)
+        if t<e1+.3: I+=words(g,'One of these two is the Spark',(1.0,16.95,4.95),.27,t-at('d3','one',0,-.4),expo=x,gap=.014,dur=.6)
         if t>e1: I+=words(g,'One arrow per game',o+np.array([1.15,1.2,2.42]),.17,t-e1-1.3,yaw=-.42,expo=x,gap=.02,dur=.6) if t<FIRE+.3 else []
         if t>FIRE:
             P+=arrowat(shotpos(t),(0,-1,0));I+=panel(g,clip(g,'hit',1.84-(IN-t)*.35 if t<IN else HC(t),60),PEH,6.0,math.pi,1.,rim=.08)
@@ -137,7 +137,7 @@ def swap(g,t):
     return b
 # ───────────── E  the arrow: into the recording and out again in the maze; round five
 PM=np.array([.5,10.35,3.35]);PMw=7.;NR=np.array([3.7,2.2,0]);FL=np.array([-5.6,7.6,0]);OFF=S('e3',-.35);SH3=e3+1.55;SHD=1.5;fd=PMw*9/32/(18/28)
-KE=Path3([(IN-.2,(.5,PM[1]-fd,PM[2]),PM,0),(HITE,(.5,PM[1]-fd,PM[2]),PM,0),(HITE+1.0,(.8,4.9,2.6),(1.3,10,2.6),0),(HITE+2.0,(1.7,4.6,1.75),(4.1,2.0,1.75),0),(OFF-.3,(1.2,3.6,1.6),(4.1,2.1,1.7),0),(OFF+1.3,(.6,-7.4,1.9),(-.1,6,2.5),0),(SH3+SHD,(-1.6,-6.4,2.2),(-.6,7,2.8),0),(E('e3',.2),(-.2,2.2,3.1),(.45,10,3.45),0),(END,(.2,3.3,3.2),(.5,10,3.4),0)],.13)
+KE=Path3([(IN-.2,(.5,PM[1]-fd,PM[2]),PM,0),(HITE,(.5,PM[1]-fd,PM[2]),PM,0),(HITE+1.0,(.8,4.9,2.6),(1.3,10,2.6),0),(HITE+2.0,(1.7,4.6,1.75),(4.1,2.0,1.75),0),(OFF-.3,(1.2,3.6,1.6),(4.1,2.1,1.7),0),(OFF+1.3,(.6,-7.4,1.9),(-.1,6,2.5),0),(SH3+SHD,(-1.6,-6.4,2.2),(-.6,7,2.8),0),(E('e3',.2),(-.2,1.4,3.1),(.45,10,3.6),0),(END,(.2,2.3,3.4),(.5,10,3.65),0)],.13)
 def duel(g,t):
     """the shot at a tenth of its speed, then once more from closer"""
     u=t-SH3+.4;return clip(g,'duel',lerp(1.10,1.50,seg(u,-1.2,3.2)),60) if u<3.4 else clip(g,'duel',lerp(1.20,1.47,seg(u,3.6,6.4)),60,(.36,.17,.64))
