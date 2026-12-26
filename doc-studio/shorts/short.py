@@ -9,9 +9,9 @@ from scipy.ndimage import uniform_filter1d
 FPS=24;SR=48000;W,HT=1080,1920;INTRO=370;clamp=lambda x,a=0.,b=1.:min(b,max(a,x));out=lambda u,k=3:1-(1-clamp(u))**k;ss=lambda u:(lambda x:x*x*(3-2*x))(clamp(u))
 VO=H.parent/'dream/assets/vo';CARD=3.2;NAME=brand.NAME
 CLIPS={
- 'uncut':dict(hook=['The cuts in Dream’s','“uncut” recording'],cut=[(0.,14.97),(25.10,38.95)],music=('emergent',116.,0.),
+ 'uncut':dict(hook=['The cuts in Dream’s','“uncut” recording'],cut=[(0.,14.97),(24.10,36.75)],music=('emergent',116.,0.),
   keys=[(0,.62,.60),(1.9,.63,.60),(2.45,.64,.60),(2.72,.64,.60),(2.75,.50,.56),(3.4,.50,.58),(3.9,.53,.66),(4.35,.54,.66),(4.6,.45,.66),(5.0,.50,.62),(5.6,.52,.64),(6.0,.52,.80),(6.6,.505,.83),(7.25,.50,.83),(7.6,.55,.62),(8.4,.52,.58),(9.0,.47,.58),(9.5,.47,.56),(10.1,.50,.60),(10.6,.46,.64),(11.0,.42,.70),(11.6,.45,.72),(12.4,.52,.70),(12.9,.50,.64),(13.4,.49,.70),(15.4,.49,.70),
-        (25.1,.51,.93),(31.99,.51,.93),(31.995,.50,.60),(32.7,.50,.60),(33.6,.40,.46),(34.6,.29,.40),(35.3,.28,.40),(36.2,.50,.40),(36.9,.50,.40),(37.8,.73,.40),(39.0,.74,.39)],src=[(25.6,38.95,'Data: Dart Spark’s team')]),
+        (24.1,.51,.93),(30.59,.51,.93),(30.6,.50,.60),(31.2,.50,.60),(32.0,.40,.46),(32.8,.29,.40),(33.3,.28,.40),(34.1,.50,.40),(34.7,.50,.40),(35.5,.73,.40),(36.8,.74,.39)],src=[(24.6,36.75,'Data: Dart Spark’s team')]),
  'boat':dict(hook=['Dream’s boat clutch,','frame by frame'],cut=[(664.92,677.76),(681.72,703.35)],music=('the-vision',4.,0.),keys=[(664,.5,.6),(703,.5,.6)]),
 }
 for k in('uncut','boat'): CLIPS[k+'-yt']=dict(CLIPS[k],line=('Watch the full video','on this channel'))                    # on YouTube the channel is the one it is on
