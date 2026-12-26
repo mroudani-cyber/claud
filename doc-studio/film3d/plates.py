@@ -118,6 +118,8 @@ UNCUT | kmd |   | fine | rise |   | uncut |
 '''
 # pictures with writing or diagrams on them: they stay on paper or on a screen, where writing belongs
 FLAT=set('4suO--caPRQ_2 4suO--caPRQ_3 4suO--caPRQ_default 6RGqs-Nyhq8_default 8Ko3TdPy0TU_default B3AUMY5IVLo_1 B3AUMY5IVLo_2 B3AUMY5IVLo_default BAa4u4B2Gjg_default G3Yzk-3SZfs_default Ik2lydPl8cs_3 Ik2lydPl8cs_default Nc8a3W5crJg_default Q934KcLk9gM_1 Q934KcLk9gM_default S5d5FMmMo-U_2 S5d5FMmMo-U_default Sd5SQ40sCoI_default VczZCoZ21jk_2 VczZCoZ21jk_3 VczZCoZ21jk_default WsWNWzSwVUA_1 WsWNWzSwVUA_default e7XVFBCM43Q_default f_0F8P9N_t8_3 f_0F8P9N_t8_default gMYw9LcLCb4_1 gMYw9LcLCb4_2 gMYw9LcLCb4_3 gMYw9LcLCb4_default h1t5c2UGWec_3 h1t5c2UGWec_default hgXOkCjGBf4_1 hgXOkCjGBf4_2 hgXOkCjGBf4_3 hgXOkCjGBf4_default lBauWJX3aAo_default rWiZqBjyMEA_default y9TgiCIw9lQ_3 y9TgiCIw9lQ_default yFKu2-q65Jw_1 yFKu2-q65Jw_2 yFKu2-q65Jw_default'.split())
+# a long shot gets a second picture (sid+, sid++ in picks.json) where the next thought begins
+SPLIT={'w3': ['and Dream made'], 'w29': ['he found out'], 'w58': ['We used'], 's54': ['and a caption'], 's56': ['For years'], 's57': ['and he asks'], 's62': ['and then edited'], 's63': ['and a lot'], 's71': ['and argued'], 's78': ['somebody’s mom'], 's80': ['that the one'], 'w98': ['he told his', 'and that it'], 'w99': ['and he responded']}
 PICK=Path(__file__).parent/'picks.json'                                  # which picture each shot really gets (pick.py works it out: no picture comes back soon)
 def rows():
     o=[]
@@ -150,5 +152,13 @@ def assign(S,VC,DF):
         fm=p.get('fmt')
         if fm and 'N0' in fm: a,b=fm.split('N0');p['fmt']=('1 in ' if a else '')+'{:.0f} '+{'m':'million','b':'billion','min':'minutes'}[b]
         q['plate']=p
+    for q in S:
+        P=q.get('plate')
+        if P and P['sid'] in SPLIT:
+            P['more']=[]
+            for i_,say in enumerate(SPLIT[P['sid']]):
+                ws=[w.replace('’','') for w in say.lower().split()];w0=[(t,w.replace('’','')) for t,w in W if q['a']-.15<=t<q['e']];t=next((w0[j][0] for j in range(len(w0)) if [x[1] for x in w0[j:j+len(ws)]]==ws),None)
+                if t is None: raise SystemExit(f'plates: "{say}" is not said in {P["sid"]}: '+' '.join(x[1] for x in w0))
+                P['more'].append((t-.08,K_[P['sid']+'+'*(i_+1)]))
     if K_ and miss: raise SystemExit(f'picks.json is out of step, no picture chosen for {miss}')
     assert i==len(R),('rows left over',R[i]['old']);return S

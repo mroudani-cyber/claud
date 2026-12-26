@@ -284,8 +284,11 @@ class Film:
             for k in [k for k in s.S if abs(k-i)>1]: s.S.pop(k).free()
             if s.Q[i]['room']=='plate':
                 import plate as PLT;s.S[i]=PLT.PlateScene(s.g,s.Q[i])
-                try: s.S[i].P.setdefault('src',webcred(s.Q[i]['plate']['pic']) or C.cred(s.Q[i]['plate']['pic'][:11]))
-                except Exception: pass
+                x=s.S[i]
+                while x:
+                    try: x.P.setdefault('src',webcred(x.P['pic']) or C.cred(x.P['pic'][:11]))
+                    except Exception: pass
+                    x=x.nx
             elif s.Q[i]['room']=='proto': import proto as PT;s.S[i]=PT.ManhuntScene(s.g,s.Q[i],s.VC,DF);s.S[i].P.sub=s.sub
             else: s.S[i]=(CA.CastScene if s.Q[i]['room']=='cast' else Scene3)(s.g,s.Q[i])
         return s.S[i]

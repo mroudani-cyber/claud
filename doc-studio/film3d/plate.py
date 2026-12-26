@@ -8,7 +8,7 @@ def E(u,a=2.2,b=2.7): u=clamp(u);return 0. if u<=0 else 1. if u>=1 else u**a/(u*
 # what the eye should see → what the film curve needs to get there
 _x=np.linspace(0,1,4096);_o=np.maximum.accumulate(R3.CUR.ravel()[:4096] if R3.CUR.ndim==1 else R3.CUR[:,0]);LIN=(np.interp((lambda v:v*.72+.28*v*v*(3-2*v))(np.arange(256)/255.)**1.10*.97,_o+np.arange(4096)*1e-9,_x)**2.2*8).astype(np.float32)
 WEB=H_/'assets/web'
-CROP={'w321':(.09,0,.91,.82)}                                              # parts of a picture that would raise questions stay out
+CROP={'w394':(.06,0,.94,.86),'w321':(.09,0,.91,.82)}                                              # parts of a picture that would raise questions stay out
 @functools.lru_cache(8)
 def load(n):
     """a picture and how far away things in it roughly are.  The distances are smoothed until nothing in them has an edge: the picture sways like a real space, and no outline is ever cut, doubled or painted over"""
@@ -143,6 +143,9 @@ class PlateScene:
     name='plate';th=()
     def __init__(s,g,q,VC=None,DF=None):
         if not hasattr(g,'plate'): g.plate=Eng(g)
+        s.nx=None;M=q['plate'].get('more')
+        if M:                                                                    # the second picture is a shot of its own, from there to the end
+            t,n=M[0];P=dict(q['plate'],pic=n,more=M[1:],move={'push':'arc','slide':'push','back':'slide','arc':'back'}[q['plate'].get('move') or 'push']);P.pop('src',None);s.nx=PlateScene(g,dict(q,a=t,seed=q['seed']+1,plate=P));q=dict(q,e=t)
         s.g=g;s.e_=g.plate;s.q=q;s.a,s.e=q['a'],q['e'];s.d=s.e-s.a;s.seed=q['seed'];P=s.P=q['plate'];s.r=np.random.default_rng(s.seed*7+1)
         c=next((v for k,v in clips().items() if abs(k-s.a)<1. and (H_/'footage'/v[0]).exists()),None);s.clip=Clip(*c[:2]) if c else None;a,d=load(P['pic'])
         if s.clip: a=s.clip.at(0) if a is not None else a;a=load(P['pic'])[0] if a is None else a;d=d*0;P['move']='push';P['src']=c[2] if len(c)>2 else P.get('src','')
@@ -167,6 +170,7 @@ class PlateScene:
                 if best is None or c<best[0]: best=(c,x,y)
         c,x,y=best;x,y=P.get('x',x),P.get('y',y);W=cap/iw;s.score=-c;s.rc=(x,y,W,W*asp);s.box=(x,y,cap,hh);s.lum=float(im[max(0,int((1-y-hh/2)*180)):int((1-y+hh/2)*180),int((x-cap/2)*320):int((x+cap/2)*320)].mean())
     def frame(s,t,**k):
+        if s.nx and t>=s.nx.a: return s.nx.frame(t,**k)
         g,x,e=s.g,s.g.x,s.e_;u=t-s.a;
         if s.clip and (n:=s.clip.at(u)) is not None: s.tx[0].release();s.tx[0]=e.up(n)
         z,at,sw=s.cam(t);p=e.p1;f=lambda P,n,v:P.__setitem__(n,v) if n in P else None;x.disable(mg.DEPTH_TEST);x.disable(mg.BLEND)
@@ -183,6 +187,7 @@ class PlateScene:
         if s.cap: s.cap[0].use(1);w,h=s.cap[1:];cu=u-s.P.get('ct',.45);f(p,'r3',(.0396,.105,w,h));f(p,'ta',ss(clamp(cu/.35))*(1-ss(clamp((t-s.e+.02)/.20))));f(p,'lum',2.3)
         else: e.no.use(1);f(p,'ta',0.);f(p,'r3',(2,2,1,1));f(p,'lum',1.)
         e.v2.render(mg.TRIANGLE_STRIP);return np.frombuffer(e.fb.read(components=4,dtype='f2'),np.float16).reshape(g.h,g.w,4)[::-1,:,:3].astype(np.float32)
-    def src(s,t): return s.P.get('src',''),t-s.a
+    def src(s,t): return s.nx.src(t) if s.nx and t>=s.nx.a else (s.P.get('src',''),t-s.a)
     def free(s):
+        if s.nx: s.nx.free()
         for k in(*s.tx,getattr(s,'tw',None),s.cap and s.cap[0]): k and k.release()

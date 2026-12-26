@@ -12,7 +12,10 @@ CLIPS={
  'uncut':dict(hook=['The cuts in Dream’s','“uncut” recording'],cut=[(0.,14.97),(24.10,36.75)],music=('emergent',116.,0.),
   keys=[(0,.62,.60),(1.9,.63,.60),(2.45,.64,.60),(2.72,.64,.60),(2.75,.50,.56),(3.4,.50,.58),(3.9,.53,.66),(4.35,.54,.66),(4.6,.45,.66),(5.0,.50,.62),(5.6,.52,.64),(6.0,.52,.80),(6.6,.505,.83),(7.25,.50,.83),(7.6,.55,.62),(8.4,.52,.58),(9.0,.47,.58),(9.5,.47,.56),(10.1,.50,.60),(10.6,.46,.64),(11.0,.42,.70),(11.6,.45,.72),(12.4,.52,.70),(12.9,.50,.64),(13.4,.49,.70),(15.4,.49,.70),
         (24.1,.51,.93),(30.59,.51,.93),(30.6,.50,.60),(31.2,.50,.60),(32.0,.40,.46),(32.8,.29,.40),(33.3,.28,.40),(34.1,.50,.40),(34.7,.50,.40),(35.5,.73,.40),(36.8,.74,.39)],src=[(24.6,36.75,'Data: Dart Spark’s team')]),
- 'boat':dict(hook=['Dream’s boat clutch,','frame by frame'],cut=[(686.375,698.95),(703.20,724.05)],music=('the-vision',4.,0.),keys=[(664,.5,.6),(703,.5,.6)]),
+ 'boat':dict(hook=['Dream’s boat clutch,','frame by frame'],h=860,cut=[(686.375,698.95),(703.50,724.05)],music=('the-vision',4.,0.),
+  keys=[(686.3,.50,.46),(689.0,.50,.44),(689.9,.50,.50),(690.5,.49,.60),(691.1,.50,.76),(691.6,.51,.78),(693.8,.51,.78),(694.4,.50,.62),(696.0,.48,.48),(699.0,.48,.48),
+        (703.4,.49,.56),(705.0,.49,.74),(706.4,.495,.92),(707.42,.50,1.),(707.43,.51,.48),(708.4,.51,.48),(709.6,.50,.80),(711.0,.50,.88),(712.17,.50,.98),(712.18,.51,.48),(713.3,.50,.48),(714.4,.51,.64),(715.4,.50,.80),(716.5,.50,.82),(718.19,.50,.86),(718.2,.46,.78),(720.0,.47,.86),(722.0,.49,.93),(724.1,.49,.95)],
+  src=[(686.8,698.6,'Reconstruction')]),
 }
 for k in('uncut','boat'): CLIPS[k+'-yt']=dict(CLIPS[k],line=('Watch the full video','on this channel'))                    # on YouTube the channel is the one it is on
 class Src:
@@ -40,6 +43,9 @@ class Clip:
         ws=[(w[1]+.1,w[2]+.1,L[i]) for i,w in enumerate(I) if i<len(L)] if len(I)==len(L) else [(w[1]+.1,w[2]+.1,w[0]) for w in I]
         s.voice=D['voice'];ws+=[tuple(w) for w in D['words']];s.W=[(t+x-a,t+min(y,b)-a,w) for t,a,b in s.S for x,y,w in ws if a-.05<=x<b-.05]
         s.te=s.body+.25
+        for t0,_,_ in s.S:                                                      # a sentence that starts on a cut starts with a capital
+            k=next((i for i,w in enumerate(s.W) if w[0]>=t0-.06),None)
+            if k is not None: w=s.W[k];s.W[k]=(w[0],w[1],w[2][:1].upper()+w[2][1:])
         s.G=[];g=[]                                                             # a few words at a time, broken where the speaker breaks
         for i,w in enumerate(s.W):
             g.append(w);nx=s.W[i+1] if i+1<len(s.W) else None;n=len(' '.join(x[2] for x in g))
@@ -58,7 +64,7 @@ class Clip:
         if x1<=x0 or y1<=y0: return
         q=al[y0-y:y1-y,x0-x:x1-x,None]*a;o[y0:y1,x0:x1]=o[y0:y1,x0:x1]*(1-q)+np.float32([236,243,246])*q
     def frame(s,t):
-        t_=min(t,s.body-.06);im=s.src.at(int(round(s.film(t_)*FPS)));cx,fw=s.view(s.film(t_));z=W/(fw*1920);R=1080 if s.film(t_)<15.4 else 1000;h=min(int(R*z),1300);w0=fw*1920;x0=clamp(cx*1920-w0/2,0,1920-w0);hh=h/z;y0=(R-hh)/2      # the film's own small credits lie below line 1000: they are set again, whole, further down
+        t_=min(t,s.body-.06);im=s.src.at(int(round(s.film(t_)*FPS)));cx,fw=s.view(s.film(t_));z=W/(fw*1920);R=1080 if s.film(t_)<15.4 else 1000;h=min(int(R*z),s.q.get('h',1300));w0=fw*1920;x0=clamp(cx*1920-w0/2,0,1920-w0);hh=h/z;y0=(R-hh)/2      # the film's own small credits lie below line 1000: they are set again, whole, further down
         f=cv2.warpAffine(im,np.float32([[z,0,-x0*z],[0,z,-y0*z]]),(W,h),flags=cv2.INTER_CUBIC if z>1 else cv2.INTER_AREA,borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
         sm=cv2.resize(im,(192,108),interpolation=cv2.INTER_AREA);c=int(clamp(cx*192-34,0,192-68));bg=cv2.GaussianBlur(cv2.resize(sm[:,c:c+68],(270,480),interpolation=cv2.INTER_LINEAR),(0,0),13 if s.film(t_)<15.4 else 34);o=cv2.resize(bg,(W,HT),interpolation=cv2.INTER_LINEAR).astype(np.float32)*.42*s.vig
         Y=int(860-h/2);e=110 if s.film(t_)<15.4 else 44;m=np.ones(h,np.float32);r=np.linspace(0,1,e);m[:e]=r*r*(3-2*r);m[-e:]=m[:e][::-1];m=m[:,None,None];o[Y:Y+h]=o[Y:Y+h]*(1-m)+f*m
@@ -72,7 +78,7 @@ class Clip:
             tf=s.film(t_);q=clamp((tf-a)/.3)*clamp((b-tf)/.2)*(1-ss(end*1.3))
             if q>0: m_=K.word(x,'ui',32);s.text(o,m_,(W-m_[3])/2,1470,q*.75)
         for g,c in zip(s.G,s.cap):
-            i=s.G.index(g);z0=g[0][0];z1=s.G[i+1][0][0] if i+1<len(s.G) else s.T;z1=min(z1,g[-1][1]+.7)
+            i=s.G.index(g);z0=g[0][0];z1=s.G[i+1][0][0] if i+1<len(s.G) else s.T;z1=min([z1,g[-1][1]+.7]+[q[0]+.045 for q in s.S[1:] if q[0]>z0+.1])
             if z0-.04<=t<z1-.045:
                 sp=22;wd=sum(q[3] for q in c)+sp*(len(c)-1);x=(W-wd)/2;y=1405
                 for w,q in zip(g,c):
@@ -92,7 +98,10 @@ class Clip:
         for t,a,b in s.S:
             if a<15: x=pcm(H.parent/'intro/assets/vo.mp3',a-.1,b-.1);lay(x*.12/lv(x),t+max(0,.1-a))
             for tv,k,p,q in s.voice:
-                if a-.3<=tv<b-.05: x=pcm(VO/f'{k}.mp3',p,min(q,p+b-tv));lay(x*.12/lv(x),max(t,t+tv-a))
+                if a-.6<=tv<b-.05:
+                    d=0.
+                    if tv<a-.1: d=min(w[0] for w in s.W if w[0]>=t)-t+a-tv-.03           # the clip starts inside this sentence: from its first whole word, so that words and voice stay together
+                    x=pcm(VO/f'{k}.mp3',p+d,min(q,p+b-tv));lay(x*.12/lv(x),max(t,t+tv+d-a))
         vo=sosfilt(butter(2,70/(SR/2),'high',output='sos'),vo).astype(np.float32);tr,off,db=s.q['music'];r=subprocess.run(['ffmpeg','-v','error','-ss',str(off),'-t',str(s.T),'-i',str(H.parent/f'dream/assets/mus/SB_{tr}.mp3'),'-ac','2','-ar',str(SR),'-f','f32le','-'],capture_output=True,check=True).stdout;mu=np.frombuffer(r,np.float32).reshape(-1,2)[:N].copy();mu=np.pad(mu,((0,N-len(mu)),(0,0)));mu*=.075/np.sqrt(np.mean(mu**2)+1e-9)*10**(db/20)
         talk=(np.abs(vo)>.03).astype(np.float32);pr=uniform_filter1d(np.clip(uniform_filter1d(talk,int(.5*SR))*3,0,1),int(.15*SR));mu*=(1-.62*pr)[:,None];k=int(1.1*SR);mu[-k:]*=np.cos(np.linspace(0,np.pi/2,k))[:,None];mu[:2400]*=np.linspace(0,1,2400)[:,None]
         import scipy.io.wavfile as w;o=np.stack([vo,vo],1)+mu;raw=H/f'out/{s.name}.raw.wav';w.write(raw,SR,(o/np.abs(o).max()*.9).astype(np.float32));m=subprocess.run(['ffmpeg','-hide_banner','-nostats','-i',str(raw),'-af','ebur128','-f','null','-'],capture_output=True,text=True).stderr;I=float(re.findall(r'I:\s+(-?[\d.]+) LUFS',m)[-1]);f=H/f'out/{s.name}.wav'
