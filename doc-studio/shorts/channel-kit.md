@@ -1,24 +1,28 @@
 # Channel kit: MC Case
 
-## YouTube (the Film Watch channel)
+Style: facts only. What happened, when, what the clip shows. No questions, no teasing, no emojis.
+
+## YouTube
 Name: MC Case
-Handle: @mccase (nobody was using it on December 26, 2026)
+Handle: @mccase
 Profile picture: avatar.png
 Banner: banner.png
 
 Description:
-Minecraft stories, and the evidence behind them.
-Speedruns, drama, scandals and mysteries, told like a real documentary. Where we can, we download the data and check it ourselves, we say what we couldn't check, and we link the people who did the original work.
-Independent channel, not affiliated with Mojang or Microsoft. Narrated with a synthetic voice. If something is wrong, tell us and we will correct it.
+Documentaries about Minecraft: speedruns, investigations and the history of the game.
+Every video lists its sources. When data is public, we check it ourselves and say what we could not check.
+Independent channel, not affiliated with Mojang or Microsoft. The narration uses a synthetic voice.
 
 ## TikTok
 Name: MC Case
 Profile picture: avatar.png
-Bio (80 characters at most):
-Minecraft stories, and the evidence behind them. Full videos on YouTube.
+Bio:
+Minecraft documentaries. Full videos on YouTube: MC Case
 
-## Clip 1, mccase-uncut.mp4
-Dream called this video uncut. The hunger bar says something else. 🔎 Full story soon on YouTube: MC Case. Data: Dart Spark's team. Music: "Emergent" by Scott Buckley (CC BY 4.0) #minecraft #dream #manhunt #documentary
+## Clip 1: the cuts
+Caption (TikTok): In April 2021, Dream published a Manhunt recording labelled uncut. In 2026, researchers used the hunger bar to find cuts in it. Full video on YouTube: MC Case. Data: Dart Spark's team. Music: "Emergent" by Scott Buckley (CC BY 4.0). #minecraft #dream #manhunt #documentary
+Title (YouTube): How Researchers Found the Cuts in Dream's "Uncut" Manhunt #shorts
 
-## Clip 2, boat.mp4
-For four frames, the boat is in two places at once. Full story on YouTube: MC Case. Music: "The Vision" by Scott Buckley (CC BY 4.0) #minecraft #dream #manhunt #documentary
+## Clip 2: the boat
+Caption (TikTok): Dream's boat clutch from April 2021, frame by frame. The boat is visible in two positions for four frames. Full video on YouTube: MC Case. Music: "The Vision" by Scott Buckley (CC BY 4.0). #minecraft #dream #manhunt #documentary
+Title (YouTube): Dream's Boat Clutch, Frame by Frame #shorts

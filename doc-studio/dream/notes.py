@@ -30,7 +30,7 @@ for k,pc in P.items():
         c.append(x);rest=len(' '.join(w[i+1:]))
         if i==len(w)-1 or (len(' '.join(c))>54 and rest>12) or (x[-1] in '.?!' and len(' '.join(c))>22) or (x[-1]==',' and len(' '.join(c))>40 and rest>12): n+=1;o.append(f'{n}\n{f(ts[st])} --> {f(max(ts[st]+.4,ts[i+1]-.04))}\n{" ".join(c)}\n');c=[];st=i+1
 (OUT/'captions.srt').write_text('\n'.join(o));json.dump(dict(words=sorted(WT),voice=[(t,k,a,e) for t,k,a,e in V]),open(OUT/'words.json','w'))                    # word times on the film's clock, for the short clips
-TT={'THE MASK':'From zero to 12 million subscribers','FORTY-TWO PEARLS':'The speedrun that was too lucky','“ABOUT SPEEDRUNNING”':'The day Dream admitted it','THE BOAT':'The boat landing that looked too good','THE HUNGER BAR':'How a hunger bar tells the time','FORTY-SIX':'46 jumps in time','HIS ANSWER':'Dream’s side of the story','WHAT WE DON’T KNOW':'What nobody can prove','THE CONCLUSION':'What we actually know'}
+TT={'THE MASK':'From zero to 12 million subscribers','FORTY-TWO PEARLS':'The 2020 speedrun investigation','“ABOUT SPEEDRUNNING”':'Dream’s statement, May 2021','THE BOAT':'The boat clutch, April 2021','THE HUNGER BAR':'How a hunger bar tells the time','FORTY-SIX':'46 jumps in the game clock','HIS ANSWER':'Dream’s side of the story','WHAT WE DON’T KNOW':'What the evidence does not show','THE CONCLUSION':'What we know'}
 ch=[(q['t'],TT[q['s'].x]) for q in F if type(q['s']).__name__=='X']
 C='\n'.join(['0:00 Introduction']+[f'{int(t//60)}:{int(t%60):02d} {x}' for t,x in ch]+[f'{int(F[-1]["t"]//60)}:{int(F[-1]["t"]%60):02d} Sources and credits'])
 u=lambda i:f'https://www.youtube.com/watch?v={i}'
@@ -41,9 +41,9 @@ def webc():
 D=f'''# Upload kit
 
 ## Title options
-1. The 12 Missing Hours in Dream's "Uncut" Videos
-2. How a Hunger Bar Exposed Dream's "Uncut" Manhunts
-3. Dream Said These Videos Were Uncut. We Checked.
+1. The 12 Missing Hours in Dream's "Uncut" Minecraft Videos
+2. Dream's "Uncut" Manhunts: The Full Investigation
+3. How Dream's "Uncut" Manhunts Were Cut
 
 ## Description (paste this)
 

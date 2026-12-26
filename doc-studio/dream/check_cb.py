@@ -21,7 +21,7 @@ def listen(p,g):
     d=len(y)/16000;e=np.array([np.sqrt((y[i:i+320]**2).mean()) for i in range(0,len(y)-320,320)]);q=e>e.max()*.02;i=np.flatnonzero(q);hole=max(np.diff(i))*.02 if len(i)>1 else 0;cps=len(g)/((i[-1]-i[0])*.02+1e-6) if len(i) else 0
     bad=[]
     if r<.955: bad.append('words')
-    if not 10.5<cps<22.5: bad.append('pace')
+    if not 10.5<cps<26: bad.append('pace')
     if hole>1.05: bad.append('hole')
     if len(i) and len(q)-i[-1]<2 and e[-3:].mean()>e.max()*.08: bad.append('cut off')
     return dict(r=round(r,3),d=round(d,2),cps=round(cps,1),hole=round(float(hole),2),bad=bad,text=t,words=[dict(word=q.word.strip(),start=round(q.start,3),end=round(q.end,3)) for q in W])

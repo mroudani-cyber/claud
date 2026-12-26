@@ -3,7 +3,7 @@ import re,json
 from pathlib import Path
 N=dict(LN1='LNsxw4VRTgQ_1',LN2='LNsxw4VRTgQ_2',LN3='LNsxw4VRTgQ_3',km1='km1IlBAZJH0_1',km2='km1IlBAZJH0_2',km3='km1IlBAZJH0_3',kmd='km1IlBAZJH0_default',y1='y9TgiCIw9lQ_1',y2='y9TgiCIw9lQ_2',Wt1='Wt1J9FGGqOU_1',Wt2='Wt1J9FGGqOU_2',Wt3='Wt1J9FGGqOU_3',WJ1='WJw_PtZpnnQ_1',WJ2='WJw_PtZpnnQ_2',WJ3='WJw_PtZpnnQ_3',qv1='qvcnEsA2mL8_1',qv2='qvcnEsA2mL8_2',qv3='qvcnEsA2mL8_3',rW2='rWiZqBjyMEA_2',a1='3y7FBN-NuAc_1',a2='3y7FBN-NuAc_2',a3='3y7FBN-NuAc_3',B3='B3AUMY5IVLo_3',Sd3='Sd5SQ40sCoI_3',mask='CtpdMkKvB6U_default',h2='h1t5c2UGWec_2',pig='WsWNWzSwVUA_3')
 T='''
-Title | kmd | The 12/Missing Hours | news | rise | Dream called these videos uncut. The clock inside the game says something else. | 0.5 | size=.60 move=push
+Title | kmd | The 12/Missing Hours | news | rise | An investigation into three recordings that Dream called uncut | 0.5 | size=.60 move=push
 THE MASK | mask | From zero to/12 million subscribers | news | rise | How Dream took over YouTube in about a year | 0.5 | size=.60
 JULY 2019 | WJ2 |   | tall | rise | July 2019: Dream finds the exact world PewDiePie is playing in | exact | 
 SEEDS | day_0 |   | mcb | rise | Seed: the number Minecraft uses to build the whole map | seeds | 
@@ -14,7 +14,7 @@ No. 1 | km3 | No. 1 breakout creator | serif | rise | YouTube’s own list for 2
 THE DEAL | km1 |  | bookit | rise | | reason | size=.52
 OCTOBER 2020 | theend_5 |   | typed | rise | October 2020: viewers notice that he keeps getting the items he needs | strange | 
 42 | nether_3 | 42 pearl trades | tall | rise | in six live streams. Normal luck gives you about 12. | 42/times/forty | size=.42
-FORTY-TWO PEARLS | nether_2 | The speedrun that was/too lucky | news | rise | October 2020: Dream’s record attempts go under investigation | 0.4 | size=.56
+FORTY-TWO PEARLS | nether_2 | The 2020 speedrun/investigation | news | rise | How the moderators checked Dream’s record attempts | 0.4 | size=.56
 LUCK | nether_6 |   | pen | rise |   | lucky | 
 4.73 | mesa_5 | 4.73% | code | count | chance that one piece of gold gets you pearls | under | fmt={:.2f}% v=4.73 size=.30
 50 / 50 | Wt2 | 50% | serif | turn | chance that a blaze drops a rod | 50/fifty | size=.24
@@ -33,12 +33,12 @@ ACCEPTED | qv1 |  | typed | type | | accept |
 VOLUNTEERS | LN1 |  | italic | rise | | volunteers |
 FEBRUARY 2021 | a2 |   | fine | rise | February 2021: Dream finds the mod, by his own account | found | 
 Black | night_1 |   | bookit | rise |   | three/3 | dim=.62
-“ABOUT SPEEDRUNNING” | WJ2 | The day Dream/admitted it | news | rise | After five months of telling people the numbers were wrong | 0.4 | size=.48
+“ABOUT SPEEDRUNNING” | WJ2 | Dream’s statement,/May 2021 | news | rise | He says his game was modified in six live streams | 0.4 | size=.48
 MAY 30, 2021 | a3 |   | serif | rise | May 30, 2021 | 0.1 | 
 HE DIDN’T KNOW | qv3 |  | pen | wave | | idea |
 CREDIT WHERE | day_6 |  | italic | open | | apology |
 HIS WORD | km2 |  | news | slide | | word |
-THE BOAT | a3 | The boat landing/that looked too good | news | rise | April 2021: one jump, and the question of how it was filmed | 0.5 | size=.52
+THE BOAT | a3 | The boat clutch,/April 2021 | news | rise | One jump, and the question of how it was filmed | 0.5 | size=.52
 APRIL 23, 2021 | rW2 |   | osw | rise | April 23, 2021: “Minecraft Speedrunner VS 5 Hunters” | best | 
 250000 | snow_2 | 250,000 people | tall | count | watched live as he answered the claims, February 2021 | quarter/250000 | v=250000 size=.46 fmt={:,.0f}_people
 PROOF | qv1 |  | bookit | open | | better |
@@ -54,7 +54,7 @@ IT ISN’T | a2 |  | pen | push | | calculated |
 THOUSANDS | theend_5 |  | display | rise | | thousands |
 9944265 | km3 | 10 million views | serif | count | on the investigation, in about eleven weeks | 10/ten | fmt={:.0f}_million_views v=10 size=.44
 OCTOBER 6, 2026 | night_4 |   | fine | rise | October 6, 2026: masterwyatt publishes a separate investigation | earlier | 
-FORTY-SIX | Wt3 | 46 jumps/in time | news | rise | Three “uncut” videos, checked against the game’s own clock | 0.4 | size=.38
+FORTY-SIX | Wt3 | 46 jumps in/the game clock | news | rise | Three “uncut” videos, checked against the game’s own clock | 0.4 | size=.38
 4587 | y1 | 4,587 readings | code | count | of the hunger bar, all published by the team | 0.1 | v=4587 size=.42 fmt={:,.0f}_readings
 HOW MANY | mesa_1 |  | pen | wave | | compared |
 4587 | km1 |   | italic | rise | 4,587 of 4,587 readings match our own test | 0.2 | 
@@ -89,7 +89,7 @@ SHOW THE MOD | LN2 |  | tall | rise | | show |
 … | night_1 |  | fine | open | | nobody | dim=.62
 DISGUISE | rW2 |   | bookit | rise | “Disguise” is Dream’s own word, from the same comment | disguise | 
 not “trim” | B3 |  | typed | type | | trims |
-WHAT WE DON’T KNOW | a1 | What nobody/can prove | news | rise | The questions this evidence does not answer | 0.4 | size=.40
+WHAT WE DON’T KNOW | a1 | What the evidence/does not show | news | rise | Questions that are still open | 0.4 | size=.40
 WHAT THIS DOESN’T | snow_1 |  | osw | push | | not |
 Black | nether_6 |  | fine | fall | | left | dim=.62
 READ THE SMALL | qv1 |   | typed | rise | From the description of jolt-scan, a public tool on GitHub | description | 
@@ -105,7 +105,7 @@ A SEPARATE | theend_1 |   | ui | rise | Allegations denied, and not proven | 0.2
 Black | theend_6 | | ui | open | | 0.2 | dim=.50
 NOT OUR STORY | night_2 | | ui | open | | 0.2 | dim=.62
 140000 | LN1 | $140,000 | serif | count | raised for The Trevor Project | 140/hundred | fmt=${:,.0f} v=140000 size=.36
-THE CONCLUSION | y1 | What we/actually know | news | rise | Five questions, and the answers so far | 0.5 | size=.42
+THE CONCLUSION | y1 | What we know | news | rise | Five questions, and the answers so far | 0.5 | size=.42
 WE DON’T KNOW | a2 |  | italic | open | | know |
 IT’S JUST | WJ3 |  | mcb | wave | | video |
 IS THIS REAL | km2 |  | bookit | slide | | real |

@@ -1,6 +1,8 @@
-"""the new narrator on the old cut of the intro: every phrase starts where its picture starts.   fit.py take.mp3 → assets/vo.mp3"""
-import sys,subprocess,numpy as np
-SR=48000;V=1.05;P=[(0,1.90,0.),(1.98,5.10,1.86),(5.40,9.75,5.10),(10.06,11.38,9.32),(11.42,15.62,10.94)]      # from, to (in the take), at (in the film)
-x=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',sys.argv[1],'-ac','1','-ar',str(SR),'-af',f'atempo={V}','-f','f32le','-'],capture_output=True).stdout,np.float32);o=np.zeros(int(15.3*SR),np.float32);f=int(.015*SR)
-for a,b,t in P: q=x[int(a/V*SR):int(b/V*SR)].copy();q[:f]*=np.linspace(0,1,f);q[-f:]*=np.linspace(1,0,f);i=int(t*SR);q=q[:len(o)-i];o[i:i+len(q)]+=q
-subprocess.run(['ffmpeg','-v','error','-y','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-b:a','192k','assets/vo.mp3'],input=o.tobytes(),check=True)
+"""the narrator on the cut of the intro: every sentence starts where its picture starts.   fit.py → assets/vo.mp3 + vo_words.json"""
+import sys,json,subprocess,numpy as np
+from pathlib import Path
+H=Path(__file__).parent;sys.path.insert(0,str(H.parent/'dream'));import say_cb as S,join_cb as J
+SR=J.SR;AT={900:0.,901:5.12,902:9.24};o=np.zeros(int(15.3*SR),np.float32);W=[]
+for b,t in AT.items():
+    x,w=J.beat([(S.path(b,0),S.EXTRA[b])],{900:5.0,901:4.05,902:5.55}[b]);i=int(t*SR);n=min(len(x),len(o)-i);print(b,t,round(t+len(x)/SR,2));o[i:i+n]+=x[:n];W+=[[q['word'],q['start']+t,q['end']+t] for q in w]
+subprocess.run(['ffmpeg','-v','error','-y','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-ar','48000','-b:a','192k',str(H/'assets/vo.mp3')],input=o.tobytes(),check=True);json.dump(W,open(H/'assets/vo_words.json','w'));print(' '.join(q[0] for q in W))

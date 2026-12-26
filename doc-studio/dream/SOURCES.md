@@ -1,9 +1,9 @@
 # Upload kit
 
 ## Title options
-1. Dream's "Uncut" Videos Were Cut. Here's the Proof.
-2. The Dream Investigation: What the Hunger Bar Shows
-3. How the Hunger Bar Exposed Dream's "Uncut" Manhunts
+1. The 12 Missing Hours in Dream's "Uncut" Minecraft Videos
+2. Dream's "Uncut" Manhunts: The Full Investigation
+3. How Dream's "Uncut" Manhunts Were Cut
 
 ## Description (paste this)
 
@@ -12,16 +12,16 @@ This video explains how that works, what Dream says about it, and what we still 
 
 CHAPTERS
 0:00 Introduction
-1:30 The Mask
-3:53 Forty-Two Pearls
-8:47 About Speedrunning
-10:46 The Boat
-13:22 The Hunger Bar
-16:17 Forty-Six
-22:08 His Answer
-25:27 What We Don’t Know
-28:31 The Conclusion
-30:48 Sources and credits
+1:38 From zero to 12 million subscribers
+4:12 The 2020 speedrun investigation
+9:06 Dream’s statement, May 2021
+11:06 The boat clutch, April 2021
+13:42 How a hunger bar tells the time
+16:36 46 jumps in the game clock
+22:27 Dream’s side of the story
+25:46 What the evidence does not show
+28:50 What we know
+31:08 Sources and credits
 
 WHAT WE CHECKED OURSELVES
 • 4,587 of 4,587 published hunger bar readings match Minecraft's own formula. If the time is shifted by a twentieth of a second, none of them match.
@@ -67,6 +67,9 @@ MUSIC
 Licensed under Creative Commons: By Attribution 4.0 https://creativecommons.org/licenses/by/4.0/
 
 Narrated with a synthetic voice. Not an official Minecraft product; not approved by or associated with Mojang or Microsoft.
+PICTURES
+Minecraft Wiki (minecraft.wiki), and the Minecraft shader authors on Modrinth: Argon_Asia, Arthiya, AstraVX, BalintCsala, Bestsoft100, bitzzdev, Bogeeplays, corpoldroblox, DawnKiro, EasonBoy666, Eldeston, EXOYT, FENVEN, fuzetea_53, hotsuop, Hybred, in2bubble, Jokkr1, LoLip_p, MelodieCodes, Null, onepatchlater, QuirkyPlague, ratanjunior334, Rin, RRe36, Septonious, Shanezzki, sixthsurge, ThePlaneGuy45, VirtualAdi, vriska, What42, XLord-Heliukum, Xonk, xsoras
+Charts, game interfaces and the boat jump were rebuilt for this film.
 Stills belong to their creators and are shown for commentary and criticism.
 
 ## Before you publish

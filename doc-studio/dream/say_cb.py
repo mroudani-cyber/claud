@@ -32,6 +32,6 @@ if __name__=='__main__':
             try: os.close(os.open(p.with_suffix('.lock'),os.O_CREAT|os.O_EXCL))
             except FileExistsError: continue
             t=time.time();torch.manual_seed(1000*b+10*i+a);w=m.generate(spoken(g),temperature=.8 if a<3 else .65);tmp=p.with_suffix('.tmp.wav');ta.save(str(tmp),w,m.sr);os.replace(tmp,p);p.with_suffix('.lock').unlink();did+=1
-            print(b,i,a,round(w.shape[1]/m.sr,1),round(time.time()-t,1),flush=True)
+            print(b,i,a,round(w.shape[1]/m.sr,1),round(time.time()-t,1),flush=True);break      # from the top again: a take that failed the check comes first
         idle=0 if did else idle+1
         if not did: time.sleep(5)
