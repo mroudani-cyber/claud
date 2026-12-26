@@ -18,7 +18,7 @@ def track(t,*K_,ease=None):
     return K_[-1][1]
 def wob(t,s=0,f=.5,a=1.): return a*(math.sin(t*f*TAU+s)+.5*math.sin(t*f*TAU*2.17+s*3.1)+.25*math.sin(t*f*TAU*4.3+s*1.7))/1.75
 def blink(t,s=0,every=3.1):
-    k=math.floor(t/every);c=(k+.35+.5*_h(k,s,7))*every;d=t-c;return clamp(1-abs(d-.07)/.07) if 0<=d<.14 else 0.
+    s=int(s*10);k=math.floor(t/every);c=(k+.35+.5*_h(k,s,7))*every;d=t-c;return clamp(1-abs(d-.07)/.07) if 0<=d<.14 else 0.
 def start(exposure=0.,look='AgX - Medium High Contrast',vol=0.,volcol=(1,.86,.7),top=(.02,.02,.03),bottom=(.01,.01,.012),mid=None,strength=1.):
     S.reset();sc=S.sc=bpy.context.scene;S.world(top,bottom,strength,mid);r=sc.render;r.engine='BLENDER_EEVEE';e=sc.eevee
     for k,v in dict(taa_render_samples=48,use_raytracing=True,use_shadows=True,volumetric_tile_size='4',volumetric_samples=96,use_volumetric_shadows=True,volumetric_end=60.,shadow_ray_count=2,shadow_step_count=8,bokeh_max_size=60).items():
