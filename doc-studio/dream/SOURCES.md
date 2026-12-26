@@ -59,7 +59,7 @@ Dream Investigation Results, Minecraft Speedrunning Team, December 2020
 Critique of Dream Investigation Results, Photoexcitation, December 2020 (commissioned by Dream)
 Response to Critique, Minecraft Speedrunning Team, December 2020
 jolt-scan project notes: https://github.com/KillerKingSolo/jolt-scan
-PC Gamer · Dexerto · Happy Mag · Screen Rant · Wikipedia · Guinness World Records
+PC Gamer (also December 1, 2022, on MinecrAvenger’s ban) · Dexerto · Happy Mag · Screen Rant · Wikipedia · Guinness World Records
 
 MUSIC
 “Signal to Noise”, “Emergent”, “Vanguard”, “Discovery”, “Catalyst”, “Convergence”, “The Vision”, “Nightfall”, “Tears in Rain”, “Machina”, “Resonance”, “Intervention”, “The Long Dark”, “I Walk with Ghosts”, “Phase Shift”, “Simulacra”, “Computations”, “Passage of Time”, “Decoherence”, “Aphelion” by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au

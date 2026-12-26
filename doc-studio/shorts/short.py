@@ -19,6 +19,8 @@ class Src:
     """the film, frame by frame: the intro, then whatever has been captured so far (best first)"""
     def __init__(s): s.c={}
     def at(s,n):
+        o=H/f'out/open/{n}.png'                                                  # the first second of a clip, drawn without the change from the shot before it
+        if o.exists(): return cv2.imread(str(o))
         if n<INTRO: f,k=H.parent/'intro/out/intro.mp4',n
         else:
             b=INTRO+(n-INTRO)//120*120;f=next((p for d in('full','hi','pv') for p in[H.parent/f'film3d/out/{d}/{b:06d}.mp4'] if p.exists()),None);k=n-b

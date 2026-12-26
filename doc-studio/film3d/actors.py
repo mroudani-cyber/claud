@@ -68,8 +68,8 @@ class Sea:
         h=s.him(t);from_=lambda m:next((a for a,k,_ in s.T if k==m),None);t0=s.T[0][0]
         def P(m,t):
             if m=='tower': u=t-t0;a=math.radians(-52+9*u);d=lerp(17,6.2,out(u/3.2,2));return h+np.array([math.sin(a)*d,-math.cos(a)*d,lerp(9.,1.6,out(u/3.0,2))]),h+np.array([0,0,.9]),0.
-            if m=='jump': return h+np.array([-1.1,-3.1,5.0]),h+np.array([.2,.3,-1.5]),7*math.sin((t-s.J)*2.2)
-            if m=='craft': return h+np.array([.7,-4.3,.6]),h+np.array([1.35,0,.95]),-4.
+            if m=='jump': return h+np.array([-1.3,-3.9,5.2]),h+np.array([.35,.2,-.1]),7*math.sin((t-s.J)*2.2)
+            if m=='craft': return h+np.array([.85,-4.6,.6]),h+np.array([1.5,0,.95]),-4.
             u=t-s.Ld;a=math.radians(28+7*u);d=lerp(10,5.4,out(u/2.5,2));return np.array([h[0]+math.sin(a)*d,h[1]-math.cos(a)*d,s.wl+lerp(3.2,1.7,out(u/2.5))]),h+np.array([0,0,.5]),0.
         M=[(a if i else -1e9,m) for i,(a,m,_) in enumerate(s.T)];e,p,r=P(M[0][1],t)
         for a,m in M[1:]:
@@ -94,6 +94,7 @@ class Sea:
                     if z>s.wl-.1: b=boxv((0,0),(1,1,1),sz=(4,4))*1.;o.append((p,place(b,rot(a+u*5,u*4,a).astype(np.float32),(h[0]+math.cos(a)*v*u,h[1]+math.sin(a)*v*u,z),k)))
         return o
     def frame(s,t,V,e,f,V1):
+        if s.J<t<s.Ld: V1=V+(V1-V)*.05                                  # he falls together with the camera: the blur of the fall belongs to the world behind him, and that is far away
         g=s.sc.g;room=s.sc.room;o=s.parts(t);sun=np.float32([.62,-.40,.68]);sun/=np.linalg.norm(sun);sky=room.meta['sky'][1]
         def act(g,sc,M,eye,mirror): emit(g,o,sun,(1.9,1.72,1.45),.55,1,M,eye,sc,mirror)
         I=[]
@@ -108,4 +109,4 @@ class Sea:
             for u,v in((30,17),(66,17),(30,35),(48,35),(66,35))[:n]: a[v*6+6:v*6+90,u*6+6:u*6+90]=pl
             if done: b=cv2.resize(O.arr('mc/item/oak_boat.png'),(96,96),interpolation=cv2.INTER_NEAREST);q=b[...,3:]>0;r=a[210:306,744:840];r[:]=np.where(q,b,r)
             a[...,3]=255;t_=g.x.texture((1056,456),4,np.ascontiguousarray(a).tobytes(),internal_format=0x8C43);t_.swizzle='BGRA';t_.build_mipmaps();t_.filter=(R3.mg.LINEAR_MIPMAP_LINEAR,R3.mg.LINEAR);_T[k]=t_
-        R=V[:3,:3];h=s.him(t);w=2.7*out(T,4);return [dict(tex=_T[k],o=h+np.array([2.1,-.2,1.0]),x=(R[0]*.94+R[2]*-.34)*w/2,y=R[1]*w*76/176/2,kind=2,gain=1.0,a=T)]
+        R=V[:3,:3];h=s.him(t);w=2.7*out(T,4);return [dict(tex=_T[k],o=h+np.array([2.45,-.2,1.0]),x=(R[0]*.94+R[2]*-.34)*w/2,y=R[1]*w*76/176/2,kind=2,gain=1.0,a=T)]
