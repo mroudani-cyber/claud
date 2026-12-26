@@ -10,7 +10,8 @@ import score;T_=lambda x:' '.join(w if w in('to','in','with','of') and i else w.
 from script import B
 f=lambda s:f'{int(s//3600):02d}:{int(s//60)%60:02d}:{int(s%60):02d},{int(s%1*1000):03d}'
 # captions: the script's own words (correct spelling), spread over each spoken segment
-import voice,difflib
+import voice,difflib,importlib.util as iu_
+_m=iu_.spec_from_file_location('mix3',H.parent/'film3d/mix.py');MIX=iu_.module_from_spec(_m);_m.loader.exec_module(MIX)
 o=[];n=0
 IW=json.load(open(H.parent/'intro/assets/vo_words.json'));IT=(H.parent/'intro/line.txt').read_text().split();j=0
 for l in re.findall(r'.{1,58}(?:\s|$)',' '.join(IT)):
@@ -24,6 +25,9 @@ for k,pc in P.items():
     A=sorted(dict(A).items());ts=[]
     for i in range(len(w)+1):                                              # the script's own spelling, at the times the words are really said
         lo=max(x for x in A if x[0]<=i);hi=min(x for x in A if x[0]>=i);v=lo[1] if hi[0]==lo[0] else lo[1]+(hi[1]-lo[1])*(i-lo[0])/(hi[0]-lo[0]);q=max((p for p in pc if p[1]<=v+.12),default=pc[0]);ts.append(q[0]+min(max(v,q[1]),q[2])-q[1])
+    for a_,b_,c_,sh in MIX.DROP:                                          # words left out of the sound are left out here too
+        kp=[i for i in range(len(w)) if not a_-.05<=(ts[i]+ts[i+1])/2<b_-.05]
+        if len(kp)<len(w): ts=[ts[i]-(sh if b_-.05<=ts[i]<c_+.2 else 0) for i in kp]+[ts[-1]];w=[w[i] for i in kp]
     WT+=[(round(ts[i],3),round(ts[i+1],3),x) for i,x in enumerate(w)]
     c=[];st=0
     for i,x in enumerate(w):

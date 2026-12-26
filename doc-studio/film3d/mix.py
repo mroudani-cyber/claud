@@ -8,9 +8,19 @@ from scipy.signal import butter,sosfilt
 SR=48000;MUS=D.MUS
 def music_names():
     import score;return score.names()+' (Scott Buckley), “The Complex” (Kevin MacLeod)'
+DROP=[(1701.40,1702.87,1706.44,.75)]      # a few words that would be out of date once the film is up: (from, to, end of the sentence after them, how much earlier that sentence is said)
+def drop(V):
+    for a,b,c,sh in DROP:
+        O=[]
+        for t,k,x,y in V:
+            for u,v,d in((-1e9,a,0),(b,c,-sh),(c,1e9,0)):
+                lo,hi=max(t,u),min(t+y-x,v)
+                if hi-lo>.03: O.append((lo+d,k,x+lo-t,x+hi-t))
+        V=O
+    return V
 def build(limit=None):
     _t=iu.spec_from_file_location('film3',H/'film.py');F3=iu.module_from_spec(_t);sys.path.insert(0,str(H));_t.loader.exec_module(F3);plan,DF=F3.plan,F3.DF
-    S,V,M,TT=plan();TT=min(TT,limit or 1e9);N=int((TT+.5)*SR);vo=np.zeros(N,np.float32);mu=np.zeros((N,2),np.float32);f=int(.012*SR)
+    S,V,M,TT=plan();V=drop(V);TT=min(TT,limit or 1e9);N=int((TT+.5)*SR);vo=np.zeros(N,np.float32);mu=np.zeros((N,2),np.float32);f=int(.012*SR)
     for t,k,a,e in V:
         i=int(t*SR)
         if i>=N: continue
