@@ -40,4 +40,4 @@ def pack(o,Q,top):
         if q.is_file() and q.name!='RENDER.bat' or top: q.is_file() and z.write(q,f'{top}{q.relative_to(T).as_posix()}',zipfile.ZIP_STORED if q.suffix in('.xz','.mp4','.m4a','.png') else None)
     z.close();print(Path(o).name,round(Path(o).stat().st_size/1e6),'MB')
 if final: pack(str(T.parent/'Matchbox-Ending.zip'),SMALL,'')
-pack(str(T.parent/f'{T.name}.zip'),T.rglob('*'),T.name+'/')
+else: pack(str(T.parent/f'{T.name}.zip'),T.rglob('*'),T.name+'/')
