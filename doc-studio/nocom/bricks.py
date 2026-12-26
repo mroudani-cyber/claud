@@ -8,7 +8,7 @@ def noise(x,y,s=0):
     i,j=math.floor(x),math.floor(y);u,v=x-i,y-j;u,v=u*u*(3-2*u),v*v*(3-2*v);a,b,c,d=(_h(i+p,j+q,0,s) for q in(0,1) for p in(0,1));return (a*(1-u)+b*u)*(1-v)+(c*(1-u)+d*u)*v
 def fbm(x,y,s=0,o=4): return sum(noise(x*2**k,y*2**k,s+k)*.5**k for k in range(o))/sum(.5**k for k in range(o))
 # block → texture(s) side, top, extra
-MAT={'grass':('grass_block_side','grass_block_top'),'log':('dark_oak_log','dark_oak_log_top'),'slog':('stripped_spruce_log','stripped_spruce_log_top'),'spr':('spruce_log','spruce_log_top'),'path':('grass_path_side','grass_path_top'),'black':('blackstone','blackstone_top')}
+MAT={'bookshelf':('bookshelf','oak_planks'),'barrel':('barrel_side','barrel_top'),'crafting':('crafting_table_front','crafting_table_top'),'furnace':('furnace_front_on','furnace_top'),'grass':('grass_block_side','grass_block_top'),'log':('dark_oak_log','dark_oak_log_top'),'slog':('stripped_spruce_log','stripped_spruce_log_top'),'spr':('spruce_log','spruce_log_top'),'path':('grass_path_side','grass_path_top'),'black':('blackstone','blackstone_top')}
 MIX={ # the older and lower, the darker and rougher
  'wall':[(('cobblestone',4),('mossy_cobblestone',5),('andesite',2)),(('cobblestone',2),('mossy_stone_bricks',3),('andesite',2),('stone_bricks',3)),(('stone_bricks',7),('cracked_stone_bricks',2),('andesite',2),('stone',1)),(('stone_bricks',6),('polished_andesite',2),('stone',1)),(('polished_andesite',5),('stone_bricks',4))],
  'roof':[(('_slate1',6),('_slate2',2)),(('_slate1',3),('_slate2',5)),(('_slate2',5),('_slate3',3))],
