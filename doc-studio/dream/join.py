@@ -1,6 +1,6 @@
-"""The checked pieces, put together again: one mp3 + word times per beat, with the breath a person takes between sentences.   join_cb.py [FIRST LAST]"""
+"""The checked pieces, put together again: one mp3 + word times per beat, with the breath a person takes between sentences.   join.py [FIRST LAST]"""
 import sys,json,subprocess,numpy as np
-import voice,say_cb as S
+import voice,say as S
 SR=24000;PACE=16.8                                                       # letters a second: the pace of somebody who explains, not of somebody who sells
 def trim(x):
     e=np.array([np.sqrt((x[i:i+240]**2).mean()) for i in range(0,len(x)-240,240)]);i=np.flatnonzero(e>e.max()*.012);a=max(0,i[0]*240-int(.03*SR));b=min(len(x),(i[-1]+1)*240+int(.10*SR));y=x[a:b].copy();f=int(.008*SR);y[:f]*=np.linspace(0,1,f);y[-3*f:]*=np.linspace(1,0,3*f);return y,a/SR

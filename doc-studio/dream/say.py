@@ -1,8 +1,8 @@
-"""Narration with a free voice that runs here (Chatterbox Turbo, MIT).   say_cb.py N K → out/cb/BBB_S.T.wav: beat, sentence group, attempt.   check_cb.py listens to them and asks again for the bad ones"""
+"""Narration with a free voice that runs here (engines.py; NARRATOR=…).   say.py N K → out/NARRATOR/BBB_S.wav: beat, sentence group, attempt.   check.py listens to them and asks again for the bad ones"""
 import sys,re,time,json,os
 from pathlib import Path
 H=Path(__file__).parent;sys.path.insert(0,str(H));import voice
-D=H/'out/cb';D.mkdir(parents=True,exist_ok=True)
+WHO=os.environ.get('NARRATOR','qwen_Ryan');D=H/f'out/{WHO}';D.mkdir(parents=True,exist_ok=True)
 NUM=[('99.99 percent','ninety-nine point nine nine percent'),('December 11th','December eleventh'),('December 23rd','December twenty-third'),('April 23rd','April twenty-third'),('April 24th','April twenty-fourth'),('May 30th','May thirtieth'),('October 9th','October ninth'),('October 10th','October tenth'),('versus 5 Hunters','versus five hunters'),
  ('2019','twenty nineteen'),('2020','twenty twenty'),('2021','twenty twenty-one'),('2023','twenty twenty-three'),('2025','twenty twenty-five'),('2026','twenty twenty-six'),(' EP ',' E.P. '),('Dream SMP','Dream S.M.P.'),('WIRED','Wired'),('MinecrAvenger','Minecravenger'),('danhem nine','Danhem Nine'),('masterwyatt','Master Wyatt'),('GeorgeNotFound','George Not Found'),('scriptline','Scriptline')]
 def spoken(t):
@@ -21,9 +21,7 @@ def jobs():
     return [(b,0,g) for b,g in EXTRA.items()]+o
 def path(b,i): return D/f'{b:03d}_{i}.wav'
 if __name__=='__main__':
-    n,k=int(sys.argv[1]),int(sys.argv[2]);import torch,torchaudio as ta;torch.set_num_threads(int(sys.argv[3]) if len(sys.argv)>3 else 1)
-    from chatterbox.tts_turbo import ChatterboxTurboTTS as C
-    m=C.from_pretrained('cpu');idle=0
+    n,k=int(sys.argv[1]),int(sys.argv[2]);import engines;say=engines.load(WHO,int(sys.argv[3]) if len(sys.argv)>3 else 1);idle=0
     while idle<40:
         did=0
         for b,i,g in jobs():
@@ -31,7 +29,7 @@ if __name__=='__main__':
             if p.exists(): continue
             try: os.close(os.open(p.with_suffix('.lock'),os.O_CREAT|os.O_EXCL))
             except FileExistsError: continue
-            t=time.time();torch.manual_seed(1000*b+10*i+a);w=m.generate(spoken(g),temperature=.8 if a<3 else .65);tmp=p.with_suffix('.tmp.wav');ta.save(str(tmp),w,m.sr);os.replace(tmp,p);p.with_suffix('.lock').unlink(missing_ok=True);did+=1
-            print(b,i,a,round(w.shape[1]/m.sr,1),round(time.time()-t,1),flush=True);break      # from the top again: a take that failed the check comes first
+            t=time.time();tmp=p.with_suffix('.tmp.wav');dur=say(spoken(g),1000*b+10*i+a,tmp);os.replace(tmp,p);p.with_suffix('.lock').unlink(missing_ok=True);did+=1
+            print(b,i,a,round(dur,1),round(time.time()-t,1),flush=True);break      # from the top again: a take that failed the check comes first
         idle=0 if did else idle+1
         if not did: time.sleep(5)
