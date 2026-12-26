@@ -19,3 +19,6 @@ if __name__=='__main__':
     for q in S.sc.objects:
         if q.type=='MESH' and q not in keep: q.hide_render=True
     S.sc.render.film_transparent=True;S.sc.render.image_settings.color_mode='RGBA';draw(o[:-4]+'_m.png',w,h,2)
+    for q in S.sc.objects:                                                    # and the recordings with the player: everything that stands before the title
+        if q.type=='MESH': q.hide_render=q.name.startswith('wall')
+    draw(o[:-4]+'_p.png',w,h,2)

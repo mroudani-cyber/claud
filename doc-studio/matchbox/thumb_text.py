@@ -5,17 +5,32 @@ rd=lambda p:np.asarray(Image.open(p).convert('RGBA').resize((W,H),Image.LANCZOS)
 a=rd(sys.argv[1])[...,:3];m=rd(sys.argv[1][:-4]+'_m.png')[...,3:];bl=lambda i,s:cv2.GaussianBlur(i,(0,0),s) if i.ndim==3 and i.shape[2]>1 else cv2.GaussianBlur(i[...,0],(0,0),s)[...,None]
 x=np.linspace(0,1,W,dtype=np.float32)[None,:,None];q=np.clip((x-.36)/.22,0,1);col=(1-q)*np.array([.05,.42,1.],np.float32)+q*np.array([1.,.07,.04],np.float32)
 back=a*(1-m);halo=np.clip(bl(m,46)*1.0+bl(m,14)*.55,0,1.3)*(1-m)*col*.62;f=np.clip(back*(1-.35*bl(m,60)),0,1)+halo
-def title(s,x0,x1,y0,y1):
-    k=2;ft=ImageFont.truetype(str(F.parent/'archivo-black-400.ttf'),400);b=ft.getbbox(s);g=Image.new('L',(b[2]-b[0],b[3]-b[1]),0);ImageDraw.Draw(g).text((-b[0],-b[1]),s,font=ft,fill=255)
-    L=Image.new('L',(W*k,H*k),0);L.paste(g.resize(((x1-x0)*k,(y1-y0)*k),Image.LANCZOS),(x0*k,y0*k));L=L.resize((W,H),Image.LANCZOS)
-    M=cv2.getPerspectiveTransform(np.float32([[x0,y0],[x1,y0],[x1,y1],[x0,y1]]),np.float32([[x0,y0-4],[x1,y0+6],[x1-10,y1-2],[x0+10,y1+10]]));return cv2.warpPerspective(np.asarray(L).astype(np.float32)/255,M,(W,H))[...,None]
+def letters(s,x0,x1,y0,tight=.048,tall=1.22):
+    """very heavy letters that almost touch. → the face, and the thin edge under it"""
+    k=2;ft=ImageFont.truetype(str(F.parent/'montserrat-900.woff2'),400);x=0;P=[]
+    for c in s: P.append((x,c));x+=ft.getlength(c)*(1.05 if c==' ' else 1)-400*tight
+    g=Image.new('L',(int(x)+200,560),0);d=ImageDraw.Draw(g)
+    for q,c in P: d.text((q+60,40),c,font=ft,fill=255)
+    g=g.crop(g.getbbox());h=int(g.height/g.width*(x1-x0)*tall);L=Image.new('L',(W*k,H*k),0);L.paste(g.resize(((x1-x0)*k,h*k),Image.LANCZOS),(x0*k,y0*k));l=np.asarray(L).astype(np.float32)/255
+    lip=l.copy()
+    for q in range(1,17): lip=np.maximum(lip,np.roll(l,q,0))                  # straight down, eight points thick
+    dn=lambda z:cv2.resize(z,(W,H),interpolation=cv2.INTER_AREA);return dn(l),dn(lip),h
 v=1-.42*np.clip(((np.mgrid[0:H,0:W][1]/W-.5)**2*3.2+(np.mgrid[0:H,0:W][0]/H-.5)**2*2.2),0,1)[...,None];
 
-# three depths: the recordings far away and out of focus, the white letters in the middle, the player in front of both
-B=bl(a*(1-m),2.6)/np.maximum(bl(1-m,2.6),.02);f=(np.clip(B*.80*(1-.35*bl(m,60)),0,1)+halo*(1-0))*v
-l=title('THE SPARK',46,1234,30,292);yy=np.clip((np.mgrid[0:H,0:W][0]-30)/262,0,1)[...,None].astype(np.float32)
-f=np.maximum(np.clip(f+(bl(l,5)*1.05+bl(l,18)*.62+bl(l,60)*.30)*np.array([.93,.97,1.],np.float32),0,1),l*(1-.04*yy))
-near=np.clip(bl(np.roll(m,14,0),16)*1.25,0,1);f=f*(1-near*.62*l)                       # the player's own shade on the letters behind
-w=bl(l,26);edge=np.clip(m-bl(m,7),0,1)*2.6;c=a*v+edge*w*1.5+m*bl(l,60)*.10;f=f*(1-m)+c*m    # their white light wraps around the player
+# four depths: the wall, the white letters on it, the recordings before them a little out of focus, the player in front of everything
+pm=np.maximum(rd(sys.argv[1][:-4]+'_p.png')[...,3:],m);B=bl(a*(1-m)*pm,1.6)/np.maximum(bl((1-m)*pm,1.6),.02);pa=np.clip(bl(np.clip(pm,0,1),1.3),0,1);f=halo*.9
+l,lip,h=letters('THE SPARK',40,1240,66);yy=np.clip((np.mgrid[0:H,0:W][0]-66)/h,0,1).astype(np.float32)
+X_,Y_=np.meshgrid(np.arange(W,dtype=np.float32),np.arange(H,dtype=np.float32));r=(X_-W/2)/(W/2);A=np.sign(r)*np.abs(r)**1.7
+def lens(z,d):
+    """the colours come apart towards the sides, and the sides are a little soft"""
+    p=cv2.remap(z,X_-A*d,Y_,cv2.INTER_LINEAR);s=np.clip((np.abs(r)-.55)/.45,0,1);return p*(1-s*.8)+cv2.GaussianBlur(p,(0,0),2.6)*s*.8
+face=1-.045*yy;grey=.60
+def layer(d): q,w=lens(l,d),lens(lip,d);return np.maximum(q*face,w*grey*(1-q)+q*face),w
+# left side: blue outside, orange inside; right side: orange outside, blue inside, as through a wide lens
+cR,cG,cB=(layer(-7),layer(-1),layer(7));o=np.stack([cR[0],cG[0],cB[0]],2);w=np.stack([cR[1],cG[1],cB[1]],2)
+f=np.clip(f+bl(l[...,None],34)*.20+bl(l[...,None],10)*.16,0,1);f=f*(1-w)+o
+near=np.clip(bl(np.roll(pm,10,0),11)*1.15,0,1);f=f*(1-near*.55*lip[...,None])               # the recordings and the player shade the letters behind them
+gl_=np.clip(bl(pm*(1-m),9)-pm,0,1)*np.array([1.,.06,.04],np.float32)*.55;f=f+gl_*(1-m)
+f=f*(1-pa)+np.clip(B,0,1)*v*.95*pa*(1-0);edge=np.clip(m-bl(m,6),0,1)*2.0;c=a*v+edge*bl(l[...,None],22)*.9;f=f+halo*.30*(1-m);f=f*(1-m)+c*m
 hi=np.clip(a-.78,0,1)*1.6;f=f+bl(hi,7)*.5+bl(hi,26)*.75
 f=np.clip(f,0,1);g=f.mean(2,keepdims=True);f=np.clip(g+(f-g)*1.15,0,1);Image.fromarray((f*255).astype(np.uint8)).save(sys.argv[2],quality=95)
