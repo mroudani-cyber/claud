@@ -55,12 +55,9 @@ def setup():
         for j in range(-R,R+1):
             Bk,P=tile(i,j);o=T[i,j]=chunk(Bk);o.location=(i*C,j*C,0)
             if P and max(abs(i),abs(j))<9: S.plants('p',[(*p,None if p[3]=='poppy' else S.GT) for p in P],parent=o)
-    g=S.mat('plate',col=(.030,.040,.065),rough=.7);ln=S.mat('line',col=(.12,.17,.27),emit=.35,emitcol=(.20,.32,.55))
-    S.box('floor',((2*R+60)*C,(2*R+60)*C,.2),(C/2,C/2,-.12),g)
-    for k in range(-R-20,R+22): S.box('l',(.10,(2*R+40)*C,.03),(k*C,0,0),ln);S.box('l',((2*R+40)*C,.10,.03),(0,k*C,0),ln)
+    black()
     S.light('SUN',(0,0,0),3.4,(1,.86,.70),.02,to=(.55,.62,-.60));S.light('SUN',(0,0,0),.7,(.45,.62,1.),.2,to=(-.6,-.3,-.5))
-    m=S.mat('beam',col=(1,.9,.7),emit=9,emitcol=(1,.80,.45));m2=S.mat('no',col=(.5,.6,.9),emit=2.2,emitcol=(.42,.58,1.))
-    c['beam']=[S.box('b',(.22,.22,60),(0,0,-999),m) for _ in range(40)];c['mark']=[S.box('m',(1,1,.08),(0,0,-999),m) for _ in range(40)];c['cold']=[S.box('n',(1,1,.08),(0,0,-999),m2) for _ in range(60)]
+    c['mark']=asks(40);c['cold']=asks(60)
     c['x']=Actor('nc_0x22',(0,0,0),0);c['y']=Actor('nc_Babbaj',(0,0,0),0);c['s']=Actor('Steve',(0,0,0),0);c['l']=Actor('nc_leijurv',(0,0,0),0);c['sun']=[o for o in S.sc.objects if o.type=='LIGHT'];c['key']=S.light('AREA',(0,0,-99),260,(1,.80,.60),1.5,to=(0,0,-100));return c
 def spot(i,j): x,y=i*C+4,j*C+4;return x,y,height(x,y)
 def click_swing(t,s=0): q=(t*2.3+s)%1;return math.sin(min(1,q*2.2)*PI)
@@ -70,7 +67,7 @@ def gone(a): a.root.location=(0,0,-900)
 def act(c,t): (act_b if SEC=='b' else act_i if SEC=='i' else act_d)(c,t)
 def shot(c,t): (shot_b if SEC=='b' else shot_i if SEC=='i' else shot_d)(c,t)
 def clear(c):
-    for k in('beam','mark','cold'):
+    for k in('mark','cold'):
         for o in c[k]: o.location=(0,0,-999)
     for k in 'xysl': gone(c[k])
 def lift(c,f,z=0.):
@@ -85,7 +82,7 @@ def beams(c,L,t,life=.7):
     n=0
     for t0,(i,j) in L:
         u=(t-t0)/life
-        if 0<=u<1 and n<40: x,y,h=spot(i,j);r=1-smooth(seg(u,.25,1));c['beam'][n].location=(x,y,30+h);c['beam'][n].scale=(r,r,1);w=lerp(1,7.6,out(u));c['mark'][n].location=(x,y,.08);c['mark'][n].scale=(w,w,1);n+=1
+        if 0<=u<1 and n<40: x,y,h=spot(i,j);r=back(min(1,u*3.5))*(1-smooth(seg(u,.6,1)));c['mark'][n].location=(x,y,h+3.2);c['mark'][n].scale=(5.2*r,)*2+(1,);n+=1
 order=sorted([(i,j) for i in range(-R,R+1) for j in range(-R,R+1) if max(abs(i),abs(j))>1],key=lambda p:_h(p[0],p[1],91)+.012*math.hypot(*p))
 B2,B3=S_('b2'),S_('b3');CR=at('b3','crashes')
 def when(n,a,b,N=len(order)): return a+(b-a)*(n/N)**.42
@@ -107,7 +104,7 @@ def act_b(c,t):
             if 0<=u<1:
                 xx,yy,h=spot(i,j)
                 if max(abs(i-ci),abs(j-cj))<=4: E_l.append((t0,(i,j)))
-                else: o=c['cold'][n%60];o.location=(xx,yy,.07);w=1.2+1.5*out(u);o.scale=(w*(1-smooth(seg(u,.5,1))),)*2+(1,)
+                else: o=c['cold'][n%60];o.location=(xx,yy,2.6);w=4.2*back(min(1,u*4));o.scale=(w*(1-smooth(seg(u,.5,1))),)*2+(1,)
         beams(c,E_l,t,1.)
     elif t<b8:                                                              # again and again: it loads, it stops, it loads
         per=1.15;q=(t-b7)%per;g=math.floor((t-b7)/per);on=t<at('b7','owner',0,-.1);k=q/per;pw=1. if k<.80 and on else 0.;lift(c,lambda i,j:home(i,j) or (back(clamp((k*1.5-_h(i,j,g)*.95)/.16),1.) if on else 0.))
@@ -115,7 +112,7 @@ def act_b(c,t):
         hit=at('b8','somebody');P=(5,4);lift(c,lambda i,j:smooth(clamp((t-hit)/.5)) if max(abs(i-P[0]),abs(j-P[1]))<=1 else 0.) ;E_l=[]
         for n in range(300):
             t0=b8+n*.085;i,j=int(_h(n,3,93)*20-10),int(_h(n,4,93)*18-6);u=(t-t0)/1.2
-            if 0<=u<1 and max(abs(i-P[0]),abs(j-P[1]))>1: xx,yy,h=spot(i,j);o=c['cold'][n%60];o.location=(xx,yy,.07);o.scale=((1.2+1.5*out(u))*(1-smooth(seg(u,.5,1))),)*2+(1,)
+            if 0<=u<1 and max(abs(i-P[0]),abs(j-P[1]))>1: xx,yy,h=spot(i,j);o=c['cold'][n%60];o.location=(xx,yy,2.6);o.scale=(4.2*back(min(1,u*4))*(1-smooth(seg(u,.5,1))),)*2+(1,)
         beams(c,[(hit,P)],t,1.6);x,y,h=spot(*P);stand(c['s'],t,(x,y-2,lerp(0,height(x,y-2),smooth(clamp((t-hit)/.5)))),.3,2,look=(0,.4*seg(t,hit,hit+.3)))
     else:                                                                    # leijurv on the map, explaining
         lift(c,home);m=loud('b9',t) if t>at('b9','says')-.0 else 0.;h=height(4,3);g=lambda *k:track(t,*k,ease=back);p=at('b9','nothing');d=at('b9','door');e=at('b9','exactly')
@@ -145,7 +142,7 @@ def act_i(c,t):
     for n in range(320):                                                     # the clicks go on for a while
         a=t0-1+n*.05;i,j=int(_h(n,1,95)*26-13),int(_h(n,2,95)*24-9);u=(t-a)/1.1
         if a>OFF+5.: break
-        if 0<=u<1 and (f(i,j)<.05): xx,yy,h=spot(i,j);o=c['cold'][n%60];o.location=(xx,yy,.07);o.scale=((1.2+1.5*out(u))*(1-smooth(seg(u,.5,1))),)*2+(1,)
+        if 0<=u<1 and (f(i,j)<.05): xx,yy,h=spot(i,j);o=c['cold'][n%60];o.location=(xx,yy,2.6);o.scale=(4.2*back(min(1,u*4))*(1-smooth(seg(u,.5,1))),)*2+(1,)
     q=smooth(seg(t,OFF,OFF+1.8));L[0].data.energy=3.0*(1-.75*q);L[1].data.energy=.8*(1-.55*q);c['key'].data.energy=0
 def shot_i(c,t): q=smooth(seg(t,S_('i5',-1.),END['i']+.6));cam(Vector((lerp(-30,-8,q),lerp(-70,-88,q),lerp(40,72,q)))+hand(t,.06),(lerp(2,3,q),lerp(8,12,q),0),29)
 # ---- d: the spiral
@@ -169,8 +166,8 @@ def act_d(c,t):
     lift(c,f)
     for q in range(60):
         a=int(k)-q
-        if 0<=a<N: i,j=SP[a];x,y,_=spot(i,j);o=c['cold'][q];w=7.4*(1-(q/60))**.6;o.location=(x,y,.07);o.scale=(w,w,1)
-    if t<LIM: a=min(N-1,int(k));i,j=SP[a];x,y,_=spot(i,j);c['beam'][0].location=(x,y,30);c['beam'][0].scale=(1.4,1.4,1);c['mark'][0].location=(x,y,.12);c['mark'][0].scale=(7.8,7.8,1)
+        if 0<=a<N: i,j=SP[a];x,y,_=spot(i,j);o=c['cold'][q];w=7.0*(1-(q/60))**.6;o.location=(x,y,3.);o.scale=(w,w,1)
+    if t<LIM: a=min(N-1,int(k));i,j=SP[a];x,y,_=spot(i,j);c['mark'][0].location=(x,y,4.);c['mark'][0].scale=(9.5,9.5,1)
     if t>at('d4','missed'): x,y,h=spot(*MISS);stand(c['s'],t,(x,y,h),-.3,1)
 def shot_d(c,t):
     d=hand(t,.08);v=lambda a,b,q:tuple(lerp(x,y,q) for x,y in zip(a,b));D3,D4,D5=S_('d3',-.2),S_('d4',-.2),S_('d5',-.2);x,y,h=spot(4,-3)

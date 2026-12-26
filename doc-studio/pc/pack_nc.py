@@ -15,6 +15,11 @@ for q in py.rglob('*'):
 for w in (Path(os.environ['NCKIT'])/'wh').glob('*.whl'):
     with zipfile.ZipFile(w) as z: z.extractall(T/'python-packages')
 for q in [*(T/'python-packages').rglob('*.pyi'),*(T/'python-packages').rglob('tests/*')]: q.is_file() and q.unlink()
+
+for w in (Path(os.environ['NCKIT'])/'vc').glob('*.whl'):                                   # Microsoft's runtime, which Blender needs and not every Windows has
+    with zipfile.ZipFile(w) as z:
+        for n in z.namelist():
+            if '/data/' in n and '/Scripts/' not in n and n.endswith('.dll') and not (T/'python'/Path(n).name).exists(): (T/'python'/Path(n).name).write_bytes(z.read(n))
 cp(os.environ['NCFF'],T/'tools/ffmpeg.exe');[cp(P/n,T/n) for n in('render_nc.py','nc_work.py')];(T/'data').mkdir()
 (T/'RENDER.bat').write_bytes((P/'RENDER.bat').read_bytes().replace(b'render_pc.py',b'render_nc.py').replace(b'MC Case - film',b'Nocom'))
 sp.run(['ffmpeg','-v','error','-y','-i',str(D/'nocom/out/film.wav'),'-c:a','aac','-b:a','256k',str(T/'data/sound.m4a')],check=True)

@@ -27,15 +27,38 @@ def ink(d,xy,s,f,c=INK,a='la',sp=1.25):
 def worn(i,seed=1,k=.25):
     """printed ink is never perfectly even"""
     r=random.Random(seed);n=Image.effect_noise((i.width//2,i.height//2),60).resize(i.size).point(lambda v:255-int(max(0,v-165)*k*2));a=i.getchannel('A');i.putalpha(ImageChops.multiply(a,n));return i
+def tile(n):
+    i=Image.open(MC/f'{n}.png').convert('RGBA').crop((0,0,16,16))
+    if n=='block/grass_block_top': i=ImageChops.multiply(i,Image.new('RGBA',i.size,(124,189,83,255)))
+    return i
+def cut(name,z,rot=0,tape=True):
+    """a block or an item cut out of a picture with scissors and taped on: name 'dirt', 'top+side', or 'item/diamond'"""
+    if name.startswith('item/'): b=tile(name).resize((z,z),0)
+    else:
+        t,s=(name.split('+')*2)[:2];K=16*24;t,s=(tile('block/'+q).resize((K,K),0) for q in(t,s));k=lambda i,f:Image.merge('RGBA',[*(c.point(lambda v:int(v*f)) for c in i.split()[:3]),i.getchannel('A')]);r=z/2;c=.866*r;q=r/2;x0=(z-2*c)/2;N=K
+        def put(i,o,u,v):                                                      # o: corner, u and v: where the sides of the picture go
+            a,b_,c_,d_=u[0]/N,v[0]/N,u[1]/N,v[1]/N;D=a*d_-b_*c_;return i.transform((z,z),Image.AFFINE,(d_/D,-b_/D,(b_*o[1]-d_*o[0])/D,-c_/D,a/D,(c_*o[0]-a*o[1])/D),Image.BICUBIC)
+        b=Image.new('RGBA',(z,z),(0,0,0,0));b.alpha_composite(put(t,(x0,q),(c,-q),(c,q)));b.alpha_composite(put(k(s,.80),(x0,q),(c,q),(0,r)));b.alpha_composite(put(k(s,.60),(x0+c,2*q),(c,-q),(0,r)))
+    m=max(8,z//22);p=3*m;o=Image.new('RGBA',(z+2*p,z+2*p),(0,0,0,0));o.alpha_composite(b,(p,p));a=o.getchannel('A').point(lambda v:255 if v>90 else 0).filter(ImageFilter.MaxFilter(2*m+1)).filter(ImageFilter.GaussianBlur(1.2))
+    e=Image.new('RGBA',o.size,(250,248,242,0));e.putalpha(a);e.alpha_composite(o);e=e.rotate(rot,Image.BICUBIC,expand=True);s=Image.new('RGBA',e.size,(30,20,10,0));s.putalpha(ImageChops.offset(e.getchannel('A'),m//2,int(m*.8)).filter(ImageFilter.GaussianBlur(m*.6)).point(lambda v:int(v*.50)));s.alpha_composite(e)
+    if tape:
+        g=Image.new('RGBA',(int(z*.42),int(z*.15)),(226,214,170,165)).rotate(rot-6,Image.BICUBIC,expand=True);s.alpha_composite(g,(int(s.width/2-g.width/2),max(0,int(p*.2))))
+    return s
+@once
+def glyph(ch,c=(255,255,85)):
+    i=mc(ch,1,c).convert('RGBA').getchannel('A').point(lambda v:255 if v>127 else 0);i=i.crop(i.getbbox());n=max(i.size)+2;q=Image.new('L',(n,n));q.paste(i,((n-i.width)//2,(n-i.height)//2));q=q.resize((n*16,n*16),0);o=Image.new('RGBA',q.size,(*c,0));o.putalpha(q);return o
 @once
 def page(w,h,items,tone=(238,231,214),seed=0,holes=False):
     """items: (x,y,text,font,size,colour,anchor)"""
     i=paper(w,h,tone,seed);L=Image.new('RGBA',(w,h),(0,0,0,0));d=ImageDraw.Draw(L)
     for q in items:
-        if q[0]=='line': d.line(q[1],fill=q[2],width=q[3])
+        if q[0]=='pic': continue
+        elif q[0]=='line': d.line(q[1],fill=q[2],width=q[3])
         elif q[0]=='box': d.rectangle(q[1],outline=q[2],width=q[3],fill=q[4] if len(q)>4 else None)
         else: x,y,s,f,z,c,a=q;ink(d,(x,y),s,F(f,z),c,a)
     i.alpha_composite(worn(L,seed))
+    for q in items:
+        if q[0]=='pic': k=cut(q[1],q[4],*q[5:]);i.alpha_composite(k,(int(q[2]-k.width/2),int(q[3]-k.height/2)))                      # ('pic', what, middle x, y, size, turn)
     if holes:
         m=ImageDraw.Draw(i)
         for y in(h*.2,h*.5,h*.8): m.ellipse((w*.035-11,y-11,w*.035+11,y+11),fill=(0,0,0,0))

@@ -8,18 +8,21 @@ SEC='j';OX=-.08                                                              # t
 def scr(s,col,**k): s.put(P.flat(col,50,38),OX,.005,w=.51,shine=k.pop('shine',.8),z=.0004,**k)
 def make_m():
     s=Set();s.at='d';A=lambda w,n=0,d=0.:at('i2',w,n,d);a0=S_('i2',-.2)
-    s.put(P.page(900,1040,((70,60,'WHAT THE PROGRAM SAVED',SN,60,INK,'la'),('line',(70,146,830,146),INK,5)),seed=11),-.44,-.02,w=.60,rot=.03,a=a0)
+    s.put(P.page(900,1040,((70,60,'WHAT THE PROGRAM SAVED',SN,60,INK,'la'),('line',(70,146,830,146),INK,5),('pic','tnt_top+tnt_side',770,925,170,-8)),seed=11),-.44,-.02,w=.60,rot=.03,a=a0)
+    k0=len(s.it);s.put(P.page(1000,300,((0,0,' ',T_,20,INK,'la'),),seed=14,tone=(248,236,176)),-.44,-.10,w=.52,rot=.05,a=A('people',0,-.2),z=.012,curl=.2)
+    s.put(P.word('it can see the future',HD,92,BLUE),-.44,-.10,w=.42,rot=.05,a=A('said'),b=A('future.',0,.1),ink=True,z=.0165);s.put(P.line(900,70,((10,40),(300,28),(620,44),(890,22)),RED,17,3),-.44,-.10,w=.45,rot=.05,a=A('corrected',0,-.1),b=A('corrected',0,.35),ink=True,z=.0168)
+    for q in s.it[k0:]: q['out']=A('program',0,.30);q['fly']=1
     R=[('a player arrives',0),('a player arrives',.45),('a player arrives',.8),('block placed: TNT',A('blocks.')-A('arrivals')),('block placed: TNT',A('blocks.')-A('arrivals')+.35),('block placed: TNT',A('blocks.')-A('arrivals')+.7)]
     for i,(q,d) in enumerate(R): s.put(P.word(q,T_,56,INK),-.45,.155-i*.082,w=.40 if i<3 else .425,rot=.03,a=A('arrivals',0,-.1)+d,b=A('arrivals',0,.25)+d,ink=True,z=.004)
     G=[('line',(300,330,700,330),INK,8),('line',(700,330,700,700),INK,8),('line',(700,700,300,700),INK,8),('line',(300,700,300,330),INK,8),('line',(440,330,440,520),INK,6),('line',(300,520,440,520),INK,6)]
-    s.put(P.page(1000,1040,((70,60,'THE BASE, FROM ABOVE',SN,60,INK,'la'),*G),seed=12,tone=(243,239,228)),.24,-.02,w=.66,rot=-.035,a=a0+.35,z=.003);X=lambda x,y:(.24+(x-500)/1000*.66,-.02-(y-520)/1000*.66)
+    s.put(P.page(1000,1040,((70,60,'THE BASE, FROM ABOVE',SN,60,INK,'la'),*G,('pic','barrel_top+barrel_side',372,428,110,5,False),('pic','crafting_table_top+crafting_table_side',560,560,130,-6,False)),seed=12,tone=(243,239,228)),.24,-.02,w=.66,rot=-.035,a=a0+.35,z=.003);X=lambda x,y:(.24+(x-500)/1000*.66,-.02-(y-520)/1000*.66)
     import random as r_;r=r_.Random(4)
     for i in range(3): x,y=X((150,860,820)[i],(840,860,220)[i]);s.put(STK([(20,20),(24,22)],26,BLUE,(48,44),seed=i),x,y,w=.030,a=A('arrivals',0,-.05+.4*i),b=A('arrivals',0,.1+.4*i),ink=True,z=.0075)
     for i in range(16): q=i/16*4;k=int(q);f=q-k;x,y=X(*[(300+400*f,330),(700,330+370*f),(700-400*f,700),(300,700-370*f)][k]);s.put(P.line(60,60,((10,10),(50,50),(30,30),(50,10),(10,50)),RED,9,i),x,y,w=.034,a=A('blocks.',0,.05*i),b=A('blocks.',0,.05*i+.15),ink=True,z=.0076)
     x,y=X(500,515);s.put(P.ring(760,680,RED,15,7),x,y,w=.42,a=A('person',0,.0),b=A('person',0,.9),ink=True,how='r',z=.0085);s.put(P.word('an attack',HD,110,RED),x+.03,y-.255,w=.27,rot=.03,a=A('understood',0,-.15),b=A('understood',0,.45),ink=True,z=.0086);return s
 def shot_m(s,t):
     A=lambda w,n=0,d=0.:at('i2',w,n,d);t0=S_('i2',-.3);s.lamp.data.energy=46
-    path(t,(t0,(-.06,.0,1.42,.10,-.42),'d',38),(A('arrivals',0,-.7),(-.08,.0,1.24,.02,-.40),'d',38),(A('arrivals',0,.4),(-.40,.02,.78,-.06,-.45),'d',38),(A('blocks.',0,.1),(-.36,-.02,.74,-.02,-.42),'d',38),(A('person',0,-.2),(.20,-.02,.92,.06,-.40),'d',38),(S_('i3'),(.24,-.05,.76,.02,-.30),'d',38))
+    path(t,(t0,(-.06,.0,1.36,.10,-.42),'d',38),(A('said'),(-.24,-.04,1.02,.02,-.42),'d',38),(A('that.',0,.2),(-.34,-.05,.86,-.02,-.44),'d',38),(A('arrivals',0,.4),(-.40,.02,.78,-.06,-.45),'d',38),(A('blocks.',0,.1),(-.36,-.02,.74,-.02,-.42),'d',38),(A('person',0,-.2),(.20,-.02,.92,.06,-.40),'d',38),(S_('i3'),(.24,-.05,.76,.02,-.30),'d',38))
 def make_n():
     s=Set();s.at='b';A=lambda w,n=0,d=0.:at('i4',w,n,d);s.put(P.page(1500,1500,((90,80,'MESSAGES PER SECOND',SN,84,INK,'la'),('line',(300,250,300,1390),INK,7),('line',(300,1390,1400,1390),INK,7),(850,1405,'ordinary mining',T_,58,INK,'ma')),seed=21),0,-.02,w=1.60,a=-1);s.pin(-.7,.72,-1);s.pin(.7,.72,-1)
     b=STK([(20+13*i,(20,560)[i%2]) for i in range(41)],13,BLUE,(560,580),seed=6);Y=lambda y:-.02+(750-y)/1500*1.60;s.put(b,(850-750)/1500*1.60,Y(1080),w=.60,a=S_('i4',.2),b=S_('i4',1.4),ink=True,z=.004)
@@ -34,15 +37,15 @@ def make_j():
     s.put(P.photo('nc_leijurv','leijurv'),-1.28,.40,w=.40,rot=-.05,a=-1);s.pin(-1.28,.60,-1);s.put(P.photo('nc_Babbaj','Babbaj'),-1.30,-.22,w=.40,rot=.04,a=-1);s.pin(-1.30,-.02,-1)
     s.put(P.page(1200,1500,((90,80,'THE MAKERS',SN,110,INK,'la'),('line',(90,230,1110,230),INK,5)),seed=31),-.58,.0,w=.92,rot=.012,a=-1);s.pin(-.58,.53,-1)
     s.put(P.word('"no rules"'.replace('"',''),HD,130,BLUE),-.68,.26,w=.52,a=A('no',0,-.1),b=A('rules,' if any('rules,' in w[0] for w in _J['j1']['w']) else 'rules',0,.2),ink=True,z=.005);s.put(P.word('every question\nwas answered',HD,110,BLUE),-.60,-.02,w=.68,a=A('answered',0,-.1),b=A('answered',0,1.1),ink=True,z=.005)
-    s.put(P.word('2024: all data released',T_,90,INK),-.58,-.34,w=.76,a=A('released',0,-.7),b=A('released',0,.4),ink=True,z=.005)
+    s.put(P.word('2024: all data released',T_,90,INK),-.60,-.34,w=.66,a=A('2024',0,-.1),b=A('data.',0,-.2),ink=True,z=.012)
     s.put(P.photo('nc_FitMC','FitMC'),1.30,.40,w=.40,rot=.05,a=S_('j2',-.3));s.pin(1.30,.60,S_('j2',-.05));s.put(P.unknown(),1.28,-.22,w=.40,rot=-.04,a=B('Most',0,-.2));s.pin(1.28,-.02,B('Most',0,.05))
-    s.put(P.page(1200,1500,((90,80,'THE PLAYERS',SN,110,INK,'la'),('line',(90,230,1110,230),INK,5)),seed=32,tone=(243,239,228)),.56,.0,w=.92,rot=-.014,a=S_('j2',.1));s.pin(.56,.53,S_('j2',.35))
+    s.put(P.page(1200,1500,((90,80,'THE PLAYERS',SN,110,INK,'la'),('line',(90,230,1110,230),INK,5),('pic','item/ender_eye',960,1290,220,8)),seed=32,tone=(243,239,228)),.56,.0,w=.92,rot=-.014,a=S_('j2',.1));s.pin(.56,.53,S_('j2',.35))
     H=[w[0] for w in _J['j2']['w']];k=next(w for w in H if 'hundred' in w or '300' in w)
     s.put(P.word('300 000',HD,190,RED),.52,.22,w=.70,a=B('number',0,-.3),b=B('number',0,.7),ink=True,z=.005);s.put(P.word('tracked, or more',T_,90,INK),.54,.06,w=.60,a=B(k,0,.5),b=B(k,0,1.2),ink=True,z=.005);s.put(P.word('most did not know',HD,110,RED),.54,-.24,w=.74,a=B('Most',0,.0),b=B('know',0,.2),ink=True,z=.005);s.put(P.line(760,50,((10,30),(400,18),(750,34)),RED,14,8),.54,-.33,w=.72,a=B('hide',0,-.2),b=B('hide',0,.3),ink=True,z=.005)
     s.thread((-.13,.53),(.12,.53),S_('j2',.3),S_('j2',1.0),sag=.01);return s
 def shot_j(s,t):
     A=lambda w,n=0,d=0.:at('j1',w,n,d);B=lambda w,n=0,d=0.:at('j2',w,n,d);s.pic.data.energy=36
-    path(t,(-1,(-1.20,.30,1.10,-.22,.05),'b',38),(A('no',0,-.4),(-.74,.20,1.45,-.08,.0),'b',38),(A('released',0,-1.),(-.62,-.02,1.50,.02,-.05),'b',38),(A('released',0,.7),(-.60,-.20,1.15,.06,-.04),'b',38),(S_('j2',.9),(.62,.18,1.55,.10,.02),'b',38),(B('Most',0,-.3),(.58,.10,1.35,.04,.0),'b',38),(B('hide',0,-.4),(.66,-.12,1.45,.08,-.05),'b',38),(END['j'],(.0,.02,2.75,.02,.0),'b',38))
+    path(t,(-1,(-1.20,.30,1.10,-.22,.05),'b',38),(A('no',0,-.4),(-.74,.20,1.45,-.08,.0),'b',38),(A('released',0,-1.),(-.62,-.04,1.40,.02,-.05),'b',38),(A('data.',0,.1),(-.60,-.14,1.22,.05,-.04),'b',38),(S_('j2',1.2),(.62,.18,1.55,.10,.02),'b',38),(B('Most',0,-.3),(.58,.10,1.35,.04,.0),'b',38),(B('hide',0,-.4),(.66,-.12,1.45,.08,-.05),'b',38),(END['j'],(.0,.02,2.75,.02,.0),'b',38))
 def make_p():
     s=Set();s.at='s';A=lambda w,n=0,d=0.:at('k1',w,n,d);k4=S_('k4',-.3);k5=S_('k5',-.3)
     scr(s,(112,158,222),a=-1,b=0);n0=len(s.it);[s.put(P.tex('stone',16),OX+i*.102,-.134,w=.102,a=-1,shine=.8,z=.0015) for i in range(-2,3)]
@@ -52,7 +55,7 @@ def make_p():
     s.put(P.game('RANDAR',12),OX,.10,w=.34,a=A('Ran',0,-.15),shine=1.6,z=.004)
     for q in s.it[n0:]: q['out']=q['out'] or k4
     s.scan=s.put(P.scan(),OX,.005,w=.51,a=-1,shine=.02,z=.006)
-    s.at='d';s.put(P.photo('nc_n0pf0x','n0pf0x'),-.30,.02,w=.40,rot=.06,a=A('player',0,-.4));s.put(P.page(900,620,((70,60,'OCTOBER 2022',SN,92,INK,'la'),('line',(70,190,830,190),INK,5),(70,240,'a second way',T_,84,INK,'la'),(70,370,'to find a player',T_,84,INK,'la')),seed=41),.20,.0,w=.58,rot=-.04,a=A('October',0,-1.) if A('October')>1. else -1,z=.002);n1=len(s.it)
+    s.at='d';s.put(P.photo('nc_n0pf0x','n0pf0x'),-.30,.02,w=.40,rot=.06,a=A('player',0,-.4));s.put(P.page(900,620,((70,60,'OCTOBER 2022',SN,92,INK,'la'),('line',(70,190,830,190),INK,5),(70,240,'a second way',T_,84,INK,'la'),(70,370,'to find a player',T_,84,INK,'la'),('pic','cobblestone',765,180,170,8)),seed=41),.20,.0,w=.58,rot=-.04,a=A('October',0,-1.) if A('October')>1. else -1,z=.002);n1=len(s.it)
     for q in s.it: q['out']=q['out'] if q['on']!='d' else k4
     D=lambda w,n=0,d=0.:at('k4',w,n,d);X=lambda y:-.80+(y-2010.8)/13.4*1.60;g=[('line',(110,300,3290,300),INK,8)]
     for y in range(2011,2025): x=1700+X(y)/1.72*3400;g+=[('line',(x,270,x,330),INK,6),(x,345,str(y),T_,58,INK,'ma')]
@@ -77,22 +80,22 @@ def shot_p(s,t):
     else: path(t,(k5,(OX,.0,1.45,.42,.14),'s',38),(at('k5','item'),(OX,.0,.95,.10,.05),'s',38),(END['k'],(OX+.02,.01,.74,.02,.02),'s',38))
 def make_q():
     s=Set();s.at='d';A=lambda w,n=0,d=0.:at('e7',w,n,d);a0=S_('e7',-.3)
-    s.put(P.page(1800,1160,((80,60,'ONE PLAYER, SEEN FROM ABOVE',SN,64,INK,'la'),('line',(80,900,1720,900),INK,9),(1710,920,'highway',T_,50,INK,'ra')),seed=61),.0,.0,w=1.28,a=a0,curl=.25);X=lambda x,y:(-.64+x/1800*1.28,.4124-y/1800*1.28)
+    s.put(P.page(1800,1160,((80,60,'ONE PLAYER, SEEN FROM ABOVE',SN,64,INK,'la'),('pic','item/leather_boots',1010,740,170,-9),('line',(80,900,1720,900),INK,9),(1710,920,'highway',T_,50,INK,'ra')),seed=61),.0,.0,w=1.28,a=a0,curl=.25);X=lambda x,y:(-.64+x/1800*1.28,.4124-y/1800*1.28)
     p=[(20,560),(300,560),(420,520),(470,400),(560,330),(640,190),(760,150),(840,90)];s.put(P.line(900,600,tuple(p),BLUE,12,4),*X(200+450,340+300),w=.64,a=a0+.35,b=A('place,',0,-.1),ink=True,z=.004)
     import random as r_;r=r_.Random(6);cx,cy=1040,430
     for i in range(26): x,y=X(cx+r.gauss(0,58),cy+r.gauss(0,46));b=A('Ninety',0,.35)+i*(A('program')-A('Ninety')-.3)/26;s.put(STK([(20,20),(24,22)],24,BLUE,(48,44),seed=i),x,y,w=.022,a=b,b=b+.1,ink=True,z=.0045)
-    s.put(P.word('90 minutes',HD,120,RED),*X(1450,285),w=.36,a=A('Ninety',0,-.05),b=A('minutes',0,.35),ink=True,z=.0046);s.put(P.ring(520,440,RED,14,4),*X(cx,cy),w=.36,a=A('calls',0,-.1),b=A('base',0,.0),ink=True,how='r',z=.005);s.put(P.word('base',HD,190,RED),*X(1440,535),w=.28,rot=.07,a=A('base',0,-.1),b=A('base',0,.35),ink=True,z=.0052);return s
+    s.put(P.word('90 minutes',HD,120,RED),*X(1390,215),w=.30,a=A('Ninety',0,-.05),b=A('minutes',0,.35),ink=True,z=.0046);s.put(P.ring(520,440,RED,14,4),*X(cx,cy),w=.36,a=A('calls',0,-.1),b=A('base',0,.0),ink=True,how='r',z=.005);s.put(P.word('base',HD,190,RED),*X(1430,640),w=.26,rot=.07,a=A('base',0,-.1),b=A('base',0,.35),ink=True,z=.0052);return s
 def shot_q(s,t):
-    A=lambda w,n=0,d=0.:at('e7',w,n,d);s.lamp.data.energy=46;path(t,(S_('e7',-.3),(-.18,-.06,.98,-.12,-.5),'d',38),(A('program',0,-.2),(.12,.06,.86,.03,-.44),'d',38),(END['e'],(.16,.06,.74,.04,-.38),'d',38))
+    A=lambda w,n=0,d=0.:at('e7',w,n,d);s.lamp.data.energy=46;path(t,(S_('e7',-.3),(-.18,-.06,.98,-.12,-.5),'d',38),(A('program',0,-.2),(.15,.06,.90,.03,-.44),'d',38),(END['e'],(.17,.04,.84,.04,-.38),'d',38))
 X_=lambda y:-.80+(y-2010.8)/13.4*1.60
 def make_l():
     s=Set();s.at='d';A=lambda w,n=0,d=0.:at('l1',w,n,d);B=lambda w,n=0,d=0.:at('l2',w,n,d);l2=S_('l2',-.35)
     G=('Signs','NBT','Highway data','Player stats','Memes to cover up the exploit','List of all bases that fell due to this','Interesting human psychology things')
-    s.put(P.page(1500,1180,((90,70,'More stuff to write about',T_,84,INK,'la'),('line',(90,190,1410,190),INK,4),*[(130,240+i*124,'TODO   '+q if 0 else q,T_,62,INK,'la') for i,q in enumerate(G)]),seed=51),-.02,.0,w=1.16,rot=.02,a=-1)
+    s.put(P.page(1500,1180,((90,70,'More stuff to write about',T_,84,INK,'la'),('line',(90,190,1410,190),INK,4),*[(130,240+i*124,'TODO   '+q if 0 else q,T_,62,INK,'la') for i,q in enumerate(G)],('pic','item/oak_sign',1010,320,200,7),('pic','item/name_tag',1080,560,180,-8)),seed=51),-.02,.0,w=1.16,rot=.02,a=-1)
     s.put(P.marker(1700,110),-.06,.0-(240+6*124+30-590)/1500*1.16,w=.98,rot=.02,a=A('people',0,-.8),b=A('people',0,.4),ink=True,z=.004)
     for q in s.it: q['out']=l2
     import random as r_;r=r_.Random(9);R=lambda b:(.18+.19*(math.log10(b)-3.2)/1.8 if b<1e5 else .37+.22*(math.log10(b)-5)) if b>1e3 else .1
-    s.put(P.page(2000,1500,((80,60,'BASES, BY DISTANCE FROM THE CENTER',SN,70,INK,'la'),(1920,1400,'not to scale',T_,48,INK,'ra')),seed=52,tone=(236,229,212)),.0,.0,w=1.30,a=l2);C=(-.16,-.05)
+    s.put(P.page(2000,1500,((80,60,'BASES, BY DISTANCE FROM THE CENTER',SN,70,INK,'la'),(1920,1400,'not to scale',T_,48,INK,'ra'),('pic','item/compass_00',250,1290,210,-7)),seed=52,tone=(236,229,212)),.0,.0,w=1.30,a=l2);C=(-.16,-.05)
     def dots(N,r0,r1,pw,seed,col,size=9):
         r=r_.Random(seed);L=[]
         for _ in range(N): a=r.uniform(-.62,.62)+(PI if 0 else 0);q=r0+(r1-r0)*r.random()**pw;L.append((q,a))

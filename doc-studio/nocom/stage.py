@@ -101,12 +101,23 @@ def lamps(L,energy,col=(1,.55,.24),near=(0,0,0),shadows=4,size=.12):
     G=[(a/n,b/n,c/n,e) for a,b,c,e,n in G];G.sort(key=lambda g:sum((g[i]-near[i])**2 for i in range(3)));R=[]
     for i,(x,y,z,e) in enumerate(G): o=S.light('POINT',(x,y,z),energy*e,col,size);o.data.use_shadow=i<shadows;o.data.use_custom_distance=True;o.data.cutoff_distance=16;R.append(o)
     print('lamps',len(L),'→',len(R),flush=True);return R
+ASK_=[]
+def asks(n):
+    """a question mark in the letters of the game, one for every question to the server.  it always looks at the camera"""
+    import prints;m=S.mat('ask',prints.glyph('?'),emit=1.,alpha=True,rough=1.,spec=0.);L=[S.mesh('ask',[(-.5,0,-.5),(-.5,0,.5),(.5,0,.5),(.5,0,-.5)] and [(-.5,-.5,0),(-.5,.5,0),(.5,.5,0),(.5,-.5,0)],[(3,2,1,0)],[(1,0),(1,1),(0,1),(0,0)],[m]) for _ in range(n)]
+    for o in L: o.location=(0,0,-999);o.visible_shadow=False
+    ASK_.extend(L);return L
+def black():
+    """nothing behind the place and nothing under it"""
+    t=S.sc.world.node_tree;N=t.nodes;b=N['Background'];k=N.new('ShaderNodeBackground');k.inputs[0].default_value=(0,0,0,1);k.name='Black';p=N.new('ShaderNodeLightPath');m=N.new('ShaderNodeMixShader');t.links.new(p.outputs['Is Camera Ray'],m.inputs[0]);t.links.new(b.outputs[0],m.inputs[1]);t.links.new(k.outputs[0],m.inputs[2]);t.links.new(m.outputs[0],N['World Output'].inputs[0])
+_cam_done=lambda:[(setattr(o,'rotation_mode','QUATERNION'),setattr(o,'rotation_quaternion',S.sc.camera.rotation_quaternion)) for o in ASK_ if o.location.z>-500]
 def cam(p,q,lens=35,focus=None,fstop=2.8,roll=0.,shift=(0,0)):
     o=S.sc.camera;o.location=p;R=(Vector(q)-Vector(p)).to_track_quat('-Z','Y')
     from mathutils import Quaternion
     o.rotation_mode='QUATERNION';o.rotation_quaternion=R@Quaternion((0,0,1),roll);c=o.data;c.lens=lens;c.shift_x,c.shift_y=shift
     c.dof.use_dof=focus is not None
     if focus is not None: c.dof.focus_distance=(Vector(focus)-Vector(p)).length if not isinstance(focus,(int,float)) else focus;c.dof.aperture_fstop=fstop
+    _cam_done()
 def hand(t,a=.012,s=0): return Vector((wob(t,s,.23,a),wob(t,s+2,.19,a),wob(t,s+4,.27,a*.8)))+Vector((wob(t,s+7,1.9,a*.09),wob(t,s+8,1.6,a*.05),wob(t,s+9,2.3,a*.09)))
 def shake(t,t0,a=.12,d=.35): q=t-t0;return Vector((0,0,0)) if q<0 or q>d else Vector((math.sin(q*95),math.cos(q*83),math.sin(q*71+1)))*a*(1-q/d)**2
 def draw(path,w,h,spp=None):

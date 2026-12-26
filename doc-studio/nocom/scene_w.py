@@ -4,6 +4,8 @@ from cues import *
 from cues import _J
 SEC='f';WHT=(240,234,216);V_=lambda a,b,q:tuple(lerp(x,y,q) for x,y in zip(a,b))
 INK,RED,BLUE=P.INK,P.RED,P.BLUE;T_,HD,SE,SN,MO=P.TYPE,P.HAND,P.SER,P.SANS,P.MONO
+def _st(*a,**k): return P.stroke(*a,**k)
+_st.__name__='stk';STK=P.once(_st)
 def path(t,*K_):
     """camera keys: (time, (u,v,distance, tilt u, tilt v), where, lens).  it glides, and settles"""
     for (a,p,w,l),(b,q,w2,l2) in zip(K_,K_[1:]):
@@ -57,23 +59,26 @@ def make_b():
     s.hit=[s.put(P.line(200,200,((10,10),(190,10),(190,190),(10,190),(10,10)),(12,12,14),12,2,0),OX,-.034,w=.108,a=A('click.',0,-.9),shine=.2,z=.005)]
     s.crack=[s.put(P.tex('destroy_stage_%d'%q,16),OX,-.034,w=.102,a=A('click.',0,.1+.11*q),shine=.35,z=.0055) for q in(1,3,5,7)] if (P.MC/'block/destroy_stage_1.png').exists() else []
     s.scan=s.put(P.scan(),OX,.005,w=.51,a=-1,shine=.02,z=.009)
-    s.at='d';B=lambda w,n=0,d=0.:at('b1',w,n,d);s.put(P.page(1100,620,((60,54,'YOUR GAME',SN,54,BLUE,'la'),('line',(60,130,1040,130),BLUE,5),(60,180,'Block at',T_,64,INK,'la'),(60,270,'100  64  -230',T_,92,INK,'la'),(60,440,'I am breaking it.',T_,56,INK,'la')),seed=1),-.30,.10,w=.50,rot=.05,a=B('tells',0,-.35))
-    s.put(P.page(1100,620,((60,54,'SERVER',SN,54,RED,'la'),('line',(60,130,1040,130),RED,5),(60,180,'Block at 100  64  -230',T_,56,INK,'la'),(60,290,'It is dirt.',T_,104,INK,'la')),tone=(244,240,230),seed=2),.28,-.10,w=.50,rot=-.05,a=B('server',1,-.45),z=.004)
+    s.at='d';B=lambda w,n=0,d=0.:at('b1',w,n,d);s.put(P.page(1100,620,((60,54,'YOUR GAME',SN,54,BLUE,'la'),('line',(60,130,1040,130),BLUE,5),(60,180,'Block at',T_,64,INK,'la'),(60,270,'100  64  -230',T_,92,INK,'la'),(60,440,'I am breaking it.',T_,56,INK,'la'),('pic','item/iron_pickaxe',900,380,250,8)),seed=1),-.30,.10,w=.50,rot=.05,a=B('tells',0,-.35))
+    s.put(P.page(1100,620,((60,54,'SERVER',SN,54,RED,'la'),('line',(60,130,1040,130),RED,5),(60,180,'Block at 100  64  -230',T_,56,INK,'la'),(60,290,'It is dirt.',T_,104,INK,'la'),('pic','dirt',890,410,260,-7)),tone=(244,240,230),seed=2),.28,-.10,w=.50,rot=-.05,a=B('server',1,-.45),z=.004)
     s.put(P.line(700,300,((20,30),(300,60),(520,140),(660,270)),RED,10,6),.04,.02,w=.26,a=B('answers.',0,-.3),b=B('answers.',0,.4),ink=True,z=.010)
     for i in s.it: i['out']=S_('b4',-.3)
     n0=len(s.it);s.at='b';C=lambda w,n=0,d=0.:at('b4',w,n,d)                                                       # who, and what they were after
     for k,(n,q,u) in enumerate((('nc_0x22','0x22',-1.10),('nc_Babbaj','Babbaj',-.52))): s.put(P.photo(n,q),u,(.30,.20)[k],w=.44,rot=(-.04,.05)[k],a=-1);s.pin(u,(.53,.43)[k],-1);s.thread((u,(.53,.43)[k]),(.58,.50),C('interested',0,-.2+.25*k),C('interested',0,.7+.25*k),sag=.008)
-    s.put(P.page(1100,760,((80,80,'THE CRASH',SN,120,INK,'la'),(80,260,'one server, one day',T_,60,INK,'la'),('line',(80,400,1020,400),INK,4),(80,450,'THE REPAIR',SN,120,INK,'la'),(80,630,'stays on every server',T_,60,INK,'la')),seed=4),.58,.20,w=.92,rot=-.015,a=-1);s.pin(.58,.50,-1)
+    s.put(P.page(1100,760,((80,80,'THE CRASH',SN,120,INK,'la'),(80,260,'one server, one day',T_,60,INK,'la'),('line',(80,400,1020,400),INK,4),(80,450,'THE REPAIR',SN,120,INK,'la'),(80,630,'stays on every server',T_,60,INK,'la'),('pic','item/redstone',930,200,190,-9),('pic','item/writable_book',930,600,190,7)),seed=4),.58,.20,w=.92,rot=-.015,a=-1);s.pin(.58,.50,-1)
     s.put(P.line(760,60,((10,40),(750,18)),RED,16,3),.40,.365,w=.52,a=C('once.',0,-.1),b=C('once.',0,.35),ink=True,z=.006);s.put(P.ring(1100,340,RED,14,3),.50,.03,w=.92,a=C('repaired.',0,-.35),b=C('repaired.',0,.35),ink=True,how='r',z=.006)
     for i in s.it[n0:]: i['out']=S_('b5',-.3)
     s.at='d';D=lambda w,n=0,d=0.:at('b5',w,n,d)                                                       # the repair, in one page
-    s.pg=[s.put(P.page(1500,1000,((90,80,'THE REPAIR',SN,92,INK,'la'),('line',(90,205,1410,205),INK,5),(90,270,'Somebody asks about a block.',T_,68,INK,'la'),(90,420,'Is that part of the world loaded?',T_,68,INK,'la'),(170,580,'Yes',HD,110,INK,'la'),(170,760,'No',HD,110,INK,'la'),(560,612,'answer',T_,76,INK,'la'),(560,792,'say nothing',T_,76,INK,'la')),seed=5),.0,.0,w=1.02,rot=.015,a=S_('b5',-.3),z=.012)]
+    s.pg=[s.put(P.page(1500,1000,((90,80,'THE REPAIR',SN,92,INK,'la'),('line',(90,205,1410,205),INK,5),(90,270,'Somebody asks about a block.',T_,68,INK,'la'),(90,420,'Is that part of the world loaded?',T_,68,INK,'la'),(170,580,'Yes',HD,110,INK,'la'),(170,760,'No',HD,110,INK,'la'),(560,612,'answer',T_,76,INK,'la'),(560,792,'say nothing',T_,76,INK,'la'),('pic','grass_block_top+grass_block_side',1270,640,220,6)),seed=5),.0,.0,w=1.02,rot=.015,a=S_('b5',-.3),z=.012)]
     for y,w_ in((-.105,'answer'),(-.225,'only')): s.put(P.line(260,60,((10,30),(200,30),(170,8),(200,30),(170,52)),RED,10,3,1.),-.195,y,w=.16,rot=.015,a=D(w_),b=D(w_,0,.4),ink=True,z=.018)
     s.put(P.marker(620,84),-.01+.09,-.225,w=.34,rot=.015,a=D('already',0,-.2),b=D('already',0,.4),ink=True,z=.0175)
     s.at='b';E=lambda w,n=0,d=0.:at('b7',w,n,d);g=[(90,60,'JULY 2018',SN,120,INK,'la')]+[(130+k*150,225,q,SN,46,RED if k==6 else INK,'ma') for k,q in enumerate('MTWTFSS')]
     for d_ in range(1,32): k=(d_+5)%7;j=(d_+5)//7;g.append((130+k*150,310+j*118,str(d_),SN,72,INK,'ma'))
-    s.put(P.page(1160,1040,tuple(g),tone=(244,241,232),seed=6),0,-.10+.0,w=1.10,a=E('Fit',0,-1.2),z=.008);s.pin(0,.36,E('Fit',0,-1.),z=.008);k=(12+5)%7;j=(12+5)//7;cx=(130+k*150-580)/1160*1.10;cy=-.10+(520-(310+j*118+52))/1160*1.10
-    s.put(P.ring(190,170,RED,13,2),cx,cy,w=.17,a=E('12,',0,-.1),b=E('12,',0,.5),ink=True,how='r',z=.016);s.put(P.word('reported\nand repaired',HD,60,RED),cx+.26,cy-.13,w=.30,rot=.06,a=E('same',0,-.5),b=E('same',0,.4),ink=True,z=.0165);s.cal=(cx,cy)
+    s.put(P.page(900,560,((60,46,'SERVER DOWN',SN,92,INK,'la'),('line',(60,170,840,170),INK,5),('pic','tnt_top+tnt_side',770,105,150,8)),seed=33),-.95,.30,w=.80,rot=.02,a=-1);s.pin(-.95,.53,-1)
+    for i,(x,q) in enumerate(((-1.20,'crash'),(-1.12,0),(-1.04,0),(-.96,0),(-1.08,1),(-.80,0),(-.72,0))):                        # a tally, one stroke for every crash
+        u=E('crash',0,-.1)+(0,.55,1.0,1.4,1.8,2.2,2.6)[i];s.put(STK([(20,20),(34,230)] if i!=4 else [(20,190),(420,30)],20,RED,(60,250) if i!=4 else (440,220),seed=i+3),x+.02,.22,w=.05 if i!=4 else .36,a=u,b=u+.16,ink=True,z=.006+i*.0002)
+    s.put(P.page(1160,1040,tuple(g),tone=(244,241,232),seed=6),0,-.10+.0,w=1.10,a=E('reports',0,-.4),z=.008);s.pin(0,.36,E('reports',0,-.2),z=.008);k=(12+5)%7;j=(12+5)//7;cx=(130+k*150-580)/1160*1.10;cy=-.10+(520-(310+j*118+52))/1160*1.10
+    s.put(P.ring(190,170,RED,13,2),cx,cy,w=.17,a=E('12,',0,-.1),b=E('12,',0,.5),ink=True,how='r',z=.016);s.put(P.page(560,250,((280,36,'reported',T_,76,INK,'ma'),(280,128,'and repaired',T_,76,INK,'ma')),seed=31,tone=(248,236,176)),cx+.25,cy-.15,w=.30,rot=.05,a=E('same',0,-.35),z=.0165);s.cal=(cx,cy)
     return s
 def _hh(x,y): from bricks import _h as h;return h(x,y,3)
 def shot_b(s,t):
@@ -83,7 +88,7 @@ def shot_b(s,t):
     elif t<u: path(t,(r,(-.29,.09,.80,-.05,-.62),'d',38),(at('b1','server',1,-.5),(-.28,.08,.76,.0,-.55),'d',38),(at('b1','server',1,.2),(.05,.0,1.14,.05,-.55),'d',38),(u,(.05,.0,1.08,.0,-.48),'d',38))
     elif t<v: s.pic.data.energy=34;path(t,(u,(-.81,.23,1.45,-.12,-.05),'b',38),(at('b4','with',0,.3),(-.78,.20,1.35,-.05,-.03),'b',38),(at('b4','interested',0,.5),(-.02,.14,2.35,.05,-.04),'b',38),(at('b4','would'),(.55,.18,1.30,.06,-.03),'b',38),(v,(.55,.16,1.20,.03,-.02),'b',38))
     elif t<w: path(t,(v,(.0,.0,1.30,.02,-.55),'d',38),(at('b5','already'),(.0,-.04,1.14,.0,-.44),'d',38),(w,(.0,-.05,1.06,.0,-.40),'d',38))
-    else: s.pic.data.energy=34;path(t,(w,(0,-.08,1.55,.12,.02),'b',38),(at('b7','12,',0,-.2),(cx*.5,cy*.6,1.12,.08,.0),'b',38),(at('b7','same',0,-.4),(cx+.10,cy-.03,.80,.04,.0),'b',38),(S_('b8'),(cx+.12,cy-.05,.72,.02,.0),'b',38))
+    else: s.pic.data.energy=34;path(t,(w,(-.92,.27,1.10,-.12,.03),'b',38),(at('b7','owner',0,-.1),(-.93,.24,1.02,-.05,.02),'b',38),(at('b7','reports',0,-.1),(-.05,-.02,1.62,.06,.02),'b',38),(at('b7','12,',0,-.2),(cx*.5,cy*.6,1.12,.08,.0),'b',38),(at('b7','same',0,-.4),(cx+.10,cy-.03,.80,.04,.0),'b',38),(S_('b8'),(cx+.12,cy-.05,.72,.02,.0),'b',38))
 # ----------------------------------------------------------------
 def setup(): return globals()['make_'+SEC]()
 def act(c,t): c.act(t)

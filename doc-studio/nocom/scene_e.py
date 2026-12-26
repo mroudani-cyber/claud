@@ -37,8 +37,8 @@ def nether(W):
             for s in(-1,1): [W.put(s*5,y,z,'polished_blackstone_bricks') for z in range(-1,5)]
 m0=K.material
 def material(k,f):
-    if k=='_lava': return S.mat('lava',S.firstframe('lava_still'),emit=9.,fog=K.HAZE)
-    if k=='glowstone': return S.mat('glow',S.B('glowstone'),emit=5.,fog=K.HAZE)
+    if k=='_lava': return S.mat('lava',S.firstframe('lava_still'),emit=2.0,fog=K.HAZE)
+    if k=='glowstone': return S.mat('glow',S.B('glowstone'),emit=1.1,fog=K.HAZE)
     if k=='magma': return S.mat('magma',S.firstframe('magma') if (S.MC/'block/magma.png').exists() else S.B('magma'),emit=1.6,fog=K.HAZE)
     return m0(k,f)
 def setup():
@@ -73,37 +73,38 @@ def cloud(k):
 CU=np.array([(x,y,z) for x in(-1,1) for y in(-1,1) for z in(-1,1)],np.float32);CF=[(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)]
 _s0=setup
 def setup():
-    c=_s0();m=S.mat('gs',col=(.6,.85,1),emit=3.2,emitcol=(.30,.68,1.));V=[(0,0,-50)]*(8*N);c['pf']=S.mesh('pf',V,[tuple(8*i+q for q in f) for i in range(N) for f in CF],[(0,0)]*(24*N),[m],[0]*(6*N))
-    a=S.mat('yes',col=(.8,.95,1),emit=7,emitcol=(.62,.88,1.));b=S.mat('no',col=(.3,.04,.02),emit=1.3,emitcol=(1.,.16,.08));c['cl']=[[S.box('cl',(1,1,1),(0,0,-99),q) for _ in range(4)] for q in(a,)*12+(b,)*12];return c
-def frame(B,y,half,q,wd=.09):
-    """the edge of the place that was clicked, on the road"""
-    W2=2.96
-    for i,o in enumerate(B):
-        if q<=.02: o.location=(0,0,-99);continue
-        w=wd*q
-        if i<2: o.location=(0,y+(2*i-1)*half,.03);o.scale=(2*W2,w,.03)
-        else: o.location=((2*i-5)*W2,y,.03);o.scale=(w,2*half,.03)
+    c=_s0();k=1/64;f=lambda u0,u1,v0,v1:(u0*k,u1*k,1-v0*k,1-v1*k)                    # the thousand guesses are heads of the player, where the program thinks the player could be
+    def side(a,b,t,l,fl): u0,u1,v0,v1=f(a,b,t,l);return [(u0,v1),(u0,v0),(u1,v0),(u1,v1)]
+    UV=side(8,0,8,16,0)[::1];UV=[(0*k,1-16*k),(0*k,1-8*k),(8*k,1-8*k),(8*k,1-16*k)] and [(24*k,.75),(24*k,.875),(16*k,.875),(16*k,.75)]+[(0,.75),(8*k,.75),(8*k,.875),(0,.875)]+[(24*k,.75),(32*k,.75),(32*k,.875),(24*k,.875)]+[(16*k,.75),(16*k,.875),(8*k,.875),(8*k,.75)]+[(16*k,.875),(16*k,1),(24*k,1),(24*k,.875)]+[(16*k,1),(8*k,1),(8*k,.875),(16*k,.875)]
+    sk=Path(__file__).resolve().parent.parent/'intro/assets/skin/Steve.png';m=S.mat('gs',sk,emit=.35);c['pf']=S.mesh('pf',[(0,0,-50)]*(8*N),[tuple(8*i+q for q in f_) for i in range(N) for f_ in CF],UV*N,[m],[0]*(6*N))
+    c['cl']=[S.box('ob',(.5,.5,.5),(0,0,-99),S.mat('obs',S.B('crying_obsidian'),emit=.9)) for _ in range(12)]+asks(12);return c
+def frame(o,y,x,q,ask,t=0.):
+    """a question, or the block the server sends back, turning like anything that lies on the ground in the game"""
+    if q<=.02: o.location=(0,0,-999);return
+    q=min(1.,q)
+    if ask: o.location=(x,y,2.1);o.scale=(1.5*q,1.5*q,1)
+    else: o.location=(x,y,1.25+.12*math.sin(t*3));o.scale=(q*.9,)*3;o.rotation_euler=(0,0,t*1.8)
 def act(c,t):
     y=where(t);p=c['p'];st=smooth(seg(t,HALT,HALT+.95))
     if st<1: run(p,t,y)
     if st>0:
         w=wob(t,2);h=lambda a,b:lerp(a,b,st);u=t*TAU*2.05;p.pose(pos=(0,y,0),ground=1,yaw=PI+.25*math.sin(t*.8)*st,lean=h(.15,.0),bend=h(.12,.05),head=(h(-.2,.02),0,.45*math.sin(t*1.0)*st),rl=(h(.5*math.sin(u),.06),.03,0,h(.6,.05)),ll=(h(-.5*math.sin(u),-.07),-.03,0,h(.6,.05)),ra=(h(-.4*math.sin(u),.08+.03*w),.05,-.05,h(1.2,.2)),la=(h(.4*math.sin(u),-.05-.03*w),-.05,.05,h(1.2,.2)),lid=blink(t,4))
     c['y']=y;c['key'].location=(2.6,y+2.2,3.2);c['rim'].location=(-2.6,y-2.4,2.8);used=set();E3=S_('e3',-.25)
-    def show(slot,yy,half,q,yes): used.add((slot,yes));frame(c['cl'][slot+(0 if yes else 12)],yy,half,q)
+    def show(slot,yy,half,q,yes): used.add((slot,yes));frame(c['cl'][slot+(0 if yes else 12)],yy,0. if t<E4 else 1.35,q,not yes,t)
     ck=at('e3','click',0,-.2)
     if ck<t<E4:                                                              # clicks go down the road, one place after the other, over and over
         for i in range(11):
             yy=2+i*10;per=2.2;u=((t-ck)-i*.2)%per if t-ck>i*.2 else 9;q=(1-smooth(seg(u,.15,.95))) if u<1 else 0;show(i,yy,4.6,q*1.3,abs(y-yy)<4.6)
     if E4+.35<t<E6:
         k=int((t-E4)/STEP);P,ob=cloud(k);P1,_=cloud(k+1);u=(t-E4)/STEP-k;q=smooth(clamp(u*1.0));Y=P[:,:2]+P[:,2:]*STEP*u
-        ap=back(seg(t,E4+.35,E4+1.1),1.5);g=smooth(seg(t,at('e5','sit',0,-.1),at('e5','point.',0,.35)));sz=(.055-.030*smooth(seg(t,E4+2,E5))-.010*g)*ap*np.ones(N);B=c.setdefault('_i',np.random.default_rng(3).uniform(0,1,(N,2)));z=.35+1.25*B[:,0]+.05*np.sin(t*3+B[:,1]*9);n_=np.random.default_rng(8).normal(0,1,(N,3));n_/=np.linalg.norm(n_,axis=1)[:,None];n_*=(.115*B[:,1]**.33)[:,None];Y=Y*(1-g)+(n_[:,:2]+np.array([0,y]))*g;z=z*(1-g)+(2.42+n_[:,2]+.02*math.sin(t*5))*g
-        P2=np.stack([Y[:,0],Y[:,1],z],1).astype(np.float32);V=(P2[:,None]+CU[None]*sz[:,None,None]).reshape(-1,3);c['pf'].data.vertices.foreach_set('co',V.astype(np.float32).ravel());c['pf'].data.update();c['pf'].hide_render=False
+        g=smooth(seg(t,at('e5','sit',0,-.1),at('e5','point.',0,.35)));Y=Y*(1-g)+np.array([[0,y]])*g;nv=380*(.03**clamp((t-E4-1.)/(E5-E4-1.)))*(1-g)+.0;I_=np.arange(N);vis=np.clip(nv-I_,0,1)*back(seg(t,E4+.35,E4+1.0),1.3);sz=(.20*vis*(1-.8*g))
+        z=1.70+.10*np.sin(t*3+I_*1.7)*(1-g)+(I_%7)*.09*(1-smooth(seg(t,E4,E5)));P2=np.stack([Y[:,0],Y[:,1],z],1).astype(np.float32);V=(P2[:,None]+CU[None]*sz[:,None,None]).reshape(-1,3);c['pf'].data.vertices.foreach_set('co',V.astype(np.float32).ravel());c['pf'].data.update();c['pf'].hide_render=False
         if ob: show(0,ob[0],ob[1],(1-smooth(clamp(u*1.15)))*1.2,ob[2])
     else: c['pf'].hide_render=True
     if t>=E6:                                                                # two clicks a second; and one, for somebody who stands
         u=((t-E6)%.5)/.5 if t<HALT+.9 else (t-HALT-.9)/1.8;k=int((t-E6)/.5);yy=where(E6+k*.5) if t<HALT+.9 else where(t);show(0,yy,1.2,(1-smooth(clamp(u)))*1.1,True)
     for i in range(24):
-        if (i%12,i<12) not in used: frame(c['cl'][i],0,0,0)
+        if (i%12,i<12) not in used: frame(c['cl'][i],0,0,0,0)
 def shot(c,t):
     y=c['y'];d=hand(t,.03)+Vector((0,0,.02*math.sin(t*TAU*3.1)*(t<HALT)));E2,E3=S_('e2',-.25),S_('e3',-.25);V=lambda a,b,q:tuple(lerp(x,z,q) for x,z in zip(a,b))
     if t<2.6: q=smooth(seg(t,-.6,2.6));cam(Vector((2.7-.7*q,y+4.6-1.0*q,.55+.35*q))+d,(-.1,y-.2,1.25),26,(0,y,1.5),2.0,roll=.03)

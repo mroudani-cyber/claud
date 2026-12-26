@@ -63,11 +63,11 @@ def setup():
     c['crk']=[]
     if (S.MC/'block/destroy_stage_1.png').exists():
         for q in range(1,10,2): o=cube('ck',S.mat('ck%d'%q,S.B('destroy_stage_%d'%q),alpha=True));o.scale=(1.004,)*3;o.location=c['blk'].location;c['crk'].append(o)
-    g=S.mat('gl',col=(1,.55,.15),emit=7,emitcol=(1,.50,.14));w=S.mat('gw',col=(1,1,1),emit=6,emitcol=(1,.92,.75));f=.022;x,y,z=MX+3,0,MZ+.012
+    g=S.mat('gl',col=(1,.55,.15),emit=1.6,emitcol=(1,.42,.08));w=S.mat('gw',col=(1,.8,.3),emit=1.3,emitcol=(1,.80,.20));f=.022;x,y,z=MX+3,0,MZ+.012
     c['sq']=[S.box('sq',s,l,g) for s,l in(((1,f,f),(x+.5,y,z)),((1,f,f),(x+.5,y+1,z)),((f,1,f),(x,y+.5,z)),((f,1,f),(x+1,y+.5,z)))]
     c['gh']=[S.box('gh',(.13,.13,.02),(x+GP[i][0],y+GP[i][1],z),w) for i in range(8)];c['ax']=[S.box('ax',(1,.016,.016),(0,0,-99),w),S.box('ax',(.016,1,.016),(0,0,-99),w)]
     c['gx']=[S.box('gx',(.34,1,.34),(0,0,-99),g) for _ in range(NX+1)];c['gy']=[S.box('gy',(1,.34,.34),(0,0,-99),g) for _ in range(NY+1)]
-    c['bm']={(i,j):S.box('bm',(.55,.55,1),(i*R+spot(i,j)[0]+.5,j*R+spot(i,j)[1]+.5,-99),w) for i in range(NX) for j in range(NY)};return c
+    bq=iter(asks(NX*NY));c['bm']={(i,j):next(bq) for i in range(NX) for j in range(NY)};return c
 ORD=sorted(((i,j) for i in range(NX) for j in range(NY) if (i,j)!=HOME),key=lambda p:-math.hypot(p[0]-HOME[0],p[1]-HOME[1])+1.2*_h(*p,3))
 def act(c,t):
     up=UP<=t<DOWN or t>=BACK;c['sun'].data.energy=3.4 if up else 0;S.sc.world.node_tree.nodes['Background'].inputs[1].default_value=1. if up else .05
@@ -97,7 +97,7 @@ def act(c,t):
         else:
             e=1.
             if (i,j)!=HOME: q=d0+(d1-d0)*ORD.index((i,j))/len(ORD);e=1-smooth(seg(t,q,q+.22))
-        H=26*(1 if (i,j)!=HOME or t<BACK else 1.5);o.scale=(1,1,max(.001,H*e));o.location.z=HZ[i,j]+8+H*e/2 if up and e>0 else -99
+        o.location=(i*R+spot(i,j)[0]+.5,j*R+spot(i,j)[1]+.5,spot(i,j)[2]+9 if len(spot(i,j))>2 else 16) if up and e>.01 else (0,0,-999);o.scale=(7*e,7*e,1)
     i,j=HOME;hx,hy=i*R+spot(i,j)[0],j*R+spot(i,j)[1];w=math.sin(t*1.7)
     c['v'].pose(pos=(hx-1.6,hy-4.4,max(gh(hx-2,hy-5),gh(hx-2,hy-4))+1),yaw=-.25+.05*w,bend=.02,head=(-.03+.05*w,0,.35*math.sin(t*.9)),ra=(.10+.05*w,.05,0,.18),la=(-.05-.05*w,-.05,0,.18),rl=(.04,.03,0,.04),ll=(-.05,-.03,0,.04),lid=blink(t,2))
 V_=lambda a,b,q:tuple(lerp(x,y,q) for x,y in zip(a,b))

@@ -11,7 +11,7 @@ class Set:
         S.plane('wall',9,3.4,(0,BY+.03,1.7),W('plastered_wall_04',(3.2,1.2,1),tint=(.50,.55,.56)));S.plane('floor',9,7,(0,-1.2,0),W('dark_wooden_planks',(3,2.4,1)),rot=(0,0,0));S.plane('side',7,3.4,(-4.0,-1.2,1.7),W('plastered_wall_04',(2.6,1.2,1),tint=(.42,.46,.47)),rot=(PI/2,0,PI/2))
         S.plane('cork',3.30,1.86,(0,BY-.012,BZ),S.mat('cork',P.T/'Cork004.jpg',closest=False,scale=(2.6,1.5,1),tint=(.80,.70,.60),rough=.95));w=W('dark_paneled_wood',(1,.1,1))
         for l,sz in(((0,BY-.02,BZ+.95),(3.42,.05,.07)),((0,BY-.02,BZ-.95),(3.42,.05,.07)),((-1.68,BY-.02,BZ),(.07,.05,1.97)),((1.68,BY-.02,BZ),(.07,.05,1.97))): S.box('fr',sz,l,S.mat('frame',col=(.10,.055,.03),rough=.45,spec=.4),bevel=.006)
-        S.model('metal_office_desk',(0,.30,0),0);S.plane('top',1.98,.92,(0,.30,DZ+.001),W('wood_table_001',(1.4,.7,1),tint=(.62,.50,.42)),rot=(0,0,0));s.lampo=S.model('desk_lamp_arm_01',(-.80,.42,DZ+.09),-.9);S.model('drawer_cabinet',(TV[0]-1.0,BY-.32,0),0,.62)
+        S.model('metal_office_desk',(0,.30,0),0);S.plane('top',1.98,.92,(0,.30,DZ+.001),S.mat('top',TX/'wood_table_001_Diffuse.jpg',closest=False,scale=(1.4,.7,1),tint=(.62,.50,.42),rough=1.,spec=.04),rot=(0,0,0));s.lampo=S.model('desk_lamp_arm_01',(-.80,.42,DZ+.09),-.9);S.model('drawer_cabinet',(TV[0]-1.0,BY-.32,0),0,.62)
         S.box('cab',(1.05,.55,TV[2]),(TV[0],BY-.34,TV[2]/2),S.mat('cabm',TX/'dark_paneled_wood_Diffuse.jpg',closest=False,tint=(.6,.5,.45),rough=.5),bevel=.01);s.tv=S.model('Television_01',(TV[0],TV[1]+.12,TV[2]),0,1.35);s.warm=warm
         s.lamp=S.light('SPOT',(-.62,.32,DZ+.78),46*warm,(1,.74,.48),.05,to=(.10,.18,DZ),spot=1.9,blend=.8);s.pic=S.light('AREA',(0,.95,3.0),34*warm,(1,.80,.58),1.6,to=(0,BY,1.55),sy=.3);s.fill=S.light('AREA',(3.2,-1.6,2.6),26,(.45,.62,1.),1.8,to=(0,1,1.));s.glow=S.light('AREA',(TV[0],TV[1]-.32,TV[2]+.36),0,(.55,.75,1.),.45,to=(TV[0],-1,1.))
         s.bd=S.link(bpy.data.objects.new('board',None));s.bd.location=(0,BY-.016,BZ);s.bd.rotation_euler=(PI/2,0,0);s.ds=S.link(bpy.data.objects.new('desk',None));s.ds.location=(0,.30,DZ+.002)
@@ -41,13 +41,15 @@ class Set:
             o=i['o'];q=clamp((t-i['a'])/max(.01,i['b']-i['a']));hid=t<i['a'] or (i['out'] is not None and t>=i['out'])
             if o.hide_render!=hid: o.hide_render=hid
             if hid: continue
+            v=smooth(clamp((t-i['out']+.42)/.42))**1.6 if i.get('fly') else 0.                                # taken off the desk, towards us
+            if i.get('ink') and i.get('fly'): o.location=(i['x']-.9*v,i['y']-.75*v,i['z']+.10*v)
             if 'th' in i: i['th'].bevel_factor_end=max(.001,smooth(q));continue
             if i['ink']: i['val'].default_value=-.03+1.08*(q*q*(3-2*q));continue
             if i['val']: i['val'].default_value=2.
             if i['on']=='s': continue
             e=out(q,3);d=.0 if i['on']=='pin' else .32
             if i['on']=='pin': o.location=(i['x'],i['y'],i['z']+.09*(1-e));o.scale=(1,1,1);continue
-            o.location=(i['x']+(.10 if i['on']=='d' else .02)*(1-e),i['y']-(.32 if i['on']=='d' else .05)*(1-e),i['z']+d*.45*(1-e));o.rotation_euler=((-.5 if i['on']=='d' else .35)*(1-e),0,i['rot']+.22*(1-e))
+            o.location=(i['x']+(.10 if i['on']=='d' else .02)*(1-e),i['y']-(.32 if i['on']=='d' else .05)*(1-e),i['z']+d*.45*(1-e));o.location+=Vector((-.9*v,-.75*v,.10*v));o.rotation_euler=((-.5 if i['on']=='d' else .35)*(1-e),0,i['rot']+.22*(1-e))
 _N={}
 def inkmat(k,how,shine):
     m=bpy.data.materials.new('ink');m.use_nodes=True;N=m.node_tree.nodes;Kk=m.node_tree.links;b=N['Principled BSDF'];b.inputs['Roughness'].default_value=.82;b.inputs['Specular IOR Level'].default_value=.15

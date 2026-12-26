@@ -58,6 +58,6 @@ def shot(c,t):
     if t<X1: q=smooth(seg(t,-.6,X1+.8));cam(Vector(lerp_((2.9,-3.0,1.75),(2.15,-1.9,1.62),q))+d,lerp_((-.2,3.4,1.75),(.30,3.4,1.45),q),28,(.5,4.2,1.6),2.4)
     elif t<X2: q=seg(t,X1,X2);cam(Vector((-1.25+.16*q,2.95-.35*q,1.70))+d,(.38,.3,1.46),40,(.5,.1,1.6),1.8,roll=.015)
     elif t<X3: q=out(seg(t,X2,X3),2);cam(Vector((.10+.1*q,1.35+.6*q,1.62))+d*.8,(.5,4.4,1.56),40+8*q,(.5,4.25,1.5),2.0)
-    else: q=smooth(seg(t,X3,END_));cam(Vector((-1.5+.6*q,.9-.5*q,1.35+.1*q))+d,(1.5,4.6,1.95),29,(.5,4.3,1.5),2.4,roll=-.02)
+    else: q=smooth(seg(t,X3,END_));cam(Vector((-1.5+.18*q,.9-.12*q,1.35+.05*q))+d,(1.5,4.6,1.95),29,(.5,4.3,1.5),2.4,roll=-.02)
 lerp_=lambda a,b,q:tuple(lerp(x,y,q) for x,y in zip(a,b))
 if __name__=='__main__': main(setup,act,shot,END_)

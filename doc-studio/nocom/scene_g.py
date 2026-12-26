@@ -8,7 +8,7 @@ def setup():
     start(exposure=.25,top=(.10,.24,.62),bottom=(1.,.66,.42),mid=(.40,(.62,.66,.78)),strength=1.0,look='AgX - Punchy');K.material=BB.material
     c=dict(show=grown(lambda:BB.build(False),lambda:BB.build(True),(9,14,40),N,(300,(.74,.62,.56),.45)));c['sun']=S.light('SUN',(0,0,0),5.5,(1,.80,.58),.012,to=(.46,.80,-.46))
     c['L']=[(S.light('POINT',l[:3],0,(1,.55,.24),.15),l[3],s) for l,s in c['show'].lights]
-    m=S.mat('ping',col=(1,.95,.8),emit=14,emitcol=(1,.86,.55));c['ping']=[S.box('ping',(1.06,1.06,1.06),(0,0,-99),m) for _ in range(26)];return c
+    c['ping']=asks(9);return c
 TOPZ={}
 def stepat(t):
     if t<ODD: return 0
@@ -23,13 +23,10 @@ def act(c,t):
     # the clicks: a few spots on untouched ground, then the edge of what is known
     O=c['show'].order;G0=c['show'].G0
     for i,p in enumerate(c['ping']):
-        p.location=(0,0,-99)
+        p.location=(0,0,-999)
         if S_('g1')<t<ODD+.2:
             per=.55;n=math.floor((t+i*.11)/per);u=((t+i*.11)/per)%1;x,y=int(_h(n,i,3)*44-20),int(_h(n,i,4)*30-12)
-            if i<9: z=BB.TOP.get((x,y),3);p.location=(x+.5,y+.5,z+.5);r=back(min(1,u*3))*(1-smooth(seg(u,.55,1.)));p.scale=(r,)*3
-        elif ODD<=t<FULL:
-            j=int(len(O)*(k+1)/N)-1-int(_h(i,int(t*FPS),5)*len(O)*.03)
-            if 0<=j<len(O): x,y,z=O[j];p.location=(x+.5,y+.5,z+.5);p.scale=(1.,)*3
+            if i<9: z=BB.TOP.get((x,y),3);p.location=(x+.5,y+.5,z+2.2);r=2.6*back(min(1,u*3))*(1-smooth(seg(u,.55,1.)));p.scale=(r,r,1)
 def shot(c,t):
     d=hand(t,.05);x=at('g2','clicks');w=S_('g3',-.3);v=S_('g4',-.2);u=S_('g5',-.2);z=S_('g6',-.2)
     if t<x: q=smooth(seg(t,-1,x+1));cam(Vector((-34+14*q,-44+12*q,30-8*q))+d,(0,8,7),30)
@@ -44,7 +41,7 @@ def setup():
     c=_u()
     if SEC!='a': return c
     _a(c,E_('g3',.05));V=[o for o in list(S.sc.objects) if o.type=='MESH']                                         # the finished base as one piece: nothing changes in this shot
-    dead=[o for o in V if o.hide_render or o.name.startswith('ping')];[bpy.data.objects.remove(o) for o in dead];c['ping']=[];V=[o for o in S.sc.objects if o.type=='MESH' and o.parent is None]
+    dead=[o for o in V if o.hide_render or o.name.startswith('ask')];ASK_.clear();[bpy.data.objects.remove(o) for o in dead];c['ping']=[];V=[o for o in S.sc.objects if o.type=='MESH' and o.parent is None]
     bpy.ops.object.select_all(action='DESELECT');[(o.hide_set(False),o.select_set(True)) for o in V];bpy.context.view_layer.objects.active=V[0];bpy.ops.object.join();c['show_']=c['show'];n=sorted(c['L'],key=lambda q:abs(q[0].location.x)+abs(q[0].location.y))
     for k,q in enumerate(n): q[0].data.use_shadow=k<3
     return c
