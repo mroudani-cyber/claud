@@ -1,0 +1,3 @@
+// node push.cjs snapshot.json — encrypts the numbers for the phone app into ../data.bin (the key is private: shorts10/assets/app.key)
+const c=require('crypto'),f=require('fs'),p=require('path'),d=__dirname,k=Buffer.from(f.readFileSync(process.env.APPKEY||p.join(d,'../../shorts10/assets/app.key'),'utf8').trim(),'hex'),j=JSON.parse(f.readFileSync(process.argv[2]));j.at=j.at||new Date().toISOString();
+const n=c.randomBytes(12),e=c.createCipheriv('aes-256-gcm',k,n);f.writeFileSync(p.join(d,'../data.bin'),Buffer.concat([n,e.update(JSON.stringify(j)),e.final(),e.getAuthTag()]).toString('base64'));console.log('ok',j.at)

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.mccase.studio" android:versionCode="1" android:versionName="1.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.mccase.studio" android:versionCode="2" android:versionName="2.0">
 <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="34"/>
-<queries><intent><action android:name="android.support.customtabs.action.CustomTabsService"/></intent><intent><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="https"/></intent></queries>
+<uses-permission android:name="android.permission.INTERNET"/>
 <application android:label="MC Case studio" android:icon="@mipmap/ic" android:theme="@style/T" android:allowBackup="false">
-<activity android:name=".Main" android:exported="true" android:configChanges="orientation|screenSize|screenLayout|uiMode|keyboardHidden"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+<activity android:name=".Main" android:exported="true" android:configChanges="orientation|screenSize|screenLayout|uiMode|keyboardHidden" android:launchMode="singleTask"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
 </application></manifest>
