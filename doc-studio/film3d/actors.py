@@ -62,7 +62,7 @@ class Sea:
         if 'jump' in s.has or 'tower' in s.has:
             if t<s.J: return np.array([.5,6.35,s.top])
         u=clamp((t-s.J)/(s.Ld-s.J));z=lerp(s.top+.6*math.sin(min(u*6,1)*math.pi)*(u<.17),s.wl,u**1.35);x=.5+lerp(0,3.6,out(u,2));y=6.35-lerp(0,3.4,out(u,2))
-        if t>s.Ld: z=s.wl+.10*math.sin((t-s.Ld)*2.6)*math.exp(-(t-s.Ld)*.25)-.45*math.exp(-(t-s.Ld)*3.5)*math.sin((t-s.Ld)*8)
+        if t>s.Ld: z=s.wl+.03+.045*math.sin((t-s.Ld)*2.6)*math.exp(-(t-s.Ld)*.25)-.45*math.exp(-(t-s.Ld)*3.5)*math.sin((t-s.Ld)*8)
         return np.array([x,y,z])
     def cam(s,t):
         h=s.him(t);from_=lambda m:next((a for a,k,_ in s.T if k==m),None);t0=s.T[0][0]
@@ -84,8 +84,8 @@ class Sea:
         if t<s.J+1.2:
             for i,(n,a,b) in enumerate((('Sapnap',(-.75,6.5),-1.57),('GeorgeNotFound',(1.75,6.5),1.57),('BadBoyHalo',(.5,5.3),0))): z=s.top-9+2.2*(t-s.T[0][0])*.55-i*1.5;c=t*7+i;o+=pose(n,np.array([*a,z]),b,dict(ra=(2.7+.35*math.sin(c),0,0),la=(2.7-.35*math.sin(c),0,0),rl=(.5*math.sin(c),0,0),ll=(-.5*math.sin(c),0,0)),armor=True)
         if boat:
-            p=DREAM/'assets/mc/block/oak_planks.png';b=h+np.array([0,0,-.38 if t>=s.Ld else -.62]);a=rot(0,0,math.radians(28));u=out((t-s.C-1.15)/.25) if t<s.Ld else 1
-            for c,z in(((0,0,0),(1.4,.10,2.3)),((-.72,0,.28),(.13,.62,2.4)),((.72,0,.28),(.13,.62,2.4)),((0,-1.18,.28),(1.4,.62,.13)),((0,1.18,.28),(1.4,.62,.13)),((0,.25,.34),(1.35,.08,.35))): v=boxv((0,0),(1,1,1),sz=(2,2));v[:,:3]=v[:,:3]*np.float32([z[0],z[2],z[1]])+np.float32(c);v[:,6:8]=(v[:,6:8]*2)%1;o.append((p,place(v,a.astype(np.float32),b,u)))
+            p=DREAM/'assets/mc/block/oak_planks.png';b=h+np.array([0,0,-.12 if t>=s.Ld else -.62]);a=rot(0,0,math.radians(28));u=out((t-s.C-1.15)/.25) if t<s.Ld else 1
+            for c,z in(((0,0,.23),(1.4,.10,2.3)),((-.72,0,.28),(.13,.62,2.4)),((.72,0,.28),(.13,.62,2.4)),((0,-1.18,.28),(1.4,.62,.13)),((0,1.18,.28),(1.4,.62,.13)),((0,.25,.34),(1.35,.08,.35))): v=boxv((0,0),(1,1,1),sz=(2,2));v[:,:3]=v[:,:3]*np.float32([z[0],z[2],z[1]])+np.float32(c);v[:,6:8]=(v[:,6:8]*2)%1;o.append((p,place(v,a.astype(np.float32),b,u)))
         if t>s.Ld:                                                      # splash
             u=t-s.Ld;r=np.random.default_rng(3);p=DREAM/'assets/mc/block/snow.png'
             if u<1.5:

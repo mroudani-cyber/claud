@@ -12,7 +12,7 @@ CLIPS={
  'uncut':dict(hook=['The cuts in Dream’s','“uncut” recording'],cut=[(0.,14.97),(24.10,36.75)],music=('emergent',116.,0.),
   keys=[(0,.62,.60),(1.9,.63,.60),(2.45,.64,.60),(2.72,.64,.60),(2.75,.50,.56),(3.4,.50,.58),(3.9,.53,.66),(4.35,.54,.66),(4.6,.45,.66),(5.0,.50,.62),(5.6,.52,.64),(6.0,.52,.80),(6.6,.505,.83),(7.25,.50,.83),(7.6,.55,.62),(8.4,.52,.58),(9.0,.47,.58),(9.5,.47,.56),(10.1,.50,.60),(10.6,.46,.64),(11.0,.42,.70),(11.6,.45,.72),(12.4,.52,.70),(12.9,.50,.64),(13.4,.49,.70),(15.4,.49,.70),
         (24.1,.51,.93),(30.59,.51,.93),(30.6,.50,.60),(31.2,.50,.60),(32.0,.40,.46),(32.8,.29,.40),(33.3,.28,.40),(34.1,.50,.40),(34.7,.50,.40),(35.5,.73,.40),(36.8,.74,.39)],src=[(24.6,36.75,'Data: Dart Spark’s team')]),
- 'boat':dict(hook=['Dream’s boat clutch,','frame by frame'],cut=[(664.92,677.76),(681.72,703.35)],music=('the-vision',4.,0.),keys=[(664,.5,.6),(703,.5,.6)]),
+ 'boat':dict(hook=['Dream’s boat clutch,','frame by frame'],cut=[(686.375,698.95),(703.20,724.05)],music=('the-vision',4.,0.),keys=[(664,.5,.6),(703,.5,.6)]),
 }
 for k in('uncut','boat'): CLIPS[k+'-yt']=dict(CLIPS[k],line=('Watch the full video','on this channel'))                    # on YouTube the channel is the one it is on
 class Src:
@@ -36,7 +36,7 @@ class Clip:
         for a,b in s.q['cut']: s.S.append((t,a,b));t+=b-a
         s.body=t+.10;s.T=s.body+CARD;s.src=Src();D=json.load(open(H.parent/'film3d/out/words.json'));I=json.load(open(H.parent/'intro/assets/vo_words.json'));L=(H.parent/'intro/line.txt').read_text().split()
         ws=[(w[1]+.1,w[2]+.1,L[i]) for i,w in enumerate(I) if i<len(L)] if len(I)==len(L) else [(w[1]+.1,w[2]+.1,w[0]) for w in I]
-        s.voice=D['voice'];ws+=[tuple(w) for w in D['words']];s.W=[(t+x-a,t+min(y,b)-a,w) for t,a,b in s.S for x,y,w in ws if a-.02<=x<b-.05]
+        s.voice=D['voice'];ws+=[tuple(w) for w in D['words']];s.W=[(t+x-a,t+min(y,b)-a,w) for t,a,b in s.S for x,y,w in ws if a-.05<=x<b-.05]
         s.te=s.body+.25
         s.G=[];g=[]                                                             # a few words at a time, broken where the speaker breaks
         for i,w in enumerate(s.W):

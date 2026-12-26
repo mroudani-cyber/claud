@@ -478,11 +478,16 @@ class FALL(Shot):
             X,Z=R3(10,0);draw_faces(c,cam,B);draw_faces(c,cam,steve((X,y+14,Z),5.2,r=(0,-a+110,0),path=runner_skin(),arms=40,legs=80))
             for i in range(40): r=np.random.default_rng(i);u=seg(t,.2,1.2);an=r.random()*6.28;x,yy,_=cam.pt((math.cos(an)*u*420,150-math.sin(u*math.pi)*260*r.random(),math.sin(an)*u*300));0<u<1 and c.drawRect(skia.Rect.MakeXYWH(x,yy,14,14),paint(0xFFBFE0FF,1-u))
         else:
-            draw(c,'th/qvcnEsA2mL8_3.jpg',(-100,-300,W+200,H+400),blur=20,gain=0.4);kk=8+.6*p;c.save();c.translate(W/2+hx,H/2+hy);wd='mc/gui/widgets.png';c.drawImageRect(tex(wd,0,0,182,22),skia.Rect.MakeXYWH(-91*kk,-11*kk,182*kk,22*kk),NEAR)
+            draw(c,'th/qvcnEsA2mL8_3.jpg',(-100,-300,W+200,H+400),blur=20,gain=0.4);two=s.seed%2==0;kk=(6.6 if two else 8)+.5*p;hc=700 if two else H/2;red=lambda k,x,y,t0:c.drawCircle(x,y,14*k*lerp(1.4,1,out(seg(t,t0,t0+.4))),paint(RED,out(seg(t,t0,t0+.2)),w=8))
+            if two:                                                                # the crafting table's window above the hotbar: the boat is in both
+                g=5.6+.3*p;x0,y0=W/2+hx-88*g,335+hy-38*g;c.drawImageRect(tex('mc/gui/container/crafting_table.png',0,0,176,76),skia.Rect.MakeXYWH(x0,y0,176*g,76*g),NEAR)
+                for u,v in((30,17),(66,17),(30,35),(48,35),(66,35)): c.drawImageRect(tex('mc/block/oak_planks.png'),skia.Rect.MakeXYWH(x0+(u+1)*g,y0+(v+1)*g,14*g,14*g),NEAR)
+                c.drawImageRect(tex('mc/item/oak_boat.png'),skia.Rect.MakeXYWH(x0+124*g,y0+35*g,16*g,16*g),NEAR);red(g,x0+132*g,y0+43*g,.5)
+            c.save();c.translate(W/2+hx,hc+hy);wd='mc/gui/widgets.png';c.drawImageRect(tex(wd,0,0,182,22),skia.Rect.MakeXYWH(-91*kk,-11*kk,182*kk,22*kk),NEAR)
             for i,n in enumerate(['iron_sword','iron_axe','cooked_beef','water_bucket','oak_boat']): i!=4 and c.drawImageRect(tex(f'mc/item/{n}.png'),skia.Rect.MakeXYWH((-88+i*20)*kk,-8*kk,16*kk,16*kk),NEAR)
-            on=1 if t>.8 else 0
-            if on: c.drawImageRect(tex('mc/item/oak_boat.png'),skia.Rect.MakeXYWH((-88+80)*kk,-8*kk,16*kk,16*kk),NEAR);c.drawCircle(0*kk,0,18*kk*lerp(1.5,1,out(seg(t,.8,1.2))),paint(RED,out(seg(t,.8,1)),w=8))
-            c.restore();text(c,'the boat, before it was picked up' if s.seed%2==0 else 'one slot, drawn in two places',W/2,H*.76,'heavy',46,INK,out(seg(t,.9,1.5)),.5,sh=10)
+            on=1 if t>.8 or two else 0
+            if on: c.drawImageRect(tex('mc/item/oak_boat.png'),skia.Rect.MakeXYWH((-88+80)*kk,-8*kk,16*kk,16*kk),NEAR);red(kk,0,0,1.1 if two else .8)
+            c.restore();text(c,'the same boat, in two places at once' if two else 'the boat, already in the hotbar',W/2,890 if two else H*.76,'heavy',46,INK,out(seg(t,.9,1.5)),.5,sh=10)
         text(c,'Reconstruction, built with the game’s textures',102,1012,'sans',21,INK,.8,tr=1,sh=5);c.drawRect(skia.Rect.MakeXYWH(84,993,4,22),paint(AMB))
 class FRAMES(Shot):
     look='case'
