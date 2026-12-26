@@ -277,7 +277,7 @@ def mem():
     try: return int(open('/proc/self/statm').read().split()[1])*4096
     except OSError: return 0                                                # not Linux: there is memory enough, or the starter begins again
 # in the middle of a scene the film may look away for a few words: from, to, picture (plain cuts; the scene goes on underneath)
-AWAY=[(312.36,316.44,'w183'),(320.74,325.10,'w241'),(544.30,548.60,'w155')]
+AWAY=[(312.36,316.44,'w183'),(320.74,325.10,'w241'),(544.30,548.60,'w155'),(581.46,584.60,'w120'),(925.74,929.60,'w240'),(1090.15,1094.92,'w194'),(1462.55,1466.40,'w212'),(1698.98,1701.25,'w303')]
 def away(g,S,q):
     L=[z for z in AWAY if q['a']-.3<=z[0]<q['e']]
     if not L: return S
