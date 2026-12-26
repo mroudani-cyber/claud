@@ -1,0 +1,12 @@
+# Sources
+- far: Wikipedia "Far Lands or Bust"; GamesRadar, October 2025
+- hero: Wikipedia "Herobrine"; PC Gamer, July 2024 (lost stream found)
+- pig: minecraft.net "Meet the Creeper"
+- poem: Julian Gough's own post, December 2022; Notch's tweet of 16 October 2011
+- alpha: PC Gamer, June 2021; Omniarchive
+- title: PC Gamer and GamesRadar, July 2020. Seed 2151901553968352745, X 61.48 Y 75 Z -68.73, Beta 1.7.3. The view in the film is our own model.
+- aut: Wikipedia "Autcraft"; PC Gamer
+- phil: PC Gamer, April 2019; BBC News
+- pot: Hypixel SkyBlock wiki; TV Tropes "Great Potato War" (totals are approximate)
+- red: minecraft.net; PCWorld; PC Gamer (CHUNGUS 2 by sammyuri with Uwerta and StackDoubleFlow)
+- match: ../matchbox/EVIDENCE.md rows 6, 8, 12, 13

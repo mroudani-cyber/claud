@@ -12,9 +12,16 @@ def nobreath(a,sr):
         j=i
         while j<n and not V[j]: j+=1
         if j-i>=14:                                                    # a gap with no voice in it, longer than any consonant
-            s,e=(i+7 if i else 0),(j-8 if j<n else n);loud=(db>ref-19)&(hf>.30)            # a clear s, f or t is kept
+            s,e=(i+7 if i else 0),(j-8 if j<n else n);loud=(db>ref-19)|((db>ref-24)&(hf>.30))            # anything loud is speech (ch, s, f, a creaky end); breaths are quiet and long
             while s<e and loud[s]: s+=1
             while e>s and loud[e-1]: e-=1
+            m=s
+            while m<e:                                                 # a short soft burst next to a word is the end or start of a t, k, p or g, not a breath
+                if db[m]<=ref-36: m+=1;continue
+                q=m
+                while q<e and db[q]>ref-36: q+=1
+                if q-m<=11 and (m-i<=26 or j-q<=16) and i: loud[max(s,m-1):q+2]=True
+                m=q
             for k in range(s,e):
                 if not loud[max(0,k-2):k+3].any(): g[k]=0
             cut+=int((g[s:e]==0).sum())

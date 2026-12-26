@@ -17,7 +17,7 @@ L=[
 ('pig5','So he made it green, and gave it that face. Every creeper you have ever seen is a broken pig.'),
 ('poem1','This guy wrote the ending of Minecraft, and he says he never sold it.'),
 ('poem2','The game was a month from release, and it had no ending. So Notch asked for a writer on Twitter, and people sent him Julian Gough.'),
-('poem3','He wrote the poem you see after you kill the dragon. He says they paid him twenty thousand euros.'),
+('poem3','He wrote the poem you see when you beat the dragon. He says they paid him twenty thousand euros.'),
 ('poem4','But the contract came later, when the poem was already in the game. And he never signed it.'),
 ('poem5','So in 2022, he gave it away. Anybody can use it now, for free.'),
 ('alpha1','You could download this version of Minecraft for three and a half hours. Then nobody could find it for almost eleven years.'),
@@ -50,11 +50,16 @@ L=[
 ('red3','It does one step per second. Your phone does billions.'),
 ('red4','Then two other builders joined in, and they gave it a screen, a controller, and a small Minecraft in 3D.'),
 ('red5','But it\'s too slow to play. So they run the server thousands of times faster. And then you can really play it.'),
+('match1','Everybody in this Minecraft game has the same skin. And one of these three is the killer.'),
+('match2','It\'s the Matchbox video from Wifies. Every player gets one arrow for the whole game, and the killer already fired theirs.'),
+('match3','So Gecko tells the other two to load their crossbows. The player on the left loads. The player on the right doesn\'t.'),
+('match4','Less than two minutes later, the game is over. And the video never says who was standing on the right.'),
+('match5','I followed that one player through every round. The full video is on my channel.'),
 ]
-SAY=[('Philza','Philzah'),('sammyuri','Sammy Yuri'),('im a squid kid','I\'m a squid kid'),('Gough','Goff'),('Hypixel','High pixel'),('Alpha 1.1.1','Alpha one point one point one'),('3D','three D'),('USB','U S B')]
+SAY=[('Wifies','Wi-fies'),('Philza','Philzah'),('sammyuri','Sammy Yuri'),('im a squid kid','I\'m a squid kid'),('Gough','Goff'),('Herobrine','Hero-Bryne'),('Hypixel','High pixel'),('Alpha 1.1.1','Alpha one point one point one'),('3D','three D'),('USB','U S B')]
 def spoken(s):
     for a,b in SAY: s=s.replace(a,b)
     return s
-IDS=['far','hero','pig','poem','alpha','title','aut','phil','pot','red']
+IDS=['far','hero','pig','poem','alpha','title','aut','phil','pot','red','match']
 if __name__=='__main__':
     for k in IDS: print(k,sum(len(t.split()) for i,t in L if i.startswith(k)),end='  ')
