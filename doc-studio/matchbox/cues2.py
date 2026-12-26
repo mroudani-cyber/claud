@@ -1,6 +1,6 @@
 """when every line of the later parts starts and ends.  a part is a list of (name, pause before it, …):
 ('f1',.8)  a whole line · ('f3a',.5,'f3',None,'round')  a line from after one word up to and with another · ('=knife',.4)  somebody else's voice"""
-import json,wave,re;from pathlib import Path;from script2 import L
+import json,wave,re,difflib,numpy as np;from pathlib import Path;from script2 import L
 H=Path(__file__).resolve().parent;V=H/'out/vo';W2='wifies2.mp4';TXT=dict(L)
 QUOTE=dict(                      # file, from, to, picture (clip folder and where in it the quote starts)
  knife=(W2,238.15,242.45,'knife',2.15),rules1=('rules.mp4',72.75,74.05+1.25,'rules1',1.75),dframe=(W2,782.35,789.75,'dframe',.35),dback=(W2,735.05,740.75,'dback',1.05),
@@ -20,11 +20,24 @@ def length(k):
     f=V/f'{k}.wav'
     if k in _w and f.exists(): x=wave.open(str(f));return x.getnframes()/x.getframerate()
     return len(TXT[k])/14.6+.35
+_sd={}
 def said(k):
-    if k in _w: return [(nz(w),a,b) for w,a,b in _w[k]]
-    T=TXT[k];n=length(k)/len(T);o=[];i=0
-    for w in T.split(' '): o.append((nz(w),i*n,(i+len(w))*n));i+=len(w)+1
-    return o
+    """the script's own words with the times they were spoken; a word the listener misheard gets its time from its neighbours"""
+    if k in _sd: return _sd[k]
+    T=[nz(w) for w in TXT[k].split(' ')];n=length(k)/len(TXT[k])
+    if k not in _w:
+        o=[];i=0
+        for w in TXT[k].split(' '): o.append((nz(w),i*n,(i+len(w))*n));i+=len(w)+1
+        return o
+    H_=[(nz(w),x,y) for w,x,y in _w[k]];ot=[None]*len(T);j0=i0=0
+    B=difflib.SequenceMatcher(None,T,[h[0] for h in H_],autojunk=False).get_matching_blocks()
+    for i,j,m in B:
+        if i>i0:                                                       # words between two sure ones share the time between them, by length
+            ta=H_[j0][1] if j>j0 else (H_[j0-1][2] if j0 else 0.);tb=H_[j-1][2] if j>j0 else (H_[j][1] if j<len(H_) else H_[-1][2]);q=np.cumsum([0]+[len(w)+1 for w in T[i0:i]]);q=ta+(tb-ta)*q/q[-1]
+            for x in range(i0,i): ot[x]=(T[x],float(q[x-i0]),float(q[x-i0+1]))
+        for x in range(m): ot[i+x]=(T[i+x],H_[j+x][1],H_[j+x][2])
+        i0,j0=i+m,j+m
+    _sd[k]=ot;return ot
 def bounds(e):
     """a part of a line: from the middle of the pause before it to the middle of the pause after it"""
     k,w0,w1=e[2:];S=said(k);a,b=0.,length(k)

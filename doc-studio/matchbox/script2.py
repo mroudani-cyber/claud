@@ -81,7 +81,7 @@ L=[
 ('q9',"Then Dice explains to the others why the plan is safe. The Spark can't mark anyone, because if they don't mark Gecko, he can just save whoever they mark."),
 ('q10',"There is one exception in that sentence. If they don't mark Gecko."),
 ('q11','Three players are left. One more death puts the Spark in the last two, and that is the end of the game. It only has to be the medic.'),
-('q12','There is a fair answer to this. Snake read the same messages, and agreed to the same plan. And a few messages after the claim, Gecko writes, lol, just kidding, with a question mark. So even the claim is not certain.'),
+('q12','There is a fair answer to this. Snake read the same messages, and agreed to the same plan. And a few messages after the claim, Gecko writes, lol, J J K, with a question mark. That can be read as just kidding. So even the claim is not certain.'),
 ('q13','But of the two suspects, only one had already explained why this was a mistake. Wifies reads these lines out in both rounds, and never puts them next to each other.'),
 ('j11','The last thing left to agree on is the crossbow. Snake asks what happens after they load it. Dice adds three words. Or I do.'),
 # round six

@@ -22,7 +22,7 @@ def panel(g,tx,c,w,yaw,z=1.,mul=1.,rim=.05):
     """a picture w blocks wide, 16:9, that unfolds from its middle (z: 0 → 1); c = its middle"""
     if z<=0: return []
     ux=np.array([math.cos(yaw),math.sin(yaw),0]);n=np.array([math.sin(yaw),-math.cos(yaw),0]);h=w*9/16;zz=max(z,.004);c=np.array(c,float)
-    return [dict(kind=0,o=c-n*.03,x=ux*(w/2+rim),y=np.array([0,0,h/2*zz+rim]),tex=flat1(g,(225,225,225)),gain=0.,back=.55,a=1.),dict(kind=4,o=c,x=ux*w/2,y=np.array([0,0,h/2*zz]),tex=tx,uv=(0,0,1,1),mul=(mul,)*3)]
+    return [dict(kind=0,o=c-n*max(.03,.012*w),x=ux*(w/2+rim),y=np.array([0,0,h/2*zz+rim]),tex=flat1(g,(225,225,225)),gain=0.,back=.55,a=1.),dict(kind=4,o=c,x=ux*w/2,y=np.array([0,0,h/2*zz]),tex=tx,uv=(0,0,1,1),mul=(mul,)*3)]
 def held(png,at,yaw,J,side='ra',k=.62,spin=0.,off=(0,-.18,.02),flat=False):
     """thing in the fist; its diagonal points forward, away from the player"""
     A=AC.rot(*J.get(side,(0,0,0)));Y=AC.rot(0,0,yaw);p=hand(at,yaw,J,side)

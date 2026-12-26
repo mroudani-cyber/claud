@@ -36,8 +36,44 @@ class Shift:
     def __init__(s,p,o): s.p,s.o=p,np.array(o,float)
     def at(s,t): a=s.p.at(t).copy();a[:3]+=s.o;a[3:6]+=s.o;return a
     view=Path3.view
+_c={}
+def chattex(g,name):
+    k=(id(g),name)
+    if k not in _c:
+        a=INV[cv2.imread(str(M_/'out/chat'/f'{name}.png'))[...,::-1]];q=g.x.texture((a.shape[1],a.shape[0]),4,np.ascontiguousarray(np.dstack([a,np.ones(a.shape[:2]+(1,),np.float32)]).astype(np.float16)).tobytes(),dtype='f2');q.repeat_x=q.repeat_y=False;q.build_mipmaps();q.filter=(R3.mg.LINEAR_MIPMAP_LINEAR,R3.mg.LINEAR);q.anisotropy=8.;_c[k]=(q,a.shape[0]/a.shape[1])
+    return _c[k]
+def chatat(g,w,name,c,wd,e,t,t0,t1,caption='',yaw=None,size=.034):
+    """the original chat line, on its own card; unfolds from the left"""
+    if not t0-.05<t<t1: return []
+    tx,r=chattex(g,name);c=np.array(c,float);y=toward(c,e) if yaw is None else yaw;z=max(.004,out(seg(t,t0,t0+.7),4)*(1-smooth(seg(t,t1-.4,t1-.03))));ux=np.array([math.cos(y),math.sin(y),0]);n=np.array([math.sin(y),-math.cos(y),0]);h=wd*r;L=c-ux*wd/2;m=L+ux*wd*z/2
+    I=[dict(kind=0,o=m-n*.03,x=ux*(wd*z/2+.045),y=np.array([0,0,h/2+.045]),tex=flat1(g,(225,225,225)),gain=0.,back=.55,a=1.),dict(kind=4,o=m,x=ux*wd*z/2,y=np.array([0,0,h/2]),tex=tx,uv=(0,0,float(z),1),mul=(1.,)*3)]
+    if caption: I+=words(g,caption,L-np.array([0,0,h/2+size*wd*1.9])+n*.02,size*wd,min(t-t0-.6,(t1-.45-t)*2),'ui',yaw=y,expo=w.x,gap=.008,dur=.4,mode='near',align=-.5)
+    return I
+def along(P,q):
+    """where somebody is on a path, q 0 → 1, and which way they look"""
+    P=[np.array(p,float) for p in P];d=np.array([np.linalg.norm(b-a) for a,b in zip(P,P[1:])]);s=clamp(q,0,1)*d.sum()
+    for i,x in enumerate(d):
+        if s<=x or i==len(d)-1: v=P[i+1]-P[i];return P[i]+v*min(1,s/max(x,1e-6)),math.atan2(v[0],-v[1])
+        s-=x
+def trail(g,P,q,col=WHI,wd=.35,k=1.,z=.06,q0=0.):
+    P=[np.array(p,float) for p in P];d=np.array([np.linalg.norm(b-a) for a,b in zip(P,P[1:])]);T=d.sum();a,b=clamp(q0,0,1)*T,clamp(q,0,1)*T;I=[];s=0
+    for i,x in enumerate(d):
+        u,v=max(a,s),min(b,s+x)
+        if v>u+1e-3: e=(P[i+1]-P[i])/x;A,B=P[i]+e*(u-s),P[i]+e*(v-s);I+=bar(g,(A+B)/2+[0,0,z],v-u+wd,wd,col,k,yaw=math.atan2(e[1],e[0]))
+        s+=x
+    return I
+def flash(t,t0,k=5.): return math.exp(-k*max(0,t-t0))*(t>=t0)
+def cutin(f,t,t0,n=.18): return f*(1-smooth(seg(t,t0-n,t0))) if t<t0 else f*smooth(seg(t,t0,t0+n*1.4))
 GROUP={}
-def keys(*K,soft=.13): return Path3(list(K),soft)
+def keys(*K,soft=.13):
+    """camera stops in the order written; two stops that fall on top of each other are pulled .4 s apart (and named when the file is checked)"""
+    o=[]
+    for i,k in enumerate(K):
+        if o and k[0]<o[-1][0]+.3:
+            if '-v' in sys.argv: print(f'stop {i} at {k[0]:.2f}, before it {o[-1][0]:.2f}')
+            k=(o[-1][0]+.4,*k[1:])
+        o.append(k)
+    return Path3(o,soft)
 # ───────────── finished pieces: ten seconds each, joined without a second encode
 ENC=['-vf','scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p','-c:v','libx264','-preset','veryfast','-crf','22','-maxrate','11M','-bufsize','22M','-g','48','-threads','1','-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-video_track_timescale','12288']
 N_=240
@@ -58,7 +94,12 @@ def _one(T):
 def main(frame,part,END):
     """sheet t0 t1 n OUT [workers] | render [workers] | patch t0 t1 … (throws those pieces away, then render)"""
     global _F;_F=frame;v=sys.argv
-    if v[1]=='sheet':
+    if v[1]=='at':                                                             # at OUT t t t …
+        T=[float(x) for x in v[3:]]
+        with mp.get_context('fork').Pool(3) as p: I=[b for _,b in sorted(sum(p.map(_one,[T[i::3] for i in range(3)]),[]),key=lambda q:q[0])]
+        while len(I)%4: I.append(I[0]*0)
+        cv2.imwrite(v[2],np.vstack([np.hstack(I[i:i+4]) for i in range(0,len(I),4)]))
+    elif v[1]=='sheet':
         NW=int(v[6]) if len(v)>6 else 2;T=np.linspace(float(v[2]),float(v[3]),int(v[4]))
         with mp.get_context('fork').Pool(NW) as p: I=[b for _,b in sorted(sum(p.map(_one,[T[i::NW] for i in range(NW)]),[]),key=lambda q:q[0])]
         while len(I)%4: I.append(I[0]*0)
