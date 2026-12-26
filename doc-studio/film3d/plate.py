@@ -8,7 +8,7 @@ def E(u,a=2.2,b=2.7): u=clamp(u);return 0. if u<=0 else 1. if u>=1 else u**a/(u*
 # what the eye should see → what the film curve needs to get there
 _x=np.linspace(0,1,4096);_o=np.maximum.accumulate(R3.CUR.ravel()[:4096] if R3.CUR.ndim==1 else R3.CUR[:,0]);LIN=(np.interp((lambda v:v*.72+.28*v*v*(3-2*v))(np.arange(256)/255.)**1.10*.97,_o+np.arange(4096)*1e-9,_x)**2.2*8).astype(np.float32)
 WEB=H_/'assets/web'
-CROP={'3y7FBN-NuAc_3':(.10,.07,.86,.79),'BAa4u4B2Gjg_1':(.03,0,.93,.90),'3y7FBN-NuAc_2':(0,0,1,.765),'w394':(.06,0,.94,.86),'w321':(.09,0,.91,.82)}                                              # parts of a picture that would raise questions stay out
+CROP={'LNsxw4VRTgQ_1':(.06,.12,.94,1),'3y7FBN-NuAc_3':(.10,.07,.86,.79),'BAa4u4B2Gjg_1':(.03,0,.93,.90),'3y7FBN-NuAc_2':(0,0,1,.765),'w394':(.06,0,.94,.86),'w321':(.09,0,.91,.82)}                                              # parts of a picture that would raise questions stay out
 @functools.lru_cache(8)
 def load(n):
     """a picture and how far away things in it roughly are.  The distances are smoothed until nothing in them has an edge: the picture sways like a real space, and no outline is ever cut, doubled or painted over"""

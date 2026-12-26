@@ -203,13 +203,15 @@ class Food3(Thing):
         f=a[1][...,3:]/255;b=a[0].copy();b[...,:3]=b[...,:3]*(1-f)+a[1][...,:3]*f;b[...,3]=np.maximum(b[...,3],a[1][...,3]);s.im=s.T(b.astype(np.uint8));W_=s.fw;s.k=W_/10*1.0;s.px=s.k/9
         s.lift=(max(s.k*.75,1.0)-s.P[2] if s.sc.floor else 0);s.DJ=c.DJ;S=np.zeros((13*300,190,4),np.uint8);S[...,:3]=(246,241,230)[::-1]
         for i,ch in enumerate('0123456789:.,'): a_,ox,oy,ad=K.word(ch,'mcb',224);x=int(95-ad/2+ox);y=int(i*300+235+oy);S[y:y+a_.shape[0],max(0,x):x+a_.shape[1],3]=a_[:,max(0,-x):]*255
-        s.dg=s.T(S);l={'clock':'time since the game was launched','ticks':'this number decides every shake','repeat':'same seed, same shake','decode':'only one time fits this pattern'}.get(m);s.lb=None
+        s.dg=s.T(S);l={'clock':'time since the game was launched','ticks':'this number decides every shake','repeat':'same seed, same shake','decode':'only one time fits this pattern'}.get(m);s.lb=None;s.n0=0
+        if m=='decode' and s.o.seed in s.SAY: l,s.n0=s.SAY[s.o.seed]
         if l: a_,_,_,ad=K.word(l,'italic',120,.01);s.lb=(s.T(K.solid(a_,0xFFF6F1E6)),a_.shape[1]*W_/2100,a_.shape[0]*W_/2100)
         if m=='decode': s.src=c.src;s.ar=[s.T(K.solid(K.word(ch,'poster',300)[0],col)) for ch,col in(('+',0xFFF6F1E6),('–',0xFFF6F1E6),('0',0xFFF6F1E6))]
         if m in('clock','ticks','decode'): s.lift+=W_*.17;s.lift=max(s.lift,W_*(.46 if m=='ticks' else .40)+s.sc.zf+.2-s.P[2]) if s.sc.floor else s.lift;s.pose(0,0,s.lift-W_*(.175 if m=='ticks' else .13),W_*(1.42 if W_<s.st['w'] else 1.16),10,3,-1.2,.10)
         elif m=='macro': s.pose(0,-W_*.12,s.lift,W_*.70,16,3,-1.5,.08)
         elif m=='repeat': s.lift+=s.k*.9;s.pose(0,0,s.lift-s.k*.9,W_*1.2,10,3,-1.4)
         else: s.pose(0,0,s.lift,W_*1.18,-11,3,1.4)
+    SAY={193:('a new moment, a new pattern',2),195:('the pattern gives the game clock',5),202:('two readings in a row fit only one time',3)}      # not the same reading three times
     BG=['day_2','desert_2','snow_6','mesa_7','theend_0','night_5','desert_6','day_5','snow_4','mesa_3','theend_4']
     def back(s):
         """the bar lies over the game, as it does for the player: a world behind it, out of focus"""
@@ -230,7 +232,7 @@ class Food3(Thing):
             if s.bg: I.append(s.quad(s.bg,0,0,s.st['w']*1.02,s.st['h']*1.02,.004,kind=2,gain=.95,pr=-3,keep=1,a=clamp((t+.5)/.4)))
         tk=int(O.fulltick(max(0,t),every=.34 if m=='jitter' else .5));W_=s.fw;code=None
         if m=='repeat': n=int(max(0,t)/.75);ph=(max(0,t)/.75)%1;q=(94733//49+n%4)*49;of=[{'+':-1,'0':0,'-':1}[v] for v in C.jolt(q)[::-1]] if ph<.6 else [0]*10;rows=[0,-s.k*1.7]
-        elif m=='decode': pr_=max(2.6,s.d/max(1,int(s.d/2.6))+.6);n=int(max(0,t)/pr_)%8;j=s.DJ[n*7+3];ph=max(0,t)%pr_;code=j['joltCode'][3:];of=[{'+':-1,'0':0,'-':1}[v] for v in code[::-1]];rows=[0]
+        elif m=='decode': pr_=max(2.6,s.d/max(1,int(s.d/2.6))+.6);n=int(max(0,t)/pr_)%8;j=s.DJ[((n+s.n0)*7+3)%len(s.DJ)];ph=max(0,t)%pr_;code=j['joltCode'][3:];of=[{'+':-1,'0':0,'-':1}[v] for v in code[::-1]];rows=[0]
         else: of=O.offs(tk,16);rows=[0]
         dim=clamp(1-(t/s.d*1.5-.5)) if m=='last' else 1.
         for y in rows:
