@@ -347,7 +347,7 @@ def stamp(c,txt,x,y,col,t,al=1,w=560,rot=-3):
     if u<=0: return
     a,ox,oy,ad=word(txt,'caps',88,.03);k=min(1,(w-60)/ad);z=(1.55-.55*u*u)*k;im,_,_,_,sh=line_img(txt,'caps',88,col,.03,1);c.save();c.translate(x-(ad*k/2+30)*(1 if al==1 else 0),y);c.rotate(rot);c.scale(z,z);q=skia.Paint(Alphaf=.92*u,BlendMode=MULT);c.drawImageRect(im,R_(-ad/2+ox,30+oy,sh[1],sh[0]),SMP,q);c.drawRoundRect(R_(-ad/2-26,-52,ad+52,102),12,12,paint(col,.88*u,w=8,mode=MULT));c.restore()
 class Score(Card):
-    def setup(s): o=s.o;s.L=O.SC if o.k in(0,4,5,6,7,8) else O.SC[:2];s.w=1760;s.h=250+len(s.L)*128;r=s.r.uniform(-1.5,1.5);y=(-s.h/2+190+(o.h if o.h is not None else 0)*128+40);s.poses=[(0,0,0,min(1.02,H*.92/s.h),r)]+([(.06,120,y*.55,1.12,0)] if o.h is not None else [])
+    def setup(s): o=s.o;s.L=O.SC if o.k in(0,4,5,6,7,8) else O.SC[:2];s.w=1760;s.h=250+len(s.L)*128;r=s.r.uniform(-1.5,1.5);y=(-s.h/2+190+(o.h if o.h is not None else 0)*128+40);s.poses=[(0,0,0,min(1.02,H*.92/s.h),r)]+([(.06,0,y*.12,.97,0)] if o.h is not None else [])
     def bake(s,c):
         put(c,paper(s.w+110,s.h+80,'d9b777',s.sd,tx='Paper001'),16,-6,20,.6,rot=.6);put(c,paper(s.w,s.h,'f7f1e3',s.sd+1),0,14,10,.45);tx(c,'WHAT WE KNOW SO FAR',-s.w/2+70,-s.h/2+138,'poster',112,INK_,worn=1);c.drawLine(-s.w/2+70,-s.h/2+172,s.w/2-70,-s.h/2+172,paint(INK_,.8,w=5))
         for i,(a,_,_) in enumerate(s.L): y=-s.h/2+262+i*128;c.drawRect(R_(-s.w/2+70,y-40,44,44),paint(INK_,.8,w=4));tx(c,a,-s.w/2+146,y,'typed',56,INK_);c.drawLine(-s.w/2+70,y+46,s.w/2-70,y+46,paint(0xFF7FA3BE,.6,w=2))
@@ -360,7 +360,7 @@ O_RED=O.SC[0][2]
 class Two(Card):
     def setup(s): s.w,s.h=1840,940;n=s.o.n;r=s.r.uniform(-1.5,1.5);s.poses=[(0,-430,0,1.16,r)] if n<2 else [(0,-300,0,1.06,r)] if n==2 else [(0,430,0,1.14,r)] if n==3 else [(0,0,0,1.0,r)]
     def bake(s,c):
-        for j,x in enumerate((-470,470)): put(c,paper(860,900,['f4e4d2','e6f0d8'][j],s.sd+j,torn=16),x,0,20,.6,rot=[-1.2,1][j]);tx(c,['2020','2026'][j],x,-220,'poster',250,INK_,.5,worn=1)
+        for j,x in enumerate((-470,470)): put(c,paper(860,900,['f4e4d2','e6f0d8'][j],s.sd+j,torn=16),x,0,20,.6,rot=[-1.2,1][j]);tx(c,['2020','2026'][j],x,-196,'poster',188,INK_,.5,worn=1)
     def live(s,c,t,d):
         n=s.o.n;A=[s.o.A2,[s.o.B2[0],'IT WAS A SCREENSHOT MOD',s.o.B2[1]]]
         for j,x in enumerate((-470,470)):
