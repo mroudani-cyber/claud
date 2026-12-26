@@ -3,3 +3,5 @@ out/
 package-lock.json
 __pycache__/
 footage/
+shorts10/assets/
+shorts10/out/
