@@ -16,13 +16,13 @@ class Set:
         s.lamp=S.light('SPOT',(-.62,.32,DZ+.78),46*warm,(1,.74,.48),.05,to=(.10,.18,DZ),spot=1.9,blend=.8);s.pic=S.light('AREA',(0,.95,3.0),34*warm,(1,.80,.58),1.6,to=(0,BY,1.55),sy=.3);s.fill=S.light('AREA',(3.2,-1.6,2.6),26,(.45,.62,1.),1.8,to=(0,1,1.));s.glow=S.light('AREA',(TV[0],TV[1]-.32,TV[2]+.36),0,(.55,.75,1.),.45,to=(TV[0],-1,1.))
         s.bd=S.link(bpy.data.objects.new('board',None));s.bd.location=(0,BY-.016,BZ);s.bd.rotation_euler=(PI/2,0,0);s.ds=S.link(bpy.data.objects.new('desk',None));s.ds.location=(0,.30,DZ+.002)
         s.sc=S.link(bpy.data.objects.new('screen',None));s.sc.location=(TV[0]-.0,TV[1]-.171,TV[2]+.36);s.sc.rotation_euler=(PI/2,0,0);S.pinm=None
-    def put(s,png,x,y,w=None,at=None,rot=0.,z=.0,a=0.,b=None,ink=False,how='x',px=P.D,shine=0.,ret=False,parent=None):
+    def put(s,png,x,y,w=None,at=None,rot=0.,z=.0,a=0.,b=None,ink=False,how='x',px=P.D,shine=0.,ret=False,parent=None,curl=1.):
         if 'marker' in str(png): how='mul'
         """a picture on the board ('b'), the desk ('d') or the screen ('s'). ink: it is written from a to b; else it is laid down at a"""
         from PIL import Image
         k=str(png);W,H_=Image.open(k).size;w=w or W/px;h=w*H_/W;m,val=inkmat(k,how,shine);base={'b':s.bd,'d':s.ds,'s':s.sc}[at or s.at];n=1 if ink or at=='s' or shine else 12;me=bpy.data.meshes.new('p');V=[];U=[];F=[]
         for j in range(n+1):
-            for i in range(n+1): u,v=i/n,j/n;V.append(((u-.5)*w,(v-.5)*h,0 if n==1 else .010*w/.3*((u-.5)**2*(v-.5)**2*16)**1.2+.0016));U.append((u,v))
+            for i in range(n+1): u,v=i/n,j/n;V.append(((u-.5)*w,(v-.5)*h,0 if n==1 else .010*curl*w/.3*((u-.5)**2*(v-.5)**2*16)**1.2+.0016));U.append((u,v))
         for j in range(n):
             for i in range(n): q=j*(n+1)+i;F.append((q,q+1,q+n+2,q+n+1))
         me.from_pydata(V,[],F);uv=me.uv_layers.new().data

@@ -46,18 +46,19 @@ def shot_f(s,t):
         s.lamp.data.energy=20;path(t,(-1,(-1.10,.50,1.15,.25,-.10),'b',38),(at('f1','program',0,-.1),(-1.10,.50,.86,.18,-.10),'b',38),(at('f1','message',0,-.3),(-.37,.55,.95,-.20,.02),'b',38),(f-.05,(-.36,.55,.80,-.12,.02),'b',38),(f+1.3,(.0,.06,2.45,.06,-.03),'b',38),(at('f2','six'),(-.45,.02,1.75,-.10,-.08),'b',38),(at('f2','divides',0,-.3),(.40,-.05,1.80,.10,-.06),'b',38),(at('f2','divides',0,.9),(.0,-.32,2.55,.04,.05),'b',38),(g+1.2,(.0,-.34,2.35,.0,.02),'b',38),(at('f3','three'),(.02,-.46,1.32,.06,.0),'b',38),(at('f3','idea',0,.6),(.31,-.49,1.10,.12,.03),'b',38),(h,(.31,-.49,.98,.10,.02),'b',38))
     else: s.lamp.data.energy=46;path(t,(h,(-.33,-.02,.86,.05,-.55),'d',38),(at('f4','million',0,.2),(-.35,-.03,.74,.0,-.45),'d',38),(at('f4','Four',0,-.55),(-.35,-.03,.70,.0,-.45),'d',38),(at('f4','Four',0,.25),(.36,-.02,.80,.04,-.40),'d',38),(END['f'],(.37,-.02,.68,.02,-.28),'d',38))
 # ---------------------------------------------------------------- b: a click, and the repair
+OX=-.08
 def bk(n): return P.tex(n,16)
 def make_b():
     s=Set();s.at='s';A=lambda w,n=0,d=0.:at('b1',w,n,d);SC=1.35;e=.0
-    for n,(x,y) in enumerate([(i,j) for i in range(-3,4) for j in range(-2,3)]):                       # the wall of blocks on the television
+    for n,(x,y) in enumerate([(i,j) for i in range(-2,3) for j in range(-1,2)]):                       # the wall of blocks on the television
         k='grass_block_side' if y==1 else 'dirt' if y==0 else 'stone' if _hh(x,y)<.8 else 'coal_ore'
-        if y<2: s.put(bk(k),-.0+x*.088,y*.088-.05,w=.088,a=-1,shine=1.0,z=.002)
-    s.put(P.flat((118,164,226)),0,.12,w=.62,a=-1,shine=.8,z=.0005);s.put(P.game('+',10),0,-.05,w=.030,a=-1,shine=2.,z=.006)
-    s.hit=[s.put(P.line(200,200,((10,10),(190,10),(190,190),(10,190),(10,10)),(12,12,14),12,2,0),0,-.05,w=.098,a=A('click.',0,-.9),shine=.2,z=.005)]
-    s.crack=[s.put(P.tex('destroy_stage_%d'%q,16),0,-.05,w=.088,a=A('click.',0,.1+.11*q),shine=.35,z=.0055) for q in(1,3,5,7)] if (P.MC/'block/destroy_stage_1.png').exists() else []
-    s.scan=s.put(P.scan(),0,0,w=.56,a=-1,shine=.02,z=.009)
+        if y<2: s.put(bk(k),OX+x*.102,y*.102-.034,w=.102,a=-1,shine=1.0,z=.002)
+    s.put(P.flat((118,164,226),50,38),OX,.005,w=.51,a=-1,shine=.8,z=.0005);s.put(P.game('+',10),OX,-.034,w=.030,a=-1,shine=2.,z=.006)
+    s.hit=[s.put(P.line(200,200,((10,10),(190,10),(190,190),(10,190),(10,10)),(12,12,14),12,2,0),OX,-.034,w=.108,a=A('click.',0,-.9),shine=.2,z=.005)]
+    s.crack=[s.put(P.tex('destroy_stage_%d'%q,16),OX,-.034,w=.102,a=A('click.',0,.1+.11*q),shine=.35,z=.0055) for q in(1,3,5,7)] if (P.MC/'block/destroy_stage_1.png').exists() else []
+    s.scan=s.put(P.scan(),OX,.005,w=.51,a=-1,shine=.02,z=.009)
     s.at='d';B=lambda w,n=0,d=0.:at('b1',w,n,d);s.put(P.page(1100,620,((60,54,'YOUR GAME',SN,54,BLUE,'la'),('line',(60,130,1040,130),BLUE,5),(60,180,'Block at',T_,64,INK,'la'),(60,270,'100  64  -230',T_,92,INK,'la'),(60,440,'I am breaking it.',T_,56,INK,'la')),seed=1),-.30,.10,w=.50,rot=.05,a=B('tells',0,-.35))
-    s.put(P.page(1100,620,((60,54,'SERVER',SN,54,RED,'la'),('line',(60,130,1040,130),RED,5),(60,180,'Block at 100  64  -230',T_,56,INK,'la'),(60,290,'It is stone.',T_,104,INK,'la')),tone=(244,240,230),seed=2),.28,-.10,w=.50,rot=-.05,a=B('server',1,-.45),z=.004)
+    s.put(P.page(1100,620,((60,54,'SERVER',SN,54,RED,'la'),('line',(60,130,1040,130),RED,5),(60,180,'Block at 100  64  -230',T_,56,INK,'la'),(60,290,'It is dirt.',T_,104,INK,'la')),tone=(244,240,230),seed=2),.28,-.10,w=.50,rot=-.05,a=B('server',1,-.45),z=.004)
     s.put(P.line(700,300,((20,30),(300,60),(520,140),(660,270)),RED,10,6),.04,.02,w=.26,a=B('answers.',0,-.3),b=B('answers.',0,.4),ink=True,z=.010)
     for i in s.it: i['out']=S_('b4',-.3)
     n0=len(s.it);s.at='b';C=lambda w,n=0,d=0.:at('b4',w,n,d)                                                       # who, and what they were after
@@ -78,7 +79,7 @@ def _hh(x,y): from bricks import _h as h;return h(x,y,3)
 def shot_b(s,t):
     cx,cy=s.cal;q=at('b1','click.');r=at('b1','tells',0,-.35);u=S_('b4',-.3);v=S_('b5',-.3);w=S_('b7',-.3)
     s.glow.data.energy=6 if t<r else 0;s.lamp.data.energy=46 if r<=t<u or v<=t<w else 14
-    if t<r: s.pic.data.energy=8;path(t,(-1,(0,-.02,1.55,.40,.10),'s',38),(q-.5,(0,-.03,.80,.10,.03),'s',38),(r,(0,-.05,.40,.0,.0),'s',38))
+    if t<r: s.pic.data.energy=16;path(t,(-1,(OX,-.02,1.55,.40,.10),'s',38),(q-.5,(OX,-.02,.80,.10,.03),'s',38),(r,(OX,-.034,.40,.0,.0),'s',38))
     elif t<u: path(t,(r,(-.29,.09,.80,-.05,-.62),'d',38),(at('b1','server',1,-.5),(-.28,.08,.76,.0,-.55),'d',38),(at('b1','server',1,.2),(.05,.0,1.14,.05,-.55),'d',38),(u,(.05,.0,1.08,.0,-.48),'d',38))
     elif t<v: s.pic.data.energy=34;path(t,(u,(-.81,.23,1.45,-.12,-.05),'b',38),(at('b4','with',0,.3),(-.78,.20,1.35,-.05,-.03),'b',38),(at('b4','interested',0,.5),(-.02,.14,2.35,.05,-.04),'b',38),(at('b4','would'),(.55,.18,1.30,.06,-.03),'b',38),(v,(.55,.16,1.20,.03,-.02),'b',38))
     elif t<w: path(t,(v,(.0,.0,1.30,.02,-.55),'d',38),(at('b5','already'),(.0,-.04,1.14,.0,-.44),'d',38),(w,(.0,-.05,1.06,.0,-.40),'d',38))
