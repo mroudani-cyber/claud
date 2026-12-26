@@ -1,5 +1,5 @@
 """wv/bin/python pick.py — listens to every take, writes word times, trims silence, keeps the best as out/vo/ID.wav"""
-import json,re,wave,difflib,numpy as np;from pathlib import Path;from faster_whisper import WhisperModel;from script1 import L
+import json,re,wave,difflib,numpy as np;from pathlib import Path;from faster_whisper import WhisperModel;from script1 import L as L1;from script2 import L as L2;L=L1+L2
 V=Path(__file__).resolve().parent/'out/vo';m=WhisperModel('small.en',compute_type='int8',cpu_threads=3);n=lambda s:re.sub('[^a-z0-9]','',s.lower().replace('fifty-one','51').replace('twenty-first','21st').replace('one thousand dollars','1000').replace('$1,000','1000').replace('two','2'))
 W={}
 for i,t in L:
