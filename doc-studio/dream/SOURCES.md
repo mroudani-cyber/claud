@@ -1,34 +1,34 @@
 # Upload kit
 
 ## Title options
-1. Dream Promised "Uncut". The Game Kept a Clock.
-2. The 12 Hours Missing From Dream's "Uncut" Videos
-3. Dream's Hunger Bar Told On Him
+1. Dream's "Uncut" Videos Were Cut. Here's the Proof.
+2. The Dream Investigation: What the Hunger Bar Shows
+3. How the Hunger Bar Exposed Dream's "Uncut" Manhunts
 
 ## Description (paste this)
 
-Dream uploaded three recordings he called uncut and unedited. His food bar was keeping time.
-This is the case against him, and the case for him, in his own words. We also re-checked the evidence ourselves.
+In 2021, Dream uploaded three recordings that he called uncut and unedited. Five years later, a group of people looked at the hunger bar in those videos, and found 46 places where the recording had been cut.
+This video explains how that works, what Dream says about it, and what we still don't know. We also checked the evidence ourselves.
 
 CHAPTERS
-0:00 Cold open
-1:18 The Mask
-3:17 Forty-Two Pearls
-7:45 About Speedrunning
-9:28 The Boat
-11:40 The Clock
-14:22 Forty-Six
-20:26 The Defence
-23:52 What A Clock Can’t See
-26:42 The Score
-28:59 Sources and credits
+0:00 Introduction
+1:30 The Mask
+3:53 Forty-Two Pearls
+8:47 About Speedrunning
+10:46 The Boat
+13:22 The Hunger Bar
+16:17 Forty-Six
+22:08 His Answer
+25:27 What We Don’t Know
+28:31 The Conclusion
+30:48 Sources and credits
 
 WHAT WE CHECKED OURSELVES
-• 4,587 of 4,587 published food-bar readings match Minecraft's own formula. Shift the clock by 1/20 second and none do.
+• 4,587 of 4,587 published hunger bar readings match Minecraft's own formula. If the time is shifted by a twentieth of a second, none of them match.
 • We found the same 46 clock breaks without using anyone's list of cuts.
-• 4 billion simulated fair runs of the 2020 pearl trades: the best got 40. Dream got 42.
-• With a full food bar, one twitch fits a single moment in the first 12 hours about 78% of the time. Two in a row: 99.99%.
-• In Dream's favour: 54 min 26 s of the third recording has no break at all.
+• 4 billion simulated fair runs of the 2020 pearl trades: the luckiest one got 40 pearls. Dream got 42.
+• With a full hunger bar, a single reading fits only one moment in the first 12 hours about 78% of the time. With two readings in a row it is 99.99%.
+• In Dream's favor: 54 min 26 s of the third recording has no break at all.
 We checked the published readings, not every frame of the original recordings.
 
 PLEASE WATCH THE PEOPLE WHO DID THE WORK
@@ -75,4 +75,3 @@ Stills belong to their creators and are shown for commentary and criticism.
 - **Dream was not contacted.** If you can, email him and add any answer to the description.
 - **Second-hand points** (the film says so out loud): the newer recordings scanning clean, scriptline's source-code argument, and Dart Spark's furnace count. We did not re-test those three.
 - **One private allegation is mentioned in a single neutral sentence** (denied, not proven). Keep it neutral in the title, tags and comments too.
-- Thumbnail B is the recommended one. Use YouTube's "Test & compare" with A and C.

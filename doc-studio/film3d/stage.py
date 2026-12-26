@@ -192,7 +192,7 @@ class Food3(Thing):
         f=a[1][...,3:]/255;b=a[0].copy();b[...,:3]=b[...,:3]*(1-f)+a[1][...,:3]*f;b[...,3]=np.maximum(b[...,3],a[1][...,3]);s.im=s.T(b.astype(np.uint8));W_=s.fw;s.k=W_/10*1.0;s.px=s.k/9
         s.lift=(max(s.k*.75,1.0)-s.P[2] if s.sc.floor else 0);s.DJ=c.DJ;S=np.zeros((13*300,190,4),np.uint8);S[...,:3]=(246,241,230)[::-1]
         for i,ch in enumerate('0123456789:.,'): a_,ox,oy,ad=K.word(ch,'mcb',224);x=int(95-ad/2+ox);y=int(i*300+235+oy);S[y:y+a_.shape[0],max(0,x):x+a_.shape[1],3]=a_[:,max(0,-x):]*255
-        s.dg=s.T(S);l={'clock':'time since the game was launched','ticks':'one starting number for every twitch','repeat':'same seed, same shake','decode':'only one clock value fits'}.get(m);s.lb=None
+        s.dg=s.T(S);l={'clock':'time since the game was launched','ticks':'this number decides every shake','repeat':'same seed, same shake','decode':'only one time fits this pattern'}.get(m);s.lb=None
         if l: a_,_,_,ad=K.word(l,'italic',120,.01);s.lb=(s.T(K.solid(a_,0xFFF6F1E6)),a_.shape[1]*W_/2100,a_.shape[0]*W_/2100)
         if m=='decode': s.src=c.src;s.ar=[s.T(K.solid(K.word(ch,'poster',300)[0],col)) for ch,col in(('+',0xFFF6F1E6),('–',0xFFF6F1E6),('0',0xFFF6F1E6))]
         if m in('clock','ticks','decode'): s.lift+=W_*.17;s.lift=max(s.lift,W_*(.46 if m=='ticks' else .40)+s.sc.zf+.2-s.P[2]) if s.sc.floor else s.lift;s.pose(0,0,s.lift-W_*.13,W_*(1.42 if W_<s.st['w'] else 1.16),10,3,-1.2,.10)

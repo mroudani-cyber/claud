@@ -296,7 +296,7 @@ class Food(Card):
                 if q<=0: continue
                 if ch=='0': trace(c,pen_path([(x-34,20),(x+34,18)],i),q,ink,11)
                 else: g=1 if ch=='+' else -1;trace(c,pen_path([(x,20+40*g),(x,20-34*g)],i),q,col,12);trace(c,pen_path([(x-26,20-8*g),(x,20-42*g),(x+26,20-6*g)],i,1),q,col,12)
-            q=out((ph-.95)/.35);tx(c,O.hms(j['uptime']),0,298,'code',146,INK_,.5,q,rot=-1);tx(c,'only one clock value fits   ·   at '+j['timecode'].split('|')[0]+' in the video',0,380,'typed',42,0xFF5b544c,.5,q,rot=-1,fit=1140)
+            q=out((ph-.95)/.35);tx(c,O.hms(j['uptime']),0,298,'code',146,INK_,.5,q,rot=-1);tx(c,'only one time fits this pattern   ·   at '+j['timecode'].split('|')[0]+' in the video',0,380,'typed',42,0xFF5b544c,.5,q,rot=-1,fit=1140)
 # ───────────── luck
 class Trades(Card):
     def setup(s):

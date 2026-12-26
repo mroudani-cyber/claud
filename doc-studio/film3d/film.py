@@ -13,7 +13,7 @@ def plan():
     F,VC,MU,T=DF.plan();S=[dict(a=q['a']/30.,e=q['e']/30.,o=q['s'],beat=q['beat']) for q in F];i=next(k for k,q in enumerate(S) if type(q['o']).__name__=='HUD');t0=S[i]['a'];off=INTRO-t0
     S=S[i:]
     for q in S: q['a']+=off;q['e']+=off
-    VC=[(t+off,k,a,e) for t,k,a,e in VC if t>=t0-.02];MU=[(t+off,n) for t,n in MU if t+off>INTRO];import refs;S=refs.put(S,DF.S if hasattr(DF,'S') else __import__('shots').S);return S,VC,MU,T+off
+    VC=[(t+off,k,a,e) for t,k,a,e in VC if t>=t0-.2];MU=[(t+off,n) for t,n in MU if t+off>INTRO];import refs;S=refs.put(S,DF.S if hasattr(DF,'S') else __import__('shots').S);return S,VC,MU,T+off
 # room → what it is good at, and its places in walking order
 KIND={'H':'cast','S':'pic','W':'cloud','P':'doc','D':'doc','R':'doc','Q':'doc','T':'word','N':'word','Y':'word','X':'chap','Title':'chap','Credits':'roll','V':'vs','CLOCK':'chart','HIST':'chart','GROW':'chart','BARS':'chart','ODDS':'chart','MATCH':'chart','CODE':'chart','MENU':'pic','LAG':'pic','FRAMES':'chart','STREAMS':'doc','SCORE':'doc','TWO':'doc','LINE':'doc','FOLDER':'doc','SEED':'doc','TW':'pic','BARTER':'fall','ITEMS':'fall','Black':'word','HUD':'food','FALL':'sea'}
 def kind(o): return 'food' if type(o).__name__=='HUD' and o.m!='wide' else 'pic' if type(o).__name__=='HUD' else 'pic' if type(o).__name__=='FALL' and o.m=='hotbar' else KIND.get(type(o).__name__,'pic')

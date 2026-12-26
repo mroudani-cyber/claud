@@ -1,49 +1,58 @@
 """captions (srt) + YouTube description, both made from the real timeline"""
 import json,re
-from film import plan,VO,OUT
-from mix import music_names
+import sys
 from pathlib import Path
-F,V,M,T=plan();H=Path(__file__).parent
+H=Path(__file__).resolve().parent;sys.path[:0]=[str(H.parent/'film3d'),str(H.parent/'film'),str(H)]           # run with the GL python: the timeline is the 3-D film's
+import importlib.util as iu
+_s=iu.spec_from_file_location('film3',H.parent/'film3d/film.py');F3=iu.module_from_spec(_s);_s.loader.exec_module(F3);S_,V,M,T=F3.plan();OUT=H.parent/'film3d/out'
+F=[dict(t=q['a'],s=q['o']) for q in S_]
+import score;T_=lambda x:' '.join(w if w in('to','in','with','of') and i else w.capitalize() for i,w in enumerate(re.split('[-_]',x)));mu=lambda f:', '.join(dict.fromkeys(f'“{T_(c[1])}”' for c in score.CUES))
 from script import B
 f=lambda s:f'{int(s//3600):02d}:{int(s//60)%60:02d}:{int(s%60):02d},{int(s%1*1000):03d}'
 # captions: the script's own words (correct spelling), spread over each spoken segment
-beats=[b[0] for b in B if b[0]];segs=[p.strip() for b in beats for p in b.split('|')];assert len(segs)==len(V)
+import voice,difflib
 o=[];n=0
-for (t,k,a,e),x in zip(V,segs):
-    w=x.split();L=[];c=[]
-    for q in w:
-        c.append(q)
-        if len(' '.join(c))>62 or (q[-1] in '.?!' and len(' '.join(c))>22): L.append(' '.join(c));c=[]
-    if c:
-        if L and len(' '.join(c))<14: L[-1]+=' '+' '.join(c)
-        else: L.append(' '.join(c))
-    tot=sum(map(len,L));p=t
-    for l in L: d=(e-a)*len(l)/tot;n+=1;o.append(f'{n}\n{f(p)} --> {f(p+d-.04)}\n{l}\n');p+=d
+IW=json.load(open(H.parent/'intro/assets/vo_words.json'));IT=(H.parent/'intro/line.txt').read_text().split();j=0
+for l in re.findall(r'.{1,58}(?:\s|$)',' '.join(IT)):
+    k=len(l.split());a,e=IW[min(j,len(IW)-1)][1],IW[min(j+k-1,len(IW)-1)][2];j+=k;n+=1;o.append(f'{n}\n{f(a+.1)} --> {f(e+.15)}\n{l.strip()}\n')
+nz=lambda w:re.sub(r'[^a-z0-9]','',w.lower())
+KEY={voice.one(t)[0]:t for t in voice.beats()};P={}
+for t,k,a,e in V: P.setdefault(k,[]).append((t,a,e))
+for k,pc in P.items():
+    w=' '.join(x.strip() for x in KEY[k].split('|')).split();J=json.load(open(F3.DF.VO/f'{k}.json'))['words'];m=difflib.SequenceMatcher(None,[nz(x) for x in w],[nz(x['word']) for x in J],autojunk=False);A=[(-1,pc[0][1]),(len(w),pc[-1][2])]
+    for i,j,z in m.get_matching_blocks(): A+=[(i+q,J[j+q]['start']) for q in range(z)]
+    A=sorted(dict(A).items());ts=[]
+    for i in range(len(w)+1):                                              # the script's own spelling, at the times the words are really said
+        lo=max(x for x in A if x[0]<=i);hi=min(x for x in A if x[0]>=i);v=lo[1] if hi[0]==lo[0] else lo[1]+(hi[1]-lo[1])*(i-lo[0])/(hi[0]-lo[0]);q=max((p for p in pc if p[1]<=v+.12),default=pc[0]);ts.append(q[0]+min(max(v,q[1]),q[2])-q[1])
+    c=[];st=0
+    for i,x in enumerate(w):
+        c.append(x);rest=len(' '.join(w[i+1:]))
+        if i==len(w)-1 or (len(' '.join(c))>54 and rest>12) or (x[-1] in '.?!' and len(' '.join(c))>22) or (x[-1]==',' and len(' '.join(c))>40 and rest>12): n+=1;o.append(f'{n}\n{f(ts[st])} --> {f(max(ts[st]+.4,ts[i+1]-.04))}\n{" ".join(c)}\n');c=[];st=i+1
 (OUT/'captions.srt').write_text('\n'.join(o))
 ch=[(q['t'],q['s'].x.replace('“','').replace('”','').title().replace('’T','’t').replace('Can’T','Can’t')) for q in F if type(q['s']).__name__=='X']
-C='\n'.join(['0:00 Cold open']+[f'{int(t//60)}:{int(t%60):02d} {x}' for t,x in ch]+[f'{int(F[-1]["t"]//60)}:{int(F[-1]["t"]%60):02d} Sources and credits'])
+C='\n'.join(['0:00 Introduction']+[f'{int(t//60)}:{int(t%60):02d} {x}' for t,x in ch]+[f'{int(F[-1]["t"]//60)}:{int(F[-1]["t"]%60):02d} Sources and credits'])
 u=lambda i:f'https://www.youtube.com/watch?v={i}'
 D=f'''# Upload kit
 
 ## Title options
-1. Dream Promised "Uncut". The Game Kept a Clock.
-2. The 12 Hours Missing From Dream's "Uncut" Videos
-3. Dream's Hunger Bar Told On Him
+1. Dream's "Uncut" Videos Were Cut. Here's the Proof.
+2. The Dream Investigation: What the Hunger Bar Shows
+3. How the Hunger Bar Exposed Dream's "Uncut" Manhunts
 
 ## Description (paste this)
 
-Dream uploaded three recordings he called uncut and unedited. His food bar was keeping time.
-This is the case against him, and the case for him, in his own words. We also re-checked the evidence ourselves.
+In 2021, Dream uploaded three recordings that he called uncut and unedited. Five years later, a group of people looked at the hunger bar in those videos, and found 46 places where the recording had been cut.
+This video explains how that works, what Dream says about it, and what we still don't know. We also checked the evidence ourselves.
 
 CHAPTERS
 {C}
 
 WHAT WE CHECKED OURSELVES
-• 4,587 of 4,587 published food-bar readings match Minecraft's own formula. Shift the clock by 1/20 second and none do.
+• 4,587 of 4,587 published hunger bar readings match Minecraft's own formula. If the time is shifted by a twentieth of a second, none of them match.
 • We found the same 46 clock breaks without using anyone's list of cuts.
-• 4 billion simulated fair runs of the 2020 pearl trades: the best got 40. Dream got 42.
-• With a full food bar, one twitch fits a single moment in the first 12 hours about 78% of the time. Two in a row: 99.99%.
-• In Dream's favour: 54 min 26 s of the third recording has no break at all.
+• 4 billion simulated fair runs of the 2020 pearl trades: the luckiest one got 40 pearls. Dream got 42.
+• With a full hunger bar, a single reading fits only one moment in the first 12 hours about 78% of the time. With two readings in a row it is 99.99%.
+• In Dream's favor: 54 min 26 s of the third recording has no break at all.
 We checked the published readings, not every frame of the original recordings.
 
 PLEASE WATCH THE PEOPLE WHO DID THE WORK
@@ -77,7 +86,7 @@ jolt-scan project notes: https://github.com/KillerKingSolo/jolt-scan
 PC Gamer · Dexerto · Happy Mag · Screen Rant · Wikipedia · Guinness World Records
 
 MUSIC
-“Signal to Noise”, “Emergent”, “Vanguard”, “Discovery”, “Catalyst”, “Convergence”, “The Vision”, “Nightfall”, “Tears in Rain”, “Machina”, “Resonance”, “Intervention”, “The Long Dark”, “I Walk with Ghosts”, “Phase Shift”, “Simulacra”, “Computations”, “Passage of Time”, “Decoherence”, “Aphelion” by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au
+{mu(0)} by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au
 “The Complex” by Kevin MacLeod (incompetech.com)
 Licensed under Creative Commons: By Attribution 4.0 https://creativecommons.org/licenses/by/4.0/
 
@@ -90,6 +99,5 @@ Stills belong to their creators and are shown for commentary and criticism.
 - **Dream was not contacted.** If you can, email him and add any answer to the description.
 - **Second-hand points** (the film says so out loud): the newer recordings scanning clean, scriptline's source-code argument, and Dart Spark's furnace count. We did not re-test those three.
 - **One private allegation is mentioned in a single neutral sentence** (denied, not proven). Keep it neutral in the title, tags and comments too.
-- Thumbnail B is the recommended one. Use YouTube's "Test & compare" with A and C.
 '''
 (OUT/'upload-kit.md').write_text(D);(H/'SOURCES.md').write_text(D);print(C)

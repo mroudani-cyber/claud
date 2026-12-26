@@ -218,7 +218,7 @@ class HUD(Shot):
         elif m=='decode':
             J=[j for j in JD[0]['jolts'] if j['joltCode'].startswith('16 ')];n=int(t/2.6)%8;j=J[n*7+3];ph=t%2.6;code=j['joltCode'][3:];o=[{'+':-1,'0':0,'-':1}[v] for v in code[::-1]];k=19;x0=W/2-40.5*k+hx;y0=H*.27+hy;food(c,x0,y0,k,16,[v*out(seg(ph,0,.12)) for v in o])
             for i,ch in enumerate(code): q=out(seg(ph,.25+i*.05,.5+i*.05));X=x0+i*8*k+4.5*k;text(c,{'+':'▲','0':'–','-':'▼'}[ch],X,y0+15.5*k+(1-q)*20,'sans',52,{'+':GRN,'0':MUT,'-':RED}[ch],q,.5)
-            q=out(seg(ph,1.0,1.4));text(c,'only one clock value fits',W/2,H*.70,'sans',34,INK,.8*q,.5);text(c,hms(j['uptime']),W/2,H*.86,'mono',130,GRN,q,.5);text(c,f"'UNCUT' VS 5 Hunters at {j['timecode'].split('|')[0]}   ·   published reading",W/2,H*.94,'reg',26,MUT,q,.5)
+            q=out(seg(ph,1.0,1.4));text(c,'only one time fits this pattern',W/2,H*.70,'sans',34,INK,.8*q,.5);text(c,hms(j['uptime']),W/2,H*.86,'mono',130,GRN,q,.5);text(c,f"'UNCUT' VS 5 Hunters at {j['timecode'].split('|')[0]}   ·   published reading",W/2,H*.94,'reg',26,MUT,q,.5)
 # ── the clock chart
 SEGS=[]
 for d_ in JD:
