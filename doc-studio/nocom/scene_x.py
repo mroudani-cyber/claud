@@ -75,6 +75,15 @@ def shot_p(s,t):
     elif t<k4: path(t,(r,(OX,.0,.95,.15,.04),'s',38),(S_('k2'),(OX,-.05,.50,.0,.0),'s',38))
     elif t<k5: path(t,(k4,(.0,.06,1.75,-.05,-.40),'d',38),(D('2017',0,.2),(X_(2017.2),.08,.86,-.04,-.42),'d',38),(D('old',0,.2),(X_(2019),.07,.90,.0,-.40),'d',38),(D('August',0,.4),(X_(2022.2),.04,.90,.05,-.40),'d',38),(k5,(X_(2021.5),.05,1.12,.02,-.36),'d',38))
     else: path(t,(k5,(OX,.0,1.45,.42,.14),'s',38),(at('k5','item'),(OX,.0,.95,.10,.05),'s',38),(END['k'],(OX+.02,.01,.74,.02,.02),'s',38))
+def make_q():
+    s=Set();s.at='d';A=lambda w,n=0,d=0.:at('e7',w,n,d);a0=S_('e7',-.3)
+    s.put(P.page(1800,1160,((80,60,'ONE PLAYER, SEEN FROM ABOVE',SN,64,INK,'la'),('line',(80,900,1720,900),INK,9),(1710,920,'highway',T_,50,INK,'ra')),seed=61),.0,.0,w=1.28,a=a0,curl=.25);X=lambda x,y:(-.64+x/1800*1.28,.4124-y/1800*1.28)
+    p=[(20,560),(300,560),(420,520),(470,400),(560,330),(640,190),(760,150),(840,90)];s.put(P.line(900,600,tuple(p),BLUE,12,4),*X(200+450,340+300),w=.64,a=a0+.35,b=A('place,',0,-.1),ink=True,z=.004)
+    import random as r_;r=r_.Random(6);cx,cy=1040,430
+    for i in range(26): x,y=X(cx+r.gauss(0,58),cy+r.gauss(0,46));b=A('Ninety',0,.35)+i*(A('program')-A('Ninety')-.3)/26;s.put(STK([(20,20),(24,22)],24,BLUE,(48,44),seed=i),x,y,w=.022,a=b,b=b+.1,ink=True,z=.0045)
+    s.put(P.word('90 minutes',HD,120,RED),*X(1450,285),w=.36,a=A('Ninety',0,-.05),b=A('minutes',0,.35),ink=True,z=.0046);s.put(P.ring(520,440,RED,14,4),*X(cx,cy),w=.36,a=A('calls',0,-.1),b=A('base',0,.0),ink=True,how='r',z=.005);s.put(P.word('base',HD,190,RED),*X(1440,535),w=.28,rot=.07,a=A('base',0,-.1),b=A('base',0,.35),ink=True,z=.0052);return s
+def shot_q(s,t):
+    A=lambda w,n=0,d=0.:at('e7',w,n,d);s.lamp.data.energy=46;path(t,(S_('e7',-.3),(-.18,-.06,.98,-.12,-.5),'d',38),(A('program',0,-.2),(.12,.06,.86,.03,-.44),'d',38),(END['e'],(.16,.06,.74,.04,-.38),'d',38))
 X_=lambda y:-.80+(y-2010.8)/13.4*1.60
 def make_l():
     s=Set();s.at='d';A=lambda w,n=0,d=0.:at('l1',w,n,d);B=lambda w,n=0,d=0.:at('l2',w,n,d);l2=S_('l2',-.35)
@@ -111,4 +120,4 @@ def shot_l(s,t):
 def setup(): return globals()['make_'+SEC]()
 def shot(c,t): W_.shot_x=globals()['shot_'+SEC];W_.SEC='x';W_.shot(c,t)
 if __name__=='__main__':
-    SEC=sys.argv.pop(2) if sys.argv[1]!='frames' else sys.argv.pop();main(setup,act,shot,END[dict(m='i',n='i',p='k').get(SEC,SEC)])
+    SEC=sys.argv.pop(2) if sys.argv[1]!='frames' else sys.argv.pop();main(setup,act,shot,END[dict(m='i',n='i',p='k',q='e').get(SEC,SEC)])

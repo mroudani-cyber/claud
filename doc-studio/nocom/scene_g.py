@@ -38,4 +38,21 @@ def shot(c,t):
     elif t<u: cam(Vector((-25,-30,13))+d,(2,9,10),27)
     elif t<z: q=smooth(seg(t,u,z));cam(Vector((-6+15*q,-19-3*q,7+5*q))+d,(1,10,10),25)
     else: q=smooth(seg(t,z,END_+1));cam(Vector((8+4*q,-30-26*q,18+26*q))+d,(1,14,8),28)
-if __name__=='__main__': main(setup,act,shot,END_)
+SEC='g';_a,_s=act,shot
+_u=setup
+def setup():
+    c=_u()
+    if SEC!='a': return c
+    _a(c,E_('g3',.05));V=[o for o in list(S.sc.objects) if o.type=='MESH']                                         # the finished base as one piece: nothing changes in this shot
+    dead=[o for o in V if o.hide_render or o.name.startswith('ping')];[bpy.data.objects.remove(o) for o in dead];c['ping']=[];V=[o for o in S.sc.objects if o.type=='MESH' and o.parent is None]
+    bpy.ops.object.select_all(action='DESELECT');[(o.hide_set(False),o.select_set(True)) for o in V];bpy.context.view_layer.objects.active=V[0];bpy.ops.object.join();c['show_']=c['show'];n=sorted(c['L'],key=lambda q:abs(q[0].location.x)+abs(q[0].location.y))
+    for k,q in enumerate(n): q[0].data.use_shadow=k<3
+    return c
+def act(c,t):
+    if SEC=='g': return _a(c,t)
+    c['sun'].data.energy=1.5;c['sun'].data.color=(1,.55,.32);c['sun'].rotation_euler=Vector((.92,.35,-.20)).to_track_quat('-Z','Y').to_euler();S.sc.world.node_tree.nodes['Background'].inputs[1].default_value=.30
+    for o,e,s in c['L']: o.data.energy=105*e*(1 if t>.9+.9*_h(int(o.location.x*3),int(o.location.y*3),8) else 0)      # the lamps come on, one after the other
+def shot(c,t):
+    if SEC=='g': return _s(c,t)
+    q=smooth(seg(t,-1.5,S_('a2')+1.));cam(Vector((lerp(-40,-15,q),lerp(-62,-27,q),lerp(6,10.5,q)))+hand(t,.05),(lerp(2,1,q),10,lerp(14,11,q)),lerp(34,28,q))
+if __name__=='__main__': SEC=sys.argv.pop(2) if sys.argv[1]!='frames' else sys.argv.pop();main(setup,act,shot,END[SEC])

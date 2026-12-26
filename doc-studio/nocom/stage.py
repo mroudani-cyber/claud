@@ -107,7 +107,7 @@ def cam(p,q,lens=35,focus=None,fstop=2.8,roll=0.,shift=(0,0)):
     o.rotation_mode='QUATERNION';o.rotation_quaternion=R@Quaternion((0,0,1),roll);c=o.data;c.lens=lens;c.shift_x,c.shift_y=shift
     c.dof.use_dof=focus is not None
     if focus is not None: c.dof.focus_distance=(Vector(focus)-Vector(p)).length if not isinstance(focus,(int,float)) else focus;c.dof.aperture_fstop=fstop
-def hand(t,a=.012,s=0): return Vector((wob(t,s,.23,a),wob(t,s+2,.19,a),wob(t,s+4,.27,a*.8)))
+def hand(t,a=.012,s=0): return Vector((wob(t,s,.23,a),wob(t,s+2,.19,a),wob(t,s+4,.27,a*.8)))+Vector((wob(t,s+7,1.9,a*.09),wob(t,s+8,1.6,a*.05),wob(t,s+9,2.3,a*.09)))
 def shake(t,t0,a=.12,d=.35): q=t-t0;return Vector((0,0,0)) if q<0 or q>d else Vector((math.sin(q*95),math.cos(q*83),math.sin(q*71+1)))*a*(1-q/d)**2
 def draw(path,w,h,spp=None):
     r=S.sc.render;r.resolution_x,r.resolution_y=w,h;r.filepath=str(path)
