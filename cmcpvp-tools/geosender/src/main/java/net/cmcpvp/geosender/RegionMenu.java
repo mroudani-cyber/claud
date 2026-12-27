@@ -27,8 +27,8 @@ import java.util.function.Supplier;
 
 /** The /region chest menu: one item per server in the middle row, "automatic" below; it stays up to date while it is open. */
 final class RegionMenu implements Listener {
-    /** One server as the menu shows it. players is -1 when unknown. */
-    record Entry(String id, String name, boolean here, boolean open, boolean full, int players, boolean closest, boolean chosen) {}
+    /** One server as the menu shows it. soon = it has no address yet; players is -1 when unknown. */
+    record Entry(String id, String name, boolean here, boolean soon, boolean open, boolean full, int players, boolean closest, boolean chosen) {}
 
     private static final class Holder implements InventoryHolder {
         final Map<Integer, String> picks = new HashMap<>();
@@ -65,8 +65,8 @@ final class RegionMenu implements Listener {
         for (int i = 0; i < n; i++) {
             Entry e = page.all().get(i);
             List<String> lore = new ArrayList<>();
-            lore.add(e.here() ? "<#C9C9C9>You are here" : !e.open() ? "<#6B6B6B>Offline right now" : e.full() ? "<#6B6B6B>Full right now" : "<#C9C9C9>Online");
-            if (e.players() >= 0) lore.add("<white>" + e.players() + "</white> <#C9C9C9>" + (e.players() == 1 ? "player" : "players"));
+            lore.add(e.here() ? "<#C9C9C9>You are here" : e.soon() ? "<#C9C9C9>Opening soon" : !e.open() ? "<#6B6B6B>Offline right now" : e.full() ? "<#6B6B6B>Full right now" : "<#C9C9C9>Online");
+            if (e.players() >= 0 && !e.soon()) lore.add("<white>" + e.players() + "</white> <#C9C9C9>" + (e.players() == 1 ? "player" : "players"));
             if (e.closest()) lore.add("<#FF6B78>Closest to you");
             if (e.chosen()) lore.add("<#FF6B78>Always joined first");
             boolean go = !e.here() && e.open() && !e.full();

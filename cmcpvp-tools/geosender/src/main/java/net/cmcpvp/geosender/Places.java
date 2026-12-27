@@ -42,8 +42,9 @@ final class Places {
         r("Africa", -26.20, 28.05, "za", "africa", "johannesburg");
         r("North Africa", 33.57, -7.59, "ma", "morocco", "casablanca");
         r("Egypt", 30.04, 31.24, "eg", "egypt", "cairo");
-        r("United States", 39.04, -77.49, "us", "usa", "na", "us-east", "virginia", "new-york", "ny");
-        r("US Central", 32.78, -96.80, "us-central", "dallas", "chicago", "texas");
+        r("North America", 32.78, -96.80, "na", "us", "usa", "north-america", "us-central", "dallas", "texas");
+        r("US East", 39.04, -77.49, "us-east", "virginia", "new-york", "ny");
+        r("US Central", 41.88, -87.63, "chicago");
         r("US West", 34.05, -118.24, "us-west", "los-angeles", "la", "california", "oregon");
         r("Canada", 45.50, -73.57, "ca", "canada", "montreal", "toronto");
         r("Mexico", 20.59, -100.39, "mx", "mexico");

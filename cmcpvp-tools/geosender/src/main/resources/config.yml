@@ -17,7 +17,7 @@ secret: ""
 #
 # Region ids with a known location (pick the one your host sells, or set location: "lat,lon"):
 #   eu (Amsterdam)  de  fr  uk  pl  fi  es  it  tr  ru  me (Dubai)  sa-me (Riyadh)  ma (Casablanca)  eg  za
-#   us (US East)  us-central  us-west  ca  mx  br  cl  ar
+#   na (Dallas)  us-east  chicago  us-west  ca  mx  br  cl  ar
 #   asia (Singapore)  in  hk  jp  kr  id  ph  vn  au  nz
 # Country codes: ISO two letters (MA Morocco, SA Saudi Arabia, SG Singapore...)
 regions:
@@ -33,10 +33,12 @@ regions:
     port: 25565
     display-address: ""
     countries: []
-  # us:
-  #   name: "North America"
-  #   host: "change-me"
-  #   port: 25565
+  na:                            # Dallas, Texas
+    name: "North America"
+    host: "change-me"
+    port: 25565
+    display-address: ""
+    countries: []
 
 default-region: eu
 

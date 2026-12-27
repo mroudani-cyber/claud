@@ -55,23 +55,22 @@
   <div class="cols10 top" aria-hidden="true"></div>
  </div></section>
  <section class="scene" id="kits" style="--h:470" aria-label="Kits"><div class="pin"></div></section>
- <section class="scene" id="fight" style="--h:720"><div class="pin">
+ <section class="scene" id="fight" style="--h:560"><div class="pin">
   <div class="half lf"></div><div class="half rt"></div>
   <img class="it sd" src="assets/items/shield.png" alt=""><img class="it wp" src="assets/items/sword.png" alt=""><canvas aria-hidden="true"></canvas>
-  <p class="cap">The shield stops the sword.</p><p class="cap">Swap to the axe.</p><h2 class="cap">Your first 5<br>ranked fights<br>decide your tier.</h2>
-  <div class="hotbar" aria-hidden="true"><i class="on"><img src="assets/items/sword.png" alt=""></i><i><img src="assets/items/axe.png" alt=""></i><i><img src="assets/items/uhc.png" alt=""></i><i></i></div><div class="flash" aria-hidden="true"></div>
+  <div class="flash" aria-hidden="true"></div>
  </div></section>
  <section class="scene" id="stairs" style="--h:1150"><div class="pin">
   <div class="hills" aria-hidden="true"><i></i><i></i></div>
-  <div class="now"><b id="tNow">LT5</b><span id="tPts"></span></div><h2 class="cap">Win to climb. Beat someone stronger and you climb faster.</h2>
+  <div class="now"><b id="tNow">LT5</b><span id="tPts"></span></div><h2 class="cap">Your first 5 ranked fights place you. Then win to climb.</h2>
   <div class="steps3" aria-hidden="true"></div><img class="hop" src="assets/items/sword.png" alt=""><div class="fill" aria-hidden="true"></div><div id="ladder" hidden></div>
  </div></section>
  <section class="scene" id="mosaic" style="--h:480"><div class="pin"><div class="grid"></div></div></section>
- <section class="scene" id="world" style="--h:880"><div class="pin">
+ <section class="scene" id="world" style="--h:760"><div class="pin">
   <canvas aria-hidden="true"></canvas>
-  <div class="wt"><h2>Play from<br>anywhere.</h2><p class="say">Pick your country when you join. Your flag is there when you duel.</p><a class="btn r" href="#server">See the server</a></div>
+  <div class="wt"><h2>Play from<br>anywhere.</h2><p class="say">Servers in Europe, Asia and North America. You always join the closest one.</p><a class="btn r" href="#server">See the server</a></div>
   <div class="ping"><b id="pgMs"></b><span id="pgRg"></span></div>
-  <div class="flags" aria-hidden="true"></div><div class="cols10 top" aria-hidden="true"></div>
+  <div class="spots" aria-hidden="true"></div><div class="cols10 top" aria-hidden="true"></div>
  </div></section>
 
  <div class="after">
@@ -179,7 +178,7 @@
 </div></section>
 
 <!-- ================= SERVER ================= -->
-<section class="view" data-view="server"><div class="hdr h-s" aria-hidden="true"><i style="background-image:url(assets/film/flags0.webp)"></i><i style="background-image:url(assets/film/flags1.webp)"></i><i style="background-image:url(assets/film/flags2.webp)"></i></div><div class="wrap page">
+<section class="view" data-view="server"><div class="hdr h-s" aria-hidden="true"><svg id="srvMap" viewBox="0 60 1000 340" preserveAspectRatio="xMidYMid slice"></svg></div><div class="wrap page">
  <div class="page-head"><h1 class="h1">Join CMCPVP</h1></div>
  <div class="srv">
   <div class="ipcard">
@@ -196,7 +195,7 @@
    <div class="howto"><span class="eyebrow">How to join</span>
     <ol><li><b>Open Minecraft</b><span>Any version from <span data-versions></span>, cracked or premium.</span></li><li><b>Add the server</b><span>Multiplayer, Add Server, then paste the IP.</span></li><li><b>Join and queue</b><span>Pick a kit at spawn and start a duel.</span></li></ol></div>
   </div>
-  <div class="mapcard"><div class="hd"><div><span class="eyebrow">Location</span><div class="h3" style="margin-top:8px" data-city></div></div><span class="note">Drag to spin</span></div><svg class="globe" id="globe2"></svg><div class="pings" data-pings></div></div>
+  <div class="mapcard"><div class="hd"><div><span class="eyebrow">Our servers</span><div class="h3" style="margin-top:8px" data-city></div></div><span class="note">Drag to spin</span></div><svg class="globe" id="globe2"></svg><div class="pings" data-pings></div></div>
  </div>
  <div class="sec lk" style="padding-top:70px"><div class="sec-head"><div><h2 class="h2">On the server</h2></div></div><div id="arenaNow"></div></div>
  <div class="sec" style="padding-top:70px"><div class="sec-head"><div><h2 class="h2" id="kitCount">Kits</h2></div></div><div class="inv"><small>Hover a kit</small><div class="hot" id="hot2"></div></div><div class="kitgrid" id="kitGrid"></div></div>
@@ -205,7 +204,7 @@
  <div class="sec" style="padding-top:60px"><div class="sec-head"><div><h2 class="h2">Server FAQ</h2></div></div>
   <div class="faq">
    <details><summary>Do I need a premium account?</summary><p>No. CMCPVP is cracked, so any username can join. Premium accounts work too.</p></details>
-   <details><summary>Is the server open?</summary><p>Yes, it is live. Get the address in our Discord, add it in Multiplayer and join from any version between 1.8 and 1.21.</p></details>
+   <details><summary>Is the server open?</summary><p>Not yet. We are setting up our servers in Europe, Asia and Dallas. The address goes up in our Discord first.</p></details>
    <details><summary>How do I get a tier?</summary><p>Play ranked duels. Your first fights place you, and winning moves you up. Tier tests with testers come back when our Discord reaches 100 members.</p></details>
    <details><summary>I was punished by mistake. What now?</summary><p>Open an appeal ticket with your username and what happened. Staff review every appeal.</p></details>
   </div></div>

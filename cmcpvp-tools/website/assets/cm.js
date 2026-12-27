@@ -16,7 +16,14 @@ window.CM = {
   // Discord login: the bot's application id. Add this site's address under
   // Developer Portal > your app > OAuth2 > Redirects, or login will be refused.
   oauthClient: "1574850462199316480",
-  // Where the server is hosted: the country its IP address is registered in (DB-IP). The city isn't known.
+  // The network. Players get the ping of the closest one. open: true once people can join it.
+  open: false,
+  servers: [
+    { id: "eu", name: "Europe", place: "Europe", lat: 55.9, lon: 10.2 },
+    { id: "asia", name: "Asia", place: "Asia", lat: 1.35, lon: 103.8 },
+    { id: "na", name: "North America", place: "Dallas", lat: 32.78, lon: -96.8 }
+  ],
+  // Where the first server is hosted: the country its IP address is registered in (DB-IP). The city isn't known.
   location: { city: "", country: "Denmark", lat: 55.9, lon: 10.2, tz: "Europe/Copenhagen", sample: false },
   // Matrex Client collab. Put the real download link here.
   client: {

@@ -248,13 +248,13 @@ public final class GeoSender extends JavaPlugin implements Listener {
                 if (nr != null) for (String id : nr.getKeys(false)) {
                     String key = id.toLowerCase(Locale.ROOT);
                     String h = nr.getString(id + ".host");
-                    if (h == null || h.isBlank()) continue;
+                    if (h == null) h = ""; // no address yet: /region shows it as opening soon, nobody is sent there
                     int port = nr.getInt(id + ".port", 25565);
                     Region r = regions.get(key);
                     if (r == null) {
                         double[] at = Places.location(key, nr.getString(id + ".location", ""));
                         regions.put(key, new Region(key, nr.getString(id + ".name", Places.name(key, id)), h.trim(), port, "", Set.of(), Set.of(), at[0], at[1]));
-                    } else if (r.host().isEmpty() || r.host().equals("change-me")) {
+                    } else if (!h.isBlank() && !hasHost(r)) {
                         regions.put(key, r.withHost(h.trim(), port));
                     }
                 }
@@ -653,8 +653,7 @@ public final class GeoSender extends JavaPlugin implements Listener {
         List<RegionMenu.Entry> all = new ArrayList<>();
         for (Region r : List.copyOf(regions.values())) {
             boolean here = r.id().equals(thisServer);
-            if (!here && !hasHost(r)) continue;
-            all.add(new RegionMenu.Entry(r.id(), r.name(), here, here || closed(r) == null, !here && health.isFull(r.id()),
+            all.add(new RegionMenu.Entry(r.id(), r.name(), here, !here && !hasHost(r), here || closed(r) == null, !here && health.isFull(r.id()),
                     here ? Bukkit.getOnlinePlayers().size() : health.players(r.id()), r == near, r.id().equals(chosen)));
         }
         return new RegionMenu.Page(all, chosen == null);

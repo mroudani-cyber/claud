@@ -24,7 +24,7 @@ GeoSender is a Paper 1.21 plugin. When a player joins, it checks where they are 
 1. Put `GeoSender-1.1.0.jar` in `plugins/` on every server and start each server once.
 2. In `server.properties` on every server, set `accepts-transfers=true`.
 3. Open `plugins/GeoSender/config.yml` and fill in each region's `host` and `port`. Keep this file private.
-4. Set `this-server` to `eu` on the EU server and to `asia` on the Asia server.
+4. Set `this-server` to `eu` on the EU server, `asia` on the Asia server and `na` on the North America server (Dallas).
 5. Copy the `secret` from the first server to all the others. It must be identical on every server.
 6. Run `/geosender reload`, then `/geosender status`.
 

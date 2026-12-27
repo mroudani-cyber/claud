@@ -37,7 +37,7 @@ const fill = (root = document) => {
   $$('[data-discord]', root).forEach(e => e.href = CM.discord);
   $$('[data-versions]', root).forEach(e => e.textContent = CM.versions);
   $$('[data-goal]', root).forEach(e => e.textContent = CM.goal);
-  $$('[data-city]', root).forEach(e => e.textContent = [CM.location.city, CM.location.country].filter(Boolean).join(', '));
+  $$('[data-city]', root).forEach(e => e.textContent = CM.servers.map(s => s.place).join(', '));
   $$('[data-client-name]', root).forEach(e => e.textContent = CM.client.name);
   $$('[data-client-by]', root).forEach(e => e.textContent = CM.client.by);
   $$('[data-client-dl]', root).forEach(e => e.href = CM.client.download);
@@ -93,10 +93,11 @@ const goal = () => {
 const SRV_D = { online: false, count: 0, max: 0, version: '', list: [], checked: false };
 /* the regions of the network, straight from the game servers */
 const REGION = r => { const parts = String(r.name || r.id).split(' '); return (parts.length > 1 ? parts.map(w => w[0]).join('') : parts[0].slice(0, 2)).toUpperCase(); };
-const drawRegions = list => {
+const drawRegions = got => {
   const box = $('#regions'); if (!box) return;
+  const list = CM.servers.map(s => ({ up: false, online: 0, ...s, ...(got || []).find(r => r.id === s.id), name: s.name })).concat((got || []).filter(r => !CM.servers.some(s => s.id === r.id)));
   box.hidden = !list.length;
-  box.innerHTML = list.map(r => `<div class="rgn${r.up ? '' : ' down'}"><b class="rt">${esc(REGION(r))}</b><span class="rn"><b>${esc(r.name)}</b>${r.address ? `<code>${esc(r.address)}</code>` : ''}</span><span class="rs"><i class="dot ${r.up ? 'on' : 'off'}"></i>${r.up ? `${r.online} playing` : 'Offline'}</span>${r.address ? `<button class="btn g sm" data-copy-ip="${esc(r.address)}" aria-label="Copy the address of ${esc(r.name)}"><i data-lucide="copy"></i></button>` : ''}</div>`).join('');
+  box.innerHTML = list.map(r => `<div class="rgn${r.up ? '' : ' down'}"><b class="rt">${esc(REGION(r))}</b><span class="rn"><b>${esc(r.name)}</b>${r.address ? `<code>${esc(r.address)}</code>` : ''}</span><span class="rs"><i class="dot ${r.up ? 'on' : 'off'}"></i>${r.up ? `${r.online} playing` : CM.open && r.address ? 'Offline' : 'Opening soon'}</span>${r.address ? `<button class="btn g sm" data-copy-ip="${esc(r.address)}" aria-label="Copy the address of ${esc(r.name)}"><i data-lucide="copy"></i></button>` : ''}</div>`).join('');
   if (window.lucide) lucide.createIcons({ nodes: [box] });
 };
 let netWas = '';
@@ -235,8 +236,9 @@ $$('.launcher').forEach(l => l.innerHTML = launcherHTML);
 
 /* ---------- globe (d3-geo) ---------- */
 const REG = { 'Europe': [10, 50], 'North America': [-98, 40], 'South America': [-60, -15], 'Asia': [105, 35], 'Oceania': [134, -25], 'Middle East': [45, 27], 'Africa': [15, 5] };
-const SRV = [CM.location.lon, CM.location.lat];
-const pingTo = c => Math.round(d3.geoDistance(c, SRV) * 6371 * .014 + 12);
+const SRVS = CM.servers.map(s => [s.lon, s.lat]), SRV = SRVS[0];
+const nearest = c => SRVS.reduce((a, b) => d3.geoDistance(c, b) < d3.geoDistance(c, a) ? b : a);
+const pingTo = c => Math.round(d3.geoDistance(c, nearest(c)) * 6371 * .014 + 12);
 const pings = () => {
   if (!window.d3 || !d3.geoDistance) return;
   const rows = Object.entries(REG).map(([n, c]) => [n, pingTo(c)]).sort((a, b) => a[1] - b[1]);
@@ -254,8 +256,9 @@ const globe = id => {
   const lands = mk('path', { fill: '#2b2b31', stroke: '#0a0a0c', 'stroke-width': .5 });
   const arcs = Object.values(REG).map(() => mk('path', { fill: 'none', stroke: '#E3172B', 'stroke-width': 1.4, 'stroke-dasharray': '3 4', opacity: .8 }));
   const dots = Object.keys(REG).map(n => mk('circle', { r: 3.5, fill: '#fff' }));
-  const ring = mk('circle', { fill: 'none', stroke: '#E3172B', 'stroke-width': 2 });
-  const pin = mk('circle', { r: 6, fill: '#E3172B', stroke: '#fff', 'stroke-width': 2 });
+  const rings = SRVS.map(() => mk('circle', { fill: 'none', stroke: '#E3172B', 'stroke-width': 2 }));
+  const pins = SRVS.map(() => mk('rect', { width: 14, height: 14, fill: '#E3172B', stroke: '#fff', 'stroke-width': 2.5 }));
+  const names = CM.servers.map(s => { const t = mk('text', { fill: '#fff', 'font-family': 'Archivo', 'font-weight': 800, 'font-size': 14 }); t.textContent = s.place; return t; });
   const g = { rot: [-SRV[0] + 30, -SRV[1] + 15], drag: false, t: 0 };
   const proj = d3.geoOrthographic().clipAngle(90), path = d3.geoPath(proj), graticule = d3.geoGraticule10();
   const draw = () => {
@@ -263,13 +266,12 @@ const globe = id => {
     proj.translate([w / 2, h / 2]).scale(s).rotate(g.rot);
     sphere.setAttribute('d', path({ type: 'Sphere' })); grat.setAttribute('d', path(graticule)); lands.setAttribute('d', path(land));
     Object.values(REG).forEach((c, i) => {
-      arcs[i].setAttribute('d', path({ type: 'LineString', coordinates: [c, SRV] }) || '');
+      arcs[i].setAttribute('d', path({ type: 'LineString', coordinates: [c, nearest(c)] }) || '');
       const vis = d3.geoDistance(c, [-g.rot[0], -g.rot[1]]) < Math.PI / 2, p = proj(c);
       dots[i].setAttribute('cx', p[0]); dots[i].setAttribute('cy', p[1]); dots[i].style.display = vis ? '' : 'none';
     });
-    const vis = d3.geoDistance(SRV, [-g.rot[0], -g.rot[1]]) < Math.PI / 2, p = proj(SRV);
-    [pin, ring].forEach(e => { e.setAttribute('cx', p[0]); e.setAttribute('cy', p[1]); e.style.display = vis ? '' : 'none'; });
-    g.t = (g.t + .02) % 1; ring.setAttribute('r', 6 + g.t * 22); ring.setAttribute('opacity', 1 - g.t);
+    g.t = (g.t + .02) % 1;
+    SRVS.forEach((s, i) => { const vis = d3.geoDistance(s, [-g.rot[0], -g.rot[1]]) < 1.45, p = proj(s), q = pins[i], o = rings[i], n = names[i]; [q, o, n].forEach(e => e.style.display = vis ? '' : 'none'); q.setAttribute('x', p[0] - 7); q.setAttribute('y', p[1] - 7); o.setAttribute('cx', p[0]); o.setAttribute('cy', p[1]); o.setAttribute('r', 8 + g.t * 22); o.setAttribute('opacity', 1 - g.t); n.setAttribute('x', p[0] + 14); n.setAttribute('y', p[1] + 5); });
     arcs.forEach(a => a.setAttribute('stroke-dashoffset', -g.t * 70));
   };
   let lx, ly;
@@ -278,6 +280,12 @@ const globe = id => {
   svg.addEventListener('pointerup', () => g.drag = false);
   globes[id] = { step: () => { if (!g.drag && !still) g.rot[0] += .12; draw(); } };
   draw();
+};
+// the band on the server page: a flat map with the servers on it
+const srvMap = () => {
+  const svg = $('#srvMap'); if (!svg || svg.firstChild || !window.topojson || !window.WORLD) return; if (!window.PLUS) return void addEventListener('load', srvMap, { once: true });
+  const pr = PLUS.roll(0).scale(1000 / 6.2832).translate([500, 250]), path = PLUS.path(pr), land = topojson.feature(WORLD, WORLD.objects.countries);
+  svg.innerHTML = `<path d="${path(land)}" fill="#fff"/>` + CM.servers.map((s, i) => { const p = pr([s.lon, s.lat]); return `<g class="pin" style="--i:${i}" transform="translate(${p[0].toFixed(1)} ${p[1].toFixed(1)})"><rect class="pu" x="-9" y="-9" width="18" height="18"/><rect x="-9" y="-9" width="18" height="18" fill="#0a0a0a"/><rect x="-5" y="-5" width="10" height="10" fill="#E3172B"/></g>`; }).join('');
 };
 const spin = () => { Object.entries(globes).forEach(([id, g]) => { const el = $('#' + id); if (el && el.getBoundingClientRect().height && el.closest('.view.on')) g.step(); }); requestAnimationFrame(spin); };
 
@@ -356,7 +364,7 @@ const pages = {
     draw($('#newsF .fbtn.on').dataset.t);
   },
   server() {
-    pings(); globe('globe2');
+    pings(); globe('globe2'); if (!$('#regions').children.length) drawRegions(); srvMap();
     if (!rendered.server) {
       $('#kitGrid').innerHTML = CM.kits.map((k, i) => { const n = CM.live ? [...GAME.players.values()].filter(g => g.kits[k.id] && g.kits[k.id].tier).length : real.filter(p => p.kits.includes(k.id)).length; return `<a class="kitc" href="#leaderboard" data-kitc="${k.id}" data-i="${i}"><img class="px" src="${CM.item(k.id)}" alt="" onerror="this.style.visibility='hidden'"><b>${esc(k.name)}</b><span>${esc(k.tag)}</span><em>${n} ${CM.live ? 'ranked' : `player${n === 1 ? '' : 's'} on Discord`}</em></a>`; }).join('');
       $('#kitCount').textContent = CM.words(CM.kits.length) + ' kits';
@@ -521,7 +529,7 @@ const drawLogin = async () => {
     ${p.inGuild ? '' : `<div class="sampleflag"><i data-lucide="info"></i><span>Join the CMCPVP Discord to get your roles.</span><span class="sp"></span><a class="btn r sm" data-discord href="#">Join the Discord</a></div>`}
     <div class="pgrid">
      <div class="panel"><span class="eyebrow">Kits</span><div style="display:flex;flex-wrap:wrap;gap:8px">${p.kits.map(k => `<span class="chip">${kitImg(k, 18)}${kitName(k)}</span>`).join('') || '<span class="muted">Pick kit roles in the Discord</span>'}</div></div>
-     <div class="panel"><span class="eyebrow">Region</span><b class="h3" style="margin:0">${esc(p.region || 'Not set')}</b>${p.region && REG[p.region] && window.d3 ? `<span class="note">~${pingTo(REG[p.region])} ms to the server</span>` : ''}</div>
+     <div class="panel"><span class="eyebrow">Region</span><b class="h3" style="margin:0">${esc(p.region || 'Not set')}</b>${p.region && REG[p.region] && window.d3 ? `<span class="note">~${pingTo(REG[p.region])} ms to the closest server</span>` : ''}</div>
      <div class="panel"><span class="eyebrow">Joined</span><b class="h3" style="margin:0">${p.joined ? (window.dayjs ? dayjs(p.joined).format('D MMM YYYY') : p.joined) : '–'}</b>${p.joined && window.dayjs ? `<span class="note">${dayjs(p.joined).fromNow()}</span>` : ''}</div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn r" href="#leaderboard">See the leaderboard<i data-lucide="arrow-right" class="go"></i></a><button class="btn g" data-copy-ip><span data-label>Copy IP</span></button><button class="btn g" id="lo"><i data-lucide="log-out"></i>Log out</button></div>
@@ -755,6 +763,6 @@ window.APP = {
     requestAnimationFrame(spin);
     document.fonts && document.fonts.ready.then(moveInd);
   },
-  pings, globe, M, pingTo, REG, view: () => cur
+  pings, globe, M, pingTo, nearest, REG, view: () => cur
 };
 })();
