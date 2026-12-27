@@ -47,7 +47,7 @@ for(int i=0;i<16;i++){vec3 p=eye+d*st*(float(i)+n);for(int j=0;j<nL;j++)if(Lk[j]
 AD="#version 330\nin vec2 U;uniform sampler2D a;uniform float k;out vec4 o;void main(){o=vec4(texture(a,U).rgb*k,texture(a,U).a*k);}"
 class Stage:
     def __init__(s,w,h):
-        c=s.c=moderngl.create_standalone_context(backend='egl');s.w,s.h=w,h;s.quad=c.buffer(np.array([-1,-1,1,-1,-1,1,1,1],'f4').tobytes());P=lambda v,f:c.program(vertex_shader=v,fragment_shader=f)
+        c=s.c=moderngl.create_standalone_context(**({} if __import__('os').name=='nt' else dict(backend='egl')));s.w,s.h=w,h;s.quad=c.buffer(np.array([-1,-1,1,-1,-1,1,1,1],'f4').tobytes());P=lambda v,f:c.program(vertex_shader=v,fragment_shader=f)
         s.p=dict(w=P(VS,FS),a=P(AV,AF),e=P(EV,EF),s=P(SV,SF),k=P(QV,KF),v=P(QV,VF),d=P(QV,AD),c=P(QV,'#version 330\nin vec2 U;uniform sampler2D a;void main(){gl_FragDepth=texture(a,U).r;}'));s.q={k:c.vertex_array(s.p[k],[(s.quad,'2f','p')]) for k in 'kvdc'}
         T=lambda q,n,t='f2':c.texture(q,n,dtype=t);s.col,s.dep=T((w,h),4),T((w,h),1);s.fb=c.framebuffer([s.col,s.dep],c.depth_renderbuffer((w,h)));s.vt=T((w//4,h//4),4);s.vf=c.framebuffer([s.vt]);s.at=T((w,h),4,'f4');s.adt=T((w,h),1,'f4');s.af=c.framebuffer([s.at])
         s.sm=[];[s.sm.append(c.depth_texture((q,q))) for q in(2048,2048,1024)];[(setattr(t,'compare_func','<='),setattr(t,'filter',(moderngl.LINEAR,)*2)) for t in s.sm];s.sf=[c.framebuffer(depth_attachment=t) for t in s.sm];s.keep=[];[s.keep.append([q:=c.depth_texture(t.size),c.framebuffer(depth_attachment=q),None]) for t in s.sm];[(setattr(k[0],'compare_func',''),setattr(k[0],'filter',(moderngl.NEAREST,)*2)) for k in s.keep];s.act={};s.stat={};s.ax=[s.pic(np.zeros((2,2,4),'u1')) for _ in(0,1,2)]

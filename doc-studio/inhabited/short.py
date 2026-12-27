@@ -23,7 +23,9 @@ def caps():
 PFE=T['pf'][0]+0;PFE=next(q[2] for q in W['pf'] if 'long' in q[0].lower());B0=T['pd'][0]-.35;CUT=T['pa'][1]+.12                      # film time: where the first part ends and the second begins
 LAST=PFE+.12
 def ends():
-    import soundfile as sf;p=H/'out/vo/px.wav';return (sf.info(p).duration if p.exists() else 1.6)
+    import wave;p=H/'out/vo/px.wav'
+    if not p.exists(): return 1.6
+    with wave.open(str(p)) as w: return w.getnframes()/w.getframerate()
 TAIL=.35+ends()+.55
 L1=CUT-.25;DUR=round((L1+LAST-B0+TAIL)*FPS)/FPS
 def film_t(t): return .25+t if t<L1 else B0+(t-L1)
@@ -53,7 +55,8 @@ def picture(film,t,x):
     f=min(film_t(t),AT_third(film)-.35);a=film.picture(f,x);a=a.copy()
     if t<2.55: g=min(1,(2.55-t)/.15);text(a,'INHABITED TIME',235,120,g,'anton-400')
     c=cue(t)
-    if c: text(a,c[0],1500,78,c[1])
+    if c:
+        y=(np.arange(a.shape[0])*1920/a.shape[0]-1500)/150;a=(a*(1-.42*np.exp(-y**2))[:,None,None]).astype('u1');text(a,c[0],1500,78,c[1])                 # the picture gets darker behind the words
     if t>DUR-.35: a=(a*max(0,(DUR-t)/.35)).astype('u1')
     return a
 def AT_third(film): return film.X_.t_('pf','third')
