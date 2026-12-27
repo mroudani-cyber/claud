@@ -6,9 +6,9 @@ W,HH,FPS=int(os.environ.get('TS_W',1920)),int(os.environ.get('TS_H',1080)),60
 VS='''#version 330
 uniform mat4 M;in vec2 p;out vec2 uv;void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=M*vec4(p,0,1);}'''
 FS='''#version 330
-uniform sampler2D T;uniform float blur,al,gain,reveal,shadow;uniform vec3 tint;uniform vec2 sz,win;in vec2 uv0;out vec4 o;vec2 uv;
+uniform sampler2D T;uniform float blur,al,gain,reveal,shadow;uniform vec3 tint;uniform vec2 sz,win;uniform float NS,ph;in vec2 uv0;out vec4 o;vec2 uv;
 vec4 S(vec2 u,float l){vec4 c=textureLod(T,u,l);vec2 b=step(vec2(0),u)*step(u,vec2(1));return c*b.x*b.y;}
-void main(){uv=vec2(uv0.x,win.x+uv0.y*win.y);vec4 c;if(blur<.6){c=texture(T,uv);vec2 b=step(vec2(0),uv)*step(uv,vec2(1));c*=b.x*b.y;}else{c=vec4(0);float w=0.,l=max(0.,log2(blur*.42));for(int i=0;i<40;i++){float r=sqrt((float(i)+.5)/40.),a=float(i)*2.399963;c+=S(uv+vec2(cos(a),sin(a))*r*blur/sz,l);w+=1.;}c/=w;}
+void main(){uv=vec2(uv0.x,win.x+uv0.y*win.y);vec4 c;if(blur<.6){c=texture(T,uv);vec2 b=step(vec2(0),uv)*step(uv,vec2(1));c*=b.x*b.y;}else{c=vec4(0);float w=0.,l=max(0.,log2(blur*.42));l+=.5*log2(40./NS)*.5;int n=int(NS);for(int i=0;i<n;i++){float r=sqrt((float(i)+.5)/NS),a=float(i)*2.399963+ph;c+=S(uv+vec2(cos(a),sin(a))*r*blur/sz,l);w+=1.;}c/=w;}
  if(reveal<1.)c*=smoothstep(uv.x-.02,uv.x+.02,reveal*1.04-.02);if(shadow>.5)o=vec4(0,0,0,c.a*al);else o=vec4(c.rgb*gain*tint,c.a)*al;}'''
 F2='''#version 330
 uniform sampler2D T;uniform float t,n,fade;in vec2 uv;out vec4 o;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+t)*43758.5453);}
@@ -51,7 +51,9 @@ class View:
             if first: W0=S
             else: mv=max([math.hypot(S[k][0]-W0[k][0],S[k][1]-W0[k][1]) for k in S if k in W0] or [0.])
         s.mv=mv;sub=int(min(MAXS,max(1,math.ceil(mv/3.5))));s.fa.use();s.c.clear(0,0,0,0);n=0                  # as many exposures as the movement needs: a still picture one, a fast pan twenty-four
+        s.p['NS'].value=max(12.,round(40/math.sqrt(sub)))                                                        # many exposures share the work of the lens blur, each from other points
         for i in range(sub):
+            s.p['ph'].value=i*1.7
             x=t+((i+.5)/sub-.5)*SH;cam,L=scene(x);s.fo.use();s.c.clear(0,0,0,1);s.draw(cam,L);s.fa.use();s.c.enable(moderngl.BLEND);s.c.blend_func=(moderngl.ONE,moderngl.ONE);s.one.use(0);s.f['T'].value=0;s.add();n+=1
         s.out.use();s.c.disable(moderngl.BLEND);s.acc.use(0);s.f['t'].value=(t*7.13)%6.28;s.f['n'].value=float(n);s.f['fade'].value=fade;s.w.render(moderngl.TRIANGLE_STRIP) if s._id() else 0;return np.frombuffer(s.out.read(components=3),np.uint8).reshape(HH,W,3)[::-1]
     def _id(s): s.f['M'].write(np.eye(4,dtype=np.float32).tobytes());return 1
