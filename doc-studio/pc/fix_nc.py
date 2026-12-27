@@ -10,8 +10,10 @@ if D:
     try:
         for p in dict.fromkeys(G+M): p.unlink(missing_ok=True)
     except PermissionError: print('\nThe render window (or the video) is still open. Close it, then start FIX.bat again.');sys.exit(1)
-    for f in (H/'new').glob('*.py'): shutil.copyfile(f,R/'film/doc-studio/nocom'/f.name)
+    for f in (H/'new').glob('*.py'): shutil.copyfile(f,(R if f.name in('render_nc.py','nc_work.py') else R/'film/doc-studio/nocom')/f.name)
+    if (H/'new/sound.m4a').exists(): shutil.copyfile(H/'new/sound.m4a',R/'data/sound.m4a')
     with open(R/'fixes.txt','a') as o: o.write(''.join(j['id']+'\n' for j in D))
     print(f'\nFixed. {len(set(G))} old pictures will be drawn again, everything else is kept.\n')
 else: print('\nThis fix is already in. Going on.\n')
+if '--smooth' in sys.argv: import os;os.environ['NC_FPS']='60'
 if '--no-render' not in sys.argv: sys.exit(subprocess.call([sys.executable,'-X','utf8',str(R/'render_nc.py')],cwd=R))
