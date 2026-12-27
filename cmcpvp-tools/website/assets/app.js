@@ -68,7 +68,7 @@ document.addEventListener('cm:copied', e => { toast(`Copied <b>${esc(e.detail.da
 let lenis = null;
 if (window.Lenis && window.gsap && !still) {
   gsap.registerPlugin(ScrollTrigger, Flip);
-  lenis = new Lenis({ lerp: .085 }); window.lenis = lenis;
+  lenis = new Lenis({ lerp: .09 }); window.lenis = lenis;
   lenis.on('scroll', ScrollTrigger.update);
   gsap.ticker.add(t => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0);
 } else if (window.gsap) gsap.registerPlugin(ScrollTrigger, Flip);
@@ -86,9 +86,9 @@ const setM = (k, v) => {
   if (k === 'members') goal();
 };
 const goal = () => {
-  const n = +M.members || 0, pct = Math.min(100, n / CM.goal * 100);
-  if (window.gsap) gsap.to('#xpbar', { width: pct + '%', duration: 1.4, ease: 'power3.out' }); else $('#xpbar').style.width = pct + '%';
-  $('#goaltxt').textContent = n >= CM.goal ? 'Goal reached. Thanks for inviting your friends.' : `${CM.goal - n} more to reach the goal.`;
+  const n = +M.members || 0, wall = $('#wall'); if (!wall.children.length) wall.innerHTML = '<i></i>'.repeat(CM.goal);
+  [...wall.children].forEach((c, i) => { c.classList.toggle('lit', i < n); c.style.setProperty('--i', i); });
+  $('#goaltxt').innerHTML = n >= CM.goal ? '<b>We made it.</b> Tier tests are opening.' : `<b>${n}</b> of ${CM.goal}. ${CM.goal - n} to go.`;
 };
 const SRV_D = { online: false, count: 0, max: 0, version: '', list: [], checked: false };
 /* the regions of the network, straight from the game servers */
@@ -133,6 +133,7 @@ const clock = () => { try { $('#clock').textContent = new Intl.DateTimeFormat('e
 
 /* ---------- hotbars ---------- */
 const hotbar = (el, hideHero) => {
+  if (!el) return;
   const hot = ['sword', 'axe', 'mace', 'crystal', 'uhc', 'pot', 'nethpot', 'sumo', ''];
   el.innerHTML = hot.map((k, i) => {
     const kit = CM.roleKits.find(x => x.id == k);
@@ -156,6 +157,7 @@ const statIn = (card, was) => {
   const txt = b.textContent, n = Number(txt.replace(/,/g, '')), num = txt.trim() !== '' && !isNaN(n), first = was === undefined, from = first || isNaN(Number(was)) ? 0 : Number(was);
   if (first) gsap.set(card, { opacity: 0, y: 24, scale: .96 }); if (num) b.textContent = String(from);
   onSeen(card, () => {
+    if (!card.parentElement) return;
     const i = first ? [...card.parentElement.children].indexOf(card) : 0;
     if (first) gsap.to(card, { opacity: 1, y: 0, scale: 1, duration: .7, delay: i * .09, ease: 'back.out(1.6)', clearProps: 'transform,opacity' });
     if (num) { const o = { v: from }; gsap.to(o, { v: n, duration: 1.4, delay: i * .09 + .1, ease: 'power3.out', onUpdate: () => b.textContent = Math.round(o.v).toLocaleString('en-US') }); return; }
@@ -163,37 +165,7 @@ const statIn = (card, was) => {
     gsap.to(o, { p: 1, duration: .9, delay: i * .09 + .1, ease: 'none', onUpdate: () => { const k = Math.floor(o.p * txt.length); b.textContent = txt.slice(0, k) + [...txt.slice(k)].map(c => c === ' ' ? ' ' : G[Math.random() * G.length | 0]).join(''); }, onComplete: () => b.textContent = txt });
   });
 };
-/* ---------- card designs: every box gets its own decoration layer behind its content ---------- */
-const SKIN = [
-  ['.stat, .wd', 'icon bars grid'], ['.feat', 'num hatch'], ['.js', 'hatch'], ['.step', 'icon hatch'], ['.kitc', 'item pixels'],
-  ['.tx', 'big hatch'], ['.pcard', 'burst'], ['.plc, .col', 'pixels'], ['.ncard', 'hatch tag'], ['.fact', 'corners'],
-  ['.panel, .table, .ipcard, .mapcard', 'corners grid'], ['.faq details, .rules li', 'hatch'], ['.emptybox', 'radar grid'],
-  ['.band, .end', 'streak grid'], ['.sampleflag', 'hatch']
-];
-const deco = (root = document) => {
-  SKIN.forEach(([sel, kinds]) => $$(sel, root).forEach((el, i) => {
-    if (el.querySelector(':scope > .dk')) return;
-    const k = kinds.split(' '), dk = document.createElement('i');
-    dk.className = 'dk ' + k.map(x => 'k-' + x).join(' '); dk.setAttribute('aria-hidden', 'true');
-    let h = '<u class="tex"></u><b class="cn"></b>';
-    if (k.includes('icon')) { const ic = el.querySelector('.k svg, .k .lucide, svg.lucide'); if (ic) h += `<span class="wm">${ic.outerHTML}</span>`; }
-    if (k.includes('num')) h += `<span class="wn">${String([...el.parentElement.children].filter(c => c.matches(sel)).indexOf(el) + 1).padStart(2, '0')}</span>`;
-    if (k.includes('big')) { const t = (el.querySelector('h3') || {}).textContent || ''; h += `<span class="wn big">${esc(t.replace(/\D/g, '') || '')}</span>`; }
-    if (k.includes('item')) { const im = el.querySelector('img'); if (im) h += `<img class="wi px" src="${im.getAttribute('src')}" alt="">`; }
-    if (k.includes('bars')) h += `<span class="eq">${Array.from({ length: 14 }, (_, j) => `<s style="--h:${18 + ((j * 37 + i * 11) % 70)}%;--d:${(j % 5) * .15}s"></s>`).join('')}</span>`;
-    if (k.includes('radar')) h += '<span class="rd"><s></s><s></s><s></s></span>';
-    if (k.includes('burst')) h += '<span class="bs"></span>';
-    if (k.includes('streak')) h += '<span class="st"></span>';
-    if (k.includes('tag')) h += '<span class="tg"></span>';
-    dk.innerHTML = h; el.classList.add('skin'); el.prepend(dk);
-  }));
-};
-// soft light that follows the pointer inside a card
-document.addEventListener('pointermove', e => {
-  const c = e.target.closest && e.target.closest('.skin'); if (!c) return;
-  const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
-}, { passive: true });
-const motion = el => { deco(el); window.MOTION && MOTION.scan(el); };
+const motion = el => window.MOTION && MOTION.scan(el);
 
 /* ---------- in-game data: tiers and elo come from the CMCPvP server only ----------
    The plugin's web API (CM.api) gives every kit's leaderboard. Discord is only for members
@@ -250,19 +222,16 @@ const podium = () => {
   $('#podium').innerHTML = order.map(i => { const p = top[i]; return `<div class="pcard p${i + 1}" data-name="${esc(p.name)}" tabindex="0" role="button" data-tilt data-tilt-max="8" data-tilt-glare data-tilt-max-glare=".12"><span class="place">#${i + 1}</span>${head(p.name)}<span class="nm">${esc(p.name)}</span>${tierTag(p.tier)}<span class="kits">${Object.keys(p.kits).filter(k => p.kits[k].tier).map(k => kitIcon(k)).join('')}</span></div>`; }).join('');
   $('#sampleTop').innerHTML = top.length ? '' : infoBox(GAME.ok ? 'No one is ranked yet. The first ranked players on the server show up here.' : gameNote('The top players'), 'trophy');
   if (window.lucide) lucide.createIcons({ nodes: [$('#sampleTop')] });
-  if (window.VanillaTilt && !still) VanillaTilt.init($$('#podium [data-tilt]'));
   tips($('#podium'));
 };
-$('#ladder').innerHTML = [...LADDER].reverse().map(t => `<span style="--tc:${tierCol(t)};color:${LIGHT(tierGroup(t)) ? '#0a0a0a' : '#fff'}" data-tip="${t}: ${points(t)} points">${t}</span>`).join('');
+$('#ladder').innerHTML = [...LADDER].reverse().map(t => `<i data-t="${t}" data-p="${points(t)}"></i>`).join('');
 const newsCard = n => `<article class="ncard"><div class="meta"><span class="chip ${n.type === 'Announcement' ? 'r' : ''}">${esc(n.type)}</span><span data-tip="${esc(n.date)}">${window.dayjs ? dayjs(n.date).fromNow() : n.date}</span></div><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p></article>`;
 const allNews = [...(CM.news || []), ...D.news].sort((a, b) => String(b.date).localeCompare(String(a.date)));
 const news = allNews.length ? allNews : [{ date: D.updated || '', type: 'Update', title: 'News coming soon', body: 'Posts from the Discord appear here.' }];
-$('#newsSlides').innerHTML = news.map(n => `<div class="swiper-slide">${newsCard(n)}</div>`).join('');
-if (window.Swiper) new Swiper('#newsSwiper', { slidesPerView: 1.1, spaceBetween: 14, grabCursor: true, navigation: { nextEl: '.snav .nn', prevEl: '.snav .np' }, breakpoints: { 700: { slidesPerView: 2.1 }, 1000: { slidesPerView: 3 } } });
+$('#newsSlides').innerHTML = news.slice(0, 9).map(newsCard).join('');
 // the real launcher: a frame from the client's own showcase video
 const launcherHTML = `<img class="shot" src="assets/brand/matrex-app.jpg" alt="The ${esc(CM.client.name)} launcher, Play screen" width="1160" height="649" loading="lazy">`;
 $$('.launcher').forEach(l => l.innerHTML = launcherHTML);
-if (window.VanillaTilt && !still) VanillaTilt.init($$('.launcher'));
 
 /* ---------- globe (d3-geo) ---------- */
 const REG = { 'Europe': [10, 50], 'North America': [-98, 40], 'South America': [-60, -15], 'Asia': [105, 35], 'Oceania': [134, -25], 'Middle East': [45, 27], 'Africa': [15, 5] };
@@ -460,7 +429,7 @@ const drawLB = () => {
   $('#lbCharts').hidden = !all.length;
   motion(box);
   if (!window.Chart || !all.length) return;
-  Chart.defaults.color = '#a1a1aa'; Chart.defaults.font.family = 'Inter'; Chart.defaults.borderColor = '#ffffff12';
+  Chart.defaults.color = '#a1a1aa'; Chart.defaults.font.family = 'Archivo'; Chart.defaults.borderColor = '#ffffff12';
   const spread = [1, 2, 3, 4, 5].map(gr => all.filter(g => tierGroup(g.tier) === gr).length);
   const kitCount = CM.kits.map(k => all.filter(g => g.kits[k.id] && g.kits[k.id].tier).length);
   charts.t && charts.t.destroy(); charts.k && charts.k.destroy(); charts.t = charts.k = null;
@@ -747,17 +716,14 @@ const moveInd = () => {
 const show = v => {
   if (v === cur) return;
   const prev = cur; cur = v;
-  $('#sheet').classList.remove('open');
-  if (prev === 'home' && window.HERO) HERO.off();
-  if (prev === 'home' && window.SCENES) SCENES.off();
+  $('#sheet').classList.remove('open'); document.documentElement.classList.remove('menu');
   $$('.view').forEach(s => s.classList.toggle('on', s.dataset.view === v));
   $$('[data-tab]').forEach(a => { a.classList.toggle('on', a.dataset.tab === v); a.toggleAttribute('aria-current', a.dataset.tab === v); });
   moveInd();
   if (lenis) lenis.scrollTo(0, { immediate: true }); else scrollTo(0, 0);
   pages[v] && pages[v](); rendered[v] = true;
   window.COMMUNITY && COMMUNITY[v] && COMMUNITY[v]();
-  if (v === 'home' && window.HERO) HERO.on();
-  if (v === 'home' && window.SCENES) SCENES.on();
+  window.CINE && CINE.view(v);
   document.title = v === 'home' ? 'CMCPVP' : `${v[0].toUpperCase() + v.slice(1)} · CMCPVP`;
   motion($(`.view[data-view="${v}"]`));
   if (window.ScrollTrigger) ScrollTrigger.refresh();
@@ -769,24 +735,11 @@ const route = () => {
   show(VIEWS.includes(v) ? v : 'home');
 };
 
-/* ---------- client ad pop-ups (once per visit) ---------- */
-const ads = () => {
-  if (!window.MicroModal) return;
-  MicroModal.init({ disableScroll: true, awaitCloseAnimation: false, onClose: () => { sessionStorage.setItem('cm_ad', '1'); setTimeout(corner, 9000); } });
-  const quiet = () => cur === 'client' || cur === 'apply' || cur === 'login';   // nobody wants an advert in the middle of a form
-  const corner = () => { if (sessionStorage.getItem('cm_adc') || quiet()) return; const c = $('#adCard'); c.classList.add('show', 'animate__fadeInUp'); };
-  $('#adX').addEventListener('click', e => { e.stopPropagation(); sessionStorage.setItem('cm_adc', '1'); $('#adCard').classList.remove('show'); });
-  $('#adCard a').addEventListener('click', () => { sessionStorage.setItem('cm_adc', '1'); $('#adCard').classList.remove('show'); });
-  if (!sessionStorage.getItem('cm_ad')) setTimeout(() => { if (!quiet() && !document.querySelector('.modal.is-open')) MicroModal.show('adModal'); }, 14000);
-  else setTimeout(corner, 6000);
-};
-
-/* ---------- background: floating pixel items and blocks, parallax with scroll ---------- */
 /* ---------- start ---------- */
 window.APP = {
   start() {
     $$('[data-kits]').forEach(e => e.textContent = CM.kits.length);
-    fill(); podium(); pings(); clock(); setInterval(clock, 15000);
+    fill(); podium(); pings(); 
     // with the game server behind the site: who is online every 10 seconds, the ladders every 20
     live(); setInterval(() => document.hidden || live(), CM.live ? 10000 : 60000);
     loadGame(); setInterval(() => document.hidden || loadGame(), CM.live ? 20000 : 120000);
@@ -794,17 +747,13 @@ window.APP = {
     if (CM.tagline) $('.fbrand p').textContent = CM.tagline;
     const who = /^\/@([A-Za-z0-9_.]{2,17})$/.exec(location.pathname);
     if (who) setTimeout(() => openPlayer(who[1], null), 600);   // shared links to one player
-    $('#burger').addEventListener('click', () => $('#sheet').classList.toggle('open'));
+    $('#burger').addEventListener('click', () => document.documentElement.classList.toggle('menu', $('#sheet').classList.toggle('open')));
     $('#sheet').addEventListener('click', e => { if (e.target === $('#sheet')) $('#sheet').classList.remove('open'); });
-    addEventListener('hashchange', () => window.XFER ? XFER.run(route) : route()); addEventListener('resize', moveInd);
-    if (window.Typed && !still) new Typed('#typed', { strings: CM.kits.map(k => k.name), typeSpeed: 55, backSpeed: 30, backDelay: 1300, loop: true, showCursor: false });
-    else $('#typed').textContent = CM.words(CM.kits.length).toLowerCase() + ' kits';
-    if (window.tsParticles && !still) tsParticles.load({ id: 'embers', options: { fullScreen: { enable: false }, detectRetina: true, fpsLimit: 60, particles: { number: { value: 46 }, color: { value: ['#ff3b4e', '#ffffff', '#E3172B'] }, shape: { type: 'square' }, size: { value: { min: 1, max: 3 } }, opacity: { value: { min: .15, max: .7 } }, move: { enable: true, direction: 'top', speed: { min: .4, max: 1.4 }, outModes: 'out', random: true } } } });
+    addEventListener('hashchange', () => window.CINE ? CINE.doors(route) : route()); addEventListener('resize', moveInd);
     route();
     if (auth()) loadProfile().then(navMe).catch(() => { });
     requestAnimationFrame(spin);
     document.fonts && document.fonts.ready.then(moveInd);
-    ads();
   },
   pings, globe, M, pingTo, REG, view: () => cur
 };

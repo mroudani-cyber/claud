@@ -12,7 +12,7 @@ window.CM = {
   discord: "https://discord.gg/6UTcmJWDhM",
   guild: "1574852051366707240",
   versions: "1.8 – 1.21",
-  goal: 50,                          // the next Discord member goal shown on the home page
+  goal: 100,                         // Discord members needed for the tier tests, shown on the home page
   // Discord login: the bot's application id. Add this site's address under
   // Developer Portal > your app > OAuth2 > Redirects, or login will be refused.
   oauthClient: "1574850462199316480",

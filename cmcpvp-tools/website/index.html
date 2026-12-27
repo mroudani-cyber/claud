@@ -5,30 +5,27 @@
 <title>CMCPVP</title>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png"><link rel="apple-touch-icon" href="assets/brand/icon-192.png">
 <meta name="description" content="CMCPVP: cracked Minecraft PvP practice with ranked and unranked duels, from any version.">
-<meta name="claude:search" content="The CMCPVP Minecraft PvP server website. A red and white split hero; scrolling makes the mace charge and set off a Minecraft TNT explosion that opens onto the server info and an inventory hotbar, followed by three pinned scroll scenes: a live server dashboard, a ping globe and a pixel sword that forges itself. Tabs for Tiers (every Discord member and their tier), Leaderboard, Matrex Client, Server (IP, live status, location globe) and News, plus Discord login with a player profile. Built with GSAP, Lenis, Swiper, Tippy, Chart.js, d3-geo, Fuse.js, tsParticles and Uiverse elements.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11.1.4/swiper-bundle.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/notyf@3.10.0/notyf.min.css">
-<link rel="stylesheet" href="https://unpkg.com/tippy.js@6.3.7/animations/shift-away.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/animate.css@4.1.1/animate.min.css">
+<meta name="theme-color" content="#060607">
+<meta property="og:title" content="CMCPVP"><meta property="og:description" content="Cracked Minecraft PvP practice. Jump in, get ranked."><meta property="og:image" content="assets/film/poster.jpg">
+<link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/vendor.css">
 <link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/cine.css">
 </head><body>
-<div class="bgfx" aria-hidden="true"></div>
-<div class="edge top" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="edge bot" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div id="intro" role="status" aria-label="Loading"><div class="ld"><p id="ldTxt">Loading Dragon Crater</p><canvas id="chunks" width="25" height="25"></canvas><b id="ldPct">0%</b></div></div>
 <div class="bar" id="bar"></div>
 <button class="totop" id="totop" aria-label="Back to top"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/><circle id="toring" cx="22" cy="22" r="20"/></svg><i data-lucide="arrow-up"></i></button>
 <nav class="top" aria-label="Main">
  <a class="logo" href="#home" aria-label="CMCPVP home"><img src="assets/logo-wide.png" alt="CMCPVP"></a>
  <div class="tabs" id="tabs">
   <i class="ind" id="ind"></i>
-  <a href="#home" data-tab="home"><i data-lucide="house"></i><span>Home</span></a>
-  <a href="#tiers" data-tab="tiers"><i data-lucide="layers"></i><span>Tiers</span></a>
-  <a href="#leaderboard" data-tab="leaderboard"><i data-lucide="trophy"></i><span>Leaderboard</span></a>
-  <a href="#client" data-tab="client"><i data-lucide="monitor-down"></i><span>Client</span></a>
-  <a href="#server" data-tab="server"><i data-lucide="server"></i><span>Server</span></a>
-  <a href="#news" data-tab="news"><i data-lucide="newspaper"></i><span>News</span></a>
-  <a href="#team" data-tab="team" class="lk"><i data-lucide="shield"></i><span>Team</span></a>
+  <a href="#home" data-tab="home"><span>Home</span></a>
+  <a href="#tiers" data-tab="tiers"><span>Tiers</span></a>
+  <a href="#leaderboard" data-tab="leaderboard"><span>Leaderboard</span></a>
+  <a href="#client" data-tab="client"><span>Client</span></a>
+  <a href="#server" data-tab="server"><span>Server</span></a>
+  <a href="#news" data-tab="news"><span>News</span></a>
+  <a href="#team" data-tab="team" class="lk"><span>Team</span></a>
  </div>
  <div class="navr">
   <span class="livepill" data-tip="Live from the Minecraft server"><i class="dot" data-dot></i><span><b data-m="players">–</b> playing</span></span>
@@ -38,105 +35,90 @@
  </div>
 </nav>
 <div class="sheet" id="sheet">
- <a href="#home" data-tab="home"><i data-lucide="house"></i>Home</a>
- <a href="#tiers" data-tab="tiers"><i data-lucide="layers"></i>Tiers</a>
- <a href="#leaderboard" data-tab="leaderboard"><i data-lucide="trophy"></i>Leaderboard</a>
- <a href="#client" data-tab="client"><i data-lucide="monitor-down"></i>Client</a>
- <a href="#server" data-tab="server"><i data-lucide="server"></i>Server</a>
- <a href="#news" data-tab="news"><i data-lucide="newspaper"></i>News</a>
- <a href="#team" data-tab="team" class="lk"><i data-lucide="shield"></i>Team</a>
- <a href="#login" data-tab="login"><i data-lucide="log-in"></i>Login</a>
+ <a href="#home" data-tab="home">Home</a>
+ <a href="#tiers" data-tab="tiers">Tiers</a>
+ <a href="#leaderboard" data-tab="leaderboard">Leaderboard</a>
+ <a href="#client" data-tab="client">Client</a>
+ <a href="#server" data-tab="server">Server</a>
+ <a href="#news" data-tab="news">News</a>
+ <a href="#team" data-tab="team" class="lk">Team</a>
+ <a href="#login" data-tab="login">Login</a>
 </div>
 
 <main>
 <!-- ================= HOME ================= -->
 <section class="view" data-view="home">
- <div id="stage">
-  <div id="embers"></div>
-  <div class="half a">
-   <h2>Jump in</h2>
-   <p>Queue a duel in <b id="typed"></b><br>from any version. No premium needed.</p>
-   <div class="cta"><button class="btn" data-copy-ip><span data-label>Copy IP</span><span class="ip" data-ip></span></button></div>
+ <section class="film" id="film1" data-film="dragon" style="--h:680"><div class="stage">
+  <canvas class="bk" aria-hidden="true"></canvas><canvas class="wg" aria-hidden="true"></canvas><canvas class="fg" aria-hidden="true"></canvas>
+  <div class="lay hero" data-from="0" data-to=".15">
+   <h1 class="vh">CMCPVP: jump in, get ranked</h1>
+   <p class="say"><span class="ln"><span>Cracked Minecraft PvP practice. <span data-kits>8</span> kits, any version, no premium account.</span></span></p>
+   <div class="cta"><button class="btn r" data-copy-ip><span data-label>Copy IP</span><span class="ip" data-ip></span></button><a class="btn g" data-discord href="#">Join the Discord</a></div>
   </div>
-  <div class="half b">
-   <h2>Get ranked</h2>
-   <p>Win ranked duels and climb from LT5 to HT1 in every kit.</p>
-   <div class="cta"><a class="btn k" href="#tiers">How ranked works<i data-lucide="arrow-right" class="go"></i></a></div>
+  <div class="lay kit" data-from=".19" data-to=".72">
+   <h2 class="vh">Kits</h2>
+   <p class="ktag" id="kTag"></p>
+   <div class="mchot" id="kBar" role="group" aria-label="Kits"></div>
   </div>
-  <div id="smash" aria-hidden="true"></div>
-  <div class="it" id="sw"><img src="assets/items/sword.png" alt=""></div>
-  <div class="it" id="mc"><div id="mgs"></div><img src="assets/items/mace.png" alt=""></div>
-  <div class="scrollhint" id="hint"><i></i>Scroll</div>
-  <div id="flash"></div>
-  <div id="info">
-   <h2 class="h2">One server.<br>Every version.</h2>
-   <p>Cracked Minecraft PvP practice, ranked and unranked. Join from any client and climb from LT5 to HT1 in each kit.</p>
-   <div class="minis"><div><b data-m="players">–</b><span><i class="dot" data-dot></i>playing now</span></div><div><b data-m="members">–</b><span>on Discord</span></div><div><b data-kits>8</b><span>kits</span></div></div>
-   <div class="inv"><small>Kits</small><div class="hot" id="hot"></div></div>
-   <div class="cta" style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn r" data-copy-ip><span data-label>Copy IP</span><span class="ip" data-ip></span></button><a class="btn g" href="#tiers">See the tiers<i data-lucide="arrow-right" class="go"></i></a></div>
+  <div class="lay world" data-from=".80" data-to="1.1">
+   <h2 class="mid"><span class="ln"><span>One server.</span></span><span class="ln"><span>Every version.</span></span></h2>
+   <dl class="nums"><div><dt>Playing now</dt><dd data-m="players">–</dd></div><div><dt>On Discord</dt><dd data-m="members">–</dd></div><div><dt>Versions</dt><dd data-versions></dd></div></dl>
   </div>
- </div>
+ </div></section>
 
- <div id="scenes"></div>
- <div class="seam" aria-hidden="true"><i></i><i></i><i></i></div>
+ <section class="maps" id="maps"><div class="stage">
+  <div class="mhead"><h2 class="h2">Built for the fight</h2><p class="lead">Every map is made for duels. You ride the elevator up, the doors open, and you are standing here.</p></div>
+  <div class="mrow" id="mrow"></div>
+ </div></section>
 
- <div class="wrap">
-  <div class="widgets" id="widgets">
-   <div class="wd"><span class="k"><i class="dot" data-dot></i>Server</span><span class="v"><span data-m="status">–</span></span><span class="s"><span data-m="players">–</span> playing now</span><button class="btn g sm copy" data-copy-ip data-tip="Copy the IP" aria-label="Copy the IP"><i data-lucide="copy"></i><span data-label hidden></span></button></div>
-   <div class="wd"><span class="k"><i data-lucide="flag"></i>Discord goal</span><span class="v"><span data-m="members">–</span><small>/ <span data-goal></span> members</small></span><div class="xp" data-tip="Next community goal"><i id="xpbar"></i></div><span class="s" id="goaltxt">Invite friends to grow the community.</span></div>
-   <div class="wd"><span class="k"><i data-lucide="message-circle"></i>Discord</span><span class="v"><span data-m="online">–</span><small>online now</small></span><span class="s"><span data-m="members">–</span> members · <a data-discord href="#">join</a></span></div>
-   <div class="wd"><span class="k"><i data-lucide="clock"></i>Server time</span><span class="v" id="clock">--:--</span><span class="s">Versions <span data-versions></span> · <span data-city></span></span></div>
+ <section class="film" id="film2" data-film="griffin" style="--h:440"><div class="stage">
+  <canvas class="bk" aria-hidden="true"></canvas><canvas class="wg" aria-hidden="true"></canvas><canvas class="fg" aria-hidden="true"></canvas>
+  <div class="lay tierc" data-from="0" data-to="1.1">
+   <h2 class="mid"><span class="ln"><span>Climb from</span></span><span class="ln"><span>LT5 to HT1</span></span></h2>
+   <p class="say"><span class="ln"><span>Win ranked duels to move up. Every kit has its own ladder.</span></span></p>
+   <span class="pts" id="tPts"></span><a class="btn g" href="#tiers">See who is ranked<i data-lucide="arrow-right" class="go"></i></a>
   </div>
- </div>
+  <div class="rail" id="ladder" aria-hidden="true"></div>
+ </div></section>
 
- <section class="sec wrap">
-  <div class="sec-head"><div><h2 class="h2">The best right now</h2></div><a class="btn g" href="#leaderboard">Full leaderboard<i data-lucide="arrow-right" class="go"></i></a></div>
-  <div id="sampleTop"></div>
-  <div class="podium" id="podium"></div>
- </section>
+ <div class="after">
+  <section class="sec wrap">
+   <div class="sec-head"><h2 class="h2">The best right now</h2><a class="btn g" href="#leaderboard">Full leaderboard<i data-lucide="arrow-right" class="go"></i></a></div>
+   <div id="sampleTop"></div>
+   <div class="podium" id="podium"></div>
+  </section>
 
- <section class="sec wrap">
-  <div class="sec-head"><div><h2 class="h2">From LT5 to HT1</h2></div><p class="lead" style="max-width:420px">Five steps from your first join to the top of the tier list.</p></div>
-  <div class="journey" id="journey">
-   <svg class="jpath" id="jsvg" aria-hidden="true"><path id="jbg" stroke="#ffffff14" stroke-width="3" stroke-dasharray="2 10"/><path id="jline" stroke="#E3172B" stroke-width="3"/></svg>
-   <div class="jsteps">
-    <div class="js"><span class="n">1</span><img class="px" src="assets/items/sword.png" alt=""><h3>Join</h3><p>Copy the IP and join from any version. No premium account needed.</p></div>
-    <div class="js"><span class="n">2</span><img class="px" src="assets/items/crystal.png" alt=""><h3>Pick a kit</h3><p>Practise in Sword, Axe, Mace, Crystal, UHC, Pot, NethPot or Sumo.</p></div>
-    <div class="js"><span class="n">3</span><img class="px" src="assets/items/pot.png" alt=""><h3>Warm up unranked</h3><p>Fight without anything at stake until the kit feels right.</p></div>
-    <div class="js"><span class="n">4</span><img class="px" src="assets/items/axe.png" alt=""><h3>Go ranked</h3><p>You meet players close to your level. Every win earns rank points.</p></div>
-    <div class="js"><span class="n">5</span><img class="px" src="assets/items/mace.png" alt=""><h3>Get your tier</h3><p>Enough points and you move up, from LT5 all the way to HT1.</p></div>
+  <section class="sec wrap hundred">
+   <div class="sec-head"><h2 class="h2">Tier tests open at <span data-goal>100</span> members</h2><p class="lead">One block for every member of our Discord. Bring a friend and light up the next one.</p></div>
+   <div class="wall" id="wall" aria-hidden="true"></div>
+   <div class="wallfoot"><p id="goaltxt"></p><a class="btn r" data-discord href="#">Join the Discord<i data-lucide="arrow-right" class="go"></i></a></div>
+  </section>
+
+  <section class="sec wrap">
+   <div class="sec-head"><h2 class="h2">What's new</h2><a class="btn g" href="#news">All news<i data-lucide="arrow-right" class="go"></i></a></div>
+   <div class="reel" id="newsSlides" tabindex="0" aria-label="News, scroll sideways"></div>
+  </section>
+
+  <section class="sec client">
+   <div class="wrap"><h2 class="h2"><span data-client-name></span></h2><p class="lead">The PvP client made with <span data-client-by></span>. Built for CMCPVP, free, and ready for every kit.</p></div>
+   <a class="screen" href="#client" aria-label="See the client"><img data-par src="assets/brand/matrex-app.jpg" alt="The launcher's Play screen" width="1160" height="649" loading="lazy"></a>
+   <div class="wrap cta"><a class="btn r" href="#client">See the client<i data-lucide="arrow-right" class="go"></i></a><a class="btn g" data-client-dl href="#" target="_blank" rel="noopener">Download</a></div>
+  </section>
+
+  <section class="sec wrap">
+   <div class="sec-head"><h2 class="h2">Where you play</h2><a class="btn g" href="#server">Server details<i data-lucide="arrow-right" class="go"></i></a></div>
+   <div class="srv">
+    <div class="ipcard"><span class="eyebrow">Hosted in</span><div class="ipv" data-city></div><p class="muted" style="margin:0">Estimated ping from each region. Players from every region are welcome.</p><div class="pings" data-pings style="padding:0"></div><p class="note" data-locnote style="margin:0"></p></div>
+    <div class="mapcard"><div class="hd"><span class="chip"><i data-lucide="map-pin"></i><span data-city></span></span><span class="note">Drag to spin</span></div><svg class="globe" id="globe1"></svg></div>
    </div>
-   <div class="ladder" id="ladder"></div>
-  </div>
- </section>
+  </section>
+ </div>
 
- <section class="sec wrap">
-  <div class="sec-head"><div><h2 class="h2">What's new</h2></div><div class="snav"><button class="np" aria-label="Previous"><i data-lucide="chevron-left"></i></button><button class="nn" aria-label="Next"><i data-lucide="chevron-right"></i></button></div></div>
-  <div class="swiper" id="newsSwiper"><div class="swiper-wrapper" id="newsSlides"></div></div>
- </section>
-
- <section class="sec wrap">
-  <div class="band">
-   <div><h2 class="h2"><span class="grad" data-client-name></span></h2>
-    <p class="lead">The PvP client made with <span data-client-by></span>. Built for CMCPVP and ready for every kit.</p>
-    <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:22px;align-items:center"><a class="btn r" href="#client">See the client<i data-lucide="arrow-right" class="go"></i></a><a class="mcbtn" data-client-dl href="#" target="_blank" rel="noopener">Download</a></div></div>
-   <div class="launcher" data-tilt data-tilt-max="6" data-tilt-glare data-tilt-max-glare=".15"></div>
-  </div>
- </section>
-
- <section class="sec wrap">
-  <div class="sec-head"><div><h2 class="h2">Where you play</h2></div><a class="btn g" href="#server">Server details<i data-lucide="arrow-right" class="go"></i></a></div>
-  <div class="srv">
-   <div class="ipcard"><span class="eyebrow">Hosted in</span><div class="ipv" data-city></div><p class="muted" style="margin:0">Estimated ping from each region. Players from every region are welcome.</p><div class="pings" data-pings style="padding:0"></div><p class="note" data-locnote style="margin:0"></p></div>
-   <div class="mapcard"><div class="hd"><span class="chip"><i data-lucide="map-pin"></i><span data-city></span></span><span class="note">Drag to spin</span></div><svg class="globe" id="globe1"></svg></div>
-  </div>
- </section>
-
- <section class="end"><h2 class="h1">Pick your side</h2><p>The arena is open 24/7.</p><div class="cta"><a class="btn r" data-discord href="#">Join the Discord<i data-lucide="arrow-right" class="go"></i></a><button class="btn" data-copy-ip><span data-label>Copy IP</span><span class="ip" data-ip></span></button></div></section>
+ <section class="fin" id="fin"><div class="ftx"><h2 class="mega">Your turn.</h2><p class="say">Copy the IP, join, and queue your first duel.</p><div class="cta"><button class="btn r" data-copy-ip><span data-label>Copy IP</span><span class="ip" data-ip></span></button><a class="btn g" data-discord href="#">Join the Discord</a></div></div></section>
 </section>
 
 <!-- ================= TIERS ================= -->
-<section class="view" data-view="tiers"><div class="wrap page">
+<section class="view" data-view="tiers"><div class="hdr" aria-hidden="true"><i data-hdr style="background-image:url(assets/film/map-griffin.webp)"></i></div><div class="wrap page">
  <div class="page-head"><h1 class="h1">Every player</h1><p class="lead" id="tierLead">Every ranked player on the Minecraft server with their tier in each kit.</p></div>
  <div class="seg" id="tierSrc" role="tablist"><i class="segind"></i><button class="on" data-src="game" role="tab"><i data-lucide="pickaxe"></i>In-game<span class="lg"> tiers</span><small id="cntG">0</small></button><button data-src="discord" role="tab"><i data-lucide="message-circle"></i>Discord<span class="lg"> members</span><small id="cntD">0</small></button></div>
  <div class="stats" id="tierStats"></div>
@@ -162,7 +144,7 @@
 </div></section>
 
 <!-- ================= LEADERBOARD ================= -->
-<section class="view" data-view="leaderboard"><div class="wrap page">
+<section class="view" data-view="leaderboard"><div class="hdr" aria-hidden="true"><i data-hdr style="background-image:url(assets/film/map-kings.webp)"></i></div><div class="wrap page">
  <div class="page-head"><h1 class="h1">Top players</h1><p class="lead">Ranked by in-game tier. HT1 is worth the most points; ties go to the higher elo. Pick a kit to rank by elo.</p></div>
  <div class="stats" id="lbStats"></div>
  <div class="ktabs" id="lbkits"></div>
@@ -174,7 +156,7 @@
 </div></section>
 
 <!-- ================= CLIENT ================= -->
-<section class="view" data-view="client"><div class="wrap page">
+<section class="view" data-view="client"><div class="hdr" aria-hidden="true"><i data-hdr style="background-image:url(assets/film/map-amber.webp)"></i></div><div class="wrap page">
  <div class="band" style="margin-top:10px">
   <div><h1 class="h1 mxtitle"><img src="assets/brand/matrex.png" alt="Matrex Client" width="420" height="319"><span class="vh" data-client-name></span></h1>
    <p class="lead">Now live. Made by <span data-client-by></span>. More FPS, 40+ PvP mods built in and a clean launcher that needs no setup. Free.</p>
@@ -211,7 +193,7 @@
 </div></section>
 
 <!-- ================= SERVER ================= -->
-<section class="view" data-view="server"><div class="wrap page">
+<section class="view" data-view="server"><div class="hdr" aria-hidden="true"><i data-hdr style="background-image:url(assets/film/map-crowns.webp)"></i></div><div class="wrap page">
  <div class="page-head"><h1 class="h1">Join CMCPVP</h1></div>
  <div class="srv">
   <div class="ipcard">
@@ -244,7 +226,7 @@
 </div></section>
 
 <!-- ================= NEWS ================= -->
-<section class="view" data-view="news"><div class="wrap page" style="max-width:860px">
+<section class="view" data-view="news"><div class="hdr" aria-hidden="true"><i data-hdr style="background-image:url(assets/film/map-amber.webp)"></i></div><div class="wrap page" style="max-width:860px">
  <div class="page-head"><h1 class="h1">Recent news</h1><p class="lead">Posts from #announcements, #updates and #tier-results.</p></div>
  <div class="filters" id="newsF" style="margin-bottom:22px"></div>
  <div class="timeline" id="newsList"></div>
@@ -252,20 +234,20 @@
 </div></section>
 
 <!-- ================= TEAM ================= -->
-<section class="view" data-view="team"><div class="wrap page">
+<section class="view" data-view="team"><div class="hdr" aria-hidden="true"><i data-hdr style="background-image:url(assets/film/map-canyon.webp)"></i></div><div class="wrap page">
  <div class="page-head"><h1 class="h1">The team</h1><p class="lead">Need help? Open a ticket on our Discord and one of us answers.</p></div>
  <div id="teamList"><div class="emptybox">Loading…</div></div>
  <div class="band" style="margin-top:60px;grid-template-columns:1fr auto"><div><h2 class="h2">Join the team</h2><p class="lead" style="margin:0">Apply as Trial Moderator or Helper, or get the Media rank for your videos.</p></div><a class="btn r" href="#apply">Apply<i data-lucide="arrow-right" class="go"></i></a></div>
 </div></section>
 
 <!-- ================= APPLY ================= -->
-<section class="view" data-view="apply"><div class="wrap page" style="max-width:860px">
+<section class="view" data-view="apply"><div class="hdr" aria-hidden="true"><i data-hdr style="background-image:url(assets/film/map-kings.webp)"></i></div><div class="wrap page" style="max-width:860px">
  <div class="page-head"><h1 class="h1" >Apply</h1><p class="lead">Join the staff team, or get the Media rank for your videos about the server.</p></div>
  <div id="applyBox"><div class="emptybox">Loading…</div></div>
 </div></section>
 
 <!-- ================= LOGIN ================= -->
-<section class="view" data-view="login"><div class="wrap page" id="loginBox"></div></section>
+<section class="view" data-view="login"><div class="hdr" aria-hidden="true"><i data-hdr style="background-image:url(assets/film/map-griffin.webp)"></i></div><div class="wrap page" id="loginBox"></div></section>
 </main>
 
 <footer><div class="wrap">
@@ -275,62 +257,19 @@
  <div class="legal"><span>© 2026 CMCPVP · Not affiliated with Mojang AB</span><span>Made for the CMCPVP community</span></div>
 </div></footer>
 
-<!-- client ad pop-ups -->
-<div class="modal" id="adModal" aria-hidden="true">
- <div class="modal__overlay" tabindex="-1" data-micromodal-close>
-  <div class="modal__container animate__animated animate__zoomIn animate__faster" role="dialog" aria-modal="true" aria-labelledby="adTitle">
-   <button class="x" aria-label="Close" data-micromodal-close><i data-lucide="x"></i></button>
-   <div class="art"><div class="row"><img class="px" src="assets/items/sword.png" alt=""><img class="px" src="assets/items/mace.png" alt=""><img class="px" src="assets/items/crystal.png" alt=""></div></div>
-   <div class="bd"><h2 class="h2" id="adTitle"><span class="grad" data-client-name></span></h2><p class="muted" style="margin:0">The PvP client made with <span data-client-by></span>. Get it free and join CMCPVP in one click.</p>
-    <div class="cta"><a class="btn r" data-client-dl href="#" target="_blank" rel="noopener"><i data-lucide="download"></i>Download free</a><a class="btn g" href="#client" data-micromodal-close>Learn more</a></div></div>
-  </div>
- </div>
-</div>
-<div class="adcard animate__animated" id="adCard" role="complementary" aria-label="Client offer">
- <span class="ic"><img class="px" src="assets/items/mace.png" alt=""></span><div><b data-client-name></b><span>The official CMCPVP client. Free.</span></div>
- <a href="#client" aria-label="See the client"></a><button class="x" id="adX" aria-label="Close"><i data-lucide="x"></i></button>
-</div>
+<div id="doors" aria-hidden="true"><i></i><i></i></div>
 
-<!-- libraries -->
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Flip.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
-<script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/swiper@11.1.4/swiper-bundle.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/typed.js@2.1.0/dist/typed.umd.js"></script>
-<script src="https://unpkg.com/@popperjs/core@2.11.8/dist/umd/popper.min.js"></script>
-<script src="https://unpkg.com/tippy.js@6.3.7/dist/tippy-bundle.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/notyf@3.10.0/notyf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-<script src="https://unpkg.com/lucide@0.441.0/dist/umd/lucide.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.13/dayjs.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.13/plugin/relativeTime.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/vanilla-tilt@1.8.1/dist/vanilla-tilt.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/d3-array@3/dist/d3-array.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@tsparticles/slim@3.5.0/tsparticles.slim.bundle.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/countup.js@2.8.0/dist/countUp.umd.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/micromodal@0.4.10/dist/micromodal.min.js"></script>
+<script src="assets/vendor.js"></script>
 <script src="assets/live.js"></script>
 <script src="assets/cm.js"></script>
 <script src="assets/data.js"></script>
 <script src="assets/world.js"></script>
+<script src="assets/motion.js"></script>
 <script src="assets/app.js"></script>
 <script src="assets/apply.js"></script>
 <script src="assets/community.js"></script>
-<script src="assets/motion.js"></script>
 <script src="assets/fx.js"></script>
-<script src="assets/hero.js"></script>
-<script src="assets/scenes.js"></script>
-<script src="assets/xfer.js"></script>
-<script src="assets/calm.js"></script>
-<script src="assets/aurora.js"></script>
-<script type="module">
- import autoAnimate from 'https://cdn.jsdelivr.net/npm/@formkit/auto-animate@0.8.2/index.mjs';
- ['#lbt','#newsList'].forEach(s=>{const el=document.querySelector(s);if(el)autoAnimate(el)});
-</script>
+<script src="assets/glass.js"></script>
+<script src="assets/cine.js"></script>
+<script>APP.start();</script>
 </body></html>

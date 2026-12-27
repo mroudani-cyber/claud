@@ -1,0 +1,26 @@
+{
+  "name": "cine",
+  "version": "1.0.0",
+  "description": "",
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource-variable/teko": "^6.0.0",
+    "canvas-confetti": "^1.9.4",
+    "chart.js": "^4.4.4",
+    "countup.js": "^2.10.1",
+    "d3-array": "^3.2.5",
+    "d3-geo": "^3.1.2",
+    "dayjs": "^1.11.23",
+    "esbuild": "^0.28.2",
+    "fuse.js": "^7.5.0",
+    "gsap": "3.13",
+    "lenis": "^1.1.13",
+    "lucide": "^0.441.0",
+    "notyf": "^3.10.0",
+    "tippy.js": "^6.3.7",
+    "topojson-client": "^3.1.0"
+  }
+}
