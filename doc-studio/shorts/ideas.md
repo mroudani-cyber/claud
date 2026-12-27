@@ -17,3 +17,4 @@
 8. How Herobrine was made (Dream: 27.5 M). Primary sources still to be found.
 9. The Uncensored Library. https://rsf.org/en/news/rsf-opens-uncensored-library-digital-home-press-freedom-within-global-computer-game
 10. Who owns a Minecraft server: the lobbyist, the scanner, the Bedrock deals (links above).
+- 2026-12-27: one search for new stories found nothing recent with a source. No new candidate.

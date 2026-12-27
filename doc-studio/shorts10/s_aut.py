@@ -13,7 +13,9 @@ def story(e,T):
         for i,(x,z,y) in enumerate(((43.9,50.4,66),(47.2,50.3,-62),(44.2,48.6,24),(47.0,48.5,-26))): g=(int(t*2)+i)%3==0;E.append(idle(e,V[(i+2)%5 if (i+2)%5!=1 else 0],(x,21,z),G,yaw=y,arms=(-80-14*math.sin(t*9+i),4) if g else (8,-8),head=(12,8*math.sin(t*5+i)),ph=i))
         return dict(w=M,look='dusk',cam=(lerp((45.5,23.9,58.6),(45.5,22.7,55.4),ss(0,1,t/d)),(45.5,21.9,50),46),ents=E,shad=45)
     desk=D.shot([(0,0,-.7,4.6,20,4),(4,0,-.6,4.2,18,0)])
-    D3=Desk(e,'dark_wooden_planks',.64);r=np.random.default_rng(2);D3.put('ac',doc(1000,560,[(500,190,'Autcraft',PR.SANS,170,PR.INK,'mm'),(500,350,'opened June 2013',Y,62,(90,84,78),'mm')],1),0,-1.0,3.4,-2,.1,'drop').put('gr',PR.cut('grass_block_top+grass_block_side',300,12),1.2,.35,1.3,0,.55,'drop',sh=0);k3=a(3,'He')-a(3)
+    D3=Desk(e,'dark_wooden_planks',.64);r=np.random.default_rng(2);D3.put('ac',doc(1000,560,[(500,190,'Autcraft',PR.SANS,170,PR.INK,'mm'),(500,350,'opened June 2013',Y,62,(90,84,78),'mm')],1),0,-1.0,3.4,-2,.1,'drop').put('gr',PR.cut('grass_block_top+grass_block_side',300,12),1.45,-1.75,.95,0,.55,'drop',sh=0);k3=a(3,'He')-a(3)
+    for j,(wd,xs) in enumerate((('them',(-1.3,-.72)),('families',(-.1,.46,1.02)),('friends',(-1.0,-.42,.16,.74)))):                      # the people he says, as they are said
+        for i,x in enumerate(xs): f=PR.paper(170,170,(246,243,235),1);f.paste(Image.fromarray(e.ei[e.ent[V[(i*3+j*2+1)%len(V)]]]).crop((8,8,16,16)).convert('RGB').resize((134,134),0),(18,18));D3.put(f'pp{j}{i}',f,x+.12,.28 if j<2 else .88,.5,((i*31+j*17)%13)-6,a(3,wd)-a(3)-.1+i*.12,'drop')
     for i in range(26): D3.put(f'ev{i}',envelope(i),r.uniform(-1.35,1.35),-.95+(i%9)*.42+r.uniform(-.15,.15),1.55,r.uniform(-28,28),k3+.1+i*.10,'drop')
     mail=D3.shot([(0,0,-.5,4.6,20,-3),(k3-.1,0,-.4,4.7,20,0),(k3+2.6,0,.1,5.4,20,4)])
     GV=['diamond','bread','diamond_pickaxe','cake','iron_sword','apple'];GV=[g for g in GV if (MC/f'item/{g}.png').exists()]
