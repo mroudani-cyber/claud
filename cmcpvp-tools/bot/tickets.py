@@ -42,10 +42,10 @@ CATEGORY = "🎫 Tickets"
 STAFF_APPS_AT = 100
 # Discord role names, exactly as they are on the server
 MANAGEMENT = ["Owner", "Co Owner", "Client owner", "Executive", "Manager"]
-SUPPORT = MANAGEMENT + ["Senior Admin", "Admin", "Senior Moderator", "Moderator", "Senior Helper", "Helper",
+SUPPORT = MANAGEMENT + ["SR Admin", "Admin", "SR Moderator", "Moderator", "SR Helper", "Helper",
                         "Support Team"]
 NO_PING = ("Owner", "Co Owner")
-URGENT = ["Manager", "Senior Admin", "Admin"]
+URGENT = ["Manager", "SR Admin", "Admin"]
 PRIORITY = {"low": ("🟢", "Low"), "normal": ("⚪", "Normal"), "high": ("🟠", "High"), "urgent": ("🔴", "Urgent")}
 
 # key: (label, emoji, short description, staff roles, form questions [(label, placeholder, long?, required)])
@@ -1047,7 +1047,7 @@ async def tag_list(inter: discord.Interaction):
 DEFAULT_TAGS = {
     "proof": "To act on a report we need proof: a clip or screenshots showing the player's name. Upload it here or send a link.",
     "appeal": "Appeals are reviewed by management. Be honest and patient, you'll get an answer here. Please don't open more tickets about it.",
-    "ip": "Join through the address on our website or in the server info channel. You'll be sent to the closest server automatically.",
+    "ip": "Type /ip to see how to join. In game, /region changes the server.",
     "solved": "Glad we could help! If everything is sorted, you can close this ticket with the button at the top.",
 }
 

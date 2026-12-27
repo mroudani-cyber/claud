@@ -18,6 +18,13 @@ CREATE TABLE IF NOT EXISTS blacklist (user_id INTEGER PRIMARY KEY, reason TEXT, 
 CREATE TABLE IF NOT EXISTS tags (name TEXT PRIMARY KEY, body TEXT, by INTEGER);
 CREATE TABLE IF NOT EXISTS joins (user_id INTEGER, inviter_id INTEGER, code TEXT, at REAL, left REAL, fake INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS events (kind TEXT, user_id INTEGER, at REAL);
+CREATE TABLE IF NOT EXISTS cases (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, mod_id INTEGER, kind TEXT, reason TEXT, at REAL);
+CREATE TABLE IF NOT EXISTS xp (user_id INTEGER PRIMARY KEY, xp INTEGER DEFAULT 0, messages INTEGER DEFAULT 0, last REAL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS giveaways (message_id INTEGER PRIMARY KEY, channel_id INTEGER, host INTEGER, prize TEXT, winners INTEGER,
+  ends REAL, role_id INTEGER, done INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS entries (message_id INTEGER, user_id INTEGER, PRIMARY KEY (message_id, user_id));
+CREATE TABLE IF NOT EXISTS duels (message_id INTEGER PRIMARY KEY, channel_id INTEGER, user_id INTEGER, kit TEXT, ends REAL, done INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS reminders (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, text TEXT, at REAL, link TEXT);
 """)
 
 DEFAULTS = {
@@ -28,12 +35,15 @@ DEFAULTS = {
     "milestone_every": 50, "new_account_days": 7,
     "ticket_max_open": 2, "ticket_cooldown_min": 2, "autoclose_hours": 48, "delete_after_min": 0, "ping_staff": True,
     "support_hours": "", "transcript_dm": True,
+    "open": False, "levels_on": True, "levels_say": True, "automod_on": False, "logs_on": False,
+    "chat_filter_on": True, "chat_replies_on": True,
 }
 
 
 def get(key):
     r = _c.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
-    return json.loads(r["value"]) if r else DEFAULTS.get(key)
+    v = json.loads(r["value"]) if r else None
+    return DEFAULTS.get(key) if v is None else v
 
 
 def put(key, value):

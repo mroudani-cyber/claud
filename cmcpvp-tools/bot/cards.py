@@ -6,7 +6,6 @@ design: 1 Arena, 2 Minimal, 3 Split, 4 Neon, 5 Pixel
 kind:   "welcome", "goodbye" or "boost"
 """
 import io
-import math
 import random
 from pathlib import Path
 

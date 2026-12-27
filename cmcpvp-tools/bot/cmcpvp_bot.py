@@ -21,20 +21,25 @@ from process_logs import ALLOWED_ROLES, parse  # noqa: E402
 from tier_result import ALL_TIER_ROLES, build_embed, rank  # noqa: E402
 import welcome  # noqa: E402
 import json  # noqa: E402
-import asyncio  # noqa: E402
+
 from discord import app_commands  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import tickets  # noqa: E402
 import welcomer  # noqa: E402
 import status  # noqa: E402
 import chat  # noqa: E402
+import community  # noqa: E402
+import game  # noqa: E402
+import ids  # noqa: E402
+import mod  # noqa: E402
+import panel  # noqa: E402
+import store  # noqa: E402
 
 GUILD_ID = 1574852051366707240
 LOG_CHANNEL = 1579588954855047198
-RESULTS_CHANNEL = 1574861397987434596
 TICKETS_CHANNEL = 1574861403532034048
 STAFF_LOGS = 1574861412969218098
-PANEL_MESSAGE = 1579595836508348417
+PLUGIN_COMMANDS = {"link", "cheaters"}  # made by the Minecraft plugin when it uses the same bot
 MEMBER_ROLE = 1574861266550399090  # given to everyone on join
 STAFF_ROLES = {int(x) for x in ALLOWED_ROLES} | {
     1574861257943814256, 1574865160982765700, 1574865164212244572,  # mods
@@ -81,7 +86,9 @@ async def handle_log(msg: discord.Message):
             except discord.NotFound:
                 pass
         embed, _ = build_embed(args)
-        results = client.get_channel(RESULTS_CHANNEL)
+        results = ids.channel(msg.guild, "tier-results")
+        if not results:
+            raise ValueError("there is no tier results channel, pick one with `/bot channel`")
         mention = discord.AllowedMentions(users=True) if r["discord"] else discord.AllowedMentions.none()
         await results.send(embed=discord.Embed.from_dict(embed), allowed_mentions=mention)
         if r["discord"]:
@@ -135,6 +142,31 @@ class TicketControls(ui.View):
 
 
 # ------------------------------------------------------------ events
+async def sync_commands():
+    """Registers our commands without wiping the ones the Minecraft plugin made."""
+    try:
+        there = await client.http.get_guild_commands(client.application_id, GUILD_ID)
+        keep = [{k: v for k, v in c.items() if k not in ("id", "application_id", "guild_id", "version")}
+                for c in there if c["name"] in PLUGIN_COMMANDS]
+        guild = discord.Object(id=GUILD_ID)
+        tree.copy_global_to(guild=guild)
+        ours = [c.to_dict(tree) for c in tree.get_commands(guild=guild)]
+        unique = {(c["name"], c.get("type", 1)): c for c in keep + ours}
+        await client.http.bulk_upsert_guild_commands(client.application_id, GUILD_ID, payload=list(unique.values()))
+        print(f"{len(unique)} commands ready")
+    except discord.HTTPException as ex:
+        print("Commands could not be registered:", ex)
+
+
+async def find_panel(channel):
+    """The ticket panel that is already in the channel, so a restart never posts a second one."""
+    async for m in channel.history(limit=50):
+        if m.author == client.user and any((getattr(c, "custom_id", None) or "").startswith("tk:")
+                                           for row in m.components for c in getattr(row, "children", [])):
+            return m
+    return None
+
+
 @client.event
 async def setup_hook():
     client.add_view(TicketControls())
@@ -144,9 +176,11 @@ async def setup_hook():
     status.setup(client, tree)
     chat.setup(client, tree, dict(staff_logs=STAFF_LOGS, rules=welcome.CH['rules'], tickets=TICKETS_CHANNEL,
                                   ranking=welcome.CH['ranking']))
-    guild = discord.Object(id=GUILD_ID)
-    tree.copy_global_to(guild=guild)
-    await tree.sync(guild=guild)
+    game.setup(client, tree)
+    community.setup(client, tree)
+    mod.setup(client, tree)
+    panel.setup(client, tree)
+    await sync_commands()
     client.loop.create_task(tickets.sweep())
     client.loop.create_task(tickets.cycle_panels())
 
@@ -154,25 +188,32 @@ async def setup_hook():
 @client.event
 async def on_ready():
     print(f"Logged in as {client.user}")
-    channel = client.get_channel(TICKETS_CHANNEL)
-    try:
-        msg = await channel.fetch_message(PANEL_MESSAGE)
-        tickets.remember_panel(msg)
-    except discord.NotFound:
-        tickets.remember_panel(await channel.send(embed=tickets.panel_embed(channel.guild), view=tickets.Panel(),
-                                                  files=tickets.panel_files()))
-    await tickets.refresh_panels()  # keeps the banner set by server_posts.py
+    guild = client.get_guild(GUILD_ID)
+    if not guild:
+        return print("The bot is not in the CMCPVP Discord.")
+    for p in panel.problems(guild):
+        print("Check:", p.replace("**", ""))
+    channel = ids.channel(guild, "tickets")
+    if channel:
+        tickets.remember_panel(await find_panel(channel) or await channel.send(
+            embed=tickets.panel_embed(guild), view=tickets.Panel(), files=tickets.panel_files()))
+        await tickets.refresh_panels()  # keeps the banner set by server_posts.py
     for g in client.guilds:
         await welcomer.cache_invites(g)
     # anyone who joined while the bot was offline still gets Member
-    guild = client.get_guild(GUILD_ID)
-    role = guild.get_role(MEMBER_ROLE) if guild else None
+    role = guild.get_role(MEMBER_ROLE)
     if role:
         for m in guild.members:
             if not m.bot and role not in m.roles:
-                await m.add_roles(role, reason="Default role")
+                try:
+                    await m.add_roles(role, reason="Default role")
+                except discord.HTTPException as ex:
+                    print("Member role:", ex)
+                    break
     # catch up on lines posted while the bot was offline
-    logs = client.get_channel(LOG_CHANNEL)
+    logs = ids.channel(guild, "tier-test-logs")
+    if not logs:
+        return
     async for m in logs.history(limit=50, oldest_first=True):
         if not m.author.bot and "|" in m.content and not any(r.me for r in m.reactions):
             await handle_log(m)
@@ -191,6 +232,7 @@ async def on_member_remove(member: discord.Member):
 @client.event
 async def on_member_update(before, after):
     await welcomer.on_member_update(before, after)
+    await mod.on_member(before, after)
 
 
 @client.event
@@ -201,13 +243,31 @@ async def on_invite_create(invite):
 @client.event
 async def on_message(msg: discord.Message):
     await tickets.on_message(msg)
-    await chat.on_message(msg)
-    if msg.channel.id == LOG_CHANNEL:
+    if await mod.on_message(msg) or await chat.on_message(msg):
+        return
+    await community.on_message(msg)
+    if msg.channel.id == ((store.get("channels") or {}).get("tier-test-logs") or LOG_CHANNEL):
         await handle_log(msg)
 
 
+@client.event
+async def on_message_delete(msg):
+    await mod.on_delete(msg)
+
+
+@client.event
+async def on_message_edit(before, after):
+    await mod.on_edit(before, after)
+
+
 if __name__ == "__main__":
-    token = os.environ.get("DISCORD_TOKEN")
+    file = Path(__file__).with_name("token.txt")  # for hosts without a place for variables
+    token = os.environ.get("DISCORD_TOKEN") or (file.read_text().strip() if file.exists() else "")
     if not token:
-        sys.exit("Set DISCORD_TOKEN")
-    client.run(token)
+        sys.exit("No token. Add DISCORD_TOKEN to your host's variables, or put the token in bot/token.txt.")
+    try:
+        client.run(token)
+    except discord.PrivilegedIntentsRequired:
+        sys.exit("Turn on Server Members Intent and Message Content Intent: Discord Developer Portal > your bot > Bot.")
+    except discord.LoginFailure:
+        sys.exit("Discord doesn't accept this token. Make a new one in the Developer Portal > Bot > Reset Token.")

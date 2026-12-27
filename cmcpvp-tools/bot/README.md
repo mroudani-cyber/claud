@@ -1,43 +1,33 @@
 # CMCPVP bot
 
-Runs 24/7. It does three things: tier results, tickets and welcomes.
+Runs 24/7. Type `/help` on Discord for the command list and `/bot panel` to switch parts on or off.
 
-- **Tier results, instantly.** A tester posts `player | kit | region | old -> new | score | @player`
-  in #tier-test-logs → result in #tier-results within a second, tier role given, ✅ / ❌ on the line.
-- **Tickets** (`tickets.py`). The panel in #support-tickets has a dropdown: General help, Report a player, Appeal,
-  Partnership, Bug report, Staff application, Other. Each one pops up a short form, then a private channel
-  opens in the **🎫 Tickets** category. Partnerships and staff applications only go to management.
-  - Buttons: Claim (again to unclaim), Close, Close with reason. Staff tools menu: add/remove member, rename,
-    priority (urgent pings management), transfer, ask the member to close, lock/unlock, transcript.
-  - On close: HTML transcript in #staff-logs and in the member's DMs with a 1-5 star rating and feedback.
-    Closed tickets can be reopened; they delete themselves after 24 hours.
-  - Limits (2 open, 2-minute cooldown), blacklist, auto-close when the member stops answering (48h, with a reminder).
-  - `/ticket panel · add · remove · close · stats · blacklist · settings`, saved replies with `/tag use · add · remove · list`.
-  - `/ticket style`: colour (name, hex or RGB), rainbow colours per ticket, a panel that cycles through colours,
-    dropdown or buttons (and their colour), emoji packs (default, animated, animated Minecraft), banner image or GIF,
-    thumbnail, title, text, footer, dropdown text, reset. `/ticket emoji` sets any emoji for one type,
-    `/ticket preview` shows the panel only to you. Every panel updates itself when the style changes.
-- **Welcomer** (`welcomer.py`, cards in `cards.py`). Image card in #welcome with 5 designs (Arena, Minimal, Split, Neon,
-  Pixel), a Wave button and links to rules, roles and support. Welcome DM, Member role, goodbye card, boost card,
-  invite tracking, new-account alerts in #staff-logs and milestones.
-  - `/welcome design · test · message · toggle · settings`, `/invites check · top`, `/growth`.
+| Part | What it does | Commands |
+|---|---|---|
+| Game (`game.py`) | Player profiles, comparisons, leaderboards, who is online, ranked results. Reads the same public data as the website | `/player /compare /top /online /ip /live` |
+| Tier results | A tester posts `player \| kit \| region \| old -> new \| score \| @player` in #tier-test-logs, the result is posted and the role given | |
+| Tickets (`tickets.py`) | Private channel per ticket, forms, claim, priority, transcripts, ratings, saved replies | `/ticket /tag` |
+| Moderation (`mod.py`) | Every action is a numbered case in #staff-logs. Anti-spam and extra logs (off at first) | `/mod`, hold a message > Apps > Report message |
+| Community (`community.py`) | Giveaways, polls, duel posts, chat levels, road to 100 members, role picker, suggestions, reminders | `/giveaway /poll /duel /level /levels /goal /roles /suggest /remind` |
+| Welcomer (`welcomer.py`) | Welcome, goodbye and boost cards, welcome DM, invite tracking | `/welcome /invites /growth` |
+| Chat (`chat.py`) | Swear filter and automatic answers | `/chat` |
+| Status (`status.py`) | A message that updates every minute with players, version and uptime | `/status now /status setup` |
+| Staff (`panel.py`) | Control panel, setup check, backups, announcements with a preview | `/bot /announce` |
 
-- **Server status** (`status.py`). One message that updates itself every minute: online or offline for Europe and
-  Asia, players now / max, who's on, version, ping, uptime over 24 hours and today's peak, with Refresh and Show IPs
-  buttons. The bot's activity shows the total online. `/status setup` posts it (optionally with a channel whose name
-  shows the player count), `/status now` shows it only to you. Server addresses are at the top of `status.py`.
+Roles, channels and servers are in `ids.py`. Servers that must stay out of this repository go in `bot/private.json`:
+`{"servers": [["North America", "cm_na", "host", 25565]]}`.
 
-Settings, tickets and invites are kept in `bot/data.db` (made on first start, not in git).
+Until **Servers open** is switched on in `/bot panel`, the bot never shows an address and says that it opens soon.
 
 ## Setup (once)
 
-1. Discord Developer Portal → your bot → **Bot** tab → turn on **Server Members Intent** and **Message Content Intent**.
-   The bot needs Manage Channels, Manage Roles and Manage Server (for invite tracking); it already has them.
-2. On an always-on machine with Python 3.10+, put this whole `cmcpvp-tools` folder there.
-3. `pip install -r bot/requirements.txt` (installs discord.py and Pillow)
-4. Start it: `DISCORD_TOKEN=your-token python3 bot/cmcpvp_bot.py`
+1. Discord Developer Portal > your bot > **Bot**: turn on **Server Members Intent** and **Message Content Intent**.
+2. Upload the zip to a host that runs Python 3.10 or newer, unzip it there. Start file: `main.py`.
+3. Add a variable `DISCORD_TOKEN` with the token. If the host has no variables, put the token alone in `bot/token.txt`.
+4. Start it, then run `/bot check` on Discord. It lists anything that is missing.
 
-On a Pterodactyl panel (most Minecraft hosts): make a **Python** server, upload `cmcpvp-tools`,
-set the startup file to `bot/cmcpvp_bot.py`, and add `DISCORD_TOKEN` as a variable.
+Updating: keep `bot/data.db`. It holds tickets, warnings, levels and settings. `/bot backup` downloads a copy.
+
+If the Minecraft plugin uses the same bot, both can run together: its `/link` and `/cheaters` are left alone.
 
 Never paste the token in Discord or in chat.

@@ -1,2 +1,4 @@
-data.db
+data.db*
 __pycache__/
+private.json
+token.txt

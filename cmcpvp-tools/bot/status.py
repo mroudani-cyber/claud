@@ -16,13 +16,12 @@ import urllib.request
 import discord
 from discord import app_commands, ui
 
+import ids
 import store
 
 RED, GREEN, GREY = 0xE3172B, 0x22C55E, 0x2B2D31
-SERVERS = [  # name, flag emoji name, host, port
-    ("Europe", "cm_eu", "cmcpvp.playwithbao.com", 18951),
-]
-JOIN = {"Europe": "cmcpvp.playwithbao.com:18951"}
+SERVERS = ids.servers()
+JOIN = {n: f"{h}:{p}" for n, _, h, p in SERVERS}
 client: discord.Client = None
 last = {}          # name -> result dict
 history = {}       # name -> [(time, online, players)] for 24h uptime and peaks
@@ -133,6 +132,8 @@ def peak(name):
 
 
 def build(guild, results=None):
+    if not ids.is_open():
+        return discord.Embed(color=RED, title="Server status", description=ids.not_open(guild))
     results = results or [last.get(n, {"online": False}) for n, *_ in SERVERS]
     total = sum(r.get("players", 0) for r in results if r.get("online"))
     up = sum(1 for r in results if r.get("online"))
@@ -140,7 +141,7 @@ def build(guild, results=None):
     # full-width fields and short lines, so nothing wraps on phones
     e = discord.Embed(color=color, title="Server status",
                       description=f"**{total}** online · **{up}/{len(SERVERS)}** servers up\n"
-                                  "-# You're sent to the closest server")
+                                  "-# `/region` in game changes the server")
     if guild and guild.icon:
         e.set_author(name="CMCPVP NETWORK", icon_url=guild.icon.url)
     for (name, fl, host, port), r in zip(SERVERS, results):
@@ -175,6 +176,8 @@ class StatusView(ui.View):
 
     @ui.button(label="Show IPs", emoji="📋", style=discord.ButtonStyle.danger, custom_id="st:ips")
     async def ips(self, inter, _):
+        if not ids.is_open():
+            return await inter.response.send_message(ids.not_open(inter.guild), ephemeral=True)
         lines = [f"**{n}**\n```{JOIN.get(n, h)}```-# or `{h}:{p}`" for n, _, h, p in SERVERS]
         await inter.response.send_message("\n".join(lines) + "\nTap and hold to copy.", ephemeral=True)
 
@@ -188,7 +191,7 @@ async def loop():
             total = sum(r["players"] for r in results if r["online"])
             up = sum(1 for r in results if r["online"])
             await client.change_presence(activity=discord.Game(
-                f"{total} online · CMCPVP" if up else "CMCPVP · servers offline"))
+                "CMCPVP · opening soon" if not ids.is_open() else f"{total} online · CMCPVP" if up else "CMCPVP · servers offline"))
             spot = store.get("status_msg")
             if spot:
                 ch = client.get_channel(spot[0])
@@ -200,7 +203,7 @@ async def loop():
             counter = store.get("status_counter")
             if counter and time.time() - renamed > 600:
                 ch = client.get_channel(counter)
-                name = f"🟢 Online: {total}" if up else "🔴 Offline"
+                name = "Opening soon" if not ids.is_open() else f"🟢 Online: {total}" if up else "🔴 Offline"
                 if ch and ch.name != name:
                     await ch.edit(name=name, reason="Live player count")
                 renamed = time.time()

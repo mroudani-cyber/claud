@@ -1,7 +1,7 @@
 """Chat helper: auto-replies and a swear filter that keeps the message but censors the bad words.
 
 Auto-replies (with cooldowns so they never spam):
-- Someone asks for the IP / how to join  -> both addresses and the /region tip
+- Someone asks for the IP / how to join  -> the addresses, or that the servers open soon
 - A new member says hi                   -> a short welcome back
 - Someone asks about the rules           -> link to #rules
 - Someone asks how to get a tier          -> tier tests start at 100 members
@@ -23,6 +23,7 @@ import time
 import discord
 from discord import app_commands
 
+import mod
 import store
 
 RED = 0xE3172B
@@ -40,10 +41,9 @@ IGNORE_NAME = ("staff", "management", "tier-test-logs", "preview", "logs")
 
 DEFAULT_REPLIES = [
     ("ip", r"\b(what'?s|what is|whats|send|give|drop)\b.{0,15}\b(ip|address)\b|\bserver ip\b|^ip\??$|\bhow (do|can|to) (i |we )?(join|play)\b",
-     "**How to join CMCPVP**\n🇪🇺 Europe · `cmcpvp.playwithbao.com:18951`\n"
-     "You're sent to the closest server that is online. Want another one? Type `/region` in game."),
+     "{ip}"),
     ("version", r"\bwhat (mc |minecraft )?version\b|\bwhich version\b|\bversion\b.{0,10}\?",
-     "We run **1.21.11**. Use **Java 1.20.5 or newer** so you're moved to the closest server automatically."),
+     "Java Edition **1.8 to 1.21**, cracked or premium. **1.21.11** works best."),
     ("rules", r"\b(what are the|where are the|read the|the) rules\b|^rules\??$|\bwhere.{0,10}rules\b",
      "Our rules are in {rules}. Short version: no cheating, no hate, respect everyone."),
     ("tier", r"\bhow (do|can|to) (i )?(get|have) (a )?tier\b|\btier ?test(ed|ing)?\b.{0,20}\?|\bhow.{0,20}tier ?test\b",
@@ -151,6 +151,7 @@ async def filter_message(msg):
     if not (slur or swear):
         return False
     try:
+        mod.hidden.append(msg.id)
         await msg.delete()
     except discord.HTTPException:
         return False
@@ -175,6 +176,9 @@ async def filter_message(msg):
 
 
 def fill(text):
+    if "{ip}" in text:
+        import game
+        text = text.replace("{ip}", game.ip_text(client.guilds[0] if client.guilds else None))
     ch = lambda k: f"<#{CFG[k]}>" if CFG.get(k) else "#" + k
     return text.replace("{rules}", ch("rules")).replace("{tickets}", ch("tickets")).replace("{ranking}", ch("ranking"))
 
@@ -199,8 +203,8 @@ async def auto_reply(msg):
     joined = getattr(msg.author, "joined_at", None)
     if re.search(GREETING, text, re.I) and joined and (discord.utils.utcnow() - joined).days < 7 \
             and cool("hi", msg.author.id, 86400) and cool("hi", msg.channel.id, 30):
-        await msg.reply(f"Hey {msg.author.mention}, welcome to CMCPVP! 👋 Grab the IP by asking \"what's the ip\", "
-                        f"or check {fill('{rules}')} first.", mention_author=False,
+        await msg.reply(f"Hey {msg.author.mention}, welcome to CMCPVP! Pick your kits with `/roles` "
+                        f"and check {fill('{rules}')} first.", mention_author=False,
                         allowed_mentions=discord.AllowedMentions.none())
 
 
@@ -208,7 +212,7 @@ async def on_message(msg):
     if msg.author.bot or not msg.guild or msg.webhook_id or skip(msg.channel):
         return
     if await filter_message(msg):
-        return
+        return True
     await auto_reply(msg)
 
 

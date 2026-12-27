@@ -4,7 +4,7 @@ Features
 - Welcome card in #welcome with the member's avatar, name and member number. 5 designs, picked with /welcome design.
 - Custom text with placeholders: {mention} {name} {server} {count} {count_ord} {inviter} {invites}
 - "Wave" button under every welcome: others click it to say hi, the bot posts it with the member's name.
-- Quick-link buttons to the rules, roles and tickets channels.
+- Links to the rules and tickets channels, and a button to pick roles.
 - Welcome DM, default Member role, goodbye card, boost thank-you card.
 - Invite tracking: who invited whom, invite counts (joins, leaves, fakes), /invites and /invites top.
 - New-account alert in staff logs (accounts younger than N days), member milestones (every 50 by default).
@@ -74,9 +74,10 @@ def welcome_view(member):
     v = ui.View(timeout=None)
     v.add_item(WaveButton(member.id))
     g = member.guild.id
-    for label, key in (("Rules", "rules"), ("Roles", "roles"), ("Support", "tickets")):
+    for label, key in (("Rules", "rules"), ("Support", "tickets")):
         if CFG.get(key):
             v.add_item(ui.Button(label=label, url=jump(g, CFG[key])))
+    v.add_item(ui.Button(label="Pick your roles", style=discord.ButtonStyle.danger, custom_id="rl:open"))
     return v
 
 
@@ -133,7 +134,7 @@ async def on_member_join(member):
             e = discord.Embed(color=RED, description=fill(store.get("dm_text"), member, inviter))
             e.set_author(name=member.guild.name, icon_url=member.guild.icon.url if member.guild.icon else None)
             links = ui.View()
-            for label, key in (("Rules", "rules"), ("Roles", "roles"), ("Support", "tickets")):
+            for label, key in (("Rules", "rules"), ("Support", "tickets")):
                 if CFG.get(key):
                     links.add_item(ui.Button(label=label, url=jump(member.guild.id, CFG[key])))
             await member.send(embed=e, view=links)
