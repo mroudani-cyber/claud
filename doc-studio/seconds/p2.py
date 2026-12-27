@@ -51,7 +51,7 @@ def scene(t):
         for k in range(8): x,y,zz=R0[k];o.append(dict(k=f'O{k%10}',x=x,y=y,z=zz,w=2.4,r=8*math.sin(k*3),turn=0,g=.35))
         f=at('b1','fies')
         if t<at('b1','Channels')+.6: a=eo(at('b1','Wi')-.12,at('b1','Wi')+.3,t);o.append(dict(k='name',x=0,y=-.05,z=e[2]-5.2,w=2.5,r=-2-(1-a)*6,a=a*(1-sm(at('b1','Channels')-.1,at('b1','Channels')+.35,t)),sh=0,o=9))
-        a=eo(at('b1','almost')-.1,at('b1','almost')+.3,t)*(1-sm(at('b1','inside'),at('b1','inside')+.4,t));o.append(dict(k='no',x=0,y=-1.45,z=e[2]-5.4,w=2.5,r=1.5,a=a,o=9));return cam,o
+        a=eo(at('b1','almost')-.1,at('b1','almost')+.3,t)*(1-sm(at('b1','something')-.1,at('b1','something')+.3,t));o.append(dict(k='no',x=0,y=-1.45,z=e[2]-5.4,w=2.5,r=1.5,a=a,o=9));return cam,o
     if t<S('b3')-.25:
         K=[(0,0,NX,0,13.5,0,0,0),(S('b2')-.6,S('b2')+.9,NX-3.9,.55,6.4,.2,0,0),(at('b2','views')+.35,at('b2','Matchbox')+.35,NX+.2,.35,6.0,.2,0,.008),(at('b2','million',1)+.3,at('b2','thirty')-.2,NX+5.,.0,9.4,-.2,0,-.005),(at('b2','million',2)+.2,S('b3')+.3,NX+5.6,-.1,8.2,.2,0,0)]
         x,y,z,dx,dy,ro=path(K,t);cam=((x-dx+w(1,.7,.05),y+w(2,.6,.04),z),(x,y,0),40,ro,z,46.);sq=lambda m:.92*math.sqrt(m)

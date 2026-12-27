@@ -1,6 +1,7 @@
 """flat pictures standing in a dark room, seen by a real camera: depth, lens blur, soft shadows, an open shutter"""
 import math,numpy as np,moderngl
 import os
+OUT=int(os.environ.get('TS_OUT',30));MAXS=int(os.environ.get('TS_SUB',24))
 W,HH,FPS=int(os.environ.get('TS_W',1920)),int(os.environ.get('TS_H',1080)),60
 VS='''#version 330
 uniform mat4 M;in vec2 p;out vec2 uv;void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=M*vec4(p,0,1);}'''
@@ -29,7 +30,7 @@ class View:
         O.sort(key=lambda q:(-round(q[0] if q[2] is None else q[2],2),q[1].get('o',0)))                       # 'at': it lies on something, and is painted right after it
         for d,l,_ in O:
             if d<.12: continue
-            t=s.T[l['k']];w,h=t.size;ww=l['w']/2;wn=l.get('win',(0.,1.));hw=ww*h*wn[1]/w;m=np.eye(4);r,ti,tu=(math.radians(l.get(k,0.)) for k in('r','tilt','turn'));cr,sr=math.cos(r),math.sin(r);R=np.array([[cr,-sr,0],[sr,cr,0],[0,0,1.]]);ct,st=math.cos(ti),math.sin(ti);cu,su=math.cos(tu),math.sin(tu);R=np.array([[cu,0,su],[0,1,0],[-su,0,cu]])@np.array([[1,0,0],[0,ct,-st],[0,st,ct]])@R;pw=HH/(2*math.tan(math.radians(fov)/2))*l['w']/d
+            t=s.T[l['k']];w,h=t.size;ww=l['w']/2;wn=l.get('win',(0.,1.));hw=l['h']/2 if 'h' in l else ww*h*wn[1]/w;m=np.eye(4);r,ti,tu=(math.radians(l.get(k,0.)) for k in('r','tilt','turn'));cr,sr=math.cos(r),math.sin(r);R=np.array([[cr,-sr,0],[sr,cr,0],[0,0,1.]]);ct,st=math.cos(ti),math.sin(ti);cu,su=math.cos(tu),math.sin(tu);R=np.array([[cu,0,su],[0,1,0],[-su,0,cu]])@np.array([[1,0,0],[0,ct,-st],[0,st,ct]])@R;pw=HH/(2*math.tan(math.radians(fov)/2))*l['w']/d
             near=max(0.,min(1.,(d-.25)/.5));co=abs(1/d-1/foc)*ap*HH/900;bl=co*w/max(pw,1.);s.p['sz'].value=(w,h);s.p['win'].value=wn;s.p['tint'].value=l.get('tint',(1,1,1));s.p['reveal'].value=l.get('reveal',1.)
             def go(dx,dy,dz,k,b,al,sh):
                 m=np.eye(4);m[:3,0]=R[:,0]*ww*k;m[:3,1]=R[:,1]*hw*k;m[:3,2]=R[:,2];m[:3,3]=(l['x']+dx,l['y']+dy,l['z']+dz);s.p['M'].write((P@m).T.astype(np.float32).tobytes());s.p['blur'].value=b;s.p['al'].value=al;s.p['shadow'].value=sh;t.use(0);s.v.render(moderngl.TRIANGLE_STRIP)
@@ -38,9 +39,20 @@ class View:
             s.p['gain'].value=l.get('g',1.);go(0,0,0,1.,bl,l.get('a',1.)*near,0.)
     def frame(s,scene,t,sub=5,fade=1.):
         """scene(t) → cam, layers"""
-        s.fa.use();s.c.clear(0,0,0,0);n=0
+        SH=.5/OUT;(c0,l0),(c1,l1)=scene(t-SH/2),scene(t+SH/2);mv=0.;W0={}
+        for c,L,first in((c0,l0,1),(c1,l1,0)):
+            V=look(c[0],c[1],c[2],c[3]);M=V[0];S={}
+            for i,l in enumerate(L):
+                if l.get('a',1.)<=.01: continue
+                r=math.radians(l.get('r',0.));u,v=l['w']/2*math.cos(r),l['w']/2*math.sin(r)
+                for e,(x,y) in enumerate(((l['x']-u,l['y']-v),(l['x']+u,l['y']+v),(l['x'],l['y']))):
+                    p=M@np.array([x,y,l['z'],1.])
+                    if p[3]>.3 and abs(p[0])<p[3]*1.3 and abs(p[1])<p[3]*1.3: S[(l['k'],i if len(l0)==len(l1) else 0,e)]=(p[0]/p[3]*960,p[1]/p[3]*540)
+            if first: W0=S
+            else: mv=max([math.hypot(S[k][0]-W0[k][0],S[k][1]-W0[k][1]) for k in S if k in W0] or [0.])
+        s.mv=mv;sub=int(min(MAXS,max(1,math.ceil(mv/3.5))));s.fa.use();s.c.clear(0,0,0,0);n=0                  # as many exposures as the movement needs: a still picture one, a fast pan twenty-four
         for i in range(sub):
-            x=t+((i+.5)/sub-.5)*.55/FPS;cam,L=scene(x);s.fo.use();s.c.clear(0,0,0,1);s.draw(cam,L);s.fa.use();s.c.enable(moderngl.BLEND);s.c.blend_func=(moderngl.ONE,moderngl.ONE);s.one.use(0);s.f['T'].value=0;s.add();n+=1
+            x=t+((i+.5)/sub-.5)*SH;cam,L=scene(x);s.fo.use();s.c.clear(0,0,0,1);s.draw(cam,L);s.fa.use();s.c.enable(moderngl.BLEND);s.c.blend_func=(moderngl.ONE,moderngl.ONE);s.one.use(0);s.f['T'].value=0;s.add();n+=1
         s.out.use();s.c.disable(moderngl.BLEND);s.acc.use(0);s.f['t'].value=(t*7.13)%6.28;s.f['n'].value=float(n);s.f['fade'].value=fade;s.w.render(moderngl.TRIANGLE_STRIP) if s._id() else 0;return np.frombuffer(s.out.read(components=3),np.uint8).reshape(HH,W,3)[::-1]
     def _id(s): s.f['M'].write(np.eye(4,dtype=np.float32).tobytes());return 1
     def add(s):

@@ -79,7 +79,7 @@ def scene(t):
                 p=max(0,1-abs(t-(at('a5','same')+(s-K[0])*.13))/.22);drop(o,t,S('a5')+.35+.12*j+.2*r,f'p{n+j}',x0+q*(s-K[0]),yy+.08,.1+.03*j+.35*p,1.95,(-2,1.5,-1,2)[j]);drop(o,t,S('a5')+.55+.12*j+.2*r,f't{n+j}',x0+q*(s-K[0]),yy-.66,.45+.35*p,1.15,(1,-1.5,1,-1)[j])
             drop(o,t,at('a5','made')+.25*r,f'w{r}',X5+13.6,yy,.2,4.3,(-1.5,1.5)[r])
         drop(o,t,at('a5','YouTuber'),'l_w',X5+13.2,RY,.7,1.5,-3.)
-    if S('a5')-1.1<t<TK[1]: o+=[dict(k='mbb',x=X5+5.5,y=RY+3.9,z=-4.5,w=9,r=6,g=.16),dict(k='alexb',x=X6+1.5,y=RY-5.2,z=-4,w=9,r=-7,g=.2)]
+    if S('a5')-1.1<t<TK[1]: o+=[dict(k='mbb',x=X5+5.5,y=RY+3.9,z=-4.5,w=9,r=6,g=.16,a=1-sm(TK[0]-1.1,TK[0]-.5,t)),dict(k='alexb',x=X6+1.5,y=RY-5.2,z=-4,w=9,r=-7,g=.2,a=1-sm(TK[0]-1.1,TK[0]-.5,t))]
     if t>TK[0]-.9:
         for k in range(5):
             j=(0,1,2,1,0)[k];T0=TK[j];u=eo(T0-.28,T0+.32,t,4);d=1 if k%2 else -1
