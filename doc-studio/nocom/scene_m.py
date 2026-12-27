@@ -26,7 +26,7 @@ def tile(i,j):
             lo=-3 if u in(0,C-1) or v in(0,C-1) else min(h,height(x-1,y),height(x+1,y),height(x,y-1),height(x,y+1))-1
             for z in range(lo,h): Bk[u,v,z]=(top if z==h-1 else ('sand' if top=='sand' else 'dirt') if z>=h-3 and top!='stone' else ROCK[int(_h(x,y,z)*.999*len(ROCK))])
             path=-34<x<44 and abs(y-4-1.5*math.sin(x*.21))<1.6 and _h(x,y,12)<.86;top='grass_path' if path and top=='grass' else top;free=clear_at(x,y)>.1;Bk[u,v,h-1]=top
-            if top=='grass' and not(5<x<26 and 1.5<y<6.5) and _h(x,y,5)<(.05 if free else .13): P.append((u,v,h,'grass' if _h(x,y,6)<.8 else 'poppy'))
+            if top=='grass' and not(SEC=='b' and 5<x<26 and 1.5<y<6.5) and _h(x,y,5)<(.05 if free else .13): P.append((u,v,h,'grass' if _h(x,y,6)<.8 else 'poppy'))
             if not free and top=='grass' and 1<u<6 and 1<v<6 and _h(x,y,7)<(.055 if b>.5 else .015):
                 th=3+int(2*_h(x,y,8))
                 for z in range(h,h+th): Bk[u,v,z]='oak_log'
