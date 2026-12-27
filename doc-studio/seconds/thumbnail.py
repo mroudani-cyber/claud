@@ -15,9 +15,12 @@ def pictures(i,c,R):
     for k,(n,fx,fy,q,ex,mix) in enumerate(FILMS):
         im=Image.open(H/f'assets/yt/{n}.jpg').convert('RGB');hh=R*1.16*q;im=im.resize((int(hh*im.width/im.height),int(hh)),Image.LANCZOS);a=math.radians(k*60+30);X0,Y0=c+math.sin(a)*R*.60,c-math.cos(a)*R*.60
         v=np.asarray(im,np.float32)/255;v=np.clip(v*ex*1.08+.03,0,1)**.92;g=(v@np.array([.32,.56,.12],np.float32))[...,None];v=v*(1-mix)+np.clip(g*np.array([1.22,.95,.62],np.float32),0,1)*mix;im=Image.fromarray((np.clip(v,0,1)*255).astype(np.uint8))
-        L=Image.new('RGB',(z,z),tuple(int(p) for p in np.asarray(im)[:8].reshape(-1,3).mean(0)));L.paste(im,(int(X0-fx*im.width),int(Y0-fy*im.height)));e=np.abs((an-(k*60+30)+180)%360-180);m=np.clip((30-e)*np.maximum(rr,.02)*(math.pi/180)/.055+.5,0,1);m=(m*m*(3-2*m))[...,None]   # neighbours melt into each other
+        L=Image.new('RGB',(z,z),tuple(int(p) for p in np.asarray(im)[:8].reshape(-1,3).mean(0)));L.paste(im,(int(X0-fx*im.width),int(Y0-fy*im.height)));e=np.abs((an-(k*60+30)+180)%360-180);m=np.clip((30-e)*np.maximum(rr,.02)*(math.pi/180)/.15+.5,0,1);m=(m*m*(3-2*m))[...,None]   # neighbours melt into each other
         acc+=np.asarray(L,np.float32)*m;tot+=m
-    acc/=np.maximum(tot,1e-3);acc*=(1-.42*np.clip((rr-.55)/.45,0,1)**1.6)[...,None];al=np.clip((.985-rr)*R/2+.5,0,1)*255;i.alpha_composite(Image.fromarray(np.dstack([np.clip(acc,0,255),al]).astype(np.uint8)))
+    acc/=np.maximum(tot,1e-3);e=np.abs((an+30)%60-30)*rr*(math.pi/180);j=np.exp(-(e/.075)**2)*np.clip(rr/.25,0,1)
+    low=cv2.GaussianBlur(cv2.resize(acc,(z//4,z//4),interpolation=cv2.INTER_AREA),(0,0),R*.014);low=cv2.resize(low,(z,z));acc=acc*(1-j[...,None])+low*j[...,None];acc*=(1-.30*np.exp(-(e/.045)**2)*np.clip(rr/.25,0,1))[...,None]      # seams: out of focus and a little darker
+    q=np.clip((rr-.54)/.38,0,1);acc*=(1-.60*q*q*(3-2*q))[...,None]                             # the rim falls into shadow, so the numbers stand out
+    al=np.clip((.985-rr)*R/2+.5,0,1)*255;i.alpha_composite(Image.fromarray(np.dstack([np.clip(acc,0,255),al]).astype(np.uint8)))
 def face():
     q=3;z=int(cr*2.2)*q;i=Image.new('RGBA',(z,z),(0,0,0,0));d=ImageDraw.Draw(i);c=z/2;R=cr*q;K=(255,244,222,255);RD=(188,0,10,255)
     e=lambda k,f:d.ellipse((c-R*k,c-R*k,c+R*k,c+R*k),fill=f);[e(1.075-.075*j/40,tuple(int(v*(.10+.62*max(0,math.sin(j/40*math.pi*2.2+.3))**2)) for v in(150,128,100))+(255,)) for j in range(41)];e(1.0,(6,7,9,255));e(.985,(255,226,176,255));pictures(i,c,R);d=ImageDraw.Draw(i);i=i.resize((z//2,z//2),Image.LANCZOS);a=np.asarray(i,np.float32).copy();n=z//2;V,U=np.mgrid[0:n,0:n].astype(np.float32);U-=n/2;V-=n/2;rr=np.hypot(U,V)/(R/2);an=np.degrees(np.arctan2(U,-V))%360
