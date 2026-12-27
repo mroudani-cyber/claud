@@ -3,7 +3,7 @@
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (still || !window.gsap || !window.ScrollTrigger) { window.MOTION = { scan() { } }; return; }
   gsap.registerPlugin(ScrollTrigger, SplitText);
-  const HEAD = '.page-head .h1, .sec-head .h2, .client .h2, .fin .mega, .mhead .h2', MEDIA = '.screen, .mapcard, .vidcard, .launcher', ROWS = '.podium, .stats, .steps, .kitgrid, .tierx, .rules, .srv, .teamgrid, .pings, .tools, .cols';
+  const HEAD = '.page-head .h1, .sec-head .h2, .client .h2, .fin .mega', MEDIA = '.mapcard, .vidcard, .launcher', ROWS = '.podium, .stats, .steps, .kitgrid, .tierx, .rules, .srv, .teamgrid, .pings, .tools, .cols';
   const once = (el, vars, trig = el) => gsap.from(el, { ...vars, scrollTrigger: { trigger: trig, start: 'top 88%', once: true } });
   const scan = root => {
     if (!root) return;

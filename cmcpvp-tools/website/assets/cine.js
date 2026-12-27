@@ -53,6 +53,44 @@
   const MAPS = [['The spawn', 'Where you land', 'spawn'], ['Dragon Crater', 'Mace and spear', 'dragon'], ['Griffinreach', 'Sword and axe', 'griffin'], ['Amber Valley', 'UHC', 'amber'], ['Twin Crowns', 'UHC', 'crowns'], ['Kingsvale', 'Free for all', 'kings'], ['Red Canyon', 'Every kit', 'canyon']];
   const prog = el => { const r = el.getBoundingClientRect(); return (-r.top) / Math.max(1, r.height - innerHeight); };
 
+  /* ---------- the flight: one camera over a wall of arenas. The dragon scene shrinks into the wall, the camera goes past
+     every map, and the last picture grows into the next scene. ---------- */
+  const ease = k => k * k * (3 - 2 * k), io = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, seg = (p, a, b) => clamp((p - a) / (b - a));
+  let tiles = [];
+  const shot = (n, i) => url(n, i);
+  const wall = () => {
+    const L = MAPS.length + 1, big = c => [c, 0, c ? shot('griffin', 0) : shot('dragon', COUNT.dragon - 1), null, 1], T = [big(0), ...MAPS.map((m, i) => [i + 1, 0, `assets/film/map-${m[2]}.webp`, m]), big(L)];
+    const far = [shot('dragon', 32), shot('griffin', 40), 'map-canyon', shot('dragon', 90), 'map-kings', shot('griffin', 60), 'map-amber', shot('dragon', 60), 'map-crowns', shot('griffin', 20), 'map-spawn', shot('dragon', 130)].map(u => u.startsWith('map') ? `assets/film/${u}.webp` : u);
+    let n = 0; for (const r of [-1, 1]) for (let c = -2; c <= 3; c++) T.push([c, r, far[n++]]); T.push([-1, 0, 'assets/film/map-griffin.webp'], [-2, 0, 'assets/film/map-dragon.webp']);
+    $('#wallx').innerHTML = T.map(([c, r, u, m, b]) => `<figure class="${b ? 'big' : ''}"><img src="${u}" alt="${m ? m[0] : ''}" decoding="async">${m ? `<figcaption><b>${m[0]}</b><span>${m[1]}</span></figcaption>` : ''}</figure>`).join('');
+    tiles = $$('#wallx figure').map((el, i) => ({ el, c: T[i][0], r: T[i][1], b: T[i][4], cap: el.querySelector('figcaption') }));
+  };
+  const flight = () => {
+    const m = $('#maps'), r = m.getBoundingClientRect(), H = innerHeight, W = innerWidth, there = r.top <= 1 && r.bottom > 0; m.style.visibility = there ? 'visible' : 'hidden'; if (!there) return;
+    const p = clamp(prog(m)), L = MAPS.length + 1, T = tall.matches, far = T ? .37 : .3, close = T ? .84 : .74, out = io(seg(p, 0, .2)), hold = seg(p, .2, .34), into = io(seg(p, .34, .47)), go = seg(p, .45, .87), last = io(seg(p, .87, 1));
+    let z = 1 + (far - 1) * out - hold * .025; z += (close - z) * into; z += (1 - z) * last;
+    // the camera rests a little on every map
+    const g = go * (L - 2), gi = Math.floor(g), x = into * 1 + (gi + io(clamp((g - gi - .16) / .68))) * (go > 0 ? 1 : 0) + last;
+    const y = 0, deep = 1 - into, gap = 1.05;
+    for (const t of tiles) {
+      const near = 1 + Math.abs(t.c) * .05 * deep * (1 - out) * 6 + (t.r ? (1 - out) * .5 : 0), px = (t.c - x) * gap * z * near, py = (t.r - y) * gap * z * near + (t.r ? 0 : 0) + (t.c % 2 ? .035 : -.02) * deep * out * (hold * 1.6 - .5);
+      if (Math.abs(px) > .5 + z * .6 || Math.abs(py) > .5 + z * .6) { if (t.on !== 0) { t.el.style.visibility = 'hidden'; t.on = 0; } continue; }
+      const s = t.b ? z : z / .74; t.el.style.transform = `translate3d(${(px * W).toFixed(1)}px,${(py * H).toFixed(1)}px,0) translate(-50%,-50%) scale(${s.toFixed(4)})`;
+      if (t.on !== 1) { t.el.style.visibility = 'visible'; t.on = 1; }
+      t.el.firstElementChild.style.transform = t.b ? '' : `translate3d(${(px * -7).toFixed(2)}%,0,0) scale(1.16)`;
+      if (t.b) t.el.style.setProperty('--g', t.c ? last.toFixed(3) : (1 - out).toFixed(3));
+      if (t.cap) { const k = into * (1 - clamp(Math.abs(t.c - x) * 2.2 - .25)); t.cap.style.opacity = k.toFixed(3); t.cap.style.transform = `translate3d(0,${((1 - k) * 40).toFixed(1)}px,0)`; }
+    }
+    const h = $('.mhead', m), show = ease(seg(p, .1, .2)) * (1 - ease(seg(p, .34, .41))); h.style.opacity = show.toFixed(3); h.style.transform = `scale(${(1.5 - .5 * io(seg(p, .06, .22)) + 1.6 * into).toFixed(3)})`; $('.mveil', m).style.opacity = (show * .62).toFixed(3);
+  };
+  /* the second scene steps back and gets darker while the page slides over it; the last screen opens like a gate */
+  const leave = () => {
+    const f = $('#film2'), H = innerHeight, r = f.getBoundingClientRect(), s = f.firstElementChild, k = clamp(1 - r.bottom / H); f.style.visibility = r.top <= 1 ? 'visible' : 'hidden';
+    if (r.bottom > 0 && r.top < H) { s.style.transform = k ? `translate3d(0,${(k * 38).toFixed(2)}svh,0) scale(${(1 - k * .16).toFixed(4)})` : ''; s.style.opacity = (1 - k * .7).toFixed(3); $('.wg', f).style.opacity = clamp(prog(f) / .035); }
+    const e = $('#fin'), b = e.getBoundingClientRect(); if (b.top < H && b.bottom > 0) { const v = ease(clamp((H - b.top) / H)), i = $('.fbg', e); i.style.clipPath = `inset(${((1 - v) * 30).toFixed(2)}% ${((1 - v) * 34).toFixed(2)}%)`; i.firstElementChild.style.transform = `scale(${(1.5 - .5 * v).toFixed(4)})`; }
+    const c = $('.screen'), q = c.getBoundingClientRect(); if (q.top < H * 1.4 && q.bottom > -H) { const t = q.top + q.height / 2, v = ease(clamp((H * 1.25 - t) / (H * .7))); c.style.transform = `perspective(1200px) rotateX(${((1 - v) * 24).toFixed(2)}deg) scale(${(.5 + .5 * v).toFixed(4)})`; }
+  };
+
   let born = 0, films = [], on = false, ready = false, drop = null;
   const map1 = p => HERO + clamp(p) * (COUNT.dragon - 1 - HERO);
   const frame = () => {
@@ -67,11 +105,7 @@
       $$('.lay', sec).forEach(l => { const a = +l.dataset.from, z = +l.dataset.to; l.classList.toggle('on', drop === null && ready && p >= a - .001 && p < z); l.style.transform = still ? '' : `translate3d(0,${((clamp((p - a) / (z - a)) - .5) * -5).toFixed(2)}svh,0)`; });
       f.draw();
     });
-    const m = $('#maps'), r = m.getBoundingClientRect();
-    if (r.top < innerHeight && r.bottom > 0 && !still) {
-      const p = clamp(prog(m)), row = $('#mrow'), d = Math.max(0, row.scrollWidth - innerWidth); row.style.transform = `translate3d(${(-d * p).toFixed(1)}px,0,0)`;
-      $$('figure', row).forEach(f => { const b = f.getBoundingClientRect(); f.firstElementChild.style.transform = `translate3d(${(((b.left + b.width / 2) / innerWidth - .5) * -9).toFixed(2)}%,0,0) scale(1.2)`; });
-    }
+    if (!still) { flight(); leave(); }
   };
 
   /* ---------- the loading screen: chunks of the real map appear, then the camera falls into it ---------- */
@@ -102,12 +136,12 @@
     started = true;
     $('#kBar').innerHTML = KITS.map(k => `<button type="button" aria-label="${k.name}"><img class="px" src="assets/items/${k.id}.png" alt="" width="64" height="64"></button>`).join('');
     $('#kBar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const i = $$('#kBar button').indexOf(b), s = $('#film1'), y = s.offsetTop + (K0 + (i + .5) * KW) * (s.offsetHeight - innerHeight); window.lenis ? lenis.scrollTo(y, { duration: .9 }) : scrollTo(0, y); });
-    $('#mrow').innerHTML = MAPS.map(([n, t, f]) => `<figure><div class="ph"><img src="assets/film/map-${f}.webp" alt="${n}" loading="lazy" width="1440" height="810"></div><figcaption><b>${n}</b><span>${t}</span></figcaption></figure>`).join('');
+    wall();
     films = $$('.film').map(s => new Film(s.dataset.film, $('.bk', s))); const fresh = () => films.forEach(f => f.size()); document.fonts.load('900 100px Archivo').then(fresh, fresh); Promise.all(WORDS.map(w => w[1].decode ? w[1].decode().catch(() => { }) : 0)).then(fresh);
     setKit(0); setTier(0);
     intro(films[0]);
     new IntersectionObserver((e, o) => { if (e.some(x => x.isIntersecting)) { o.disconnect(); (async () => { for (const s of lite || still ? [8] : [8, 4, 2, 1]) await films[1].load(0, films[1].N - 1, s); })(); } }, { rootMargin: '250% 0px' }).observe($('#film2'));
-    let t = tall.matches; addEventListener('resize', () => { if (tall.matches !== t) { t = tall.matches; films.forEach(f => { f.im = []; f.load(0, f.N - 1, 4).then(() => f.load(0, f.N - 1, 1)); }); } films.forEach(f => f.size()); });
+    let t = tall.matches; addEventListener('resize', () => { if (tall.matches !== t) { t = tall.matches; wall(); films.forEach(f => { f.im = []; f.load(0, f.N - 1, 4).then(() => f.load(0, f.N - 1, 1)); }); } films.forEach(f => f.size()); });
   };
 
   /* ---------- changing page: elevator doors, the same way a duel starts ---------- */
@@ -117,7 +151,7 @@
     busy = true; const [a, b] = $$('#doors i'); $('#doors').style.visibility = 'visible';
     gsap.timeline({ onComplete() { busy = false; $('#doors').style.visibility = ''; } })
       .fromTo(a, { yPercent: -101 }, { yPercent: 0, duration: .34, ease: 'power3.in' }, 0).fromTo(b, { yPercent: 101 }, { yPercent: 0, duration: .34, ease: 'power3.in' }, 0)
-      .add(go).to(a, { yPercent: -101, duration: .55, ease: 'power3.out' }, '+=.06').to(b, { yPercent: 101, duration: .55, ease: 'power3.out' }, '<');
+      .add(go).add(() => { const h = $$('.hdr').find(e => e.offsetParent), t = h && h.closest('.view').querySelector('.page'); if (h) gsap.from(h, { scale: 1.55, duration: 1.5, ease: 'expo.out', clearProps: 'transform' }); if (t) gsap.from(t, { scale: .93, opacity: 0, duration: .9, ease: 'expo.out', clearProps: 'transform,opacity', transformOrigin: '50% 0' }); }).to(a, { yPercent: -101, duration: .55, ease: 'power3.out' }, '+=.06').to(b, { yPercent: 101, duration: .55, ease: 'power3.out' }, '<');
   };
 
   window.CINE = {
