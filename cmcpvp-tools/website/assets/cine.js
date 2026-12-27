@@ -8,17 +8,17 @@
   const COUNT = { dragon: 157, griffin: 79 };
   const url = (n, i) => `assets/film/${n}${tall.matches ? '-m' : ''}/${String(i).padStart(3, '0')}.webp`;
 
-  const KITS = CM.roleKits, TIERS = CM.tiers.filter(t => t !== 'LT6').reverse();
+  const KITS = [...CM.roleKits, { id: 'customsmp', name: 'Custom SMP', tag: 'Bring your own kit. 1v1 or 2v2' }], TIERS = CM.tiers.filter(t => t !== 'LT6').reverse();
   /* ---------- the giant words that stand in the scene, behind the build ---------- */
   // [text, its item, which of the item's colours, lift]; the letters take their colours from the item's own pixels
   const pic = id => { const m = new Image(); m.src = `assets/items/${id}.png`; return m; };
   const RED = [[255, 255, 255], [250, 250, 252], [238, 238, 242]], HOT = [[255, 92, 104], [243, 48, 66], [227, 23, 43], [196, 16, 34]];
-  const cyan = p => p[2] > p[0] + 30, OWN = { sword: [cyan], axe: [cyan], mace: [p => Math.abs(p[0] - p[2]) < 60, 1.5], crystal: [p => p[0] > p[1] + 24 && p[2] > p[1] + 24], uhc: [], pot: [p => p[0] > p[1] + 50, 1.15], nethpot: [null, 1.9], sumo: [null, 1.25] };
-  const KW = .066, K0 = .19, WORDS = [['', RED], ['JUMP IN', RED], ['GET RANKED', HOT], ...CM.roleKits.map(k => [k.name.toUpperCase(), pic(k.id), ...(OWN[k.id] || [])]), ['', RED]];
+  const cyan = p => p[2] > p[0] + 30, OWN = { sword: [cyan], axe: [cyan], mace: [p => Math.abs(p[0] - p[2]) < 60, 1.5], crystal: [p => p[0] > p[1] + 24 && p[2] > p[1] + 24], uhc: [], pot: [p => p[0] > p[1] + 50, 1.15], nethpot: [null, 1.9], sumo: [null, 1.25], customsmp: [null, 1.2] };
+  const KW = .059, K0 = .19, WORDS = [['', RED], ['JUMP IN', RED], ['GET RANKED', HOT], ...KITS.map(k => [k.name.toUpperCase(), pic(k.id), ...(OWN[k.id] || [])]), ['', RED]];
   // rest, then melt into the next word around each boundary
-  const EDGE = [-9, .085, ...CM.roleKits.map((k, i) => K0 + i * KW), K0 + CM.roleKits.length * KW], HALF = .017;
+  const EDGE = [-9, .085, ...KITS.map((k, i) => K0 + i * KW), K0 + KITS.length * KW], HALF = .016;
   const wordAt = p => { let v = 0; EDGE.forEach(b => { const k = clamp((p - b + HALF) / (HALF * 2)); v += k * k * (3 - 2 * k); }); return v; };
-  const HEAD_Y = [[0, .315], [.3, .30], [.42, .25], [.52, .19], [.72, .16], [1, .14]], HEAD_YD = [[0, .27], [.5, .25], [.72, .2], [1, .2]];   // where the dragon's head is
+  const HEAD_Y = [[0, .315], [.3, .30], [.42, .25], [.52, .19], [.66, .15], [.72, .1], [1, .1]], HEAD_YD = [[0, .27], [.5, .25], [.72, .2], [1, .2]];   // where the dragon's head is
   const at = (t, p) => { for (let i = 1; i < t.length; i++) if (p <= t[i][0]) { const [a, u] = t[i - 1], [b, v] = t[i]; return u + (v - u) * clamp((p - a) / (b - a)); } return t.at(-1)[1]; };
   /* ---------- one film: loads coarse to fine, always shows the nearest frame it has ---------- */
   class Film {
@@ -48,9 +48,9 @@
   const setKit = i => {
     if (i === kit) return; kit = i; $('#kTag').textContent = KITS[i].tag; $$('#kBar button').forEach((b, k) => { b.classList.toggle('sel', k === i); b.setAttribute('aria-pressed', k === i); });
   };
-  const setTier = i => { if (i === tier) return; tier = i; const t = TIERS[i], s = $$('#ladder i').find(e => e.dataset.t === t); $('#tPts').textContent = s ? s.dataset.p + ' points' : ''; $$('#ladder i').forEach(e => e.classList.toggle('on', TIERS.indexOf(e.dataset.t) <= i)); };
+  const setTier = i => { if (i === tier) return; tier = i; const t = TIERS[i], s = $$('#ladder i').find(e => e.dataset.t === t); $('#tPts').textContent = s ? t + ', ' + s.dataset.p + ' points' : ''; $$('#ladder i').forEach(e => e.classList.toggle('on', TIERS.indexOf(e.dataset.t) <= i)); };
 
-  const MAPS = [['Dragon Crater', 'Mace and spear', 'dragon'], ['Griffinreach', 'Sword and axe', 'griffin'], ['Amber Valley', 'UHC', 'amber'], ['Twin Crowns', 'UHC', 'crowns'], ['Kingsvale', 'Free for all', 'kings'], ['Red Canyon', 'Every kit', 'canyon']];
+  const MAPS = [['The spawn', 'Where you land', 'spawn'], ['Dragon Crater', 'Mace and spear', 'dragon'], ['Griffinreach', 'Sword and axe', 'griffin'], ['Amber Valley', 'UHC', 'amber'], ['Twin Crowns', 'UHC', 'crowns'], ['Kingsvale', 'Free for all', 'kings'], ['Red Canyon', 'Every kit', 'canyon']];
   const prog = el => { const r = el.getBoundingClientRect(); return (-r.top) / Math.max(1, r.height - innerHeight); };
 
   let born = 0, films = [], on = false, ready = false, drop = null;
@@ -63,7 +63,7 @@
       if (i === 0) {
         if (drop !== null) f.want = f.pos = drop; else f.want = still ? HERO : map1(p);
         setKit(clamp(Math.floor((p - K0) / KW), 0, KITS.length - 1)); f.y = at(tall.matches ? HEAD_Y : HEAD_YD, p); f.v = ready ? Math.min(born, wordAt(p)) : 0;
-      } else { f.want = still ? 32 : clamp(p) * (f.N - 1); const n = TIERS.length, v = clamp(p * 1.03) * n - .5, i = Math.floor(v), k = clamp((v - i - .28) / .44); setTier(clamp(Math.round(v), 0, n - 1)); f.v = clamp(i + k * k * (3 - 2 * k), 0, n - 1); f.y = tall.matches ? .2 : .27; }
+      } else { f.want = still ? 32 : clamp(p) * (f.N - 1); const n = TIERS.length, v = clamp(p * 1.03) * n - .5, i = Math.floor(v), k = clamp((v - i - .28) / .44); setTier(clamp(Math.round(v), 0, n - 1)); f.v = clamp(i + k * k * (3 - 2 * k), 0, n - 1); f.y = tall.matches ? .135 : .24; }
       $$('.lay', sec).forEach(l => { const a = +l.dataset.from, z = +l.dataset.to; l.classList.toggle('on', drop === null && ready && p >= a - .001 && p < z); l.style.transform = still ? '' : `translate3d(0,${((clamp((p - a) / (z - a)) - .5) * -5).toFixed(2)}svh,0)`; });
       f.draw();
     });

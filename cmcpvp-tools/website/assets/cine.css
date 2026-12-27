@@ -84,7 +84,7 @@ footer{border-top:0;padding-top:70px}footer h5{letter-spacing:0;text-transform:n
 @media (max-width:860px){
  .mid{font-size:clamp(40px,12.4vw,90px)}.nums{gap:14px 30px}.nums dd{font-size:32px}
  .cta .btn{flex:1 1 auto}.lay{bottom:max(4svh,26px)}
- .mchot button{width:calc((100vw - 42px)/8)}
+ .mchot button{width:calc((100vw - 42px)/9)}
  
  .mrow figure{width:82vw}.maps .stage{padding-top:84px}
  .wall{grid-template-columns:repeat(20,1fr);gap:3px}.screen{aspect-ratio:4/3}.screen img{object-position:left top}

@@ -44,6 +44,9 @@ window.CM = {
   texture: (icon) => { const odd = { creeper_head: "item/creeper_spawn_egg", tnt: "block/tnt_side", crossbow: "item/crossbow_standby", enchanted_golden_apple: "item/golden_apple", grass_block: "block/grass_block_side", anvil: "block/anvil_top", crafting_table: "block/crafting_table_front", respawn_anchor: "block/respawn_anchor_top", obsidian: "block/obsidian" }; return "https://assets.mcasset.cloud/1.21.11/assets/minecraft/textures/" + (odd[icon] || "item/" + icon) + ".png"; }
 };
 CM.roleKits = CM.kits;   // the kits that are roles in the Discord; CM.kits can be replaced by the server's own below
+CM.kits = [
+  { id: "shield", name: "Shield", tag: "Block, break, punish" }, ...CM.roleKits.filter((k) => k.id !== "sumo"), { id: "diasmp", name: "Diamond SMP", tag: "Diamond gear, survival fights" }
+];   // the ranked kits; every other kit is casual
 
 // The game server hosts this site: take what it is really running with.
 if (window.CM_LIVE) {
