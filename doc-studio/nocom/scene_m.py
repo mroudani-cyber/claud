@@ -26,7 +26,7 @@ def tile(i,j):
             lo=-3 if u in(0,C-1) or v in(0,C-1) else min(h,height(x-1,y),height(x+1,y),height(x,y-1),height(x,y+1))-1
             for z in range(lo,h): Bk[u,v,z]=(top if z==h-1 else ('sand' if top=='sand' else 'dirt') if z>=h-3 and top!='stone' else ROCK[int(_h(x,y,z)*.999*len(ROCK))])
             path=-34<x<44 and abs(y-4-1.5*math.sin(x*.21))<1.6 and _h(x,y,12)<.86;top='grass_path' if path and top=='grass' else top;free=clear_at(x,y)>.1;Bk[u,v,h-1]=top
-            if top=='grass' and _h(x,y,5)<(.05 if free else .13): P.append((u,v,h,'grass' if _h(x,y,6)<.8 else 'poppy'))
+            if top=='grass' and not(5<x<26 and 1.5<y<6.5) and _h(x,y,5)<(.05 if free else .13): P.append((u,v,h,'grass' if _h(x,y,6)<.8 else 'poppy'))
             if not free and top=='grass' and 1<u<6 and 1<v<6 and _h(x,y,7)<(.055 if b>.5 else .015):
                 th=3+int(2*_h(x,y,8))
                 for z in range(h,h+th): Bk[u,v,z]='oak_log'
@@ -103,6 +103,7 @@ def act_b(c,t):
             t0=b5+.8+n*.17;i,j=int(_h(n,1,92)*24-12),int(_h(n,2,92)*18-7);u=(t-t0)/1.0
             if 0<=u<1:
                 xx,yy,h=spot(i,j)
+                if t>b6 and math.hypot(xx-x-4.8,yy+1.4)<30: continue               # none right in front of the lens
                 if max(abs(i-ci),abs(j-cj))<=4: E_l.append((t0,(i,j)))
                 else: o=c['cold'][n%60];o.location=(xx,yy,2.6);w=4.2*back(min(1,u*4));o.scale=(w*(1-smooth(seg(u,.5,1))),)*2+(1,)
         beams(c,E_l,t,1.)
@@ -121,6 +122,8 @@ def act_b(c,t):
         lift(c,home);m=loud('b9',t) if t>at('b9','says')-.0 else 0.;h=height(4,3);g=lambda *k:track(t,*k,ease=back);p=at('b9','nothing');d=at('b9','door');e=at('b9','exactly')
         stand(c['l'],t,(4,3,h),.18,3,talk=m,head=(.05*m+g((d-.2,0.),(d,.08),(e,0.)),0,wob(t,3,.2,.08)+g((d-.4,0.),(d-.2,.22),(d,-.22),(d+.25,.16),(d+.5,0.))),ra=(g((p-.5,.1),(p-.1,.75),(p+.8,.55),(e-.3,.45),(e,.95),(e+.7,.6)),.16,-.2,g((p-.5,.25),(p-.1,1.1),(e-.3,.9),(e,1.35),(e+.7,1.))),la=(g((p-.3,.05),(p+.1,.7),(p+.8,.5),(e+.9,.12)),-.16,.2,g((p-.3,.25),(p+.1,1.1),(e+.9,.35))),brow=g((p-.4,0.),(p,.6),(e+1,.2)))
         c['key'].location=(1.4,-.4,h+3.6);c['key'].rotation_euler=Vector((2.6,3.4,-2.6)).to_track_quat('-Z','Y').to_euler();c['key'].data.energy=330
+        w=at('b9','server');T0=w+.15;u=(t-T0)/1.7;o=c['cold'][0]              # one question comes out of the dark and lands on the grass
+        if u>=0: k=smooth(clamp(u));o.location=(lerp(-7,.2,k),lerp(19,7.6,k),lerp(9.5,height(0,7)+2.0,k));o.scale=(1.9,1.9,1)
     L[0].data.energy=3.4*pw+(.0);L[1].data.energy=.7*pw+.25
     if t<b9: c['key'].data.energy=(700 if t<B3 else 700*(1-smooth(seg(t,B3,B3+2))))*pw
 def shot_b(c,t):
@@ -132,6 +135,7 @@ def shot_b(c,t):
     elif t<b8: q=seg(t,b7,b8);P(v((-58,-92,52),(-46,-84,60),q),(0,2,0),30)
     elif t<at('b8','somebody'): q=seg(t,b8,b9);P(v((-6.5,-8.5,height(4,3)+5.4),(-4.6,-6.4,height(4,3)+4.5),q),(12,15,height(4,3)+1.2),30)
     elif t<b9: x,y,h=spot(5,4);q=smooth(seg(t,at('b8','somebody'),b9+1));P(v((x-11,y-17,h+7),(x-8,y-13,h+5),q),(x,y-1,h+.6),32,(x,y-2,h+1),3.5)
+    elif t>=at('b9','server',0,-.12): h=height(4,3);q=smooth(seg(t,at('b9','server')-.5,END['b']+1.2));P(v((-4.6,-7.2,h+3.9),(-3.4,-5.4,h+3.1),q),(1.3,4.2,h+1.5),32,(3,3,h+1.),5.)
     else: h=height(4,3);q=smooth(seg(t,b9,END['b']+1));P(v((3.0,-3.6,h+1.85),(3.3,-1.9,h+1.7),q),(4.35,3,h+1.38),34,(4,3,h+1.5),2.0)
 # ---- i: the last day of it.  every answer lights a place; then there is no answer any more
 PL_=[(-8,-3),(-5,5),(-2,-5),(1,3),(4,-2),(7,4),(9,-4),(-9,3),(3,8),(-4,1),(6,10),(-7,9),(0,-1),(10,1)]
