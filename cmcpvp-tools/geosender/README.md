@@ -46,3 +46,11 @@ Players with `geosender.bypass` (nobody has it by default) are never moved autom
 ```
 mvn package   # target/GeoSender-1.1.0.jar
 ```
+
+## Which server am I, real ping, restarts
+
+- **Which server am I:** CMCPvP calls every address in its server list and checks which one is itself, then tells GeoSender. A folder copied from another server fixes its own `this-server`.
+- **Before joining:** players are moved on the connecting screen (`routing.move-before-join`), so they load one world. Anything unclear is decided after the join, like before.
+- **Real ping:** each server saves the ping players really have (`routing.use-real-ping`, needs the shared MySQL). The closest server is used until their own ping shows another one is at least 20 ms better.
+- **Restarts:** when a server stops, its players go to the best server that is still online (`routing.move-on-stop`) and get a message to go back when it is up again (`/region back`). A crash can't be caught.
+- `geosender.bypass` can't be read on the connecting screen, so it counts from a player's second join on a server.

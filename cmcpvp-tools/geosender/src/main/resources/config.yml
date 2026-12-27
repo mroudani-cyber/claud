@@ -51,6 +51,12 @@ routing:
   mode: nearest
   # Only move someone when the other server is at least this much closer (in km).
   min-closer-km: 400
+  # Remember the ping each player really had on every server (needs the shared MySQL) and use it instead of the distance.
+  use-real-ping: true
+  # Move people while they are still on the connecting screen, so they only load one world.
+  move-before-join: true
+  # When this server stops or restarts, send everyone to the best server that is still online instead of kicking them.
+  move-on-stop: true
   # Ticks to wait after join before moving the player (20 ticks = 1 second).
   delay-ticks: 30
   # Tell players on old versions (below 1.20.5, cannot be moved) which address is closer.
@@ -129,6 +135,8 @@ messages:
   target-down: "<gray><white><region></white> is offline right now, you're staying here."
   target-full: "<gray><white><region></white> is full right now, you're staying here."
   came-back: "<gray>You came straight back from <white><region></white>, so you're staying here. Try again: <white>/region <id></white>"
+  # After a restart of the server they came from. <go> makes the text clickable.
+  home-back: "<white><region></white> <gray>is back online.</gray> <go><#E3172B><bold>Click to go back</bold></go>"
   region-info: "<gray>You're on <white><current></white>. Regions: <white><list></white>. Use <white>/region <name|auto></white>."
   already-here: "<gray>You're already on <white><region></white>."
   unknown-region: "<gray>Unknown region. Regions: <white><list></white>."

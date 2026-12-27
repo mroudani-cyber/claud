@@ -28,6 +28,18 @@ final class Health {
         return s == null || s.up(); // unknown yet: allow, the transfer itself fails safely
     }
 
+    /** It answered the last check, so it is really there (isUp also says yes when nothing is known yet). */
+    boolean answered(String region) {
+        State s = states.get(region);
+        return s != null && s.up() && s.failures() == 0;
+    }
+
+    /** Free places at the last check, or a big number when the server doesn't say. */
+    int room(String region) {
+        State s = states.get(region);
+        return s == null || s.max() <= 0 || s.players() < 0 ? Integer.MAX_VALUE : Math.max(0, s.max() - s.players());
+    }
+
     /** Every slot taken at the last check. Unknown counts as not full. */
     boolean isFull(String region) {
         State s = states.get(region);

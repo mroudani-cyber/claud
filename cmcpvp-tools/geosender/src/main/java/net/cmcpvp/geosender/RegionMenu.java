@@ -27,8 +27,8 @@ import java.util.function.Supplier;
 
 /** The /region chest menu: one item per server in the middle row, "automatic" below; it stays up to date while it is open. */
 final class RegionMenu implements Listener {
-    /** One server as the menu shows it. soon = it has no address yet; players is -1 when unknown. */
-    record Entry(String id, String name, boolean here, boolean soon, boolean open, boolean full, int players, boolean closest, boolean chosen) {}
+    /** One server as the menu shows it. soon = it has no address yet; players and ping are -1 when unknown. */
+    record Entry(String id, String name, boolean here, boolean soon, boolean open, boolean full, int players, int ping, boolean closest, boolean chosen) {}
 
     private static final class Holder implements InventoryHolder {
         final Map<Integer, String> picks = new HashMap<>();
@@ -67,7 +67,8 @@ final class RegionMenu implements Listener {
             List<String> lore = new ArrayList<>();
             lore.add(e.here() ? "<#C9C9C9>You are here" : e.soon() ? "<#C9C9C9>Opening soon" : !e.open() ? "<#6B6B6B>Offline right now" : e.full() ? "<#6B6B6B>Full right now" : "<#C9C9C9>Online");
             if (e.players() >= 0 && !e.soon()) lore.add("<white>" + e.players() + "</white> <#C9C9C9>" + (e.players() == 1 ? "player" : "players"));
-            if (e.closest()) lore.add("<#FF6B78>Closest to you");
+            if (e.ping() >= 0) lore.add("<white>" + e.ping() + " ms</white> <#C9C9C9>" + (e.here() ? "ping" : "last time you played here"));
+            if (e.closest()) lore.add("<#FF6B78>Best for you");
             if (e.chosen()) lore.add("<#FF6B78>Always joined first");
             boolean go = !e.here() && e.open() && !e.full();
             if (go) { lore.add(""); lore.add("<white>Click to play here"); }
@@ -77,8 +78,8 @@ final class RegionMenu implements Listener {
             h.picks.put(slot, e.id());
         }
         items[22] = item(Material.COMPASS, "<#E3172B><bold>Automatic</bold>",
-                page.auto() ? List.of("<#C9C9C9>You always join the closest region", "", "<white>Turned on")
-                        : List.of("<#C9C9C9>Always join the closest region", "", "<white>Click to turn on"), page.auto());
+                page.auto() ? List.of("<#C9C9C9>You always join the best region for you", "", "<white>Turned on")
+                        : List.of("<#C9C9C9>Always join the best region for you", "", "<white>Click to turn on"), page.auto());
         h.picks.put(22, "auto");
         for (int i = 0; i < 27; i++) if (!java.util.Objects.equals(items[i], h.inv.getItem(i))) h.inv.setItem(i, items[i]);
     }

@@ -55,14 +55,14 @@ public final class Network implements Listener {
     record Remote(UUID uuid, String name, String server, String display, int ping) {}
 
     private final JavaPlugin plugin;
-    private final String server;
+    private volatile String server;
     private final ExecutorService io = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "GeoSender-network");
         t.setDaemon(true);
         return t;
     });
     private HikariDataSource ds;
-    private String players, msgs, servers, prefs;
+    private String players, msgs, servers, prefs, pings;
     private TabPackets tab;
     private volatile Map<UUID, Remote> remote = Map.of();
     private final Map<UUID, Remote> shown = new HashMap<>();       // fake tab entries on our clients, by fake id
@@ -114,6 +114,7 @@ public final class Network implements Listener {
         msgs = prefix + "net_msgs";
         servers = prefix + "net_servers";
         prefs = prefix + "net_prefs";
+        pings = prefix + "net_pings";
         try {
             HikariConfig h = new HikariConfig();
             h.setPoolName("GeoSender-network");
@@ -135,6 +136,8 @@ public final class Network implements Listener {
                         + " kind VARCHAR(8) NOT NULL, sender VARCHAR(16), target VARCHAR(16), body MEDIUMTEXT NOT NULL, sent BIGINT NOT NULL, KEY (sent)) CHARACTER SET utf8mb4");
                 s.executeUpdate("CREATE TABLE IF NOT EXISTS " + servers + " (id VARCHAR(16) PRIMARY KEY, transfers TINYINT NOT NULL, seen BIGINT NOT NULL) CHARACTER SET utf8mb4");
                 s.executeUpdate("CREATE TABLE IF NOT EXISTS " + prefs + " (uuid CHAR(36) PRIMARY KEY, region VARCHAR(16) NOT NULL) CHARACTER SET utf8mb4");
+                s.executeUpdate("CREATE TABLE IF NOT EXISTS " + pings + " (uuid CHAR(36) NOT NULL, region VARCHAR(16) NOT NULL, ping INT NOT NULL, country VARCHAR(2) NOT NULL,"
+                        + " seen BIGINT NOT NULL, PRIMARY KEY (uuid, region)) CHARACTER SET utf8mb4");
                 try (ResultSet r = s.executeQuery("SELECT COALESCE(MAX(id),0) FROM " + msgs)) {
                     firstId = lastId = r.next() ? r.getLong(1) : 0;
                 }
@@ -287,6 +290,42 @@ public final class Network implements Listener {
         } catch (SQLException e) {
             return null;
         }
+    }
+
+    /** This server turned out to be another region than the config said. */
+    public void server(String id) { server = id; }
+
+    /** One player's real ping on one region, measured while they were in that country. */
+    public record Ping(UUID uuid, String region, int ms, String country) {}
+
+    /** The pings measured in the last 30 days. Blocking. */
+    public List<Ping> loadPings(UUID id) {
+        List<Ping> out = new ArrayList<>();
+        try (Connection c = ds.getConnection(); PreparedStatement ps = c.prepareStatement("SELECT region,ping,country FROM " + pings + " WHERE uuid=? AND seen>" + DB_NOW + "-2592000000")) {
+            ps.setString(1, id.toString());
+            try (ResultSet r = ps.executeQuery()) { while (r.next()) out.add(new Ping(id, r.getString(1), r.getInt(2), r.getString(3))); }
+        } catch (SQLException ignored) { // they are sent by country then
+        }
+        return out;
+    }
+
+    /** Mixed into the ping from before, so one bad evening doesn't change where someone plays. */
+    public void savePings(List<Ping> list) {
+        if (list.isEmpty() || io.isShutdown()) return;
+        io.execute(() -> {
+            try (Connection c = ds.getConnection(); PreparedStatement ps = c.prepareStatement("INSERT INTO " + pings + " (uuid,region,ping,country,seen) VALUES (?,?,?,?," + DB_NOW + ")"
+                    + " ON DUPLICATE KEY UPDATE ping=IF(country=VALUES(country),ROUND((ping*3+VALUES(ping))/4),VALUES(ping)), country=VALUES(country), seen=VALUES(seen)")) {
+                for (Ping p : list) {
+                    ps.setString(1, p.uuid().toString());
+                    ps.setString(2, p.region());
+                    ps.setInt(3, p.ms());
+                    ps.setString(4, p.country());
+                    ps.addBatch();
+                }
+                ps.executeBatch();
+            } catch (SQLException ignored) { // the next minute tries again
+            }
+        });
     }
 
     public void savePref(UUID id, String region) {

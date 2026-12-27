@@ -15,6 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * when one server sends the player to another.
  *
  *   payload = v1|name|uuid|ipHash|from|to|issuedMillis|nonce|auth|pref
+ * A nonce starting with "r." means the other server was stopping, so the player can be offered the way back.
  *   ticket  = base64url(payload) "." base64url(HMAC-SHA256(secret, payload))
  *
  * The receiving server only trusts it when the signature matches, it is not expired,
@@ -41,12 +42,14 @@ final class Ticket {
     /** nonce -> expiry millis, so a ticket can never be replayed while it is still valid */
     private static final Map<String, Long> USED = new ConcurrentHashMap<>();
 
-    static Ticket create(String name, UUID uuid, String ip, String secret, String from, String to, boolean auth, String pref) {
+    static Ticket create(String name, UUID uuid, String ip, String secret, String from, String to, boolean auth, String pref, boolean stopping) {
         byte[] n = new byte[16];
         RNG.nextBytes(n);
         return new Ticket(name, uuid, ipHash(ip, secret), from, to, System.currentTimeMillis(),
-                Base64.getUrlEncoder().withoutPadding().encodeToString(n), auth, pref == null ? "" : pref);
+                (stopping ? "r." : "") + Base64.getUrlEncoder().withoutPadding().encodeToString(n), auth, pref == null ? "" : pref);
     }
+
+    boolean stopping() { return nonce.startsWith("r."); }
 
     byte[] encode(String secret) {
         String payload = String.join("|", "v1", name, uuid.toString(), ipHash, from, to,
