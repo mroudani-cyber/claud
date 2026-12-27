@@ -19,3 +19,4 @@
 10. Who owns a Minecraft server: the lobbyist, the scanner, the Bedrock deals (links above).
 - 2026-12-27: one search for new stories found nothing recent with a source. No new candidate.
 - 2026-12-27: volunteers released a 15 TB archive of 2b2t (July 2026). Follow-up to the Nocom film; the claim that Microsoft threatened to blacklist the server comes from commenters only, so find a primary source first. https://northeasttimes.com/2026/07/15/volunteers-archive-15-tb-of-minecraft-s-most-lawless-server/
+- 2026-12-27, 12:25 UTC: one search. Candidate for topic 10: a report that an account with a Mojang address signed up on a fan's server scanner; one source only, confirm before use. https://www.feed-the-mods.com/mojang-used-a-hobbyist-s-scanner-to-flag/
