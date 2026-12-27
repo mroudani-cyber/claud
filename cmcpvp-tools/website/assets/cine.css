@@ -113,3 +113,5 @@ html:not(.home) nav.top::before{inset:0 0 -40px;background:linear-gradient(#0606
 .fact b,.fact .v{font-size:19px!important;letter-spacing:-.01em;line-height:1.15!important}.fact span,.fact .k{letter-spacing:0!important;text-transform:none!important}
 nav.top{transition:transform .45s var(--out)}html.down:not(.menu) nav.top{transform:translateY(-110%)}nav.top:focus-within{transform:none!important}
 .client .h2{margin-bottom:14px}
+/* wide screens: the words stay readable. The castle only covers their feet, the rock on the left goes behind them */
+@media (min-aspect-ratio:1/1){#film2 .fg{-webkit-mask:linear-gradient(transparent 27%,#000 41%);mask:linear-gradient(transparent 27%,#000 41%)}#film1 .fg{-webkit-mask:linear-gradient(90deg,transparent 15%,#000 27%);mask:linear-gradient(90deg,transparent 15%,#000 27%)}}
