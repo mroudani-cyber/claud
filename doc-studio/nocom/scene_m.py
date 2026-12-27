@@ -57,10 +57,11 @@ def setup():
             if P and max(abs(i),abs(j))<9: S.plants('p',[(*p,None if p[3]=='poppy' else S.GT) for p in P],parent=o)
     black()
     S.light('SUN',(0,0,0),3.4,(1,.86,.70),.02,to=(.55,.62,-.60));S.light('SUN',(0,0,0),.7,(.45,.62,1.),.2,to=(-.6,-.3,-.5))
+    for k in('b1','b2'): c[k]=chunk({(0,0,0):'dirt'});c[k].location=(0,0,-999)
     c['mark']=asks(40);c['cold']=asks(60)
     c['x']=Actor('nc_0x22',(0,0,0),0);c['y']=Actor('nc_Babbaj',(0,0,0),0);c['s']=Actor('Steve',(0,0,0),0);c['l']=Actor('nc_leijurv',(0,0,0),0);c['sun']=[o for o in S.sc.objects if o.type=='LIGHT'];c['key']=S.light('AREA',(0,0,-99),260,(1,.80,.60),1.5,to=(0,0,-100));return c
 def spot(i,j): x,y=i*C+4,j*C+4;return x,y,height(x,y)
-def click_swing(t,s=0): q=(t*2.3+s)%1;return math.sin(min(1,q*2.2)*PI)
+def click_swing(t,s=0): q=(t/1.25+s)%1;return .86*(smooth(q/.15) if q<.15 else 1-smooth(clamp((q-.15)/.33)))   # one punch, then the arm rests
 def stand(a,t,p,yaw,s=0,hit=0.,talk=0.,look=(0,0),**k):
     q=dict(bend=.04+wob(t,s,.23,.012),sway=wob(t,s+1,.11,.012),head=(wob(t,s+2,.17,.05)+.05*talk,0,wob(t,s+3,.13,.18)),ra=(.10+1.25*hit,.08,-.15*hit,.25+.35*hit),la=(.02+wob(t,s+4,.2,.05),-.07,0,.25),rl=(.05,-.03,0,.05),ll=(-.06,.03,0,.05),look=look,lid=blink(t,s+5),mouth=talk,wide=.5);q.update(k);a.pose(pos=p,yaw=yaw,**q)
 def gone(a): a.root.location=(0,0,-900)
@@ -70,6 +71,7 @@ def clear(c):
     for k in('mark','cold'):
         for o in c[k]: o.location=(0,0,-999)
     for k in 'xysl': gone(c[k])
+    for k in('b1','b2'): k in c and setattr(c[k],'location',(0,0,-999))
 def lift(c,f,z=0.):
     for (i,j),o in c['T'].items():
         q=f(i,j);o.location.z=-14*(1-q)+z if q<1 or z else 0.
@@ -94,7 +96,8 @@ def act_b(c,t):
         f=min(t,CR) if t<CR else CR;st=lambda x:x if x<CR-1.6 else CR-1.6+math.floor((x-CR+1.6)*4)/4   # it starts to stutter
         q=st(f);lift(c,lambda i,j:home(i,j) or back(clamp((q-WH[i,j])/.55),1.1));beams(c,[(WH[p]-.12,p) for p in order if q-1<WH[p]-.12<=q],q)
         pw=1. if t<CR+.05 else 0.
-        for a,x,s in(('x',2.6,0),('y',6.0,.45)): stand(c[a],q,(x,5.,max(height(int(x)-1,5),height(int(x),5),height(int(x),4))),.12 if a=='x' else -.12,s,hit=click_swing(q,s) if q>B2 else 0.)
+        c['b1'].location,c['b2'].location=(0,3,3),(3,3,3)                      # what they hit
+        for a,x,s in(('x',.55,0),('y',3.45,.45)): stand(c[a],q,(x,5.05,3),.04 if a=='x' else -.04,s,hit=click_swing(q,s) if q>B2 else 0.)
         c['key'].location=(1.,1.,9);c['key'].rotation_euler=Vector((3,5,-6)).to_track_quat('-Z','Y').to_euler()
     elif t<b7:                                                              # the repair: only what is already loaded answers.  loaded = somebody is there
         w=(t-b5)*3.2;x=-26+w;ci,cj=math.floor(x/C),0;A0=lambda i,j:smooth(clamp((4.6*C-max(abs(i*C+4-x),abs(j*C+4-4)))/6))
@@ -110,9 +113,9 @@ def act_b(c,t):
     elif t<b8:                                                              # again and again: it loads, it stops, it loads
         per=1.15;q=(t-b7)%per;g=math.floor((t-b7)/per);on=t<at('b7','owner',0,-.1);k=q/per;pw=1. if k<.80 and on else 0.;lift(c,lambda i,j:home(i,j) or (back(clamp((k*1.5-_h(i,j,g)*.95)/.16),1.) if on else 0.))
     elif t<b9:                                                              # one player far out in the dark; the clicks look for him
-        hit=at('b8','somebody');P=(5,4);lift(c,lambda i,j:smooth(clamp((t-hit)/.5)) if max(abs(i-P[0]),abs(j-P[1]))<=1 else home(i,j)) ;E_l=[];W2=(('x',1.2,3.,0),('y',5.2,4.2,.45))
+        hit=at('b8','somebody');P=(5,4);lift(c,lambda i,j:smooth(clamp((t-hit)/.5)) if max(abs(i-P[0]),abs(j-P[1]))<=1 else home(i,j)) ;E_l=[];W2=(('x',1.4,3.,0),('y',5.4,4.2,.45));c['b1'].location,c['b2'].location=(1,4,height(1,4)),(5,5,height(5,5))
         c['key'].location=(2.,-3.,10.);c['key'].rotation_euler=Vector((1.5,7,-7)).to_track_quat('-Z','Y').to_euler()
-        for a,x,y,s in W2: stand(c[a],t,(x,y,max(height(int(x)-1,int(y)),height(int(x),int(y)),height(int(x),int(y)-1))),PI-.45,s,hit=click_swing(t,s) if t<hit else 0.)
+        for a,x,y,s in W2: stand(c[a],t,(x,y,max(height(int(x)-1,int(y)),height(int(x),int(y)),height(int(x),int(y)-1))),PI-.05,s,hit=click_swing(t,s) if t<hit else 0.)
         for n in range(300):                                                 # every click sends a question out into the dark; it waits there, and nothing comes back
             t0=b8-1.2+n*.11;u=(t-t0)/2.;i,j=2+int(_h(n,3,93)*6.99),2+int(_h(n,4,93)*6.99)
             if 0<=u<1 and max(abs(i-P[0]),abs(j-P[1]))>1:
