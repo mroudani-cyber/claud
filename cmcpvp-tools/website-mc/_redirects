@@ -1,0 +1,16 @@
+# Netlify reads this file and never serves it, so the server address stays out of the public files.
+/srv  https://api.mcsrvstat.us/3/cmcpvp.playwithbao.com:18951  200!
+/dinv  https://discord.com/api/v10/invites/6UTcmJWDhM?with_counts=true  200!
+# The game server's public data. Only these: the dashboard and the server link are not reachable through this site.
+/api/network  http://cmcpvp.playwithbao.com:18951/api/network  200!
+/api/boards  http://cmcpvp.playwithbao.com:18951/api/boards  200!
+/api/kits  http://cmcpvp.playwithbao.com:18951/api/kits  200!
+/api/leaderboard  http://cmcpvp.playwithbao.com:18951/api/leaderboard  200!
+/api/player  http://cmcpvp.playwithbao.com:18951/api/player  200!
+/api/events  http://cmcpvp.playwithbao.com:18951/api/events  200!
+/api/live  http://cmcpvp.playwithbao.com:18951/api/live  200!
+/api/staff  http://cmcpvp.playwithbao.com:18951/api/staff  200!
+/api/apply  http://cmcpvp.playwithbao.com:18951/api/apply  200!
+/api/media  http://cmcpvp.playwithbao.com:18951/api/media  200!
+# With the game server off, the staff form posts to /apply/send. That line holds the secret link of the Discord channel, so it is only in the zip that gets
+# uploaded, never on GitHub:  /apply/send  <Discord webhook URL>/slack  200!

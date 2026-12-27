@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CMCPVP Rankings</title>
+<meta name="description" content="CMCPVP: Minecraft PvP practice server. Player rankings and tiers for every kit.">
+<meta name="theme-color" content="#1b1a1d">
+<meta property="og:title" content="CMCPVP Rankings"><meta property="og:description" content="Player rankings and tiers for every kit."><meta property="og:image" content="assets/poster.jpg">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png"><link rel="apple-touch-icon" href="assets/brand/icon-192.png">
+<link rel="preconnect" href="https://assets.mcasset.cloud" crossorigin>
+<link rel="stylesheet" href="assets/mc.css">
+</head><body>
+<header class="top"><div class="w">
+ <a class="logo" href="#rankings" aria-label="CMCPVP home"><img src="assets/logo-wide.png" alt="CMCPVP"></a>
+ <nav id="nav" aria-label="Main"></nav>
+ <button class="b go" data-addr><span>Get the IP</span></button>
+</div></header>
+
+<main>
+<section class="view" data-view="rankings">
+ <div class="hero"><div class="w">
+  <div class="entry" id="entry"></div>
+ </div></div>
+ <div class="w">
+  <div class="gui board">
+   <div class="tabs" id="tabs" role="tablist" aria-label="Kits"></div>
+   <div class="bar"><h1 id="title">Overall</h1><input class="f" id="q" type="search" placeholder="Search a player" aria-label="Search a player" autocomplete="off" spellcheck="false" maxlength="16"></div>
+   <div id="rows"></div>
+  </div>
+  <div class="cols">
+   <section class="gui"><h2>Tier points</h2><div id="tiers"></div></section>
+   <section class="gui"><h2>Getting ranked</h2>
+    <ol class="steps"><li><i class="slot" data-i="item/compass_00"></i><span>Open Duels in the lobby and pick a kit.</span></li><li><i class="slot" data-i="item/diamond_sword"></i><span>Queue ranked. Your first five fights in a kit decide where you start.</span></li><li><i class="slot" data-i="item/experience_bottle"></i><span>Wins give points, losses take them. Beating a stronger player gives more.</span></li><li><i class="slot" data-i="item/nether_star"></i><span>Reach the points of the next tier and you move up.</span></li></ol></section>
+  </div>
+ </div>
+</section>
+
+<section class="view" data-view="server" hidden><div class="w">
+ <h1 class="pt">Play Multiplayer</h1>
+ <div class="list" id="list"></div>
+ <div class="mid"><button class="b wide" data-addr><span>Get the IP</span></button><a class="b wide" data-discord href="#" target="_blank" rel="noopener">Join the Discord</a></div>
+ <div class="cols">
+  <section class="gui"><h2>Estimated ping</h2><table class="ping" id="ping"></table></section>
+  <section class="gui"><h2>Joining</h2><ol class="nums"><li>Open Minecraft Java Edition, version 1.8 to 1.21. Cracked and premium accounts both work.</li><li>Press Multiplayer, then Add Server, and paste the address.</li><li>Join and open Duels in the lobby.</li></ol>
+   <h2 class="gap">Discord members</h2><div class="xp"><b id="xpn"></b><div><i id="xpb"></i></div></div><p>Tier tests with testers open at <span id="goal"></span> members.</p></section>
+ </div>
+ <div class="cols bookrow">
+  <section class="book"><h2>Server rules</h2><ol id="rules"><li>No hacked clients, macros or unfair mods.</li><li>Respect every player and staff member.</li><li>Don’t exploit bugs. Report them.</li><li>No alt accounts to dodge punishments.</li><li>No spam or advertising in chat.</li><li>No teaming in free-for-all.</li><li>Appeal in a ticket, not in chat.</li></ol></section>
+  <section class="gui"><h2>Ranked kits</h2><div class="inv" id="kits"></div><p id="kitname" class="kn"></p></section>
+ </div>
+</div></section>
+
+<section class="view" data-view="news" hidden><div class="w narrow"><h1 class="pt">News</h1><div id="news"></div></div></section>
+<section class="view" data-view="team" hidden><div class="w narrow"><h1 class="pt">Team</h1><div class="team" id="team"></div>
+ <div class="gui join"><p>We are looking for Trial Moderators and Helpers. If you make videos about the server you can apply for the Media rank.</p><a class="b go" href="#apply">Apply</a></div></div></section>
+<section class="view" data-view="client" hidden><div class="w narrow"><h1 class="pt">Matrex Client</h1>
+ <div class="gui cl"><img src="assets/brand/matrex-app.jpg" alt="The Matrex Client launcher" width="1160" height="649">
+  <p>A free PvP client for Windows by <span id="cby"></span>, our partner. You can join CMCPVP with it or with any other client.</p>
+  <table class="ping"><tr><td>Versions</td><td>Java Edition 1.8.9 to 1.21</td></tr><tr><td>Mods</td><td>More than 40, with keystrokes, CPS and toggle sprint</td></tr><tr><td>Accounts</td><td>Minecraft account or offline name</td></tr><tr><td>In ranked</td><td>Allowed</td></tr></table>
+  <div class="mid"><a class="b go wide" id="cdl" href="#" target="_blank" rel="noopener">Download for Windows</a><a class="b wide" id="cvid" href="#" target="_blank" rel="noopener">Watch the video</a><a class="b wide" id="cdc" href="#" target="_blank" rel="noopener">Client Discord</a></div></div></div></section>
+<section class="view" data-view="apply" hidden><div class="w narrow"><h1 class="pt">Apply</h1><div class="gui"><div id="form"></div></div></div></section>
+</main>
+
+<footer><div class="w"><img src="assets/brand/logo.png" alt="CMCPVP" width="134" height="96"><p><a data-discord href="#" target="_blank" rel="noopener">Discord</a><a href="#team">Team</a><a href="#apply">Apply</a><a href="#client">Matrex Client</a></p><small>© 2026 CMCPVP. Not affiliated with Mojang or Microsoft.</small></div></footer>
+<nav class="hot" id="hot" aria-label="Menu"></nav>
+<dialog id="pl" aria-label="Player"></dialog>
+<dialog id="ad" aria-labelledby="adt"><div class="gui"><button class="x" data-x aria-label="Close">×</button><img src="assets/brand/collab.jpg" alt="CMCPVP and Matrex Client" width="1442" height="519" loading="lazy"><h2 id="adt" tabindex="-1" autofocus>Matrex Client</h2><p>A free PvP client for Windows, made by our partner.</p><div class="mid"><a class="b go wide" id="addl" data-x href="#" target="_blank" rel="noopener">Download for Windows</a><a class="b wide" data-x href="#client">Client details</a></div></div></dialog>
+<aside class="toast" id="toast" role="status" hidden></aside>
+<script src="assets/live.js"></script><script src="assets/cm.js"></script><script src="assets/data.js"></script><script src="assets/apply.js"></script><script src="assets/mc.js"></script>
+</body></html>

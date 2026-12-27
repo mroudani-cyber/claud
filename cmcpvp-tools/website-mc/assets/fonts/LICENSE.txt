@@ -1,0 +1,2 @@
+minecraft.woff2: "Minecraft" font by Pwnage_Block, Creative Commons Attribution Share Alike (packaged as @south-paw/typeface-minecraft; broken character table repaired here, same licence).
+archivo.woff2: Archivo by Omnibus-Type, SIL Open Font License.
