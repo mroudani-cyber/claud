@@ -5,7 +5,7 @@ import numpy as np,cv2
 from PIL import Image,ImageDraw,ImageFont
 from cues import *
 from cues import _J
-H=Path(__file__).resolve().parent;FR=Path(os.environ.get('NC_FRAMES',H/'out/f'));EXT=os.environ.get('NC_EXT','png');FPS=24;W,HH=1920,1080
+H=Path(__file__).resolve().parent;FR=Path(os.environ.get('NC_FRAMES',H/'out/f'));EXT=os.environ.get('NC_EXT','png');FPS=int(os.environ.get('NC_FPS',24));W,HH=1920,1080
 FT=H.parent/'intro/assets/fonts';A_=at
 OFF={};_o=0.
 for k in 'abcdefghijkl': OFF[k]=_o;_o+=END[k]

@@ -1,12 +1,12 @@
 """what every scene of the film shares: the set, the light, the camera, the look.  One process draws one scene."""
-import sys,math,time;from pathlib import Path
+import sys,os,math,time;from pathlib import Path
 H=Path(__file__).resolve().parent;sys.path[:0]=[str(H.parent/'intro'),str(H)]
 import bpy,numpy as np,sets as S,castle as K
 from bricks import *
 from bricks import _h,_dir
 from rig import Actor,PX
 from mathutils import Vector
-FPS=24;TAU=math.tau;PI=math.pi
+FPS=int(os.environ.get('NC_FPS',24));TAU=math.tau;PI=math.pi
 clamp=lambda x,a=0.,b=1.:min(max(x,a),b);lerp=lambda a,b,q:a+(b-a)*q;seg=lambda t,a,b:clamp((t-a)/(b-a));smooth=lambda q:q*q*(3-2*q);out=lambda q,p=3:1-(1-q)**p
 def back(q,s=1.4): q=clamp(q)-1;return q*q*((s+1)*q+s)+1                       # goes a little too far, then settles
 def track(t,*K_,ease=None):

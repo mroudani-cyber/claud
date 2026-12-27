@@ -1,0 +1,6 @@
+"""kaggle_push.py TITLE SHARD OF TEST — sends kaggle_nc.py with the current scene files inside; the project stays private"""
+import os,sys,json,zlib,base64,urllib.request;U=os.environ['KG_USER'];from pathlib import Path
+P=Path(__file__).resolve().parent;t,i,n,x=sys.argv[1:5];s=(P/'kaggle_nc.py').read_text();Z=base64.b64encode(zlib.compress(json.dumps({f.name:f.read_text() for f in (P.parent/'nocom').glob('*.py')}).encode(),9)).decode()
+s=s.replace('SHARD,OF,TEST=0,2,True',f'SHARD,OF,TEST={i},{n},{x=="1"}').replace("E=dict(os.environ,","import json,zlib,base64\nfor k,v in json.loads(zlib.decompress(base64.b64decode(NEW))).items(): (W/'film/doc-studio/nocom'/k).write_text(v)\nE=dict(os.environ,",1).replace("import subprocess as s,","NEW='%s'\nimport subprocess as s,"%Z,1)
+b=dict(newTitle=t,slug=U+'/'+t.replace(' ','-'),text=s,language='python',kernelType='script',isPrivate=True,enableGpu=True,enableTpu=False,enableInternet=True,datasetDataSources=[U+'/render-pack-one'],competitionDataSources=[],kernelDataSources=[],modelDataSources=[],categoryIds=[])
+r=urllib.request.urlopen(urllib.request.Request('https://www.kaggle.com/api/v1/kernels/push',json.dumps(b).encode(),{'Content-Type':'application/json'}),timeout=60);j=json.load(r);print(len(s),j.get('ref'),j.get('versionNumber'),j.get('error'),j.get('invalidDatasetSources'))
