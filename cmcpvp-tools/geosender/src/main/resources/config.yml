@@ -27,12 +27,6 @@ regions:
     port: 25565
     display-address: ""          # shown to players on old versions; leave empty to say "ask in our Discord"
     countries: []
-  asia:
-    name: "Asia"
-    host: "change-me"
-    port: 25565
-    display-address: ""
-    countries: []
   na:                            # Dallas, Texas
     name: "North America"
     host: "change-me"

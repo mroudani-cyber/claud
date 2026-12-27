@@ -20,7 +20,6 @@ window.CM = {
   open: false,
   servers: [
     { id: "eu", name: "Europe", place: "Europe", lat: 55.9, lon: 10.2 },
-    { id: "asia", name: "Asia", place: "Asia", lat: 1.35, lon: 103.8 },
     { id: "na", name: "North America", place: "Dallas", lat: 32.78, lon: -96.8 }
   ],
   // Where the first server is hosted: the country its IP address is registered in (DB-IP). The city isn't known.

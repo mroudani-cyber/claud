@@ -260,10 +260,12 @@ public final class GeoSender extends JavaPlugin implements Listener {
         // Network settings built into this server's own jar (never in the public repo): fill hosts still set to
         // "change-me" and use one shared secret, so both servers match without editing config.yml.
         String builtInSecret = null;
+        List<String> gone = new ArrayList<>();
         try (java.io.InputStream in = getResource("network.yml")) {
             if (in != null) {
                 YamlConfiguration net = YamlConfiguration.loadConfiguration(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
                 builtInSecret = net.getString("secret");
+                net.getStringList("gone").forEach(id -> gone.add(id.toLowerCase(Locale.ROOT)));
                 ConfigurationSection nr = net.getConfigurationSection("regions");
                 if (nr != null) for (String id : nr.getKeys(false)) {
                     String key = id.toLowerCase(Locale.ROOT);
@@ -282,6 +284,10 @@ public final class GeoSender extends JavaPlugin implements Listener {
         } catch (java.io.IOException ignored) {
         }
         String self = adoptedRegions();
+        for (String id : gone) { // servers that no longer exist, unless config.yml still gives them an address of their own
+            String host = cfg.getString("regions." + id + ".host", "").trim();
+            if (host.isEmpty() || host.equals("change-me")) regions.remove(id);
+        }
         thisServer = cfg.getString("this-server", "").toLowerCase(Locale.ROOT);
         boolean sure = adoptedSure;
         if (self != null && !self.equals(thisServer) && regions.containsKey(self)) {
