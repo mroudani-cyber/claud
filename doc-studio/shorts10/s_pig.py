@@ -27,14 +27,14 @@ def story(e,T):
     d_.rectangle((240,300,660,510),outline=wl,width=9);d_.rectangle((120,230,300,410),outline=wl,width=9);[d_.rectangle((x,510,x+80,660),outline=wl,width=9) for x in(270,550)];d_.rectangle((96,330,122,392),outline=wl,width=7);d_.line((240,725,660,725),fill=wl,width=5);[d_.line((x,705,x,745),fill=wl,width=5) for x in(240,660)];d_.line((730,300,730,510),fill=wl,width=5);[d_.line((710,y,750,y),fill=wl,width=5) for y in(300,510)];d_.text((450,110),'PIG',font=font('space-grotesk-700.ttf',90),fill=wl,anchor='mm')
     n1,n2=[text([s],'space-grotesk-700.ttf',92) for s in('16','8')]
     S2=World(40,24,40);S2.fill((0,0,0),(39,3,39),'black_concrete');S2.fill((12,4,15),(27,13,15),'dark_oak_planks');[S2.fill((x,4,15),(x,13,15),'log') for x in(12,27)];S2.set(17,4,18,'craft');S2.fill((23,4,16),(24,4,16),'barrel');S2.set(24,5,16,'barrel');S2.torch(23,5,16,12);S2.torch(14,4,17,12)
-    D=Desk(e,'black_walnut_veneer_01',.72);D.put('bp',bp,0,-.35,4.4,-2).put('nt',ph('notch','Notch, 2009'),-1.35,2.5,1.75,7,.2,'drop').put('stk',PR.cut('item/porkchop',300,-14),1.5,2.35,1.15,0,.6,'drop',sh=0)
+    D=Desk(e,'black_walnut_veneer_01',.72);D.put('bp',bp,0,-.35,4.4,-2).put('nt',ph('notch','Notch, 2009'),-1.2,2.15,1.6,7,.2,'drop').put('stk',PR.cut('item/porkchop',300,-14),1.35,2.05,1.1,0,.6,'drop',sh=0)
     k2=T.at(2,'mixes')-T.at(2)
     def anim(t):
         u=ss(k2,k2+.7,t);im=bp.copy();P=[np.array((450,785.)),np.array((815,405.))]
         for a_,p,q,s_ in((n1,P[0],P[1],1),(n2,P[1],P[0],-1)): c=p*(1-u)+q*u+np.array([0,s_*170*math.sin(math.pi*u)*.5]);i=Image.fromarray((a_*np.array([1,1,1,255])).astype(np.uint8));im.alpha_composite(i,(int(c[0]-i.width/2),int(c[1]-i.height/2)))
         e.pic(D.pn('bp'),im)
     D.put('r1',ringp(190,150,2,t=9),.03,1.32,.95,0,k2+.8,'draw',sh=0).put('r2',ringp(190,150,4,t=9),1.8,-.63,.95,0,k2+1.0,'draw',sh=0)
-    _pl=D.shot([(0,-.5,1.5,4.6,24,-5),(k2-1.4,0,.0,5.2,20,2),(k2+1.2,.2,.0,4.9,18,0)])
+    _pl=D.shot([(0,-.05,1.15,6.1,22,-4),(k2-1.4,.05,.75,5.7,20,2),(k2+1.2,.15,.9,5.7,18,0)])
     def plan(t,d,G): anim(t);return _pl(t,d,G)
     def stand(t,d,G):
         k=T.at(3,'stands')-T.at(3)-.3;q=ss(k,k+.75,t);q=q+.06*math.sin(min(1,max(0,(t-k-.6)/.5))*math.pi*2)*(1-ss(k+.6,k+1.1,t));an=math.radians(62-30*ss(k,d,t));r=5.4;h=T.at(3,'looking')-T.at(3)-.1;y=math.degrees(an)*ss(h,h+.45,t);c=np.array([20,5.0+.55*q,20.]);return dict(w=S,look='studio',ex=.62,glow=.15,cam=(c+np.array([r*math.sin(an),.9,r*math.cos(an)]),c,46),ents=[place(morph(e,'pig/pig' if q<.5 else 'pig/pig',clamp(q),(0,y)),(20,4,20),0,1.15)],shad=12)
