@@ -8,7 +8,7 @@
   const COUNT = { dragon: 157, griffin: 79 };
   const url = (n, i) => `assets/film/${n}${tall.matches ? '-m' : ''}/${String(i).padStart(3, '0')}.webp`;
 
-  const KITS = [...CM.roleKits, { id: 'customsmp', name: 'Custom SMP', tag: 'Bring your own kit. 1v1 or 2v2' }], TIERS = CM.tiers.filter(t => t !== 'LT6').reverse();
+  const KITS = [...CM.roleKits, { id: 'customsmp', name: 'Custom SMP', tag: 'Bring your own kit. 1v1, or teams up to 5v5' }], TIERS = CM.tiers.filter(t => t !== 'LT6').reverse();
   /* ---------- the giant words that stand in the scene, behind the build ---------- */
   // [text, its item, which of the item's colours, lift]; the letters take their colours from the item's own pixels
   const pic = id => { const m = new Image(); m.src = `assets/items/${id}.png`; return m; };
