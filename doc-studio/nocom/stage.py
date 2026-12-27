@@ -122,6 +122,8 @@ def hand(t,a=.012,s=0): return Vector((wob(t,s,.23,a),wob(t,s+2,.19,a),wob(t,s+4
 def shake(t,t0,a=.12,d=.35): q=t-t0;return Vector((0,0,0)) if q<0 or q>d else Vector((math.sin(q*95),math.cos(q*83),math.sin(q*71+1)))*a*(1-q/d)**2
 def draw(path,w,h,spp=None):
     r=S.sc.render;r.resolution_x,r.resolution_y=w,h;r.filepath=str(path)
+
+    if 'NORT' in os.environ: S.sc.eevee.use_raytracing=False
     if spp: S.sc.eevee.taa_render_samples=spp
     bpy.ops.render.render(write_still=True)
 def main(setup,act,shot,end):
@@ -133,4 +135,4 @@ def main(setup,act,shot,end):
             p=D/f'{n:05d}.png'
             if not p.exists(): act(c,n/FPS);shot(c,n/FPS);draw(D/f'_{n:05d}.png',int(a[5]),int(a[6]),int(a[7]));(D/f'_{n:05d}.png').rename(p)
     else:
-        for x in a[2:]: t=float(x);act(c,t);shot(c,t);q=time.time();draw(f'{a[1]}{x}.png',640,360,6);print(x,round(time.time()-q,1),flush=True)
+        for x in a[2:]: t=float(x);act(c,t);shot(c,t);q=time.time();draw(f"{a[1]}{x}.png",*map(int,os.environ.get("SZ","640,360,6").split(",")));print(x,round(time.time()-q,1),flush=True)
