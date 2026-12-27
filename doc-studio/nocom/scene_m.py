@@ -109,11 +109,14 @@ def act_b(c,t):
     elif t<b8:                                                              # again and again: it loads, it stops, it loads
         per=1.15;q=(t-b7)%per;g=math.floor((t-b7)/per);on=t<at('b7','owner',0,-.1);k=q/per;pw=1. if k<.80 and on else 0.;lift(c,lambda i,j:home(i,j) or (back(clamp((k*1.5-_h(i,j,g)*.95)/.16),1.) if on else 0.))
     elif t<b9:                                                              # one player far out in the dark; the clicks look for him
-        hit=at('b8','somebody');P=(5,4);lift(c,lambda i,j:smooth(clamp((t-hit)/.5)) if max(abs(i-P[0]),abs(j-P[1]))<=1 else 0.) ;E_l=[]
-        for n in range(300):
-            t0=b8+n*.085;i,j=int(_h(n,3,93)*20-10),int(_h(n,4,93)*18-6);u=(t-t0)/1.2
-            if 0<=u<1 and max(abs(i-P[0]),abs(j-P[1]))>1: xx,yy,h=spot(i,j);o=c['cold'][n%60];o.location=(xx,yy,2.6);o.scale=(4.2*back(min(1,u*4))*(1-smooth(seg(u,.5,1))),)*2+(1,)
-        beams(c,[(hit,P)],t,1.6);x,y,h=spot(*P);stand(c['s'],t,(x,y-2,lerp(0,height(x,y-2),smooth(clamp((t-hit)/.5)))),.3,2,look=(0,.4*seg(t,hit,hit+.3)))
+        hit=at('b8','somebody');P=(5,4);lift(c,lambda i,j:smooth(clamp((t-hit)/.5)) if max(abs(i-P[0]),abs(j-P[1]))<=1 else home(i,j)) ;E_l=[];W2=(('x',1.2,3.,0),('y',5.2,4.2,.45))
+        c['key'].location=(2.,-3.,10.);c['key'].rotation_euler=Vector((1.5,7,-7)).to_track_quat('-Z','Y').to_euler()
+        for a,x,y,s in W2: stand(c[a],t,(x,y,max(height(int(x)-1,int(y)),height(int(x),int(y)),height(int(x),int(y)-1))),PI-.45,s,hit=click_swing(t,s) if t<hit else 0.)
+        for n in range(300):                                                 # every click sends a question out into the dark; it waits there, and nothing comes back
+            t0=b8-1.2+n*.11;u=(t-t0)/2.;i,j=2+int(_h(n,3,93)*6.99),2+int(_h(n,4,93)*6.99)
+            if 0<=u<1 and max(abs(i-P[0]),abs(j-P[1]))>1:
+                w=W2[n%2];xx,yy,h=spot(i,j);xx+=_h(n,5,93)*6-3;yy+=_h(n,6,93)*6-3;k=out(min(1,u/.32),2);o=c['cold'][n%60];o.location=(lerp(w[1]+.5,xx,k),lerp(w[2]+.6,yy,k),lerp(height(4,4)+1.6,3.4+_h(n,7,93)*5,k)+3*math.sin(k*PI));o.scale=(lerp(.35,3.4,k)*min(1,u*12)*(1-smooth(seg(u,.55,1))),)*2+(1,)
+        beams(c,[(hit,P)],t,1.6);x,y,h=spot(*P);t>=hit-.02 and stand(c['s'],t,(x,y-2,lerp(0,height(x,y-2),smooth(clamp((t-hit)/.5)))),.3,2,look=(0,.4*seg(t,hit,hit+.3)))
     else:                                                                    # leijurv on the map, explaining
         lift(c,home);m=loud('b9',t) if t>at('b9','says')-.0 else 0.;h=height(4,3);g=lambda *k:track(t,*k,ease=back);p=at('b9','nothing');d=at('b9','door');e=at('b9','exactly')
         stand(c['l'],t,(4,3,h),.18,3,talk=m,head=(.05*m+g((d-.2,0.),(d,.08),(e,0.)),0,wob(t,3,.2,.08)+g((d-.4,0.),(d-.2,.22),(d,-.22),(d+.25,.16),(d+.5,0.))),ra=(g((p-.5,.1),(p-.1,.75),(p+.8,.55),(e-.3,.45),(e,.95),(e+.7,.6)),.16,-.2,g((p-.5,.25),(p-.1,1.1),(e-.3,.9),(e,1.35),(e+.7,1.))),la=(g((p-.3,.05),(p+.1,.7),(p+.8,.5),(e+.9,.12)),-.16,.2,g((p-.3,.25),(p+.1,1.1),(e+.9,.35))),brow=g((p-.4,0.),(p,.6),(e+1,.2)))
@@ -127,7 +130,7 @@ def shot_b(c,t):
     elif t<b6: x=-26+(t-b5)*3.2;q=seg(t,b5,b6);P((x-13-6*q,-24-14*q,15+13*q),(x+5,6,2),27)
     elif t<b7: x=-26+(t-b5)*3.2;q=smooth(seg(t,b6,b7));P((x+4.8,-1.4-1.2*q,height(int(x)+5,-2)+3.4),(x-.3,4.2,height(int(x),4)+1.3),30,(x,4,height(int(x),4)+1.4),2.2)
     elif t<b8: q=seg(t,b7,b8);P(v((-58,-92,52),(-46,-84,60),q),(0,2,0),30)
-    elif t<at('b8','somebody'): q=seg(t,b8,b9);P(v((4,-34,17),(14,-22,13),q),(26,24,0),30)
+    elif t<at('b8','somebody'): q=seg(t,b8,b9);P(v((-6.5,-8.5,height(4,3)+5.4),(-4.6,-6.4,height(4,3)+4.5),q),(12,15,height(4,3)+1.2),30)
     elif t<b9: x,y,h=spot(5,4);q=smooth(seg(t,at('b8','somebody'),b9+1));P(v((x-11,y-17,h+7),(x-8,y-13,h+5),q),(x,y-1,h+.6),32,(x,y-2,h+1),3.5)
     else: h=height(4,3);q=smooth(seg(t,b9,END['b']+1));P(v((3.0,-3.6,h+1.85),(3.3,-1.9,h+1.7),q),(4.35,3,h+1.38),34,(4,3,h+1.5),2.0)
 # ---- i: the last day of it.  every answer lights a place; then there is no answer any more

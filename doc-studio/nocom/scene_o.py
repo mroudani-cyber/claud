@@ -19,7 +19,8 @@ def land(W):
         if v>6 and not st and f>.47 and _h(x,y,5)<(.045 if SN else .022): (pine(W,x,y,h+1,8+int(9*_h(x,y,6)),x) if SN or _h(x,y,7)<.45 else oak(W,x,y,h+1,5+int(2*_h(x,y,8)),3,x))
         elif not SN and not st:
             r=_h(x,y,9)
-            if r<(.05 if v<3.5 or abs(y-28)<8 and abs(x+5)<7 else .24): K.PL.append((x,y,h+1,'grass',(.30,.62,.16)))
+            if max(abs(x+.5-FB[0]),abs(y+.5-FB[1]+1.2))<3.6: pass                          # nothing grows where they stand
+            elif r<(.05 if v<3.5 or abs(y-28)<8 and abs(x+5)<7 else .24): K.PL.append((x,y,h+1,'grass',(.30,.62,.16)))
             elif .24<r<.262 and v>1.5: K.PL.append((x,y,h+1,('cornflower','oxeye_daisy','poppy','dandelion')[int(3.9*fbm(x*.1,y*.1,85))],None))
         elif SN and _h(x,y,9)<.02 and v>3: K.PL.append((x,y,h+1,'fern',(.30,.45,.32)))
         if v>4 and _h(x,y,11)<.0035:                                          # boulders

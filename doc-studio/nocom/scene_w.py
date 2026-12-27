@@ -74,7 +74,7 @@ def make_b():
     s.put(P.marker(620,84),-.01+.09,-.225,w=.34,rot=.015,a=D('already',0,-.2),b=D('already',0,.4),ink=True,z=.0175)
     s.at='b';E=lambda w,n=0,d=0.:at('b7',w,n,d);g=[(90,60,'JULY 2018',SN,120,INK,'la')]+[(130+k*150,225,q,SN,46,RED if k==6 else INK,'ma') for k,q in enumerate('MTWTFSS')]
     for d_ in range(1,32): k=(d_+5)%7;j=(d_+5)//7;g.append((130+k*150,310+j*118,str(d_),SN,72,INK,'ma'))
-    s.put(P.page(900,560,((60,46,'SERVER DOWN',SN,92,INK,'la'),('line',(60,170,840,170),INK,5),('pic','tnt_top+tnt_side',770,105,150,8)),seed=33),-.95,.30,w=.80,rot=.02,a=-1);s.pin(-.95,.53,-1)
+    s.put(P.page(900,560,((60,46,'SERVER DOWN',SN,92,INK,'la'),('line',(60,170,840,170),INK,5),('pic','tnt_top+tnt_side',770,105,150,8)),seed=33),-.95,.30,w=.80,rot=.02,a=S_('b5',.5));s.pin(-.95,.53,S_('b5',.5))
     for i,(x,q) in enumerate(((-1.20,'crash'),(-1.12,0),(-1.04,0),(-.96,0),(-1.08,1),(-.80,0),(-.72,0))):                        # a tally, one stroke for every crash
         u=E('crash',0,-.1)+(0,.55,1.0,1.4,1.8,2.2,2.6)[i];s.put(STK([(20,20),(34,230)] if i!=4 else [(20,190),(420,30)],20,RED,(60,250) if i!=4 else (440,220),seed=i+3),x+.02,.22,w=.05 if i!=4 else .36,a=u,b=u+.16,ink=True,z=.006+i*.0002)
     s.put(P.page(1160,1040,tuple(g),tone=(244,241,232),seed=6),0,-.10+.0,w=1.10,a=E('reports',0,-.4),z=.008);s.pin(0,.36,E('reports',0,-.2),z=.008);k=(12+5)%7;j=(12+5)//7;cx=(130+k*150-580)/1160*1.10;cy=-.10+(520-(310+j*118+52))/1160*1.10
