@@ -1,5 +1,4 @@
 """what goes with each film: title, facts, credits"""
-T="The narrator is an AI voice."
 def mus(n): return f'Music: "{n.replace("-"," ").title()}" by Scott Buckley, scottbuckley.com.au, CC BY 4.0'
 P=dict(
 far=('He Walked 14 Years in One Direction in Minecraft',"KurtJMac reached the Far Lands on October 4, 2025, after 853 episodes. The series raised more than $500,000 for charity.",'Wikipedia (Far Lands or Bust), GamesRadar','farlands',),
@@ -13,5 +12,5 @@ phil=('Philza Lost a 5 Year Old World in One Fight',"April 2019: a hardcore worl
 pot=('Technoblade Farmed 500 Million Potatoes',"The Great Potato War on Hypixel SkyBlock, 2019 to 2020. The totals are approximate.",'Hypixel SkyBlock wiki','technoblade'),
 red=('Minecraft Running Inside Minecraft',"CHUNGUS 2 by sammyuri, with Uwerta and StackDoubleFlow. The server runs thousands of times faster than normal so that it can be played.",'minecraft.net, PCWorld, PC Gamer','redstone'),
 match=('The Player Who Did Not Load the Crossbow',"Round six of Matchbox season two. The full film is on MC Case. Footage: the Matchbox players and Wifies, \"Solving the M4TCHB0X Mystery 2\".",'the original recordings','wifies'))
-def yt(k,m): t,f,s,h=P[k];return t,f'{f}\n\nSource: {s}\n{m}\n{T}\n\n#minecraft #{h}'
+def yt(k,m): t,f,s,h=P[k];return t,f'{f}\n\nSource: {s}\n{m}\n\n#minecraft #{h}'
 def tk(k): t,f,s,h=P[k];return f'{f} #minecraft #{h}'
