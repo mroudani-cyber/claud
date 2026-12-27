@@ -9,10 +9,7 @@ if (!on) { window.COMMUNITY = {}; return; }
 const get = async path => { const r = await fetch(CM.api + path, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return r.json(); };
 const head = (name, size = 96) => `<span class="ava mc"><img src="https://mc-heads.net/avatar/${encodeURIComponent(name)}/${size}" alt="" loading="lazy" onerror="this.src='https://mc-heads.net/avatar/MHF_Steve/${size}'"></span>`;
 const icons = root => window.lucide && lucide.createIcons({ nodes: root ? [root] : undefined });
-// a rank colour that stays readable: dark text on light colours, white on dark ones
-const ink = c => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); if (!m) return '#fff'; const n = parseInt(m[1], 16), f = v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; const l = .2126 * f(n >> 16) + .7152 * f(n >> 8 & 255) + .0722 * f(n & 255); return 1.05 / (l + .05) >= (l + .05) / .053 ? '#fff' : '#0a0a0a'; };
-const tag = r => `<span class="rktag" style="background:${esc(r.from)};color:${ink(r.from)}">${esc(r.label)}</span>`;
-const oops = 'The game server didn’t answer. Try again in a minute.';
+const tag = r => `<span class="role">${esc(String(r.label).toLowerCase().replace(/(^|\s)\S/g, x => x.toUpperCase()))}</span>`;
 
 /* ---------- the team ---------- */
 let teamWas = '';
@@ -22,7 +19,7 @@ const cards = list => list.length ? `<div class="cards">${list.map(m => m.id
   ? `<a class="plc" style="text-decoration:none" href="https://discord.com/users/${esc(m.id)}" target="_blank" rel="noopener">${face(m)}<span class="nm">${esc(m.name)}</span>${tag(m.rank)}<span class="sub">${m.ign ? `<i class="dot ${m.online ? 'on' : 'off'}"></i>${m.online ? 'In game now as' : 'In game:'} ${esc(m.ign)}` : 'Message on Discord'}</span></a>`
   : `<div class="plc" data-name="${esc(m.name)}" tabindex="0" role="button">${head(m.name)}<span class="nm">${esc(m.name)}</span>${tag(m.rank)}<span class="sub"><i class="dot ${m.online ? 'on' : 'off'}"></i>${m.online ? 'In game now' : 'Not in game'}</span></div>`).join('')}</div>` : '<div class="emptybox">Nobody has a staff role yet.</div>';
 // the list this site was built with, only while the game server is off
-const saved = () => { const d = window.CMDATA || {}, order = d.staff || [], cols = d.staffColors || {}; return (d.players || []).map(p => ({ ...p, is: order.find(r => p.badges.includes(r)) })).filter(p => p.is).sort((a, b) => order.indexOf(a.is) - order.indexOf(b.is)).map(p => ({ ...p, ign: '', rank: { label: p.is.toUpperCase(), from: cols[p.is] || '#E3172B', weight: 0 } })); };
+const saved = () => { const d = window.CMDATA || {}, order = d.staff || [], cols = d.staffColors || {}; return (d.players || []).map(p => ({ ...p, is: order.find(r => p.badges.includes(r)) })).filter(p => p.is).sort((a, b) => order.indexOf(a.is) - order.indexOf(b.is)).map(p => ({ ...p, ign: '', rank: { label: p.is.toUpperCase(), from: cols[p.is] || '#E3172B', weight: 100 - order.indexOf(p.is) } })); };
 const team = async () => {
   let list;
   try { list = await get('/api/staff'); if (!Array.isArray(list)) throw 0; } catch { if (teamWas) return; list = saved(); }
@@ -39,17 +36,18 @@ const arena = async () => {
   const box = $('#arenaNow'); if (!box) return;
   try {
     const [l, e] = await Promise.all([get('/api/live'), get('/api/events').catch(() => ({}))]);
+    $('#arenaSec').hidden = false;
     const c = e && e.current, past = (e && e.past) || [], key = JSON.stringify([l.matches, l.feed, c, past, l.queued]);
     if (key === arenaWas) return; arenaWas = key;
     const side = (s, win) => `<span class="fs${win ? ' w' : ''}">${head(s.head, 48)}<span>${esc(s.name)}</span></span>`;
     const fights = l.matches.map(m => `<li class="fight"><span class="kt">${esc(m.kit)}<small>${m.ranked ? 'Ranked' : 'Casual'}, first to ${m.firstTo}</small></span>${side(m.a, m.a.score > m.b.score)}<b>${m.a.score} : ${m.b.score}</b>${side(m.b, m.b.score > m.a.score)}</li>`).join('');
     const feed = l.feed.slice(0, 8).map(f => f.type === 'match' ? `<li><b>${esc(f.winner)}</b> beat <b>${esc(f.loser)}</b>${f.score && f.score !== '0-0' ? ' ' + esc(f.score) : ''}<small>${esc(f.kit)}, ${ago(f.at)}</small></li>` : `<li><b>${esc(f.player)}</b> reached <b>${esc(f.tier)}</b><small>${esc(f.kit)}, ${ago(f.at)}</small></li>`).join('');
     const bracket = c && (c.rounds || []).length ? `<div class="bracket">${c.rounds.map(r => `<div><h4>${esc(r.name)}</h4>${r.pairs.map(p => `<div class="pair${p.live ? ' live' : ''}"><span class="${p.winner && p.winner === p.a ? 'w' : ''}">${esc(p.a || 'Free')}<b>${p.scoreA ?? ''}</b></span><span class="${p.winner && p.winner === p.b ? 'w' : ''}">${esc(p.b || 'Free')}<b>${p.b ? p.scoreB ?? '' : ''}</b></span></div>`).join('')}</div>`).join('')}</div>` : '';
-    box.innerHTML = `<div class="nowgrid"><div class="panel"><h3 class="h3">Fighting now</h3>${fights ? `<ul class="fights">${fights}</ul>` : `<p class="muted">No fight is running.${l.queued ? ` ${l.queued} in the queue.` : ' Queue up and be the first.'}</p>`}</div>
+    box.innerHTML = `<div class="nowgrid"><div class="panel"><h3 class="h3">Fighting now</h3>${fights ? `<ul class="fights">${fights}</ul>` : `<p class="muted">No fight is running.${l.queued ? ` ${l.queued} in the queue.` : ''}</p>`}</div>
       <div class="panel"><h3 class="h3">Last results</h3>${feed ? `<ul class="feed">${feed}</ul>` : '<p class="muted">No fights yet.</p>'}</div></div>
       ${c ? `<div class="panel tour"><h3 class="h3">${esc(c.name)}</h3><p class="muted">${esc(c.kit)}, ${esc(c.format)}, first to ${c.firstTo}. ${c.players} of ${c.max} players. ${esc(c.status)}${c.prize ? ` Prize: ${esc(c.prize)}.` : ''}</p>${bracket}</div>` : ''}
       ${past.length ? `<div class="panel tour"><h3 class="h3">Past champions</h3><ul class="feed">${past.slice(0, 6).map(h => `<li><b>${esc(h.winner)}</b> won ${esc(h.name)}<small>${esc(h.kit)}, against ${esc(h.runnerUp)} in the final, ${new Date(h.at).toLocaleDateString([], { day: 'numeric', month: 'short' })}</small></li>`).join('')}</ul></div>` : ''}`;
-  } catch { if (!arenaWas) box.innerHTML = `<div class="emptybox">${oops}</div>`; }
+  } catch { if (!arenaWas) $('#arenaSec').hidden = true; }
 };
 
 // a page that is open keeps itself up to date

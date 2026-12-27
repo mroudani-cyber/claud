@@ -37,11 +37,11 @@ window.CM = {
     { id: "sword", name: "Sword", tag: "Pure aim and spacing" },
     { id: "axe", name: "Axe", tag: "Shield breaks and timing" },
     { id: "mace", name: "Mace", tag: "Wind charges, smash hits" },
-    { id: "crystal", name: "Crystal", tag: "Fast, explosive, unforgiving", icon: "end_crystal" },
-    { id: "uhc", name: "UHC", tag: "Rods, lava, golden apples" },
-    { id: "pot", name: "Pot", tag: "Splash heals, long fights" },
-    { id: "nethpot", name: "NethPot", tag: "Netherite and potions" },
-    { id: "sumo", name: "Sumo", tag: "Knock them off the edge" }
+    { id: "crystal", name: "Crystal", tag: "End crystals and obsidian", icon: "end_crystal" },
+    { id: "uhc", name: "UHC", tag: "Rod, bow, lava and golden apples" },
+    { id: "pot", name: "Pot", tag: "Diamond armor and healing potions" },
+    { id: "nethpot", name: "NethPot", tag: "Netherite armor and healing potions" },
+    { id: "sumo", name: "Sumo", tag: "Knock the other player off" }
   ],
   tiers: ["HT1", "MT1", "LT1", "HT2", "MT2", "LT2", "HT3", "MT3", "LT3", "HT4", "MT4", "LT4", "HT5", "MT5", "LT5", "LT6"],
   regions: ["Europe", "North America", "South America", "Asia", "Oceania", "Africa", "Middle East"],
@@ -49,17 +49,18 @@ window.CM = {
   // a Minecraft item picture for the kits the server sends
   texture: (icon) => { const odd = { creeper_head: "item/creeper_spawn_egg", tnt: "block/tnt_side", crossbow: "item/crossbow_standby", enchanted_golden_apple: "item/golden_apple", grass_block: "block/grass_block_side", anvil: "block/anvil_top", crafting_table: "block/crafting_table_front", respawn_anchor: "block/respawn_anchor_top", obsidian: "block/obsidian" }; return "https://assets.mcasset.cloud/1.21.11/assets/minecraft/textures/" + (odd[icon] || "item/" + icon) + ".png"; }
 };
+CM.hideNews = [/launching back today/i, /asia node/i];   // old posts that are no longer true
 CM.roleKits = CM.kits;   // the kits that are roles in the Discord; CM.kits can be replaced by the server's own below
 CM.kits = [
   ...CM.roleKits,
-  { id: "spear_mace", name: "Spear Mace", tag: "Reach first, then the drop", icon: "netherite_spear" }, { id: "diasmp", name: "Diamond SMP", tag: "Diamond gear, survival fights" },
-  { id: "smp", name: "SMP", tag: "Everything you'd bring in survival", icon: "ender_pearl" }, { id: "cart", name: "Cart", tag: "Minecarts full of TNT", icon: "tnt_minecart" },
-  { id: "creeper", name: "Creeper", tag: "Creeper eggs and good timing", icon: "creeper_head" }, { id: "bow", name: "Bow", tag: "Arrows only", icon: "bow" },
-  { id: "trident", name: "Trident", tag: "Throw, recall, repeat", icon: "trident" }, { id: "nodebuff", name: "NoDebuff", tag: "Pearls and healing pots", icon: "blaze_powder" },
-  { id: "boxing", name: "Boxing", tag: "First to a hundred hits", icon: "leather_chestplate" }, { id: "builduhc", name: "Build UHC", tag: "Blocks, lava, rods", icon: "lava_bucket" },
-  { id: "combo", name: "Combo", tag: "No hit delay", icon: "pufferfish" }, { id: "gapple", name: "Gapple", tag: "Golden apples and patience", icon: "enchanted_golden_apple" }
+  { id: "spear_mace", name: "Spear Mace", tag: "Spear and mace", icon: "netherite_spear" }, { id: "diasmp", name: "Diamond SMP", tag: "Diamond armor, pearls and golden apples" },
+  { id: "smp", name: "SMP", tag: "Netherite armor, totems and pearls", icon: "ender_pearl" }, { id: "cart", name: "Cart", tag: "Minecarts full of TNT", icon: "tnt_minecart" },
+  { id: "creeper", name: "Creeper", tag: "Creeper eggs", icon: "creeper_head" }, { id: "bow", name: "Bow", tag: "Arrows only", icon: "bow" },
+  { id: "trident", name: "Trident", tag: "Riptide and loyalty tridents", icon: "trident" }, { id: "nodebuff", name: "NoDebuff", tag: "Pearls and healing pots", icon: "blaze_powder" },
+  { id: "boxing", name: "Boxing", tag: "First to 100 hits wins", icon: "leather_chestplate" }, { id: "builduhc", name: "Build UHC", tag: "Blocks, lava, rods", icon: "lava_bucket" },
+  { id: "combo", name: "Combo", tag: "No hit delay", icon: "pufferfish" }, { id: "gapple", name: "Gapple", tag: "Enchanted golden apples", icon: "enchanted_golden_apple" }
 ];   // the ranked kits
-CM.casual = [{ id: "customsmp", name: "Custom SMP", tag: "Bring your own kit" }, { id: "shield", name: "Shield", tag: "Block, break, punish" }];   // casual only
+CM.casual = [{ id: "customsmp", name: "Custom SMP", tag: "Bring your own kit" }, { id: "shield", name: "Shield", tag: "Shield, sword and axe" }];   // casual only
 
 // The game server hosts this site: take what it is really running with.
 if (window.CM_LIVE) {

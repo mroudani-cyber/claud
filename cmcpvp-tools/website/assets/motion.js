@@ -3,7 +3,7 @@
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (still || !window.gsap || !window.ScrollTrigger) { window.MOTION = { scan() { } }; return; }
   gsap.registerPlugin(ScrollTrigger, SplitText);
-  const HEAD = '.page-head .h1, .sec-head .h2, .client .h2', MEDIA = '.mapcard, .vidcard, .launcher', ROWS = '.podium, .stats, .steps, .kitgrid, .tierx, .rules, .srv, .teamgrid, .pings, .tools, .cols';
+  const HEAD = '.after .h2', MEDIA = '.launcher, .vid', ROWS = '.none';
   const once = (el, vars, trig = el) => gsap.from(el, { ...vars, scrollTrigger: { trigger: trig, start: 'top 88%', once: true } });
   const scan = root => {
     if (!root) return;
@@ -22,7 +22,7 @@
     // the arena behind a page title sinks and drifts slower than the page
     root.querySelectorAll('[data-hdr]').forEach(p => { if (p._m) return; p._m = 1; gsap.fromTo(p, { yPercent: 0, scale: 1.04 }, { yPercent: 22, scale: 1.16, ease: 'none', scrollTrigger: { trigger: p.parentNode, start: 'top top', end: 'bottom top', scrub: true } }); });
     // cards and rows further down rise with the scroll, each a little later than the one before
-    root.querySelectorAll('.tx, .js, .fact, .col, .rules li, .faq details, .timeline .ncard, .feat, .plc, .panel').forEach((c, i) => { if (c._m) return; c._m = 1; if (c.getBoundingClientRect().top < innerHeight) return; gsap.from(c, { y: 70 + (i % 3) * 22, opacity: 0, ease: 'power2.out', scrollTrigger: { trigger: c, start: 'top 102%', end: 'top 76%', scrub: .5 } }); });
+    root.querySelectorAll('.none').forEach((c, i) => { if (c._m) return; c._m = 1; if (c.getBoundingClientRect().top < innerHeight) return; gsap.from(c, { y: 70 + (i % 3) * 22, opacity: 0, ease: 'power2.out', scrollTrigger: { trigger: c, start: 'top 102%', end: 'top 76%', scrub: .5 } }); });
     root.querySelectorAll('.wall').forEach(w => { if (w._m) return; w._m = 1; ScrollTrigger.create({ trigger: w, start: 'top 80%', once: true, onEnter: () => w.classList.add('in') }); });
   };
   window.MOTION = { scan };

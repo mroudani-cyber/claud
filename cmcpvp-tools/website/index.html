@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="assets/vendor.css">
 <link rel="stylesheet" href="assets/site.css">
 <link rel="stylesheet" href="assets/home.css">
+<link rel="stylesheet" href="assets/pages.css">
 </head><body>
 <div id="intro" role="status" aria-label="Loading"><div class="roll" id="ldPct"><i></i><i></i><i></i></div></div>
 <div class="bar" id="bar"></div>
@@ -28,8 +29,8 @@
   <a href="#team" data-tab="team" class="lk"><span>Team</span></a>
  </div>
  <div class="navr">
-  <button class="btn g sm" data-copy-ip><i data-lucide="copy"></i><span data-label>Copy IP</span></button>
-  <span id="navme"><a class="btn discord sm" href="#login"><i data-lucide="log-in"></i>Login</a></span>
+  <button class="btn g sm" data-copy-ip><span data-label>Copy IP</span></button>
+  <span id="navme"><a class="btn discord sm" href="#login">Login</a></span>
   <button class="burger" id="burger" aria-label="Open menu"><i data-lucide="menu"></i></button>
  </div>
 </nav>
@@ -68,47 +69,46 @@
  <section class="scene" id="mosaic" style="--h:480"><div class="pin"><div class="grid"></div></div></section>
  <section class="scene" id="world" style="--h:760"><div class="pin">
   <canvas aria-hidden="true"></canvas>
-  <div class="wt"><h2>Play from<br>anywhere.</h2><p class="say">Servers in Europe and North America. You always join the closest one.</p><a class="btn r" href="#server">See the server</a></div>
+  <div class="wt"><h2>Europe<br>and Dallas</h2><p class="say">Two servers on one network. When you join, you are sent to the one closest to you.</p><a class="btn r" href="#server">Server details</a></div>
   <div class="ping"><b id="pgMs"></b><span id="pgRg"></span></div>
   <div class="spots" aria-hidden="true"></div><div class="cols10 top" aria-hidden="true"></div>
  </div></section>
 
  <div class="after">
-  <section class="sec wrap">
-   <div class="sec-head"><h2 class="h2">Best players</h2><a class="btn g" href="#leaderboard">Full leaderboard<i data-lucide="arrow-right" class="go"></i></a></div>
-   <div id="sampleTop"></div>
+  <section class="sec wrap" id="topSec" hidden>
+   <div class="sec-head"><h2 class="h2">Top players</h2><a class="more" href="#leaderboard">Leaderboard</a></div>
    <div class="podium" id="podium"></div>
   </section>
 
-  <section class="sec red"><img class="fly" data-v="1" src="assets/items/nethpot.png" alt="" aria-hidden="true" style="right:7vw;top:-9vw;--w:18vw"><div class="wrap">
-   <div class="sec-head"><h2 class="h2">Tier tests open at <span data-goal>100</span> members</h2><p class="lead">Every block is one member of our Discord.</p></div>
+  <section class="sec red"><div class="wrap">
+   <div class="sec-head"><h2 class="h2">Tier tests open at <span data-goal>100</span> members</h2></div>
    <div class="wall" id="wall" aria-hidden="true"></div>
-   <div class="wallfoot"><p id="goaltxt"></p><a class="btn r" data-discord href="#">Join the Discord<i data-lucide="arrow-right" class="go"></i></a></div>
+   <div class="wallfoot"><p id="goaltxt"></p><a class="btn r" data-discord href="#">Join the Discord</a></div>
   </div></section>
 
-  <section class="sec blk"><img class="fly" data-v="1.6" src="assets/items/sword.png" alt="" aria-hidden="true" style="right:32vw;top:-8.5vw;--w:17vw"><div class="wrap">
-   <div class="sec-head"><h2 class="h2">What's new</h2><a class="btn g" href="#news">All news<i data-lucide="arrow-right" class="go"></i></a></div>
-   <div class="reel" id="newsSlides" tabindex="0" aria-label="News, scroll sideways"></div>
+  <section class="sec blk"><div class="wrap">
+   <div class="sec-head"><h2 class="h2">News</h2><a class="more" href="#news">All posts</a></div>
+   <div class="posts" id="newsSlides"></div>
   </div></section>
 
-  <section class="sec client blk" style="padding-top:0"><img class="fly" data-v="1.3" src="assets/items/uhc.png" alt="" aria-hidden="true" style="right:8vw;top:2vw;--w:15vw">
-   <div class="wrap"><h2 class="h2"><span data-client-name></span></h2><p class="lead">The PvP client made with <span data-client-by></span>. Built for CMCPVP, free, and ready for every kit.</p></div>
+  <section class="sec client blk" style="padding-top:0">
+   <div class="wrap"><h2 class="h2"><span data-client-name></span></h2><p class="lead">A free Minecraft PvP client for Windows by <span data-client-by></span>, our partner. You can join CMCPVP with it or with any other client.</p></div>
    <a class="screen" href="#client" aria-label="See the client"><img data-par src="assets/brand/matrex-app.jpg" alt="The launcher's Play screen" width="1160" height="649" loading="lazy"></a>
-   <div class="wrap cta"><a class="btn r" href="#client">See the client<i data-lucide="arrow-right" class="go"></i></a><a class="btn g" data-client-dl href="#" target="_blank" rel="noopener">Download</a></div>
+   <div class="wrap cta"><a class="btn r" data-client-dl href="#" target="_blank" rel="noopener">Download for Windows</a><a class="btn g" href="#client">Client details</a></div>
   </section>
 
  </div>
 
- <section class="scene" id="fin" style="--h:760"><div class="pin"><div class="cols10 back" aria-hidden="true"></div><h2 class="big" id="w9">Your turn.</h2><canvas aria-hidden="true"></canvas><div class="foot"><p class="say">Any version from 1.8 to 1.21 works. No premium account needed.</p><div class="cta"><button class="btn r" data-copy-ip><span data-label>Copy IP</span><span class="ip" data-ip></span></button><a class="btn g" data-discord href="#">Join the Discord</a></div></div></div></section>
+ <section class="scene" id="fin" style="--h:760"><div class="pin"><div class="cols10 back" aria-hidden="true"></div><h2 class="big" id="w9">Opening soon</h2><canvas aria-hidden="true"></canvas><div class="foot"><p class="say">Java Edition 1.8 to 1.21, cracked or premium.</p><div class="cta"><button class="btn r" data-copy-ip><span data-label>Copy IP</span><span class="ip" data-ip></span></button><a class="btn g" data-discord href="#">Join the Discord</a></div></div></div></section>
 </section>
 
 <!-- ================= TIERS ================= -->
-<section class="view" data-view="tiers"><div class="hdr h-t" aria-hidden="true"><i>5</i><i>4</i><i>3</i><i>2</i><i>1</i></div><div class="wrap page">
+<section class="view" data-view="tiers"><div class="wrap page">
  <div class="page-head"><h1 class="h1">Tiers</h1><p class="lead" id="tierLead">Every ranked player on the Minecraft server with their tier in each kit.</p></div>
- <div class="seg" id="tierSrc" role="tablist"><i class="segind"></i><button class="on" data-src="game" role="tab"><i data-lucide="pickaxe"></i>In-game<span class="lg"> tiers</span><small id="cntG">0</small></button><button data-src="discord" role="tab"><i data-lucide="message-circle"></i>Discord<span class="lg"> members</span><small id="cntD">0</small></button></div>
+ <div class="seg" id="tierSrc" role="tablist"><i class="segind"></i><button class="on" data-src="game" role="tab">In-game tiers<small id="cntG">0</small></button><button data-src="discord" role="tab">Discord members<small id="cntD">0</small></button></div>
  <div class="stats" id="tierStats"></div>
  <div class="tools">
-  <label class="search"><i data-lucide="search"></i><input id="q" type="search" placeholder="Search players" autocomplete="off" aria-label="Search players"></label>
+  <label class="search"><input id="q" type="search" placeholder="Search players" autocomplete="off" aria-label="Search players"></label>
   <select class="fbtn" id="freg" aria-label="Region"><option value="">All regions</option></select>
   <label class="switch" id="colwrap" data-tip="Group players by tier"><input type="checkbox" id="colsw"><span class="sw"></span>Tier columns</label>
  </div>
@@ -116,118 +116,88 @@
  <div id="srvOut" hidden></div>
  <div id="tierSample"></div>
  <div id="tierOut"></div>
- <div class="sec" style="padding-top:80px"><div class="sec-head"><div><h2 class="h2">How tiers work</h2></div><p class="lead" style="max-width:420px">Every tier has a High, Mid and Low rank. Each step up is worth 10 more points on the leaderboard.</p></div>
-  <div class="tierx" id="tierX"></div></div>
- <div class="sec" style="padding-top:60px"><div class="sec-head"><div><h2 class="h2">How to get ranked</h2></div></div>
-  <div class="steps">
-   <div class="step"><span class="n">1</span><i data-lucide="swords"></i><h3>Pick a kit</h3><p>Open Duels in the lobby. Every kit has its own tier.</p></div>
-   <div class="step"><span class="n">2</span><i data-lucide="flag"></i><h3>Queue ranked</h3><p>Your first ranked fights place you. Until then you’re unranked.</p></div>
-   <div class="step"><span class="n">3</span><i data-lucide="trending-up"></i><h3>Win points</h3><p>Beating a stronger player is worth more. Losing costs points.</p></div>
-   <div class="step"><span class="n">4</span><i data-lucide="award"></i><h3>Climb</h3><p>Reach the points of the next tier and you move up. It shows here right away.</p></div>
-  </div>
-  <div class="cta" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:22px"><a class="btn r" href="#leaderboard">See the leaderboard<i data-lucide="arrow-right" class="go"></i></a></div></div>
+ <section class="part"><h2 class="h2">Tier points</h2>
+  <div><p>There are five tiers. Each one has a High, Mid and Low rank, and every kit is ranked on its own. The leaderboard counts your best tier.</p>
+  <div class="scroll"><table class="tt" id="tierX"></table></div></div></section>
+ <section class="part"><h2 class="h2">Getting ranked</h2>
+  <ol class="plain"><li>Open Duels in the lobby and pick a kit.</li><li>Queue ranked. Your first five fights in a kit decide where you start.</li><li>Wins give points and losses take them. Beating a stronger player gives more.</li><li>When you reach the points of the next tier you move up, in game and on this page.</li></ol></section>
 </div></section>
 
 <!-- ================= LEADERBOARD ================= -->
-<section class="view" data-view="leaderboard"><div class="hdr k h-l" aria-hidden="true"><i>2</i><i>1</i><i>3</i></div><div class="wrap page">
- <div class="page-head"><h1 class="h1">Leaderboard</h1><p class="lead">Ranked by in-game tier. HT1 is worth the most points; ties go to the higher elo. Pick a kit to rank by elo.</p></div>
+<section class="view" data-view="leaderboard"><div class="wrap page">
+ <div class="page-head"><h1 class="h1">Leaderboard</h1><p class="lead">Overall is sorted by each player’s best tier. Pick a kit to sort by its elo.</p></div>
  <div class="stats" id="lbStats"></div>
  <div class="ktabs" id="lbkits"></div>
  <div id="lbSample"></div>
- <div class="lb">
-  <div class="table" id="lbt"></div>
-  <div id="lbCharts"><div class="panel"><h3 class="h3">Tier spread</h3><canvas id="chTiers" height="220"></canvas></div><div class="panel"><h3 class="h3">Kits played</h3><p class="note" style="margin:0">Ranked players in each kit.</p><canvas id="chKits" height="220"></canvas></div></div>
- </div>
+ <div class="table" id="lbt"></div>
+ <p class="under"><a class="more" href="#tiers">How tier points work</a></p>
 </div></section>
 
 <!-- ================= CLIENT ================= -->
-<section class="view" data-view="client"><div class="hdr k" aria-hidden="true"></div><div class="wrap page">
- <div class="band" style="margin-top:10px">
-  <div><h1 class="h1 mxtitle"><img src="assets/brand/matrex.png" alt="Matrex Client" width="420" height="319"><span class="vh" data-client-name></span></h1>
-   <p class="lead">A free PvP client made by <span data-client-by></span>. It gives you more FPS and has the PvP mods built in.</p>
-   <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:22px"><a class="btn r" data-client-dl href="#" target="_blank" rel="noopener"><i data-lucide="download"></i>Download for Windows</a><a class="btn g" data-client-site href="#" target="_blank" rel="noopener"><i data-lucide="globe"></i>Client website</a><a class="btn g" data-client-discord href="#" target="_blank" rel="noopener"><i data-lucide="message-circle"></i>Client Discord</a></div>
-   </div>
-  <div class="launcher" data-tilt data-tilt-max="6" data-tilt-glare data-tilt-max-glare=".15"></div>
+<section class="view" data-view="client"><div class="wrap page">
+ <div class="intro">
+  <div><h1 class="mxtitle"><img src="assets/brand/matrex.png" alt="Matrex Client" width="420" height="319"><span class="vh" data-client-name></span></h1>
+   <p class="lead">A free Minecraft PvP client for Windows, made by <span data-client-by></span>. It is the partner client of CMCPVP.</p>
+   <div class="cta"><a class="btn r" data-client-dl href="#" target="_blank" rel="noopener">Download for Windows</a></div>
+   <p class="links"><a data-client-site href="#" target="_blank" rel="noopener">Client website</a><a data-client-discord href="#" target="_blank" rel="noopener">Client Discord</a><a data-client-yt href="#" target="_blank" rel="noopener">YouTube video</a></p></div>
+  <div class="launcher"></div>
  </div>
- <a class="collab" data-client-site href="#" target="_blank" rel="noopener"><img src="assets/brand/collab.jpg" alt="CMCPVP × Matrex Client" width="1442" height="519" loading="lazy"><span class="cl"><b>Official partner</b><span>Matrex Client is the recommended client for CMCPVP</span><i data-lucide="arrow-up-right"></i></span></a>
- <div class="feats">
-  <div class="feat"><span class="ic"><i data-lucide="gauge"></i></span><h3>FPS boost</h3><p>Up to twice the frames, so fights stay smooth when it gets busy.</p></div>
-  <div class="feat"><span class="ic"><i data-lucide="swords"></i></span><h3>40+ PvP mods</h3><p>Keystrokes, CPS, Toggle Sprint, Hitbox and more, ready to use.</p></div>
-  <div class="feat"><span class="ic"><i data-lucide="layout-dashboard"></i></span><h3>Custom HUD</h3><p>Move and size every element so the screen shows what you need.</p></div>
-  <div class="feat"><span class="ic"><i data-lucide="sparkles"></i></span><h3>Cosmetics</h3><p>Capes, wings and emotes for your character.</p></div>
-  <div class="feat"><span class="ic"><i data-lucide="shield-check"></i></span><h3>Safe and legit</h3><p>No cheats. Built to be used on PvP servers like CMCPVP.</p></div>
-  <div class="feat"><span class="ic"><i data-lucide="refresh-cw"></i></span><h3>Regular updates</h3><p>New versions and fixes, with a growing community behind it.</p></div>
- </div>
- <div class="sec" style="padding-top:80px"><div class="sec-head"><div><h2 class="h2">Client video</h2></div><a class="btn g" data-client-yt href="#" target="_blank" rel="noopener"><i data-lucide="youtube"></i>Watch on YouTube</a></div>
-  <div class="vidcard"><div class="vid" id="clientVid"><button class="vplay" aria-label="Play the Matrex Client video"><i data-lucide="play"></i></button></div></div></div>
- <div class="sec" style="padding-top:80px"><div class="sec-head"><div><h2 class="h2">How to install it</h2></div></div>
-  <div class="steps">
-   <div class="step"><span class="n">1</span><i data-lucide="download"></i><h3>Download</h3><p>Get Matrex.exe from the download button above.</p></div>
-   <div class="step"><span class="n">2</span><i data-lucide="folder-open"></i><h3>Open it</h3><p>Run the launcher. No configuration needed.</p></div>
-   <div class="step"><span class="n">3</span><i data-lucide="user-round"></i><h3>Sign in</h3><p>Use your Minecraft account or an offline name, then pick a version.</p></div>
-   <div class="step"><span class="n">4</span><i data-lucide="play"></i><h3>Join CMCPVP</h3><p>Add <span data-ip></span> to your server list and queue.</p></div>
-  </div></div>
- <div class="sec" style="padding-top:60px"><div class="sec-head"><div><h2 class="h2">Client FAQ</h2></div></div>
-  <div class="faq">
-   <details><summary>Is it free?</summary><p>Yes. Download it from the button above or the client website.</p></details>
-   <details><summary>Do I need the client to play on CMCPVP?</summary><p>No. Any client or vanilla Minecraft works. Matrex just puts the PvP tools in one place.</p></details>
-   <details><summary>Which versions does it support?</summary><p>Java Edition 1.8.9 to 1.21.</p></details>
-   <details><summary>Is it allowed in ranked?</summary><p>Yes. It has no cheats.</p></details>
-   <details><summary>Something broke. Where do I get help?</summary><p>Ask in the Matrex Client Discord, linked above. The client team answers there.</p></details>
-  </div></div>
+ <img class="collab2" src="assets/brand/collab.jpg" alt="CMCPVP and Matrex Client" width="1442" height="519" loading="lazy">
+ <section class="part"><h2 class="h2">What it includes</h2>
+  <dl class="spec"><div><dt>Performance</dt><dd>Up to twice the frames of vanilla Minecraft</dd></div><div><dt>Mods</dt><dd>More than 40, with keystrokes, CPS, toggle sprint and hitboxes</dd></div><div><dt>HUD</dt><dd>Every element can be moved and resized</dd></div><div><dt>Cosmetics</dt><dd>Capes, wings and emotes</dd></div><div><dt>Versions</dt><dd>Java Edition 1.8.9 to 1.21</dd></div><div><dt>Accounts</dt><dd>Minecraft account or offline name</dd></div><div><dt>Price</dt><dd>Free</dd></div></dl></section>
+ <div class="vid" id="clientVid"><button class="vplay" aria-label="Play the Matrex Client video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></button></div>
+ <section class="part"><h2 class="h2">Installing</h2>
+  <ol class="plain"><li>Download Matrex.exe and open it.</li><li>Sign in with your Minecraft account, or type an offline name.</li><li>Pick a Minecraft version and press Play.</li><li>In Multiplayer, add the CMCPVP address from our Discord.</li></ol></section>
+ <section class="part"><h2 class="h2">Questions</h2>
+  <dl class="qa"><dt>Do I need this client to play on CMCPVP?</dt><dd>No. Vanilla Minecraft and other clients work too.</dd><dt>Can I use it in ranked?</dt><dd>Yes. It has no cheats.</dd><dt>Who do I ask when something breaks?</dt><dd>The client team, in the <a data-client-discord href="#" target="_blank" rel="noopener">client Discord</a>.</dd></dl></section>
 </div></section>
 
 <!-- ================= SERVER ================= -->
 <section class="view" data-view="server"><div class="hdr h-s" aria-hidden="true"><svg id="srvMap" viewBox="0 60 1000 340" preserveAspectRatio="xMidYMid slice"></svg></div><div class="wrap page">
- <div class="page-head"><h1 class="h1">Join CMCPVP</h1></div>
+ <div class="page-head"><h1 class="h1">Server</h1></div>
  <div class="srv">
   <div class="ipcard">
    <span class="eyebrow">Server address</span><div class="ipv" data-ip></div>
-   <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn r" data-copy-ip><i data-lucide="copy"></i><span data-label>Copy IP</span></button><a class="btn g" data-discord href="#">Discord</a></div>
+   <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn r" data-copy-ip><span data-label>Copy IP</span></button><a class="btn g ifip" data-discord href="#">Open Discord</a></div>
    <div class="facts">
-    <div class="fact"><span>Status</span><b><i class="dot" data-dot></i> <span data-m="status">–</span></b></div>
-    <div class="fact"><span>Playing</span><b data-m="players">–</b></div>
+    <div class="fact"><span>Status</span><b data-m="status">–</b></div>
+    <div class="fact ifopen"><span>Playing</span><b data-m="players">–</b></div>
     <div class="fact"><span>Versions</span><b data-versions></b></div>
-    <div class="fact"><span>Accounts</span><b>Cracked + premium</b></div>
+    <div class="fact"><span>Accounts</span><b>Cracked and premium</b></div>
    </div>
    <p class="note" data-ipnote style="margin:0"></p>
    <div class="regions" id="regions" hidden></div>
-   <div class="howto"><span class="eyebrow">How to join</span>
-    <ol><li><b>Open Minecraft</b><span>Any version from <span data-versions></span>, cracked or premium.</span></li><li><b>Add the server</b><span>Multiplayer, Add Server, then paste the IP.</span></li><li><b>Join and queue</b><span>Pick a kit at spawn and start a duel.</span></li></ol></div>
   </div>
-  <div class="mapcard"><div class="hd"><div><span class="eyebrow">Our servers</span><div class="h3" style="margin-top:8px" data-city></div></div><span class="note">Drag to spin</span></div><svg class="globe" id="globe2"></svg><div class="pings" data-pings></div></div>
+  <div class="mapcard"><span class="eyebrow">Estimated ping to the closest server</span><svg class="globe" id="globe2"></svg><div class="pings" data-pings></div></div>
  </div>
- <div class="sec lk" style="padding-top:70px"><div class="sec-head"><div><h2 class="h2">On the server</h2></div></div><div id="arenaNow"></div></div>
- <div class="sec" style="padding-top:70px"><div class="sec-head"><div><h2 class="h2" id="kitCount">Kits</h2></div></div><div class="inv"><small>Hover a kit</small><div class="hot" id="hot2"></div></div><div class="kitgrid" id="kitGrid"></div></div>
- <div class="sec" style="padding-top:30px"><div class="sec-head"><div><h2 class="h2">Rules</h2></div></div>
-  <ol class="rules"><li>No hacked clients, macros or unfair mods.</li><li>Respect every player and staff member.</li><li>No exploiting bugs. Report them to staff.</li><li>No alt accounts to dodge punishments or tier results.</li><li>No spam, advertising or begging for ranks in chat.</li><li>Teaming in free-for-all modes is not allowed.</li><li>Staff decisions can be appealed in a ticket, not in chat.</li></ol></div>
- <div class="sec" style="padding-top:60px"><div class="sec-head"><div><h2 class="h2">Server FAQ</h2></div></div>
-  <div class="faq">
-   <details><summary>Do I need a premium account?</summary><p>No. CMCPVP is cracked, so any username can join. Premium accounts work too.</p></details>
-   <details><summary>Is the server open?</summary><p>Not yet. We are setting up our servers in Europe and Dallas. The address goes up in our Discord first.</p></details>
-   <details><summary>How do I get a tier?</summary><p>Play ranked duels. Your first fights place you, and winning moves you up. Tier tests with testers come back when our Discord reaches 100 members.</p></details>
-   <details><summary>I was punished by mistake. What now?</summary><p>Open an appeal ticket with your username and what happened. Staff review every appeal.</p></details>
-  </div></div>
+ <section class="part lk" id="arenaSec" hidden><h2 class="h2">Live</h2><div id="arenaNow"></div></section>
+ <section class="part"><h2 class="h2">Joining</h2>
+  <ol class="plain"><li>Open Minecraft Java Edition, version 1.8 to 1.21.</li><li>Go to Multiplayer, press Add Server and paste the address.</li><li>Join, open Duels in the lobby and pick a kit.</li></ol></section>
+ <section class="part"><h2 class="h2">Ranked kits</h2><div class="kitgrid" id="kitGrid"></div></section>
+ <section class="part"><h2 class="h2">Rules</h2>
+  <ol class="rules plain"><li>No hacked clients, macros or unfair mods.</li><li>Respect every player and staff member.</li><li>No exploiting bugs. Report them to staff.</li><li>No alt accounts to dodge punishments or tier results.</li><li>No spam, advertising or begging for ranks in chat.</li><li>No teaming in free-for-all modes.</li><li>Appeal a staff decision in a ticket, not in chat.</li></ol></section>
+ <section class="part"><h2 class="h2">Questions</h2>
+  <dl class="qa"><dt>Is the server open?</dt><dd>Not yet. We are setting up Europe and Dallas. The address goes up in our <a data-discord href="#">Discord</a> first.</dd><dt>Do I need a premium account?</dt><dd>No. Any username can join.</dd><dt>How do I get a tier?</dt><dd>By playing ranked duels. Tier tests with testers come back when our Discord reaches <span data-goal>100</span> members.</dd><dt>I was punished by mistake. What now?</dt><dd>Open an appeal ticket in our Discord with your username and what happened.</dd></dl></section>
 </div></section>
 
 <!-- ================= NEWS ================= -->
-<section class="view" data-view="news"><div class="hdr w" aria-hidden="true"></div><div class="wrap page">
- <div class="page-head"><h1 class="h1">News</h1><p class="lead">Posts from #announcements, #updates and #tier-results.</p></div>
+<section class="view" data-view="news"><div class="wrap page">
+ <div class="page-head"><h1 class="h1">News</h1><p class="lead">Announcements and updates from our Discord.</p></div>
  <div class="filters" id="newsF" style="margin-bottom:22px"></div>
- <div class="timeline" id="newsList"></div>
- <div class="band" style="margin-top:60px;grid-template-columns:1fr auto"><div><h2 class="h2">Get pinged for news</h2><p class="lead" style="margin:0">Pick a ping role in our Discord.</p></div><a class="btn r" data-discord href="#">Join the Discord<i data-lucide="arrow-right" class="go"></i></a></div>
+ <div class="posts" id="newsList"></div>
+ <p class="under">To get a ping for new posts, pick the Updates role in our <a data-discord href="#">Discord</a>.</p>
 </div></section>
 
 <!-- ================= TEAM ================= -->
-<section class="view" data-view="team"><div class="hdr k h-m" aria-hidden="true"></div><div class="wrap page">
- <div class="page-head"><h1 class="h1">The team</h1><p class="lead">Need help? Open a ticket on our Discord and one of us answers.</p></div>
+<section class="view" data-view="team"><div class="wrap page">
+ <div class="page-head"><h1 class="h1">Team</h1><p class="lead">For help, open a ticket in our <a data-discord href="#">Discord</a>.</p></div>
  <div id="teamList"><div class="emptybox">Loading…</div></div>
- <div class="band" style="margin-top:60px;grid-template-columns:1fr auto"><div><h2 class="h2">Join the team</h2><p class="lead" style="margin:0">Apply as Trial Moderator or Helper, or get the Media rank for your videos.</p></div><a class="btn r" href="#apply">Apply<i data-lucide="arrow-right" class="go"></i></a></div>
+ <section class="part"><h2 class="h2">Open positions</h2><div><p>We are looking for Trial Moderators and Helpers. If you make videos about the server you can apply for the Media rank.</p><a class="btn r" href="#apply">Apply</a></div></section>
 </div></section>
 
 <!-- ================= APPLY ================= -->
-<section class="view" data-view="apply"><div class="hdr h-a" aria-hidden="true"><img src="assets/items/sword.png" alt=""><img src="assets/items/shield.png" alt=""></div><div class="wrap page" style="max-width:860px">
- <div class="page-head"><h1 class="h1" >Apply</h1><p class="lead">Join the staff team, or get the Media rank for your videos about the server.</p></div>
+<section class="view" data-view="apply"><div class="wrap page" style="max-width:860px">
+ <div class="page-head"><h1 class="h1" >Apply</h1><p class="lead">For staff, or for the Media rank if you make videos about the server.</p></div>
  <div id="applyBox"><div class="emptybox">Loading…</div></div>
 </div></section>
 
@@ -236,11 +206,20 @@
 </main>
 
 <footer><div class="wrap">
- <div class="fbrand"><img src="assets/brand/logo.png" alt="CMCPVP" width="134" height="96"><p>Cracked Minecraft PvP practice, ranked and unranked.</p></div>
+ <div class="fbrand"><img src="assets/brand/logo.png" alt="CMCPVP" width="134" height="96"><p>Minecraft PvP practice server. Ranked and casual duels.</p></div>
  <div><h5>Site</h5><a href="#tiers">Tiers</a><a href="#leaderboard">Leaderboard</a><a href="#client">Client</a><a href="#server">Server</a><a href="#news">News</a><a href="#team" class="lk">Team</a></div>
  <div><h5>Community</h5><a data-discord href="#">Discord</a><a href="#apply" class="lk">Apply for staff or media</a><a href="#login">Login</a><a href="#home" data-copy-ip><span data-label>Copy IP</span></a><span id="flinks"></span></div>
- <div class="legal"><span>© 2026 CMCPVP. Not affiliated with Mojang AB</span><span>Made for the CMCPVP community</span></div>
+ <div class="legal"><span>© 2026 CMCPVP. Not affiliated with Mojang AB</span></div>
 </div></footer>
+
+<!-- Matrex Client ads: a pop-up once per visit, then a small card in the corner -->
+<dialog class="ad" id="adModal" aria-labelledby="adTitle">
+ <button class="adx" data-close aria-label="Close"><i data-lucide="x"></i></button>
+ <img src="assets/brand/collab.jpg" alt="CMCPVP and Matrex Client" width="1442" height="519" loading="lazy">
+ <div class="adb"><h2 id="adTitle" tabindex="-1" autofocus data-client-name></h2><p>A free Minecraft PvP client for Windows by <span data-client-by></span>, our partner.</p>
+  <div class="cta"><a class="btn r" data-client-dl data-close href="#" target="_blank" rel="noopener">Download for Windows</a><a class="btn g" data-close href="#client">Client details</a></div></div>
+</dialog>
+<aside class="adcard" id="adCard" aria-label="Advertisement" hidden><a href="#client"><img src="assets/brand/matrex.png" alt="" width="420" height="319" loading="lazy"><span><b data-client-name></b><small>Free PvP client for Windows</small></span></a><button class="adx" aria-label="Close"><i data-lucide="x"></i></button></aside>
 
 <div id="doors" aria-hidden="true"><div class="cols10"></div></div>
 
@@ -256,5 +235,6 @@
 <script src="assets/fx.js"></script>
 <script src="assets/plus.js"></script>
 <script src="assets/home.js"></script>
+<script src="assets/ads.js"></script>
 <script>APP.start();</script>
 </body></html>

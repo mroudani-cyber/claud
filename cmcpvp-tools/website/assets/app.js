@@ -32,6 +32,8 @@ const ava = p => {
 const real = D.players.map(p => ({ ...p, kits: p.kits || [] }));
 
 /* ---------- small helpers ---------- */
+document.documentElement.classList.toggle('noip', !CM.ip); document.documentElement.classList.toggle('closed', !CM.open);
+const word9 = $('#w9'); if (word9 && CM.open) word9.textContent = 'Join now';
 const fill = (root = document) => {
   $$('[data-ip]', root).forEach(e => { e.textContent = CM.ip || 'Get it in our Discord'; e.style.setProperty('--n', e.textContent.length); });
   $$('[data-discord]', root).forEach(e => e.href = CM.discord);
@@ -45,7 +47,7 @@ const fill = (root = document) => {
   $$('[data-client-discord]', root).forEach(e => e.href = CM.client.discord || CM.discord);
   $$('[data-client-yt]', root).forEach(e => e.href = 'https://www.youtube.com/watch?v=' + CM.client.video);
   $$('[data-locnote]', root).forEach(e => e.textContent = CM.location.sample ? 'Sample location: set the real one in assets/cm.js.' : '');
-  $$('[data-ipnote]', root).forEach(e => e.textContent = 'Paste it in Multiplayer, Add Server. Cracked and premium accounts both work.');
+  $$('[data-ipnote]', root).forEach(e => e.textContent = CM.ip ? '' : 'The address is posted in our Discord when the servers open.');
   $$('[data-clientnote]', root).forEach(e => e.textContent = CM.client.sample ? 'The download button opens the Discord until the real download link is set.' : '');
   if (window.lucide) lucide.createIcons();
   tips(root);
@@ -57,12 +59,7 @@ const tips = (root = document) => {
 };
 const notyf = window.Notyf ? new Notyf({ duration: 2600, position: { x: 'center', y: 'bottom' }, types: [{ type: 'info', background: '#111114', icon: false }] }) : null;
 const toast = (msg, type = 'success') => notyf && notyf.open({ type, message: msg });
-const burst = (el, colors = ['#E3172B', '#ffffff', '#8f0c18']) => {
-  if (!window.confetti || still) return;
-  const r = el.getBoundingClientRect();
-  confetti({ particleCount: 70, spread: 70, startVelocity: 38, scalar: .9, shapes: ['square'], colors, origin: { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight } });
-};
-document.addEventListener('cm:copied', e => { toast(`Copied <b>${esc(e.detail.dataset.copyIp || CM.ip)}</b>. Paste it in Multiplayer.`); burst(e.detail); });
+document.addEventListener('cm:copied', e => { toast(`Copied <b>${esc(e.detail.dataset.copyIp || CM.ip)}</b>. Paste it in Multiplayer.`); });
 
 /* ---------- smooth scroll ---------- */
 let lenis = null;
@@ -77,6 +74,7 @@ addEventListener('scroll', () => { const h = document.documentElement.scrollHeig
 /* ---------- live metrics (Minecraft server + Discord invite), every 60 s ---------- */
 const M = {};
 const setM = (k, v) => {
+  if (k === 'status' && !CM.open && v !== 'Online') v = 'Opening soon';
   M[k] = v;
   $$(`[data-m="${k}"]`).forEach(el => {
     const n = parseInt(v, 10), old = parseInt(el.textContent, 10);
@@ -132,40 +130,8 @@ const live = async () => {
 };
 const clock = () => { try { $('#clock').textContent = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: CM.location.tz }).format(new Date()); } catch { } };
 
-/* ---------- hotbars ---------- */
-const hotbar = (el, hideHero) => {
-  if (!el) return;
-  const hot = ['sword', 'axe', 'mace', 'crystal', 'uhc', 'pot', 'nethpot', 'sumo', ''];
-  el.innerHTML = hot.map((k, i) => {
-    const kit = CM.roleKits.find(x => x.id == k);
-    const tip = kit ? `<div class="mctip">${kit.name}<em>${kit.tag}</em></div>` : '';
-    return `<div class="sl${i == 0 ? ' sel' : ''}" data-i="${i}"${kit ? ` data-mctip="${esc(tip)}"` : ''}>${k ? `<img src="assets/items/${k}.png" alt="${kit.name}"${hideHero && (i == 0 || i == 2) ? ' style="opacity:0"' : ''}>` : ''}<i class="slf"></i></div>`;
-  }).join('');
-  // number keys and clicks select a slot, like in game
-  el.addEventListener('click', e => { const s = e.target.closest('.sl'); if (!s) return; $$('.sl', el).forEach(x => x.classList.toggle('sel', x === s)); });
-};
-hotbar($('#hot'), true); hotbar($('#hot2'));
-
-/* ---------- stat strips and scroll motion hook ---------- */
-const stats = (box, items) => { if (!box) return; box.innerHTML = items.map(([k, v, sub, ic]) => `<div class="stat"><span class="k"><i data-lucide="${ic}"></i>${k}</span><b>${v}</b><span class="s">${sub}</span></div>`).join(''); if (window.lucide) lucide.createIcons(); tips(box);
-  // only play a stat whose value changed, so the minute-by-minute refresh does not replay them all
-  const prev = box._prev || {}; box._prev = {};
-  $$('.stat', box).forEach((c, i) => { const k = items[i][0], v = String(items[i][1]); box._prev[k] = v; if (prev[k] !== v) statIn(c, prev[k]); }); };
-/* stats play in when they scroll into view: numbers count up, words decode letter by letter */
-const onSeen = (el, fn) => { if (still || !('IntersectionObserver' in window)) return fn(); const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); fn(); } }, { threshold: .35 }); io.observe(el); };
-const statIn = (card, was) => {
-  const b = card.querySelector('b'); if (!b || still || !window.gsap) return;
-  const txt = b.textContent, n = Number(txt.replace(/,/g, '')), num = txt.trim() !== '' && !isNaN(n), first = was === undefined, from = first || isNaN(Number(was)) ? 0 : Number(was);
-  if (first) gsap.set(card, { opacity: 0, y: 24, scale: .96 }); if (num) b.textContent = String(from);
-  onSeen(card, () => {
-    if (!card.parentElement) return;
-    const i = first ? [...card.parentElement.children].indexOf(card) : 0;
-    if (first) gsap.to(card, { opacity: 1, y: 0, scale: 1, duration: .7, delay: i * .09, ease: 'back.out(1.6)', clearProps: 'transform,opacity' });
-    if (num) { const o = { v: from }; gsap.to(o, { v: n, duration: 1.4, delay: i * .09 + .1, ease: 'power3.out', onUpdate: () => b.textContent = Math.round(o.v).toLocaleString('en-US') }); return; }
-    const G = 'ABCDEFGHJKLMNOPQRSTUVWXYZ0123456789#%&', o = { p: 0 };
-    gsap.to(o, { p: 1, duration: .9, delay: i * .09 + .1, ease: 'none', onUpdate: () => { const k = Math.floor(o.p * txt.length); b.textContent = txt.slice(0, k) + [...txt.slice(k)].map(c => c === ' ' ? ' ' : G[Math.random() * G.length | 0]).join(''); }, onComplete: () => b.textContent = txt });
-  });
-};
+/* one quiet line of numbers; nothing at all while there is nothing to count */
+const stats = (box, items) => { if (!box) return; box.hidden = !items.length; box.innerHTML = items.map(([k, v]) => `<span><b>${v}</b> ${k}</span>`).join(''); };
 const motion = el => window.MOTION && MOTION.scan(el);
 
 /* ---------- in-game data: tiers and elo come from the CMCPvP server only ----------
@@ -213,23 +179,28 @@ const gameRanked = kit => [...GAME.players.values()]
   .filter(g => kit ? g.kits[kit] && (g.kits[kit].tier || g.kits[kit].wins + g.kits[kit].losses) : g.tier)
   .sort(kit ? (a, b) => (b.kits[kit].idx - a.kits[kit].idx) || (b.kits[kit].elo - a.kits[kit].elo) : (a, b) => (b.tidx - a.tidx) || (b.elo - a.elo) || a.name.localeCompare(b.name));
 const head = (name, size = 96) => `<span class="ava mc"><img src="https://mc-heads.net/avatar/${encodeURIComponent(name)}/${size}" alt="" loading="lazy" onerror="this.src='https://mc-heads.net/avatar/MHF_Steve/${size}'"></span>`;
-const gameNote = what => !CM.api ? `${what} come straight from the CMCPvP server and show here as soon as the site is linked to it.` : GAME.err ? 'Could not reach the CMCPvP server right now. Try again in a minute.' : !GAME.tried ? 'Loading from the CMCPvP server…' : '';
-const infoBox = (txt, icon = 'info') => txt ? `<div class="sampleflag"><i data-lucide="${icon}"></i><span>${txt}</span></div>` : '';
+const gameNote = what => !CM.api ? `${what} come straight from the CMCPvP server and show here as soon as the site is linked to it.` : GAME.err ? (CM.open ? 'The game server isn’t answering. Rankings come back as soon as it does.' : '') : '';
+const infoBox = txt => txt ? `<p class="calm">${txt}</p>` : '';
+const NOTYET = 'The servers aren’t open yet. Rankings start with the first ranked fight.';
 
 /* ---------- home: top 3 in-game players, ladder, news, launcher ---------- */
 const podium = () => {
   const top = GAME.ok ? gameRanked('').slice(0, 3) : [];
-  const order = [1, 0, 2].filter(i => top[i]);
-  $('#podium').innerHTML = order.map(i => { const p = top[i]; return `<div class="pcard p${i + 1}" data-name="${esc(p.name)}" tabindex="0" role="button" data-tilt data-tilt-max="8" data-tilt-glare data-tilt-max-glare=".12"><span class="place">#${i + 1}</span>${head(p.name)}<span class="nm">${esc(p.name)}</span>${tierTag(p.tier)}<span class="kits">${Object.keys(p.kits).filter(k => p.kits[k].tier).map(k => kitIcon(k)).join('')}</span></div>`; }).join('');
-  $('#sampleTop').innerHTML = top.length ? '' : infoBox(GAME.ok ? 'No one is ranked yet. The first ranked players on the server show up here.' : gameNote('The top players'), 'trophy');
-  if (window.lucide) lucide.createIcons({ nodes: [$('#sampleTop')] });
+  $('#topSec').hidden = !top.length;
+  $('#podium').innerHTML = top.map((p, i) => `<div class="pcard" data-name="${esc(p.name)}" tabindex="0" role="button"><span class="place">${i + 1}</span>${head(p.name)}<span class="nm">${esc(p.name)}</span><span class="kits">${Object.keys(p.kits).filter(k => p.kits[k].tier).map(k => kitIcon(k)).join('')}</span>${tierTag(p.tier)}</div>`).join('');
   tips($('#podium'));
 };
 $('#ladder').innerHTML = [...LADDER].reverse().map(t => `<i data-t="${t}" data-p="${points(t)}"></i>`).join('');
-const newsCard = n => `<article class="ncard${(n.title || '').length > 70 ? ' long' : ''}"><div class="meta"><span class="chip ${n.type === 'Announcement' ? 'r' : ''}">${esc(n.type)}</span><span data-tip="${esc(n.date)}">${window.dayjs ? dayjs(n.date).fromNow() : n.date}</span></div><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p></article>`;
-const allNews = [...(CM.news || []), ...D.news].sort((a, b) => String(b.date).localeCompare(String(a.date)));
-const news = allNews.length ? allNews : [{ date: D.updated || '', type: 'Update', title: 'News coming soon', body: 'Posts from the Discord appear here.' }];
-$('#newsSlides').innerHTML = news.slice(0, 9).map(newsCard).join('');
+// Discord posts as plain text: no mentions, ids, links, list dashes or invisible letters
+const tidy = s => String(s || '').replace(/[\u200b-\u200f\u2060-\u2064\ufeff]/g, '').replace(/<[@#:a][^>\s]*>?|<\d{6,}>?/g, 'our Discord').replace(/https?:\/\/\S+/g, '').replace(/^\s*@\S+( Ping)?\s*/i, '').replace(/@(\w+) Ping/g, 'the $1 role').replace(/^[\s\-•*]+/, '').replace(/\s+/g, ' ').trim();
+const cap1 = s => s && s[0].toUpperCase() + s.slice(1), dot = s => s && (/[.!?…]$/.test(s) ? s : s + '.');
+const news = [...(CM.news || []), ...D.news].filter(n => !(CM.hideNews || []).some(x => x.test(n.title))).map(n => ({ ...n, title: cap1(tidy(n.title)), body: cap1(tidy(n.body)) }))
+  .filter(n => n.body || n.title.split(' ').length > 1).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+const day = d => { const x = new Date(d + 'T12:00:00Z'); return isNaN(x) ? esc(d) : x.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); };
+// long posts without a headline of their own are set as text
+const newsCard = (n, i, l) => `<article class="post"><time datetime="${esc(n.date)}">${i && l[i - 1].date === n.date ? '' : day(n.date)}</time><div>${n.title.length > 70 ? `<p>${esc(dot(n.title))}</p>` : `<h3>${esc(n.title)}</h3>`}${n.body ? `<p>${esc(dot(n.body))}</p>` : ''}</div></article>`;
+$('#newsSlides').innerHTML = news.slice(0, 4).map(newsCard).join('');
+if (!news.length) $('#newsSlides').closest('.sec').hidden = true;
 // the real launcher: a frame from the client's own showcase video
 const launcherHTML = `<img class="shot" src="assets/brand/matrex-app.jpg" alt="The ${esc(CM.client.name)} launcher, Play screen" width="1160" height="649" loading="lazy">`;
 $$('.launcher').forEach(l => l.innerHTML = launcherHTML);
@@ -242,7 +213,7 @@ const pingTo = c => Math.round(d3.geoDistance(c, nearest(c)) * 6371 * .014 + 12)
 const pings = () => {
   if (!window.d3 || !d3.geoDistance) return;
   const rows = Object.entries(REG).map(([n, c]) => [n, pingTo(c)]).sort((a, b) => a[1] - b[1]);
-  $$('[data-pings]').forEach(el => el.innerHTML = rows.map(([n, ms]) => `<div class="pingrow"><span>${n}</span><span class="t"><i style="width:${Math.min(100, ms / 2.6)}%;background:${ms < 60 ? '#ffffff' : ms < 130 ? '#a1a1aa' : '#E3172B'}"></i></span><b>~${ms} ms</b></div>`).join(''));
+  $$('[data-pings]').forEach(el => el.innerHTML = rows.map(([n, ms]) => `<div class="pingrow"><span>${n}</span><span class="t"><i style="width:${Math.min(100, ms / 2.6)}%;background:${'#0a0a0a'}"></i></span><b>~${ms} ms</b></div>`).join(''));
 };
 const globes = {};
 const globe = id => {
@@ -308,27 +279,12 @@ const drawSrc = (animate) => {
   $('#cntG').textContent = gl.length; $('#cntD').textContent = real.length;
   $$('#tierSrc [data-src]').forEach(b => { b.classList.toggle('on', b.dataset.src === state.src); b.setAttribute('aria-selected', b.dataset.src === state.src); });
   segInd();
-  $('#tierLead').textContent = game ? 'Every ranked player on the Minecraft server with their tier in each kit. Tiers come from ranked fights on the server.' : 'Everyone in the CMCPVP Discord with their roles, kits and region. Tiers are not taken from the Discord.';
+  $('#tierLead').textContent = game ? 'Ranked players and their tier in each kit. Tiers are earned in ranked fights on the server.' : 'Members of our Discord with their roles, kits and region.';
   $('#colwrap').hidden = !game; $('#freg').hidden = game;
-  if (game) {
-    const ranked = gl.filter(g => g.tier), best = gameRanked('')[0];
-    stats($('#tierStats'), [
-      ['Ranked', GAME.ok ? ranked.length : '–', GAME.ok ? 'With an in-game tier' : 'Waiting for the server link', 'badge-check'],
-      ['Online now', SRV_D.count, SRV_D.checked ? (SRV_D.online ? 'On the Minecraft server' : 'The server is offline') : 'Checking the server…', 'activity'],
-      ['Top tier', best ? best.tier : '–', best ? esc(best.name) : 'No one yet', 'crown'],
-      ['Kits', CM.kits.length, 'Ranked separately', 'swords']
-    ]);
-  } else {
-    const regions = new Set(real.map(p => p.region).filter(Boolean)), kitsUsed = new Set(real.flatMap(p => p.kits)), roles = new Set(real.flatMap(p => p.badges || []));
-    stats($('#tierStats'), [
-      ['Members', M.members || real.length, 'In the Discord', 'users'],
-      ['Roles', roles.size, [...roles].slice(0, 3).join(', ') || 'None yet', 'shield'],
-      ['Kits played', `${kitsUsed.size}<small>/ ${CM.kits.length}</small>`, 'From kit roles', 'swords'],
-      ['Regions', `${regions.size}<small>/ ${CM.regions.length}</small>`, [...regions].slice(0, 3).join(', ') || 'None set yet', 'globe']
-    ]);
-  }
+  const none = game && !gl.length; page.classList.toggle('bare', none);
+  stats($('#tierStats'), game && GAME.ok ? [['ranked', gl.filter(g => g.tier).length], ['online now', SRV_D.count]] : []);
   drawTiers(!animate);
-  if (animate && window.gsap && !still) gsap.fromTo([$('#tierStats'), $('#tierOut')], { opacity: 0, y: 16, filter: 'blur(10px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: .55, ease: 'power3.out', clearProps: 'all' });
+  if (animate && window.gsap && !still) gsap.fromTo([$('#tierStats'), $('#tierOut')], { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: .35, ease: 'power3.out', clearProps: 'all' });
   motion(page);
 };
 const pages = {
@@ -342,7 +298,7 @@ const pages = {
       $('#colsw').addEventListener('change', e => { state.cols = e.target.checked; drawTiers(true); });
       $('#tierSrc').addEventListener('click', e => { const b = e.target.closest('[data-src]'); if (!b || b.dataset.src === state.src) return; state.src = b.dataset.src; drawSrc(true); });
       addEventListener('resize', segInd);
-      $('#tierX').innerHTML = [1, 2, 3, 4, 5].map(g => `<div class="tx" style="--tc:${GROUP_COL[g - 1]}"><h3>Tier ${g}</h3><div class="rk">${['HT', 'MT', 'LT'].map(r => { const t = r + g; return `<span><b style="background:${tierCol(t)};color:${LIGHT(g) ? '#0a0a0a' : '#fff'}">${t}</b><em>${points(t)} pts</em></span>`; }).join('')}</div><p>${['The best in the server. Few ever get here.', 'Top fighters who win most of their games.', 'Strong players with clean fundamentals.', 'Solid players still sharpening their game.', 'Where everyone starts after their first test.'][g - 1]}</p></div>`).join('');
+      $('#tierX').innerHTML = `<thead><tr><th>Tier</th><th>High</th><th>Mid</th><th>Low</th></tr></thead><tbody>${[1, 2, 3, 4, 5].map(g => `<tr><th>Tier ${g}</th>${['HT', 'MT', 'LT'].map(r => `<td><b>${r}${g}</b> ${points(r + g)} points</td>`).join('')}</tr>`).join('')}</tbody>`;
     }
     drawSrc();
   },
@@ -358,7 +314,7 @@ const pages = {
     const types = [...new Set(news.map(n => n.type))];
     const draw = t => { $('#newsList').innerHTML = news.filter(n => !t || n.type === t).map(newsCard).join(''); fill($('#newsList')); motion($('#newsList')); };
     if (!rendered.news) {
-      $('#newsF').innerHTML = `<button class="fbtn on" data-t="">All</button>` + types.map(t => `<button class="fbtn" data-t="${esc(t)}">${esc(t)}</button>`).join('');
+      $('#newsF').innerHTML = `<button class="fbtn on" data-t="">All</button>` + types.map(t => `<button class="fbtn" data-t="${esc(t)}">${esc(t)}s</button>`).join('');
       $('#newsF').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; $$('#newsF .fbtn').forEach(x => x.classList.toggle('on', x === b)); draw(b.dataset.t); });
     }
     draw($('#newsF .fbtn.on').dataset.t);
@@ -366,19 +322,14 @@ const pages = {
   server() {
     pings(); globe('globe2'); if (!$('#regions').children.length) drawRegions(); srvMap();
     if (!rendered.server) {
-      $('#kitGrid').innerHTML = CM.kits.map((k, i) => { const n = CM.live ? [...GAME.players.values()].filter(g => g.kits[k.id] && g.kits[k.id].tier).length : real.filter(p => p.kits.includes(k.id)).length; return `<a class="kitc" href="#leaderboard" data-kitc="${k.id}" data-i="${i}"><img class="px" src="${CM.item(k.id)}" alt="" onerror="this.style.visibility='hidden'"><b>${esc(k.name)}</b><span>${esc(k.tag)}</span><em>${n} ${CM.live ? 'ranked' : `player${n === 1 ? '' : 's'} on Discord`}</em></a>`; }).join('');
-      $('#kitCount').textContent = CM.words(CM.kits.length) + ' kits';
+      $('#kitGrid').innerHTML = CM.kits.map(k => `<a class="kitc" href="#leaderboard" data-kitc="${k.id}"><img class="px" src="${CM.item(k.id)}" alt="" onerror="this.style.visibility='hidden'">${esc(k.name)}</a>`).join('');
       if (CM.rules && CM.rules.length) $('.rules').innerHTML = CM.rules.map(r => `<li><b>${esc(r.title)}</b>${r.text ? ` ${esc(r.text)}` : ''}</li>`).join('');
-      const pick = i => { const k = CM.roleKits[i]; $$('#kitGrid .kitc').forEach(c => c.classList.toggle('on', !!k && c.dataset.kitc === k.id)); };
-      $('#hot2').addEventListener('mouseover', e => { const s = e.target.closest('.sl'); if (s) pick(s.dataset.i); });
-      $('#hot2').addEventListener('click', e => { const s = e.target.closest('.sl'); if (s) pick(s.dataset.i); });
       $('#kitGrid').addEventListener('click', e => { const c = e.target.closest('.kitc'); if (c) { lbKit = c.dataset.kitc; if (rendered.leaderboard) $$('#lbkits .fbtn').forEach(x => x.classList.toggle('on', x.dataset.kit === lbKit)); } });
-      pick(0);
     }
   },
   client() {
     const v = $('#clientVid'); if (!v || v._set) return; v._set = true;
-    v.style.backgroundImage = `url(https://i.ytimg.com/vi/${CM.client.video}/maxresdefault.jpg)`;
+    v.style.backgroundImage = `url(https://i.ytimg.com/vi/${CM.client.video}/maxresdefault.jpg),url(assets/brand/matrex-app.jpg)`;
     // the YouTube player only loads when someone presses play
     v.addEventListener('click', () => { v.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${CM.client.video}?autoplay=1&rel=0" title="Matrex Client showcase" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`; v.classList.add('on'); }, { once: true });
   },
@@ -389,9 +340,9 @@ const fuse = window.Fuse ? new Fuse(real, { keys: ['name'], threshold: .35 }) : 
 const gameCard = g => {
   const t = state.kit ? (g.kits[state.kit] || {}).tier : g.tier;
   const kits = Object.keys(g.kits).filter(k => g.kits[k].tier);
-  return `<div class="plc" data-flip-id="g-${norm(g.name)}" data-name="${esc(g.name)}" tabindex="0" role="button">${head(g.name)}<span class="nm">${esc(g.name)}</span>${t ? tierTag(t) : '<span class="tier none">UNRANKED</span>'}<span class="sub">${kits.map(k => kitIcon(k)).join('') || ''}${kits.length ? '<span>·</span>' : ''}${g.online ? '<i class="dot on"></i>Online' : 'Offline'}${g.country ? `<span>·</span>${esc(g.country)}` : ''}</span></div>`;
+  return `<div class="plc" data-flip-id="g-${norm(g.name)}" data-name="${esc(g.name)}" tabindex="0" role="button">${head(g.name)}<span class="nm">${esc(g.name)}</span>${t ? tierTag(t) : '<span class="tier none">UNRANKED</span>'}<span class="sub">${kits.map(k => kitIcon(k)).join('') || ''}${g.online ? '<span>Online</span>' : ''}${g.country ? `<span>${esc(g.country)}</span>` : ''}</span></div>`;
 };
-const discordCard = p => `<div class="plc" data-flip-id="${p.id}" data-name="${esc(p.name)}" tabindex="0" role="button">${ava(p)}<span class="nm">${esc(p.name)}</span><span></span><span class="sub">${p.kits.map(k => kitImg(k)).join('') || 'No kits picked'}<span>·</span>${esc(p.region || 'Region not set')}</span>${(p.badges || []).length ? `<span class="badges">${p.badges.map(b => `<span class="chip">${esc(b)}</span>`).join('')}</span>` : ''}</div>`;
+const discordCard = p => `<div class="plc" data-flip-id="${p.id}" data-name="${esc(p.name)}" tabindex="0" role="button">${ava(p)}<span class="nm">${esc(p.name)}</span><span></span><span class="sub">${p.kits.map(k => kitImg(k)).join('') || ''}${p.region ? `<span>${esc(p.region)}</span>` : ''}</span>${(p.badges || []).length ? `<span class="badges">${p.badges.map(b => `<span class="chip">${esc(b)}</span>`).join('')}</span>` : ''}</div>`;
 const drawTiers = (instant) => {
   const out = $('#tierOut'), game = state.src === 'game', q = norm(state.q);
   const flipState = window.Flip && !instant && !still ? Flip.getState('#tierOut .plc, #tierOut .col li') : null;
@@ -401,7 +352,7 @@ const drawTiers = (instant) => {
     const tierOf = g => state.kit ? g.kits[state.kit].tier : g.tier, idxOf = g => state.kit ? g.kits[state.kit].idx : g.tidx;
     list.sort((a, b) => (idxOf(b) ?? -1) - (idxOf(a) ?? -1) || b.elo - a.elo || a.name.localeCompare(b.name));
     note = gameNote('In-game tiers');
-    if (!list.length) out.innerHTML = `<div class="emptybox">${GAME.ok ? (state.kit || q ? 'No ranked player matches. Try another kit or name.' : 'No one is ranked yet. Play ranked on the server to get the first tier.') : SRV_D.checked && !SRV_D.online ? 'The Minecraft server is offline right now.' : 'No one is online on the server right now.'}</div>`;
+    if (!list.length) out.innerHTML = `<div class="emptybox">${GAME.ok ? (state.kit || q ? 'No ranked player matches. Try another kit or name.' : 'No one is ranked yet.') : CM.open ? 'Rankings are loading from the game server.' : NOTYET}</div>`;
     else if (state.cols) {
       const cols = [1, 2, 3, 4, 5].map(gr => ({ gr, ps: list.filter(g => tierOf(g) && tierGroup(tierOf(g)) === gr) }));
       out.innerHTML = `<div class="cols">${cols.map(c => `<div class="col" style="--tc:${GROUP_COL[c.gr - 1]}"><h3>Tier ${c.gr}<small>${c.ps.length}</small></h3><ul>${c.ps.map(g => `<li data-flip-id="g-${norm(g.name)}" data-name="${esc(g.name)}" tabindex="0" role="button">${head(g.name)}<span>${esc(g.name)}</span>${tierTag(tierOf(g))}</li>`).join('') || '<li class="empty">No one yet</li>'}</ul></div>`).join('')}</div>`;
@@ -416,35 +367,20 @@ const drawTiers = (instant) => {
   fill(out); if (window.lucide) lucide.createIcons();
   motion(out);
 };
-let lbKit = '', charts = {};
+let lbKit = '';
 const drawLB = () => {
   const list = GAME.ok ? gameRanked(lbKit) : [];
   const box = $('.view[data-view="leaderboard"]');
   const ent = g => lbKit ? g.kits[lbKit] : { tier: g.tier, elo: g.elo, wins: Object.values(g.kits).reduce((a, k) => a + k.wins, 0), losses: Object.values(g.kits).reduce((a, k) => a + k.losses, 0) };
   $('#lbSample').innerHTML = infoBox(gameNote('Rankings'));
-  $('#lbt').innerHTML = `<div class="trow th"><span>#</span><span>Player</span><span>Kits</span><span>Tier</span><span style="text-align:right">${lbKit ? 'Elo' : 'Points'}</span></div>` +
+  const bare = !GAME.ok || !GAME.players.size; box.classList.toggle('bare', bare);
+  if (bare) $('#lbt').innerHTML = `<div class="emptybox">${GAME.ok ? 'No one is ranked yet.' : CM.open ? 'Rankings are loading from the game server.' : NOTYET}</div>`;
+  else $('#lbt').innerHTML = `<div class="trow th"><span>#</span><span>Player</span><span>Kits</span><span>Tier</span><span style="text-align:right">${lbKit ? 'Elo' : 'Points'}</span></div>` +
     (list.length ? list.slice(0, 100).map((g, i) => { const e = ent(g); return `<div class="trow" data-name="${esc(g.name)}" tabindex="0" role="button"><span class="rk">${i + 1}</span><span class="who">${head(g.name, 64)}<span>${esc(g.name)}</span></span><span class="ks">${Object.keys(g.kits).filter(k => g.kits[k].tier).map(k => kitIcon(k)).join('')}</span><span>${e.tier ? tierTag(e.tier) : '<span class="tier none">–</span>'}</span><span class="pts">${lbKit ? e.elo : points(e.tier)}</span></div>`; }).join('')
       : `<div class="emptybox" style="margin:14px">${GAME.ok ? (lbKit ? `No one is ranked in ${esc(kitName(lbKit))} yet.` : 'No one is ranked yet.') : 'The leaderboard fills in from the CMCPvP server.'}</div>`);
   fill($('#lbt'));
-  const all = GAME.ok ? gameRanked('') : [], best = list[0];
-  const kc = CM.kits.map(k => [k, all.filter(g => g.kits[k.id] && g.kits[k.id].tier).length]).sort((a, b) => b[1] - a[1])[0];
-  stats($('#lbStats'), [
-    ['Ranked', GAME.ok ? list.length : '–', lbKit ? `In ${kitName(lbKit)}` : 'Across all kits', 'list-ordered'],
-    ['Number one', best ? esc(best.name) : '–', best ? `${ent(best).tier || 'Unranked'} · ${lbKit ? ent(best).elo + ' elo' : points(best.tier) + ' pts'}` : 'No one yet', 'crown'],
-    ['Tier 1 players', GAME.ok ? all.filter(g => tierGroup(g.tier) === 1).length : '–', 'HT1, MT1 and LT1', 'flame'],
-    ['Most ranked kit', kc && kc[1] ? kc[0].name : '–', kc && kc[1] ? `${kc[1]} ranked player${kc[1] > 1 ? 's' : ''}` : 'No kits yet', 'swords']
-  ]);
-  $('#lbCharts').hidden = !all.length;
+  stats($('#lbStats'), []);
   motion(box);
-  if (!window.Chart || !all.length) return;
-  Chart.defaults.color = '#a1a1aa'; Chart.defaults.font.family = 'Archivo'; Chart.defaults.borderColor = '#ffffff12';
-  const spread = [1, 2, 3, 4, 5].map(gr => all.filter(g => tierGroup(g.tier) === gr).length);
-  const kitCount = CM.kits.map(k => all.filter(g => g.kits[k.id] && g.kits[k.id].tier).length);
-  charts.t && charts.t.destroy(); charts.k && charts.k.destroy(); charts.t = charts.k = null;
-  // each chart is built when it scrolls into view, so its grow animation is actually seen
-  const delay = c => c.type === 'data' && c.mode === 'default' ? c.dataIndex * 110 : 0;
-  onSeen($('#chTiers'), () => charts.t = (Chart.getChart($('#chTiers'))?.destroy(), new Chart($('#chTiers'), { type: 'bar', data: { labels: ['Tier 1', 'Tier 2', 'Tier 3', 'Tier 4', 'Tier 5'], datasets: [{ data: spread, backgroundColor: GROUP_COL, borderRadius: 6 }] }, options: { animation: { duration: 1100, easing: 'easeOutBack', delay }, plugins: { legend: { display: false } }, scales: { y: { ticks: { precision: 0 } }, x: { grid: { display: false } } } } })));
-  onSeen($('#chKits'), () => charts.k = (Chart.getChart($('#chKits'))?.destroy(), new Chart($('#chKits'), { type: 'doughnut', data: { labels: CM.kits.map(k => k.name), datasets: [{ data: kitCount, backgroundColor: ['#E3172B', '#ffffff', '#8f0c18', '#d4d4d8', '#ff3b4e', '#71717a', '#5c0710', '#3f3f46'], borderColor: '#0f0f11', borderWidth: 3 }] }, options: { cutout: '62%', animation: { animateRotate: true, animateScale: true, duration: 1400, easing: 'easeOutQuart' }, plugins: { legend: { position: 'right', labels: { boxWidth: 10, boxHeight: 10 } } } } })));
 };
 
 /* ---------- Discord login (OAuth2 implicit grant, runs fully in the browser) ---------- */
@@ -492,7 +428,7 @@ const loadProfile = async () => {
 };
 const logout = () => { localStorage.removeItem(AUTH); localStorage.removeItem(PROF); navMe(null); drawLogin(); toast('Logged out.', 'info'); };
 const navMe = p => {
-  $('#navme').innerHTML = p ? `<a class="me" href="#login" data-tip="Your profile">${ava(p)}<span>${esc(p.name)}</span></a>` : `<a class="btn discord sm" href="#login"><i data-lucide="log-in"></i>Login</a>`;
+  $('#navme').innerHTML = p ? `<a class="me" href="#login" data-tip="Your profile">${ava(p)}<span>${esc(p.name)}</span></a>` : `<a class="btn discord sm" href="#login">Login</a>`;
   fill($('#navme'));
   const s = $('.sheet a[data-tab="login"]'); if (s) s.innerHTML = `<i data-lucide="${p ? 'user' : 'log-in'}"></i>${p ? 'Profile' : 'Login'}`;
   if (window.lucide) lucide.createIcons();
@@ -503,8 +439,7 @@ const drawLogin = async () => {
   const box = $('#loginBox');
   if (!auth()) {
     const framed = window.top !== window.self;
-    box.innerHTML = `<div class="auth"><span class="logo">${DISCORD_SVG}</span><h1 class="h2" style="margin:6px 0 0">Log in with Discord</h1><p class="muted" style="margin:0">Use your CMCPVP Discord account. We never see your password.</p>
-      <ul><li><i data-lucide="check"></i>See your in-game rank, kits and roles</li><li><i data-lucide="check"></i>Your name and avatar in the menu</li><li><i data-lucide="check"></i>Your kits and region in one place</li></ul>
+    box.innerHTML = `<div class="auth"><span class="logo">${DISCORD_SVG}</span><h1 class="h2" style="margin:6px 0 0">Log in with Discord</h1><p class="muted" style="margin:0">Shows your in-game rank, kits and roles. You sign in on Discord’s own page.</p>
       <a class="btn discord" style="width:100%" id="loginBtn" href="#login" ${framed ? 'target="_blank" rel="noopener"' : ''}>${DISCORD_SVG.replace('<svg', '<svg style="width:20px;height:20px"')}Continue with Discord</a>
       <p class="note" style="margin:0">${framed ? 'Login opens in a new tab here. It works fully once the site is on its own address.' : 'Reads only your Discord name, avatar and your roles in the CMCPVP server.'}</p>
       ${setupMode ? `<div class="setup"><b>Site owner setup</b><span>In the Discord Developer Portal, open your app, then OAuth2, then Redirects, and add exactly:</span><code>${esc(redirectUri())}</code></div>` : ''}</div>`;
@@ -522,7 +457,7 @@ const drawLogin = async () => {
   }
   navMe(p);
   const a = auth();
-  if (a?.fresh) { a.fresh = false; localStorage.setItem(AUTH, JSON.stringify(a)); toast(`Welcome, <b>${esc(p.name)}</b>!`); setTimeout(() => burst($('#navme')), 300); }
+  if (a?.fresh) { a.fresh = false; localStorage.setItem(AUTH, JSON.stringify(a)); toast(`Welcome, <b>${esc(p.name)}</b>!`);  }
   box.innerHTML = `<div class="profile">
     <div class="pbanner">${ava(p)}<div><span class="eyebrow">${p.inGuild ? 'CMCPVP member' : 'Not in the Discord yet'}</span><div class="nm">${esc(p.name)}</div><div class="muted" style="margin-bottom:10px">@${esc(p.user)}</div><div class="badges">${p.badges.map(b => `<span class="chip">${esc(b)}</span>`).join('')}</div></div>
      <div class="bigtier" id="myRank"><b style="--tc:#3f3f46">–</b><span>In-game rank</span></div></div>
@@ -532,7 +467,7 @@ const drawLogin = async () => {
      <div class="panel"><span class="eyebrow">Region</span><b class="h3" style="margin:0">${esc(p.region || 'Not set')}</b>${p.region && REG[p.region] && window.d3 ? `<span class="note">~${pingTo(REG[p.region])} ms to the closest server</span>` : ''}</div>
      <div class="panel"><span class="eyebrow">Joined</span><b class="h3" style="margin:0">${p.joined ? (window.dayjs ? dayjs(p.joined).format('D MMM YYYY') : p.joined) : '–'}</b>${p.joined && window.dayjs ? `<span class="note">${dayjs(p.joined).fromNow()}</span>` : ''}</div>
     </div>
-    <div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn r" href="#leaderboard">See the leaderboard<i data-lucide="arrow-right" class="go"></i></a><button class="btn g" data-copy-ip><span data-label>Copy IP</span></button><button class="btn g" id="lo"><i data-lucide="log-out"></i>Log out</button></div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn r" href="#leaderboard">Leaderboard</a><button class="btn g" data-copy-ip><span data-label>Copy IP</span></button><button class="btn g" id="lo"><i data-lucide="log-out"></i>Log out</button></div>
   </div>`;
   $('#lo').onclick = logout; fill(box); motion(box);
   // the rank is the in-game one, matched by name (Discord name = Minecraft name)
