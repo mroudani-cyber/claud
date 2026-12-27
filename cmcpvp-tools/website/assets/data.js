@@ -1,21 +1,19 @@
 // Built by website_data.py from the CMCPVP Discord. Do not edit by hand.
 window.CMDATA = {
- "updated": "2026-12-22",
+ "updated": "2026-12-27",
  "roles": {
   "1574852455441629197": "Manager",
   "1574861249550884904": "Owner",
   "1574861250532483145": "Admin",
   "1574861257943814256": "Moderator",
   "1574861261622214776": "Helper",
-  "1574861262758744124": "Tester",
   "1574861264902160537": "Media",
   "1574865150819827753": "Executive",
-  "1574865153453858838": "Senior Admin",
+  "1574865153453858838": "SR Admin",
   "1574865159434797137": "Developer",
-  "1574865160982765700": "Senior Moderator",
-  "1574865164212244572": "Senior Helper",
+  "1574865160982765700": "SR Moderator",
+  "1574865164212244572": "SR Helper",
   "1574865166632230992": "Support Team",
-  "1574865168834367502": "Head Tester",
   "1574865171854270465": "Event Manager",
   "1574865173724930129": "Media Manager",
   "1574865177336090806": "Builder",
@@ -61,37 +59,47 @@ window.CMDATA = {
   "1574865285507190934": "Africa",
   "1574878983571378370": "Server Booster",
   "1580673335707050195": "Manager",
-  "1584582640466403429": "Co Owner"
+  "1584582640466403429": "Co Owner",
+  "1586420268476141618": "Trial"
  },
  "staff": [
   "Owner",
   "Co Owner",
   "Executive",
   "Manager",
-  "Senior Admin",
+  "SR Admin",
   "Admin",
   "Developer",
-  "Senior Moderator",
+  "SR Moderator",
   "Moderator",
-  "Senior Helper",
+  "SR Helper",
   "Helper",
+  "Trial",
   "Support Team",
-  "Head Tester",
-  "Tester",
   "Event Manager",
   "Media Manager",
   "Builder"
  ],
  "players": [
   {
+   "id": "934682418135310397",
+   "name": "k",
+   "avatar": "7bc171647199ccde5ef9838f97e221fe",
+   "tier": null,
+   "kits": [],
+   "region": null,
+   "badges": [],
+   "joined": "2026-12-26"
+  },
+  {
    "id": "974898958704975902",
-   "name": "unhourrr",
+   "name": "unhourr",
    "avatar": "da2a13127f561bbfc0b581931f627135",
    "tier": null,
    "kits": [],
    "region": null,
    "badges": [
-    "Manager"
+    "Executive"
    ],
    "joined": "2026-12-10"
   },
@@ -108,14 +116,14 @@ window.CMDATA = {
    "joined": "2026-12-08"
   },
   {
-   "id": "1104794854128615496",
-   "name": "B.D.2025",
-   "avatar": "d7ad80b9ebc22b75b9290d597c00094b",
+   "id": "1121440661720272946",
+   "name": "matkkor955",
+   "avatar": "f32c5d73eea7d276163fb2ad50ed379f",
    "tier": null,
    "kits": [],
    "region": null,
    "badges": [],
-   "joined": "2026-12-22"
+   "joined": "2026-12-23"
   },
   {
    "id": "1211371408052068465",
@@ -163,14 +171,12 @@ window.CMDATA = {
   },
   {
    "id": "1281710253666336870",
-   "name": "Matrex",
+   "name": "꧁ matrex20 ꧂",
    "avatar": "6302d819ecde8dbb3ee1ec6cafa08e56",
    "tier": null,
    "kits": [],
    "region": null,
-   "badges": [
-    "Admin"
-   ],
+   "badges": [],
    "joined": "2026-12-01"
   },
   {
@@ -185,6 +191,16 @@ window.CMDATA = {
    "region": "Africa",
    "badges": [],
    "joined": "2026-12-09"
+  },
+  {
+   "id": "1354563005223932291",
+   "name": "𝒳𝒮𝓅𝓁𝓎𝒩",
+   "avatar": "310844b9af87df45c57056b781442180",
+   "tier": null,
+   "kits": [],
+   "region": null,
+   "badges": [],
+   "joined": "2026-12-24"
   },
   {
    "id": "1366292622020313108",
@@ -333,28 +349,24 @@ window.CMDATA = {
    "joined": "2026-12-15"
   },
   {
-   "id": "1518613282288701520",
-   "name": "x1ph",
-   "avatar": "6644186afd56fd1cf782690c8e21a55d",
-   "tier": null,
-   "kits": [],
-   "region": null,
-   "badges": [
-    "Executive"
-   ],
-   "joined": "2026-12-11"
-  },
-  {
    "id": "1529787754852909136",
    "name": "Hu1g3fv",
    "avatar": "8b560212d196204522637f9d053e993f",
    "tier": null,
-   "kits": [
-    "sword"
-   ],
-   "region": "Asia",
+   "kits": [],
+   "region": null,
    "badges": [],
-   "joined": "2026-12-08"
+   "joined": "2026-12-27"
+  },
+  {
+   "id": "1530097613838487562",
+   "name": "_Esmailhs_",
+   "avatar": "532a81ecf4fd0cab851ec3297dcfc0f0",
+   "tier": null,
+   "kits": [],
+   "region": null,
+   "badges": [],
+   "joined": "2026-12-23"
   },
   {
    "id": "1540062864830898218",
@@ -471,6 +483,16 @@ window.CMDATA = {
    "joined": "2026-12-11"
   },
   {
+   "id": "1567043690604798002",
+   "name": "Seeemon",
+   "avatar": null,
+   "tier": null,
+   "kits": [],
+   "region": null,
+   "badges": [],
+   "joined": "2026-12-23"
+  },
+  {
    "id": "1570911106896109645",
    "name": "knigvon_littledevil",
    "avatar": "24a85bd4ee686fefeed9a911bc636998",
@@ -479,16 +501,6 @@ window.CMDATA = {
    "region": null,
    "badges": [],
    "joined": "2026-12-14"
-  },
-  {
-   "id": "1571375429925863529",
-   "name": "Eekkit",
-   "avatar": null,
-   "tier": null,
-   "kits": [],
-   "region": null,
-   "badges": [],
-   "joined": "2026-12-15"
   },
   {
    "id": "1584045974450475079",
@@ -503,21 +515,51 @@ window.CMDATA = {
  ],
  "news": [
   {
-   "date": "2026-12-22",
+   "date": "2026-12-27",
    "type": "Announcement",
-   "title": "NEW MAPS COMING ON THE NEXT UPDATE",
+   "title": "we all appreciate your patience",
    "body": ""
   },
   {
-   "date": "2026-12-22",
+   "date": "2026-12-27",
    "type": "Announcement",
-   "title": "What are your thoughts on this?⁠⁠⁠⁠",
+   "title": "fixing bugs and adding new things to improve the anti cheat and player's experience",
    "body": ""
   },
   {
-   "date": "2026-12-22",
+   "date": "2026-12-27",
    "type": "Announcement",
-   "title": "The Asia node is currently offli⁠⁠⁠ne for maintenance, during which⁠ we are deploying a new update t⁠hat includes custom SMP integrat⁠ion from Minemen, additional map⁠⁠s, a redesigned GUI, and various⁠ bug fixes.⁠⁠⁠⁠",
+   "title": "server is launching back today",
+   "body": ""
+  },
+  {
+   "date": "2026-12-27",
+   "type": "Update",
+   "title": "CMC PvP Discord Update",
+   "body": "- Updated Channels and Categories for better looking and cleaner layout and naming. I hope you guys liked it! If you notice anything unusual or run into any permission issues, kindly go to <1574861403532034048 for me to know the issue"
+  },
+  {
+   "date": "2026-12-25",
+   "type": "Announcement",
+   "title": "The server is currently launchin⁠⁠⁠g with ranked and unranked duels⁠; tier testing will be implement⁠ed upon reaching 100 members, th⁠ough the server is presently off⁠⁠line to address hosting-related ⁠technical issues.⁠⁠⁠⁠",
+   "body": ""
+  },
+  {
+   "date": "2026-12-24",
+   "type": "Announcement",
+   "title": "- From now on, anyone caught being abusive, cursing, swearing, or showing toxicity in chat there will be consequences and may face a timeout or ban. Please keep the chat respectful for everyone. This serves as a warning for all Members and Staff Team. Thank you for understanding.",
+   "body": ""
+  },
+  {
+   "date": "2026-12-24",
+   "type": "Announcement",
+   "title": "Europe server has been updated",
+   "body": ""
+  },
+  {
+   "date": "2026-12-24",
+   "type": "Announcement",
+   "title": "Asia node is opening this weekend",
    "body": ""
   },
   {
@@ -533,24 +575,6 @@ window.CMDATA = {
    "body": ""
   },
   {
-   "date": "2026-12-20",
-   "type": "Announcement",
-   "title": "[]",
-   "body": "SWORD PVP EVENT Hey everyone! We will be hosting a sword pvp event today! EVENT IN Based on the Poll JOIN WITH Reacting ✅ LEGEND RANK MORE TRIM CUSTOMIZATION CUSTOM IGN COLORS cmcpvp.playwithbao.com https://cmcpvp.netlify.app/"
-  },
-  {
-   "date": "2026-12-20",
-   "type": "Announcement",
-   "title": "We're adding a custom SMP (inspired from minemen) and ne⁠⁠⁠w maps, plus more areas, better ⁠gameplay freedom, a new tier-bas⁠ed ranking system, and more trai⁠ning mechanics coming later next⁠⁠ week.⁠⁠⁠⁠",
-   "body": ""
-  },
-  {
-   "date": "2026-12-19",
-   "type": "Announcement",
-   "title": "NEW SPAWN!!!",
-   "body": ""
-  },
-  {
    "date": "2026-12-14",
    "type": "Update",
    "title": "@Updates Ping Implemented a resolution for are⁠⁠⁠na generation and expanded suppo⁠rt to additional counties.⁠⁠⁠⁠",
@@ -561,12 +585,6 @@ window.CMDATA = {
    "type": "Update",
    "title": "Server updates",
    "body": "Every new version of the server is posted here. Get pinged with @Updates Ping."
-  },
-  {
-   "date": "2026-12-07",
-   "type": "Tier results",
-   "title": "Tier results",
-   "body": "Every official Tier Test is posted here."
   }
  ]
 };

@@ -276,7 +276,7 @@ const pings = () => {
 const globes = {};
 const globe = id => {
   const svg = $('#' + id);
-  if (!svg || !window.d3 || !window.topojson || !window.WORLD || globes[id]) return;
+  if (!svg || !window.d3 || !d3.geoOrthographic || !window.topojson || !window.WORLD || globes[id]) return;
   const land = topojson.feature(WORLD, WORLD.objects.countries);
   const NS = 'http://www.w3.org/2000/svg', mk = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; };
   const defs = mk('defs', {}); defs.innerHTML = `<radialGradient id="g${id}" cx="40%" cy="35%"><stop offset="0" stop-color="#1c1c22"/><stop offset="1" stop-color="#0a0a0c"/></radialGradient>`;
@@ -331,7 +331,7 @@ const drawSrc = (animate) => {
   $('#cntG').textContent = gl.length; $('#cntD').textContent = real.length;
   $$('#tierSrc [data-src]').forEach(b => { b.classList.toggle('on', b.dataset.src === state.src); b.setAttribute('aria-selected', b.dataset.src === state.src); });
   segInd();
-  $('#tierLead').textContent = game ? 'Every ranked player on the Minecraft server with their tier in each kit. Ranks come from ranked fights and tier tests on the server.' : 'Everyone in the CMCPVP Discord with their roles, kits and region. Tiers are not taken from the Discord.';
+  $('#tierLead').textContent = game ? 'Every ranked player on the Minecraft server with their tier in each kit. Tiers come from ranked fights on the server.' : 'Everyone in the CMCPVP Discord with their roles, kits and region. Tiers are not taken from the Discord.';
   $('#colwrap').hidden = !game; $('#freg').hidden = game;
   if (game) {
     const ranked = gl.filter(g => g.tier), best = gameRanked('')[0];
@@ -527,7 +527,7 @@ const drawLogin = async () => {
   if (!auth()) {
     const framed = window.top !== window.self;
     box.innerHTML = `<div class="auth"><span class="logo">${DISCORD_SVG}</span><h1 class="h2" style="margin:6px 0 0">Log in with Discord</h1><p class="muted" style="margin:0">Use your CMCPVP Discord account. We never see your password.</p>
-      <ul><li><i data-lucide="check"></i>See your in-game rank, kits and roles</li><li><i data-lucide="check"></i>Your name and avatar in the menu</li><li><i data-lucide="check"></i>Request a tier test in one click</li></ul>
+      <ul><li><i data-lucide="check"></i>See your in-game rank, kits and roles</li><li><i data-lucide="check"></i>Your name and avatar in the menu</li><li><i data-lucide="check"></i>Your kits and region in one place</li></ul>
       <a class="btn discord" style="width:100%" id="loginBtn" href="#login" ${framed ? 'target="_blank" rel="noopener"' : ''}>${DISCORD_SVG.replace('<svg', '<svg style="width:20px;height:20px"')}Continue with Discord</a>
       <p class="note" style="margin:0">${framed ? 'Login opens in a new tab here. It works fully once the site is on its own address.' : 'Reads only your Discord name, avatar and your roles in the CMCPVP server.'}</p>
       ${setupMode ? `<div class="setup"><b>Site owner setup</b><span>In the Discord Developer Portal, open your app, then OAuth2, then Redirects, and add exactly:</span><code>${esc(redirectUri())}</code></div>` : ''}</div>`;
@@ -549,13 +549,13 @@ const drawLogin = async () => {
   box.innerHTML = `<div class="profile">
     <div class="pbanner">${ava(p)}<div><span class="eyebrow">${p.inGuild ? 'CMCPVP member' : 'Not in the Discord yet'}</span><div class="nm">${esc(p.name)}</div><div class="muted" style="margin-bottom:10px">@${esc(p.user)}</div><div class="badges">${p.badges.map(b => `<span class="chip">${esc(b)}</span>`).join('')}</div></div>
      <div class="bigtier" id="myRank"><b style="--tc:#3f3f46">–</b><span>In-game rank</span></div></div>
-    ${p.inGuild ? '' : `<div class="sampleflag"><i data-lucide="info"></i><span>Join the CMCPVP Discord to get roles and book tier tests.</span><span class="sp"></span><a class="btn r sm" data-discord href="#">Join the Discord</a></div>`}
+    ${p.inGuild ? '' : `<div class="sampleflag"><i data-lucide="info"></i><span>Join the CMCPVP Discord to get your roles.</span><span class="sp"></span><a class="btn r sm" data-discord href="#">Join the Discord</a></div>`}
     <div class="pgrid">
      <div class="panel"><span class="eyebrow">Kits</span><div style="display:flex;flex-wrap:wrap;gap:8px">${p.kits.map(k => `<span class="chip">${kitImg(k, 18)}${kitName(k)}</span>`).join('') || '<span class="muted">Pick kit roles in the Discord</span>'}</div></div>
      <div class="panel"><span class="eyebrow">Region</span><b class="h3" style="margin:0">${esc(p.region || 'Not set')}</b>${p.region && REG[p.region] && window.d3 ? `<span class="note">~${pingTo(REG[p.region])} ms to the server</span>` : ''}</div>
      <div class="panel"><span class="eyebrow">Joined</span><b class="h3" style="margin:0">${p.joined ? (window.dayjs ? dayjs(p.joined).format('D MMM YYYY') : p.joined) : '–'}</b>${p.joined && window.dayjs ? `<span class="note">${dayjs(p.joined).fromNow()}</span>` : ''}</div>
     </div>
-    <div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn r" data-discord href="#">Request a tier test<i data-lucide="arrow-right" class="go"></i></a><button class="btn g" data-copy-ip><span data-label>Copy IP</span></button><button class="btn g" id="lo"><i data-lucide="log-out"></i>Log out</button></div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn r" href="#leaderboard">See the leaderboard<i data-lucide="arrow-right" class="go"></i></a><button class="btn g" data-copy-ip><span data-label>Copy IP</span></button><button class="btn g" id="lo"><i data-lucide="log-out"></i>Log out</button></div>
   </div>`;
   $('#lo').onclick = logout; fill(box); motion(box);
   // the rank is the in-game one, matched by name (Discord name = Minecraft name)
@@ -737,7 +737,7 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- router ---------- */
-const VIEWS = ['home', 'tiers', 'leaderboard', 'client', 'server', 'news', 'login', ...(CM.api ? ['ranks', 'team', 'apply'] : [])];
+const VIEWS = ['home', 'tiers', 'leaderboard', 'client', 'server', 'news', 'login', ...(CM.api ? ['team', 'apply'] : [])];
 let cur = null;
 const moveInd = () => {
   const a = $(`#tabs a[data-tab="${cur}"]`), ind = $('#ind');

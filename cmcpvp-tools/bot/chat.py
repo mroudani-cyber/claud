@@ -4,7 +4,7 @@ Auto-replies (with cooldowns so they never spam):
 - Someone asks for the IP / how to join  -> both addresses and the /region tip
 - A new member says hi                   -> a short welcome back
 - Someone asks about the rules           -> link to #rules
-- Someone asks how to get a tier          -> how tier tests work
+- Someone asks how to get a tier          -> tier tests start at 100 members
 - Someone asks which version             -> the version to use
 Add your own with /chat reply add.
 
@@ -47,8 +47,8 @@ DEFAULT_REPLIES = [
     ("rules", r"\b(what are the|where are the|read the|the) rules\b|^rules\??$|\bwhere.{0,10}rules\b",
      "Our rules are in {rules}. Short version: no cheating, no hate, respect everyone."),
     ("tier", r"\bhow (do|can|to) (i )?(get|have) (a )?tier\b|\btier ?test(ed|ing)?\b.{0,20}\?|\bhow.{0,20}tier ?test\b",
-     "**Getting a tier:** open a ticket in {tickets}, or queue for a test in game with `/testqueue`. "
-     "Fight a tester, get your tier (LT5 up to HT1) and the role. More in {ranking}."),
+     "**Tier tests launch at 100 members.** Until then, play ranked to climb the leaderboards, or unranked just for fun. "
+     "More in {ranking}."),
 ]
 GREETING = r"^\s*(hi+|hey+|hello+|yo+|sup|salam|salut|hola|wsg|wassup|good (morning|evening))\b[\s!.,:)]*\S{0,20}\s*$"
 

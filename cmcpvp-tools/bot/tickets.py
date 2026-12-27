@@ -70,7 +70,7 @@ TYPES = {
         ("What happens?", "And what should happen instead", True, True),
         ("How do we make it happen?", "Steps, if you know them", True, False)]),
     "staff": ("Staff application", ic("staff", "👑"), "Join the team", MANAGEMENT, [
-        ("Position", "Helper / Moderator / Tester / Builder / Media", False, True),
+        ("Position", "Trial Moderator / Helper", False, True),
         ("Minecraft name and age", "Name, age", False, True),
         ("Region, timezone, hours a week", "EU, GMT+1, about 10 hours", False, True),
         ("Staff experience", "Servers, roles, how long", True, True),

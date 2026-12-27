@@ -498,6 +498,12 @@ public final class GeoSender extends JavaPlugin implements Listener {
         p.storeCookie(cookieKey, t.encode(secret));
         sent.put(p.getUniqueId(), new Sent(target.id(), System.currentTimeMillis()));
         movedOut.incrementAndGet();
+        String line = getConfig().getString("messages.sending-title", "<#E3172B><bold><region></bold>");
+        if (!line.isEmpty()) {
+            p.showTitle(net.kyori.adventure.title.Title.title(mm.deserialize(line, Placeholder.unparsed("region", target.name())),
+                    mm.deserialize(getConfig().getString("messages.sending-subtitle", "<#C9C9C9>Taking you there")),
+                    net.kyori.adventure.title.Title.Times.times(java.time.Duration.ofMillis(150), java.time.Duration.ofSeconds(4), java.time.Duration.ofMillis(300))));
+        }
         p.transfer(target.host(), target.port());
         getLogger().info("Sent " + p.getName() + " to " + target.id() + (auth ? " (logged in)" : "") + ".");
     }
@@ -638,7 +644,9 @@ public final class GeoSender extends JavaPlugin implements Listener {
         return true;
     }
 
-    private void openMenu(Player p) {
+    private void openMenu(Player p) { menu.open(p, () -> page(p)); }
+
+    private RegionMenu.Page page(Player p) {
         String chosen = pref(p.getUniqueId());
         InetSocketAddress ad = p.getAddress();
         Region near = !geo.ready() || ad == null ? null : regionFor(geo.lookup(ad.getAddress()));
@@ -649,7 +657,7 @@ public final class GeoSender extends JavaPlugin implements Listener {
             all.add(new RegionMenu.Entry(r.id(), r.name(), here, here || closed(r) == null, !here && health.isFull(r.id()),
                     here ? Bukkit.getOnlinePlayers().size() : health.players(r.id()), r == near, r.id().equals(chosen)));
         }
-        menu.open(p, all, chosen == null);
+        return new RegionMenu.Page(all, chosen == null);
     }
 
     /** /geosender send <player|all> <region>: moves people without changing their own choice, for a restart for example. */

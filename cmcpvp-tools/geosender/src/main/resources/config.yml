@@ -117,8 +117,11 @@ geo-database:
   refresh-days: 30
 
 messages:
-  prefix: "<#E3172B><bold>CMCPVP</bold></#E3172B> <dark_gray>»</dark_gray> "
+  prefix: "<#E3172B><bold>CMCPVP</bold></#E3172B> <#6B6B6B>»</#6B6B6B> "
   sending: "<gray>Sending you to <white><region></white> for lower ping…"
+  # Big text while someone is being moved. Empty = none.
+  sending-title: "<#E3172B><bold><region></bold>"
+  sending-subtitle: "<#C9C9C9>Taking you there"
   stay-old-version: "<gray>You're closer to <white><region></white>. Join <white><address></white> for lower ping."
   stay-old-version-no-address: "<gray>You're closer to <white><region></white>. Ask in our Discord for the <white><region></white> address."
   target-down: "<gray><white><region></white> is offline right now, you're staying here."

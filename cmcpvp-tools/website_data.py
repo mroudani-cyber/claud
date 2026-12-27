@@ -11,7 +11,6 @@ GUILD = "1574852051366707240"
 NEWS_CHANNELS = {  # channel id -> label shown on the site
     "1574861376546017501": "Announcement",
     "1574861380106850364": "Update",
-    "1574861397987434596": "Tier results",
 }
 TIERS = ["HT1", "MT1", "LT1", "HT2", "MT2", "LT2", "HT3", "MT3", "LT3",
          "HT4", "MT4", "LT4", "HT5", "MT5", "LT5", "LT6"]
@@ -19,8 +18,8 @@ KITS = {"Sword": "sword", "Axe": "axe", "Mace": "mace", "Crystal": "crystal",
         "UHC": "uhc", "Pot": "pot", "NethPot": "nethpot", "Sumo": "sumo"}
 REGIONS = ["Europe", "North America", "South America", "Asia", "Oceania", "Middle East", "Africa"]
 # the team page, highest first; the names are the Discord roles
-STAFF = ["Owner", "Co Owner", "Executive", "Manager", "Senior Admin", "Admin", "Developer", "Senior Moderator",
-         "Moderator", "Senior Helper", "Helper", "Support Team", "Head Tester", "Tester", "Event Manager",
+STAFF = ["Owner", "Co Owner", "Executive", "Manager", "SR Admin", "Admin", "Developer", "SR Moderator",
+         "Moderator", "SR Helper", "Helper", "Trial", "Support Team", "Event Manager",
          "Media Manager", "Builder"]
 BADGES = STAFF + ["Partner",
           "YouTuber", "Streamer", "Content Creator", "Media", "Server Booster", "Early Supporter",

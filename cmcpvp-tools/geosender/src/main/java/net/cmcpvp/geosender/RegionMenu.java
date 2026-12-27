@@ -5,6 +5,7 @@ import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -12,16 +13,19 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
+import java.util.function.Supplier;
 
-/** The /region chest menu: one item per server in the middle row, "automatic" below. */
+/** The /region chest menu: one item per server in the middle row, "automatic" below; it stays up to date while it is open. */
 final class RegionMenu implements Listener {
     /** One server as the menu shows it. players is -1 when unknown. */
     record Entry(String id, String name, boolean here, boolean open, boolean full, int players, boolean closest, boolean chosen) {}
@@ -38,28 +42,45 @@ final class RegionMenu implements Listener {
     /** choose gets the region id, or "auto". */
     RegionMenu(BiConsumer<Player, String> choose) { this.choose = choose; }
 
-    void open(Player p, List<Entry> all, boolean auto) {
+    /** What the menu shows right now; asked again every second while it is open. */
+    record Page(List<Entry> all, boolean auto) {}
+
+    void open(Player p, Supplier<Page> now) {
         Holder h = new Holder();
-        Inventory inv = h.inv = Bukkit.createInventory(h, 27, MM.deserialize("<#E3172B><bold>REGION</bold>"));
-        ItemStack pane = item(Material.BLACK_STAINED_GLASS_PANE, " ", List.of());
-        for (int i = 0; i < 27; i++) inv.setItem(i, pane);
-        int n = Math.min(all.size(), 9);
+        h.inv = Bukkit.createInventory(h, 27, MM.deserialize("<#E3172B><bold>Choose your region</bold>"));
+        fill(h, now.get());
+        p.openInventory(h.inv);
+        p.playSound(p, Sound.UI_LOOM_SELECT_PATTERN, 0.6f, 1.2f);
+        p.getScheduler().runAtFixedRate(JavaPlugin.getPlugin(GeoSender.class), t -> {
+            if (p.getOpenInventory().getTopInventory().getHolder(false) != h) t.cancel();
+            else fill(h, now.get());
+        }, null, 20, 20);
+    }
+
+    /** Only the servers and the automatic choice: no filler around them. */
+    private static void fill(Holder h, Page page) {
+        h.picks.clear();
+        int n = Math.min(page.all().size(), 9);
+        ItemStack[] items = new ItemStack[27];
         for (int i = 0; i < n; i++) {
-            Entry e = all.get(i);
-            int slot = slot(n, i);
+            Entry e = page.all().get(i);
             List<String> lore = new ArrayList<>();
-            if (e.players() >= 0) lore.add("<gray>Players: <white>" + e.players());
-            if (e.closest()) lore.add("<gray>Closest to you");
-            if (e.chosen()) lore.add("<gray>Your choice");
-            lore.add("");
-            lore.add(e.here() ? "<green>You are here" : !e.open() ? "<red>Offline" : e.full() ? "<red>Full" : "<#FF3B4E>Click to go");
-            Material m = e.here() ? Material.LIME_CONCRETE : !e.open() || e.full() ? Material.GRAY_CONCRETE : Material.RED_CONCRETE;
-            inv.setItem(slot, item(m, "<white><bold>" + MM.escapeTags(e.name()) + "</bold>", lore));
+            lore.add(e.here() ? "<#C9C9C9>You are here" : !e.open() ? "<#6B6B6B>Offline right now" : e.full() ? "<#6B6B6B>Full right now" : "<#C9C9C9>Online");
+            if (e.players() >= 0) lore.add("<white>" + e.players() + "</white> <#C9C9C9>" + (e.players() == 1 ? "player" : "players"));
+            if (e.closest()) lore.add("<#FF6B78>Closest to you");
+            if (e.chosen()) lore.add("<#FF6B78>Always joined first");
+            boolean go = !e.here() && e.open() && !e.full();
+            if (go) { lore.add(""); lore.add("<white>Click to play here"); }
+            int slot = slot(n, i);
+            items[slot] = item(e.here() ? Material.ENDER_EYE : go ? Material.ENDER_PEARL : Material.FIREWORK_STAR,
+                    (go || e.here() ? "<#E3172B>" : "<#6B6B6B>") + "<bold>" + MM.escapeTags(e.name()) + "</bold>", lore, e.here());
             h.picks.put(slot, e.id());
         }
-        inv.setItem(22, item(Material.COMPASS, "<white><bold>Automatic</bold>", List.of("<gray>Always join the closest server", "", auto ? "<green>On" : "<#FF3B4E>Click to turn on")));
+        items[22] = item(Material.COMPASS, "<#E3172B><bold>Automatic</bold>",
+                page.auto() ? List.of("<#C9C9C9>You always join the closest region", "", "<white>Turned on")
+                        : List.of("<#C9C9C9>Always join the closest region", "", "<white>Click to turn on"), page.auto());
         h.picks.put(22, "auto");
-        p.openInventory(inv);
+        for (int i = 0; i < 27; i++) if (!java.util.Objects.equals(items[i], h.inv.getItem(i))) h.inv.setItem(i, items[i]);
     }
 
     /** Centred in the middle row; an even number leaves the middle slot free. */
@@ -69,11 +90,13 @@ final class RegionMenu implements Listener {
         return n % 2 == 0 && s >= 13 ? s + 1 : s;
     }
 
-    private static ItemStack item(Material m, String name, List<String> lore) {
+    private static ItemStack item(Material m, String name, List<String> lore, boolean shine) {
         ItemStack it = new ItemStack(m);
         ItemMeta im = it.getItemMeta();
         im.displayName(plain(name));
         im.lore(lore.stream().map(RegionMenu::plain).toList());
+        im.setEnchantmentGlintOverride(shine);
+        im.addItemFlags(ItemFlag.values());
         it.setItemMeta(im);
         return it;
     }
@@ -86,7 +109,8 @@ final class RegionMenu implements Listener {
         e.setCancelled(true);
         String pick = e.getClickedInventory() == h.inv ? h.picks.get(e.getSlot()) : null;
         if (pick == null || !(e.getWhoClicked() instanceof Player p)) return;
-        p.getScheduler().run(org.bukkit.plugin.java.JavaPlugin.getPlugin(GeoSender.class), t -> { p.closeInventory(); choose.accept(p, pick); }, null);
+        p.playSound(p, Sound.UI_BUTTON_CLICK, 0.5f, 1.1f);
+        p.getScheduler().run(JavaPlugin.getPlugin(GeoSender.class), t -> { p.closeInventory(); choose.accept(p, pick); }, null);
     }
 
     @EventHandler

@@ -9,8 +9,8 @@
 /api/player  http://cmcpvpeu.playwithbao.com:32700/api/player  200!
 /api/events  http://cmcpvpeu.playwithbao.com:32700/api/events  200!
 /api/live  http://cmcpvpeu.playwithbao.com:32700/api/live  200!
-/api/ranks  http://cmcpvpeu.playwithbao.com:32700/api/ranks  200!
 /api/staff  http://cmcpvpeu.playwithbao.com:32700/api/staff  200!
 /api/apply  http://cmcpvpeu.playwithbao.com:32700/api/apply  200!
-# The staff form posts to /apply/send. That line holds the secret link of the Discord channel, so it is only in the zip that gets
+/api/media  http://cmcpvpeu.playwithbao.com:32700/api/media  200!
+# With the game server off, the staff form posts to /apply/send. That line holds the secret link of the Discord channel, so it is only in the zip that gets
 # uploaded, never on GitHub:  /apply/send  <Discord webhook URL>/slack  200!

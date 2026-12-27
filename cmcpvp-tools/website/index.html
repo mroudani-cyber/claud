@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CMCPVP</title>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png"><link rel="apple-touch-icon" href="assets/brand/icon-192.png">
-<meta name="description" content="CMCPVP: cracked Minecraft PvP practice with official tier tests, from any version.">
+<meta name="description" content="CMCPVP: cracked Minecraft PvP practice with ranked and unranked duels, from any version.">
 <meta name="claude:search" content="The CMCPVP Minecraft PvP server website. A red and white split hero; scrolling makes the mace charge and set off a Minecraft TNT explosion that opens onto the server info and an inventory hotbar, followed by three pinned scroll scenes: a live server dashboard, a ping globe and a pixel sword that forges itself. Tabs for Tiers (every Discord member and their tier), Leaderboard, Matrex Client, Server (IP, live status, location globe) and News, plus Discord login with a player profile. Built with GSAP, Lenis, Swiper, Tippy, Chart.js, d3-geo, Fuse.js, tsParticles and Uiverse elements.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -28,7 +28,6 @@
   <a href="#client" data-tab="client"><i data-lucide="monitor-down"></i><span>Client</span></a>
   <a href="#server" data-tab="server"><i data-lucide="server"></i><span>Server</span></a>
   <a href="#news" data-tab="news"><i data-lucide="newspaper"></i><span>News</span></a>
-  <a href="#ranks" data-tab="ranks" class="lk"><i data-lucide="gem"></i><span>Ranks</span></a>
   <a href="#team" data-tab="team" class="lk"><i data-lucide="shield"></i><span>Team</span></a>
  </div>
  <div class="navr">
@@ -45,7 +44,6 @@
  <a href="#client" data-tab="client"><i data-lucide="monitor-down"></i>Client</a>
  <a href="#server" data-tab="server"><i data-lucide="server"></i>Server</a>
  <a href="#news" data-tab="news"><i data-lucide="newspaper"></i>News</a>
- <a href="#ranks" data-tab="ranks" class="lk"><i data-lucide="gem"></i>Ranks</a>
  <a href="#team" data-tab="team" class="lk"><i data-lucide="shield"></i>Team</a>
  <a href="#login" data-tab="login"><i data-lucide="log-in"></i>Login</a>
 </div>
@@ -62,8 +60,8 @@
   </div>
   <div class="half b">
    <h2>Get ranked</h2>
-   <p>Fight an official tester and earn your tier, from LT5 to HT1, posted for everyone.</p>
-   <div class="cta"><a class="btn k" data-discord href="#">Request a tier test<i data-lucide="arrow-right" class="go"></i></a></div>
+   <p>Win ranked duels and climb from LT5 to HT1 in every kit.</p>
+   <div class="cta"><a class="btn k" href="#tiers">How ranked works<i data-lucide="arrow-right" class="go"></i></a></div>
   </div>
   <div id="smash" aria-hidden="true"></div>
   <div class="it" id="sw"><img src="assets/items/sword.png" alt=""></div>
@@ -72,7 +70,7 @@
   <div id="flash"></div>
   <div id="info">
    <h2 class="h2">One server.<br>Every version.</h2>
-   <p>Cracked Minecraft PvP practice with official tier tests. Join from any client and climb from LT5 to HT1 in each kit.</p>
+   <p>Cracked Minecraft PvP practice, ranked and unranked. Join from any client and climb from LT5 to HT1 in each kit.</p>
    <div class="minis"><div><b data-m="players">–</b><span><i class="dot" data-dot></i>playing now</span></div><div><b data-m="members">–</b><span>on Discord</span></div><div><b data-kits>8</b><span>kits</span></div></div>
    <div class="inv"><small>Kits</small><div class="hot" id="hot"></div></div>
    <div class="cta" style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn r" data-copy-ip><span data-label>Copy IP</span><span class="ip" data-ip></span></button><a class="btn g" href="#tiers">See the tiers<i data-lucide="arrow-right" class="go"></i></a></div>
@@ -104,9 +102,9 @@
    <div class="jsteps">
     <div class="js"><span class="n">1</span><img class="px" src="assets/items/sword.png" alt=""><h3>Join</h3><p>Copy the IP and join from any version. No premium account needed.</p></div>
     <div class="js"><span class="n">2</span><img class="px" src="assets/items/crystal.png" alt=""><h3>Pick a kit</h3><p>Practise in Sword, Axe, Mace, Crystal, UHC, Pot, NethPot or Sumo.</p></div>
-    <div class="js"><span class="n">3</span><img class="px" src="assets/items/pot.png" alt=""><h3>Request a test</h3><p>Open a ticket in the Discord and pick a time with an official tester.</p></div>
-    <div class="js"><span class="n">4</span><img class="px" src="assets/items/axe.png" alt=""><h3>Fight the tester</h3><p>A first-to series. The tester judges your aim, movement and decisions.</p></div>
-    <div class="js"><span class="n">5</span><img class="px" src="assets/items/mace.png" alt=""><h3>Get your tier</h3><p>Your result is posted in #tier-results. Retest later and climb.</p></div>
+    <div class="js"><span class="n">3</span><img class="px" src="assets/items/pot.png" alt=""><h3>Warm up unranked</h3><p>Fight without anything at stake until the kit feels right.</p></div>
+    <div class="js"><span class="n">4</span><img class="px" src="assets/items/axe.png" alt=""><h3>Go ranked</h3><p>You meet players close to your level. Every win earns rank points.</p></div>
+    <div class="js"><span class="n">5</span><img class="px" src="assets/items/mace.png" alt=""><h3>Get your tier</h3><p>Enough points and you move up, from LT5 all the way to HT1.</p></div>
    </div>
    <div class="ladder" id="ladder"></div>
   </div>
@@ -155,12 +153,12 @@
   <div class="tierx" id="tierX"></div></div>
  <div class="sec" style="padding-top:60px"><div class="sec-head"><div><h2 class="h2">Earn your tier</h2></div></div>
   <div class="steps">
-   <div class="step"><span class="n">1</span><i data-lucide="ticket"></i><h3>Open a ticket</h3><p>Pick "Tier test" in #support-tickets on the Discord and name your kit.</p></div>
-   <div class="step"><span class="n">2</span><i data-lucide="calendar-clock"></i><h3>Book a time</h3><p>An official tester for that kit replies and picks a time with you.</p></div>
-   <div class="step"><span class="n">3</span><i data-lucide="swords"></i><h3>Fight the tester</h3><p>A first-to series. Aim, movement and decisions all count.</p></div>
-   <div class="step"><span class="n">4</span><i data-lucide="award"></i><h3>Get your result</h3><p>Your tier is posted in #tier-results and shows here right away.</p></div>
+   <div class="step"><span class="n">1</span><i data-lucide="swords"></i><h3>Pick a kit</h3><p>Open Duels in the lobby. Every kit has its own tier.</p></div>
+   <div class="step"><span class="n">2</span><i data-lucide="flag"></i><h3>Queue ranked</h3><p>Your first ranked fights place you. Until then you’re unranked.</p></div>
+   <div class="step"><span class="n">3</span><i data-lucide="trending-up"></i><h3>Win points</h3><p>Beating a stronger player is worth more. Losing costs points.</p></div>
+   <div class="step"><span class="n">4</span><i data-lucide="award"></i><h3>Climb</h3><p>Reach the points of the next tier and you move up. It shows here right away.</p></div>
   </div>
-  <div class="cta" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:22px"><a class="btn r" data-discord href="#">Request a tier test<i data-lucide="arrow-right" class="go"></i></a><a class="btn g" href="#leaderboard">See the leaderboard</a></div></div>
+  <div class="cta" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:22px"><a class="btn r" href="#leaderboard">See the leaderboard<i data-lucide="arrow-right" class="go"></i></a></div></div>
 </div></section>
 
 <!-- ================= LEADERBOARD ================= -->
@@ -207,7 +205,7 @@
    <details><summary>Is it free?</summary><p>Yes. Download it from the button above or the client website.</p></details>
    <details><summary>Do I need the client to play on CMCPVP?</summary><p>No. Any client or vanilla Minecraft works. Matrex just puts the PvP tools in one place.</p></details>
    <details><summary>Which versions does it support?</summary><p>Java Edition 1.8.9 to 1.21.</p></details>
-   <details><summary>Is it allowed in tier tests?</summary><p>Yes. It has no cheats. Testers judge your fighting, not your client.</p></details>
+   <details><summary>Is it allowed in ranked?</summary><p>Yes. It has no cheats.</p></details>
    <details><summary>Something broke. Where do I get help?</summary><p>Ask in the Matrex Client Discord, linked above. The client team answers there.</p></details>
   </div></div>
 </div></section>
@@ -235,12 +233,12 @@
  <div class="sec lk" style="padding-top:70px"><div class="sec-head"><div><h2 class="h2">On the server</h2></div></div><div id="arenaNow"></div></div>
  <div class="sec" style="padding-top:70px"><div class="sec-head"><div><h2 class="h2" id="kitCount">Eight kits</h2></div></div><div class="inv"><small>Hover a kit</small><div class="hot" id="hot2"></div></div><div class="kitgrid" id="kitGrid"></div></div>
  <div class="sec" style="padding-top:30px"><div class="sec-head"><div><h2 class="h2">Play fair</h2></div></div>
-  <ol class="rules"><li>No hacked clients, macros or unfair mods.</li><li>Respect every player and staff member.</li><li>No exploiting bugs. Report them to staff.</li><li>Tier test results are final. You can retest after the cooldown.</li><li>No alt accounts to dodge punishments or tier results.</li><li>No spam, advertising or begging for ranks in chat.</li><li>Teaming in free-for-all modes is not allowed.</li><li>Staff decisions can be appealed in a ticket, not in chat.</li></ol></div>
+  <ol class="rules"><li>No hacked clients, macros or unfair mods.</li><li>Respect every player and staff member.</li><li>No exploiting bugs. Report them to staff.</li><li>No alt accounts to dodge punishments or tier results.</li><li>No spam, advertising or begging for ranks in chat.</li><li>Teaming in free-for-all modes is not allowed.</li><li>Staff decisions can be appealed in a ticket, not in chat.</li></ol></div>
  <div class="sec" style="padding-top:60px"><div class="sec-head"><div><h2 class="h2">Server FAQ</h2></div></div>
   <div class="faq">
    <details><summary>Do I need a premium account?</summary><p>No. CMCPVP is cracked, so any username can join. Premium accounts work too.</p></details>
    <details><summary>Is the server open?</summary><p>Yes, it is live. Get the address in our Discord, add it in Multiplayer and join from any version between 1.8 and 1.21.</p></details>
-   <details><summary>How do I get a tier?</summary><p>Open a tier test ticket in the Discord. An official tester fights you and posts your result.</p></details>
+   <details><summary>How do I get a tier?</summary><p>Play ranked duels. Your first fights place you, and winning moves you up. Tier tests with testers come back when our Discord reaches 100 members.</p></details>
    <details><summary>I was punished by mistake. What now?</summary><p>Open an appeal ticket with your username and what happened. Staff review every appeal.</p></details>
   </div></div>
 </div></section>
@@ -250,25 +248,19 @@
  <div class="page-head"><h1 class="h1">Recent news</h1><p class="lead">Posts from #announcements, #updates and #tier-results.</p></div>
  <div class="filters" id="newsF" style="margin-bottom:22px"></div>
  <div class="timeline" id="newsList"></div>
- <div class="band" style="margin-top:60px;grid-template-columns:1fr auto"><div><h2 class="h2">Get pinged</h2><p class="lead" style="margin:0">Pick the Announcements, Updates or Tier results ping roles in the Discord.</p></div><a class="btn r" data-discord href="#">Join the Discord<i data-lucide="arrow-right" class="go"></i></a></div>
-</div></section>
-
-<!-- ================= RANKS ================= -->
-<section class="view" data-view="ranks"><div class="wrap page">
- <div class="page-head"><h1 class="h1">Ranks</h1><p class="lead">Ranks keep the server running. They give looks and comfort, never an advantage in a fight.</p></div>
- <div id="rankList"><div class="emptybox">Loading…</div></div>
+ <div class="band" style="margin-top:60px;grid-template-columns:1fr auto"><div><h2 class="h2">Get pinged</h2><p class="lead" style="margin:0">Pick the Announcements, or Updates ping role in the Discord.</p></div><a class="btn r" data-discord href="#">Join the Discord<i data-lucide="arrow-right" class="go"></i></a></div>
 </div></section>
 
 <!-- ================= TEAM ================= -->
 <section class="view" data-view="team"><div class="wrap page">
  <div class="page-head"><h1 class="h1">The team</h1><p class="lead">Need help? Open a ticket on our Discord and one of us answers.</p></div>
  <div id="teamList"><div class="emptybox">Loading…</div></div>
- <div class="band" style="margin-top:60px;grid-template-columns:1fr auto"><div><h2 class="h2">Join the team</h2><p class="lead" style="margin:0">We look for helpers, moderators, testers and builders who like this server.</p></div><a class="btn r" href="#apply">Apply<i data-lucide="arrow-right" class="go"></i></a></div>
+ <div class="band" style="margin-top:60px;grid-template-columns:1fr auto"><div><h2 class="h2">Join the team</h2><p class="lead" style="margin:0">Apply as Trial Moderator or Helper, or get the Media rank for your videos.</p></div><a class="btn r" href="#apply">Apply<i data-lucide="arrow-right" class="go"></i></a></div>
 </div></section>
 
 <!-- ================= APPLY ================= -->
 <section class="view" data-view="apply"><div class="wrap page" style="max-width:860px">
- <div class="page-head"><h1 class="h1" id="applyTitle">Join the team</h1><p class="lead" id="applyIntro"></p></div>
+ <div class="page-head"><h1 class="h1" >Apply</h1><p class="lead">Join the staff team, or get the Media rank for your videos about the server.</p></div>
  <div id="applyBox"><div class="emptybox">Loading…</div></div>
 </div></section>
 
@@ -277,9 +269,9 @@
 </main>
 
 <footer><div class="wrap">
- <div class="fbrand"><img src="assets/brand/logo.png" alt="CMCPVP" width="134" height="96"><p>Cracked Minecraft PvP practice with official tier tests.</p></div>
- <div><h5>Site</h5><a href="#tiers">Tiers</a><a href="#leaderboard">Leaderboard</a><a href="#client">Client</a><a href="#server">Server</a><a href="#news">News</a><a href="#ranks" class="lk">Ranks</a><a href="#team" class="lk">Team</a></div>
- <div><h5>Community</h5><a data-discord href="#">Discord</a><a href="#apply" class="lk">Apply for staff</a><a href="#login">Login</a><a href="#home" data-copy-ip><span data-label>Copy IP</span></a><span id="flinks"></span></div>
+ <div class="fbrand"><img src="assets/brand/logo.png" alt="CMCPVP" width="134" height="96"><p>Cracked Minecraft PvP practice, ranked and unranked.</p></div>
+ <div><h5>Site</h5><a href="#tiers">Tiers</a><a href="#leaderboard">Leaderboard</a><a href="#client">Client</a><a href="#server">Server</a><a href="#news">News</a><a href="#team" class="lk">Team</a></div>
+ <div><h5>Community</h5><a data-discord href="#">Discord</a><a href="#apply" class="lk">Apply for staff or media</a><a href="#login">Login</a><a href="#home" data-copy-ip><span data-label>Copy IP</span></a><span id="flinks"></span></div>
  <div class="legal"><span>© 2026 CMCPVP · Not affiliated with Mojang AB</span><span>Made for the CMCPVP community</span></div>
 </div></footer>
 
@@ -328,6 +320,7 @@
 <script src="assets/data.js"></script>
 <script src="assets/world.js"></script>
 <script src="assets/app.js"></script>
+<script src="assets/apply.js"></script>
 <script src="assets/community.js"></script>
 <script src="assets/motion.js"></script>
 <script src="assets/fx.js"></script>
