@@ -18,3 +18,4 @@
 9. The Uncensored Library. https://rsf.org/en/news/rsf-opens-uncensored-library-digital-home-press-freedom-within-global-computer-game
 10. Who owns a Minecraft server: the lobbyist, the scanner, the Bedrock deals (links above).
 - 2026-12-27: one search for new stories found nothing recent with a source. No new candidate.
+- 2026-12-27: volunteers released a 15 TB archive of 2b2t (July 2026). Follow-up to the Nocom film; the claim that Microsoft threatened to blacklist the server comes from commenters only, so find a primary source first. https://northeasttimes.com/2026/07/15/volunteers-archive-15-tb-of-minecraft-s-most-lawless-server/
