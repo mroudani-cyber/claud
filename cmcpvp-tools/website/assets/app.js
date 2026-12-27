@@ -225,7 +225,7 @@ const podium = () => {
   tips($('#podium'));
 };
 $('#ladder').innerHTML = [...LADDER].reverse().map(t => `<i data-t="${t}" data-p="${points(t)}"></i>`).join('');
-const newsCard = n => `<article class="ncard"><div class="meta"><span class="chip ${n.type === 'Announcement' ? 'r' : ''}">${esc(n.type)}</span><span data-tip="${esc(n.date)}">${window.dayjs ? dayjs(n.date).fromNow() : n.date}</span></div><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p></article>`;
+const newsCard = n => `<article class="ncard${(n.title || '').length > 70 ? ' long' : ''}"><div class="meta"><span class="chip ${n.type === 'Announcement' ? 'r' : ''}">${esc(n.type)}</span><span data-tip="${esc(n.date)}">${window.dayjs ? dayjs(n.date).fromNow() : n.date}</span></div><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p></article>`;
 const allNews = [...(CM.news || []), ...D.news].sort((a, b) => String(b.date).localeCompare(String(a.date)));
 const news = allNews.length ? allNews : [{ date: D.updated || '', type: 'Update', title: 'News coming soon', body: 'Posts from the Discord appear here.' }];
 $('#newsSlides').innerHTML = news.slice(0, 9).map(newsCard).join('');

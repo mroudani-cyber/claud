@@ -3,7 +3,7 @@
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (still || !window.gsap || !window.ScrollTrigger) { window.MOTION = { scan() { } }; return; }
   gsap.registerPlugin(ScrollTrigger, SplitText);
-  const HEAD = '.page-head .h1, .sec-head .h2, .client .h2, .fin .mega', MEDIA = '.mapcard, .vidcard, .launcher', ROWS = '.podium, .stats, .steps, .kitgrid, .tierx, .rules, .srv, .teamgrid, .pings, .tools, .cols';
+  const HEAD = '.page-head .h1, .sec-head .h2, .client .h2', MEDIA = '.mapcard, .vidcard, .launcher', ROWS = '.podium, .stats, .steps, .kitgrid, .tierx, .rules, .srv, .teamgrid, .pings, .tools, .cols';
   const once = (el, vars, trig = el) => gsap.from(el, { ...vars, scrollTrigger: { trigger: trig, start: 'top 88%', once: true } });
   const scan = root => {
     if (!root) return;
@@ -15,7 +15,7 @@
       gsap.from(s.chars, { yPercent: i => 60 + (i % 3) * 35, opacity: 0, ease: 'power2.out', stagger: .03, scrollTrigger: t });
     }); });
     // two columns of cards travel at different speeds
-    root.querySelectorAll('.podium > *, .srv > *').forEach((c, i) => { if (c._p) return; c._p = 1; gsap.fromTo(c, { '--py': 34 + (i % 3) * 34 + 'px' }, { '--py': -(10 + (i % 3) * 14) + 'px', ease: 'none', scrollTrigger: { trigger: c.parentNode, start: 'top bottom', end: 'bottom top', scrub: .5 } }); });
+    root.querySelectorAll('.none').forEach((c, i) => { if (c._p) return; c._p = 1; gsap.fromTo(c, { '--py': 34 + (i % 3) * 34 + 'px' }, { '--py': -(10 + (i % 3) * 14) + 'px', ease: 'none', scrollTrigger: { trigger: c.parentNode, start: 'top bottom', end: 'bottom top', scrub: .5 } }); });
     root.querySelectorAll(MEDIA).forEach(m => { if (m._m) return; m._m = 1; once(m, { clipPath: 'inset(48% 0% 48% 0%)', duration: 1.15, ease: 'expo.out', clearProps: 'clipPath' }); });
     root.querySelectorAll(ROWS).forEach(r => { if (r._m || !r.children.length) return; r._m = 1; once([...r.children].slice(0, 12), { y: 46, opacity: 0, duration: .75, ease: 'expo.out', stagger: .06, clearProps: 'transform,opacity' }, r); });
     root.querySelectorAll('[data-par]').forEach(p => { if (p._m) return; p._m = 1; gsap.fromTo(p, { yPercent: -7 }, { yPercent: 7, ease: 'none', scrollTrigger: { trigger: p.parentNode, start: 'top bottom', end: 'bottom top', scrub: true } }); });

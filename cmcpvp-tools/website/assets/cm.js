@@ -31,7 +31,7 @@ window.CM = {
     { id: "sword", name: "Sword", tag: "Pure aim and spacing" },
     { id: "axe", name: "Axe", tag: "Shield breaks and timing" },
     { id: "mace", name: "Mace", tag: "Wind charges, smash hits" },
-    { id: "crystal", name: "Crystal", tag: "Fast, explosive, unforgiving" },
+    { id: "crystal", name: "Crystal", tag: "Fast, explosive, unforgiving", icon: "end_crystal" },
     { id: "uhc", name: "UHC", tag: "Rods, lava, golden apples" },
     { id: "pot", name: "Pot", tag: "Splash heals, long fights" },
     { id: "nethpot", name: "NethPot", tag: "Netherite and potions" },
@@ -45,8 +45,15 @@ window.CM = {
 };
 CM.roleKits = CM.kits;   // the kits that are roles in the Discord; CM.kits can be replaced by the server's own below
 CM.kits = [
-  { id: "shield", name: "Shield", tag: "Block, break, punish" }, ...CM.roleKits.filter((k) => k.id !== "sumo"), { id: "diasmp", name: "Diamond SMP", tag: "Diamond gear, survival fights" }
-];   // the ranked kits; every other kit is casual
+  ...CM.roleKits,
+  { id: "spear_mace", name: "Spear Mace", tag: "Reach first, then the drop", icon: "netherite_spear" }, { id: "diasmp", name: "Diamond SMP", tag: "Diamond gear, survival fights" },
+  { id: "smp", name: "SMP", tag: "Everything you'd bring in survival", icon: "ender_pearl" }, { id: "cart", name: "Cart", tag: "Minecarts full of TNT", icon: "tnt_minecart" },
+  { id: "creeper", name: "Creeper", tag: "Creeper eggs and good timing", icon: "creeper_head" }, { id: "bow", name: "Bow", tag: "Arrows only", icon: "bow" },
+  { id: "trident", name: "Trident", tag: "Throw, recall, repeat", icon: "trident" }, { id: "nodebuff", name: "NoDebuff", tag: "Pearls and healing pots", icon: "blaze_powder" },
+  { id: "boxing", name: "Boxing", tag: "First to a hundred hits", icon: "leather_chestplate" }, { id: "builduhc", name: "Build UHC", tag: "Blocks, lava, rods", icon: "lava_bucket" },
+  { id: "combo", name: "Combo", tag: "No hit delay", icon: "pufferfish" }, { id: "gapple", name: "Gapple", tag: "Golden apples and patience", icon: "enchanted_golden_apple" }
+];   // the ranked kits
+CM.casual = [{ id: "customsmp", name: "Custom SMP", tag: "Bring your own kit" }, { id: "shield", name: "Shield", tag: "Block, break, punish" }];   // casual only
 
 // The game server hosts this site: take what it is really running with.
 if (window.CM_LIVE) {
