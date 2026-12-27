@@ -89,7 +89,7 @@ def scene(t):
         for k,(n,m,i,s_) in enumerate(LEN): u=sm(q0[k],q0[k]+.5,t);ww=m*M;xx=lp(GX-.5-ww/2,GX+.5+ww/2,u);o.append(dict(k=f't{k}',x=xx,y=2.05-k*1.32-.25,z=0,w=ww,g=lp(.42,1.,u),sh=0))
     if t>d5-1.:
         for k in range(3):
-            xx=HX+(k-1)*4.15;tt=at('d5','three')-.05+.16*k;drop(o,t,at('d5','came')-.2+.12*k,f's{k}',xx,1.95,-.6,3.7,(-1.5,1.2,-1.)[k])
+            xx=HX+(k-1)*4.15;tt=at('d5','three')-.05+.16*k;drop(o,t,d5-.55+.12*k,f's{k}',xx,1.95,-.6,3.7,(-1.5,1.2,-1.)[k])
             if t>tt-.35:
                 a=eo(tt-.35,tt+.3,t);HIT=at('d5','Exactly');u=sm(tt,HIT,t);sec=lp(-(37+9*k),0,u*u)if t<HIT else 0
                 if t>=HIT: v=t-HIT;sec=-math.exp(-v*17)*math.sin(v*60)*.8
