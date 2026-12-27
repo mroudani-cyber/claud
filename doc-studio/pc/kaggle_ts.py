@@ -4,7 +4,8 @@ PIECES=[]
 T0=time.time();say=lambda *a:print(round(time.time()-T0),*a,flush=True);W=Path('/tmp/w');W.mkdir(exist_ok=True);OUT='/kaggle/working/film';os.makedirs(OUT,exist_ok=True)
 def sh(c,**k):
     p=s.run(c,shell=True,capture_output=True,text=True,**k);say('$',c[:90],p.returncode,(p.stdout+p.stderr)[-900:]);return p
-sh('nproc; free -g | sed -n 2p; pip install -q uv; uv venv -q --python 3.13 /tmp/v; uv pip install -q --python /tmp/v/bin/python moderngl==5.13.0 numpy==2.5.3 opencv-python-headless==5.1.0.95 pillow==13.0.0.post1 ; (apt-get update -qq; apt-get install -qq -y libegl1 libegl-mesa0 libgl1-mesa-dri libgl1 ffmpeg) >/dev/null 2>&1; ls /usr/share/glvnd/egl_vendor.d')
+sh('nproc; free -g | sed -n 2p; pip install -q uv; uv venv -q --python 3.13 /tmp/v; uv pip install -q --index-url https://pypi.org/simple --python /tmp/v/bin/python moderngl==5.13.0 numpy==2.5.3 opencv-python-headless==5.1.0.95 pillow==13.0.0 ; (apt-get update -qq; apt-get install -qq -y libegl1 libegl-mesa0 libgl1-mesa-dri libgl1 ffmpeg) >/dev/null 2>&1; ls /usr/share/glvnd/egl_vendor.d')
+sh('''/tmp/v/bin/python -c "import numpy,cv2,PIL,moderngl;print(moderngl.create_standalone_context(backend='egl').info['GL_RENDERER'])"''')
 F=glob.glob('/kaggle/input/**/ts.tgz',recursive=True)
 if F: tarfile.open(F[0]).extractall(W)
 else: D=glob.glob('/kaggle/input/**/doc-studio',recursive=True);sh(f'cp -r {D[0]} {W}/')
