@@ -99,7 +99,7 @@ def ex2(t,a,b):
         if t<wh: k=1-(1-min(1,max(0,(t-ar+.10)/.5)))**4;e,at=e0*(1-k)+e1*k,a0*(1-k)+a1*k;fv=34-2.*k
         elif t<that-.10: e,at,fv=e2+A([-.10,.10,0])*(t-wh),a2,33.
         else: e,at,fv=e3+A([0,.28,0])*(t-that),a3,36.
-        x=on(dict(eye=e,at=at,fov=fv),'50 HOURS',t,fifty-.05,10.4,0,.58,.27,fly=6.) if t>that else [];pu=1.;L=[dict(F.MOON,p=(30,74,28),at=(24.5,42,2),c=(4.8,6.6,9.6)),dict(p=(23.0,Y-8,6.),at=(24.6,Y-2,3.),c=(1.9,2.1,2.5),cone=(40,25),near=.5,far=30),dict(p=(26.05,ye-1.1,3.6),at=(26.05,ye,3.3),c=tuple(A((1.0,.5,2.0))*(1.1+.5*math.sin(t*5))),cone=(180,179),fall=1.3)]
+        x=on(dict(eye=e,at=at,fov=fv),'50 HOURS',t,fifty-.32,10.4,0,.58,.27,fly=6.) if t>that else [];pu=1.;L=[dict(F.MOON,p=(30,74,28),at=(24.5,42,2),c=(4.8,6.6,9.6)),dict(p=(23.0,Y-8,6.),at=(24.6,Y-2,3.),c=(1.9,2.1,2.5),cone=(40,25),near=.5,far=30),dict(p=(26.05,ye-1.1,3.6),at=(26.05,ye,3.3),c=tuple(A((1.0,.5,2.0))*(1.1+.5*math.sin(t*5))),cone=(180,179),fall=1.3)]
         return dict(N,eye=tuple(e+F.hand(t,5,.02)),at=tuple(at),fov=fv,static=['wood','fern'],actors=act,lights=L,extra=A(x,'f4').reshape(-1,10) if x else None,focus=float(np.linalg.norm(e-A(at))),ap=.03,rim=(.8,1.1,1.7),expo=1.5)
     n=3600000+int(max(0,round(t*24)/24-but)**1.6*9000);u=t-but;c=A([24.9,40,6.]);e=c+A([-.5+.2*u,-5.2+.55*u,0]);x=F.sign(c,.72 if F.S_.w>F.S_.h else .49,f'{n:,}',(1,0,0),TICK)
     return dict(DARK,eye=tuple(e+F.hand(t,6,.01)),at=tuple(c+A([0,0,.10])),fov=34,static=[],actors={},lights=[],extra=A(list(x)+list(F.halo(c,e,3.,A(TICK)*.05)),'f4'),focus=5.,ap=.02)
