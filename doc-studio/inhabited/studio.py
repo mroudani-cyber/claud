@@ -1,5 +1,5 @@
-"""the narrator at the table: four rooms to choose from.   studio.py OUTDIR"""
-import numpy as np,math,random,sys,time,gl,world as W,cast3d as C,pics;from PIL import Image
+"""the empty table with the microphone, and the room behind it"""
+import numpy as np,math,random,gl,world as W,cast3d as C,pics
 B=W.box;WOOD=(.75,.75,.75)
 def table():
     """table, broadcast microphone on its arm, a cup, papers"""
@@ -27,7 +27,7 @@ def room(k):
     if k=='map':
         for a in range(16):
             for z in range(7): v[a,1,z]=22 if a in(3,12) else 16
-        o.append(W.mesh(v,(-8,2.2,-.6)));x+=gl.quad((0,3.12,2.),(2.5,0,0),(0,0,1.36),(0,.24,1,.784),(.42,.46,.5,1),1);o.append(B((0,3.16,2.),(2.58,.03,1.44),(.02,.018,.016)));L.append(dict(p=(0,2.2,2.2),at=(0,3,2.),c=(.5,.6,.8),cone=(180,179),fall=.6));edge['c']=(5.,2.,1.4);q.update(rim=(.8,.3,.2))
+        o.append(W.mesh(v,(-8,2.2,-.6)));x+=gl.quad((0,3.12,2.),(2.5,0,0),(0,0,1.36),(0,.38,1,.924),(.42,.46,.5,1),1);o.append(B((0,3.16,2.),(2.58,.03,1.44),(.02,.018,.016)));L.append(dict(p=(0,2.2,2.2),at=(0,3,2.),c=(.5,.6,.8),cone=(180,179),fall=.6));edge['c']=(5.,2.,1.4);q.update(rim=(.8,.3,.2))
     if k=='window':
         for a in range(16):
             for z in range(7): v[a,1,z]=16 if not(4<=a<=11 and 2<=z<=5) else 0
@@ -39,18 +39,3 @@ def room(k):
         o.append(W.mesh(f,(-30,4,-3)));edge.update(p=(6,14,10),c=(3.6,5.2,8),cone=(20,14),fall=0,shaft=.55,near=3,far=40);q.update(sky=dict(top=(.006,.012,.03),hor=(.04,.07,.12),moon=(.35,1,.33),moonc=(.8,1,1.3),stars=.5),fogc=(.02,.034,.06),fog=(.03,1.7,0,1),dens=.013,rim=(.4,.65,1.1))
     if k=='black': edge.update(c=(6,6.6,8),shaft=.35,cone=(30,18));key.update(c=(2.7,2.25,1.8));q.update(amb=(.05,.055,.07),dens=.022,fogc=(0,0,0),rim=(.7,.85,1.2))
     return o,x,[key,edge]+L,q
-POSE=dict(pos=(0,.16,-.02),yaw=0.,head=(-.02,.0,0),ra=(.34,.10,.42,1.05),la=(.42,.06,.55,.95),rl=(1.4,.1,1.4),ll=(1.4,.1,1.4),look=(0,.1),brow=.15,lean=.06)
-def scene(k,q,pose=POSE,eye=(-.34,-2.85,1.62),at=(.10,0,1.45),fov=30,**u): o,x,L,z=q;return dict(eye=eye,at=at,fov=fov,static=['room_'+k,'table'],actors=dict(host=pose),lights=L,extra=x,focus=2.95,**{**z,**u})
-def lens(sc,n,ap,i0=0):
-    S=[]
-    for i in range(n): a=i*2.39996+i0;q=ap*((i+.5)/n)**.5;S.append(dict(sc,lens=(q*math.cos(a),q*math.sin(a)),jx=(i*.618034)%1-.5,jy=(i*.414214)%1-.5,jit=i*.37))
-    return S
-if __name__=='__main__':
-    s=gl.Stage(1280,720);R={}
-    for k in('library','map','window','black'):
-        R[k]=room(k);o=R[k][0]
-        if o: s.static('room_'+k,np.concatenate(o))
-        else: s.static('room_'+k,B((0,5,-30),(.1,.1,.1),(0,0,0)))
-    s.static('table',np.concatenate(table()));s.blocks();s.actor(C.Actor('host'));s.ax[0]=s.pic(pics.chart(),True)
-    for n,k in enumerate(R):
-        t=time.time();x=s.expose(lens(scene(k,R[k],dict(POSE,mouth=.45,head=(-.02,(.12,-.1,.08,-.06)[n],0))),40,.05));Image.fromarray(gl.grade(x,seed=n,expo=1.15)).save(f'{sys.argv[1]}/room{n+1}_{k}.png');print(k,round(time.time()-t,1),flush=True)

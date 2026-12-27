@@ -5,30 +5,27 @@ def rx(a): c,s=math.cos(a),math.sin(a);return np.array([[1,0,0],[0,c,-s],[0,s,c]
 def ry(a): c,s=math.cos(a),math.sin(a);return np.array([[c,0,s],[0,1,0],[-s,0,c]])
 def rz(a): c,s=math.cos(a),math.sin(a);return np.array([[c,-s,0],[s,c,0],[0,0,1]])
 def skin(k):
-    r=np.random.default_rng(dict(eli=3,noah=8,it=5,host=12)[k]);S=np.zeros((64,64,4),np.uint8)
+    r=np.random.default_rng(dict(eli=3,noah=8,it=5)[k]);S=np.zeros((64,64,4),np.uint8)
     def f(x,y,w,h,c,n=9,g=0):                                                   # a patch with the small unevenness painted skins have
         c=np.array(c,float);a=c+r.normal(0,n,(h,w,1))+np.linspace(g,-g,h)[:,None,None];S[y:y+h,x:x+w,:3]=np.clip(a,0,255);S[y:y+h,x:x+w,3]=255
     def box(u,v,w,h,d,c,n=9,g=0): f(u,v+d,2*(w+d),h,c,n,g);f(u+d,v,2*w,d,c,n)
     if k=='it':
         for q in((0,0,8,8,8),(16,16,8,12,4),(40,16,4,12,4),(32,48,4,12,4),(0,16,4,12,4),(16,48,4,12,4)): box(*q,(13,14,18),2)
         return S
-    P=dict(eli=dict(sk=(226,178,142),hair=(92,58,34),top=(58,104,84),top2=(44,80,66),leg=(52,58,78),shoe=(206,204,198),in_=(214,210,200)),noah=dict(sk=(196,142,104),hair=(34,28,30),top=(176,112,44),top2=(136,82,30),leg=(46,42,44),shoe=(70,48,34),in_=(46,48,56)),host=dict(sk=(198,144,108),hair=(27,24,26),top=(47,64,88),top2=(38,53,75),leg=(34,35,42),shoe=(28,28,32),in_=(47,64,88)))[k];h=P['hair']
+    P=dict(eli=dict(sk=(226,178,142),hair=(92,58,34),top=(58,104,84),top2=(44,80,66),leg=(52,58,78),shoe=(206,204,198),in_=(214,210,200)),noah=dict(sk=(232,190,158),hair=(196,156,88),top=(176,112,44),top2=(136,82,30),leg=(46,42,44),shoe=(70,48,34),in_=(46,48,56)))[k];h=P['hair']
     box(0,0,8,8,8,P['sk'],4);f(0,8,32,2,h,8);f(8,0,8,8,h,9);f(0,8,8,5 if k=='eli' else 4,h,8);f(16,8,8,5 if k=='eli' else 4,h,8);f(24,8,8,7,h,8);f(8,8,8,1,h,8)
     for x,n in(((8,2),(9,1),(14,1),(15,3)) if k=='eli' else ((8,3),(12,1),(13,1),(15,2))): f(x,8,1,n,h,7)
     box(16,16,8,12,4,P['top'],7,8);f(20,20,8,12,P['top'],7,8);f(23,20,2,3,P['in_'],4);f(16,30,24,2,P['top2'],6)
     if k=='eli': f(21,21,1,4,(226,222,212),4);f(26,21,1,4,(226,222,212),4);f(22,26,4,3,P['top2'],5)
-    elif k=='host':
-        f(16,20,24,2,(56,75,101),4)                                                   # the rolled collar and the knitted ribs
-        for x in range(16,40,2): f(x,22,1,9,P['top2'],4)
     else: f(23,20,2,12,P['in_'],5);f(22,20,1,12,P['top2'],5);f(25,20,1,12,P['top2'],5)
     for u,v in((40,16),(32,48)): box(u,v,4,12,4,P['top'],7,8);f(u,v+4+9,16,1,P['top2'],5);f(u,v+4+10,16,2,P['sk'],4);f(u+8,v,4,4,P['sk'],4)
     for u,v in((0,16),(16,48)): box(u,v,4,12,4,P['leg'],6,6);f(u,v+4+10,16,2,P['shoe'],5);f(u+8,v,4,4,P['shoe'],5)
     # second layer: hair with volume; a hood lying on the back
     box(32,0,8,8,8,(0,0,0));S[0:16,32:64,3]=0;f(40,0,8,8,h,10);f(32,8,8,4,h,9);f(48,8,8,4,h,9);f(56,8,8,6,h,9);f(40,8,8,1,h,9)
-    for x,n in(((40,3),(41,2),(42,2),(46,2),(47,4)) if k=='eli' else ((40,3),(41,2),(42,1),(45,2),(46,2),(47,4)) if k=='host' else ((40,2),(43,2),(44,2),(45,2),(47,3))): f(x,8,1,n,h,8)
+    for x,n in(((40,3),(41,2),(42,2),(46,2),(47,4)) if k=='eli' else ((40,2),(43,2),(44,2),(45,2),(47,3))): f(x,8,1,n,h,8)
     if k=='eli': f(32,36,8,3,P['top2'],6)
     return S
-SK=dict(eli=(226,178,142),noah=(196,142,104),host=(198,144,108),it=(13,14,18));HR=dict(eli=(70,44,26),noah=(26,21,22),host=(20,18,20),it=(13,14,18));IR=dict(eli=(70,128,96),noah=(96,62,34),host=(74,44,28),it=(255,255,255))
+SK=dict(eli=(226,178,142),noah=(232,190,158),it=(13,14,18));HR=dict(eli=(70,44,26),noah=(128,94,48),it=(13,14,18));IR=dict(eli=(70,128,96),noah=(74,110,158),it=(255,255,255))
 def face(k,S,look=(0,0),lid=0.,brow=0.,tilt=0.,mouth=0.,wide=0.,glow=0.,z=20):
     """the front of the head, z dots to a skin pixel; the last channel is light of its own"""
     f=np.repeat(np.repeat(S[8:16,8:16],z,0),z,1).copy();f[...,3]=0;i=Image.fromarray(f);d=ImageDraw.Draw(i);sk=tuple(int(v) for v in S[13,11,:3]);R=lambda x0,y0,x1,y1,c:d.rectangle((round(x0*z),round(y0*z),round(x1*z)-1,round(y1*z)-1),fill=(*c,0)) if x1*z-x0*z>=1 and y1*z-y0*z>=1 else None
