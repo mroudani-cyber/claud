@@ -5,6 +5,15 @@ def rx(a): c,s=math.cos(a),math.sin(a);return np.array([[1,0,0],[0,c,-s],[0,s,c]
 def ry(a): c,s=math.cos(a),math.sin(a);return np.array([[c,0,s],[0,1,0],[-s,0,c]])
 def rz(a): c,s=math.cos(a),math.sin(a);return np.array([[c,-s,0],[s,c,0],[0,0,1]])
 def skin(k):
+    if k[0]=='z':
+        from pics import MC
+        S=np.asarray(Image.open(MC/'entity/zombie/zombie.png').convert('RGBA')).copy();S[48:64,32:48]=S[16:32,40:56];S[48:64,16:32]=S[16:32,0:16];S[0:16,32:64]=0;S[32:48]=0;S[48:64,0:16]=0;S[48:64,48:64]=0
+        if k[1] in 'ie':                                                        # iron over it, in the second layer
+            q=np.random.default_rng(ord(k[-1]));c=(128,132,142) if k[1]=='i' else (112,84,176)
+            def f(x,y,w,h,d=0): S[y:y+h,x:x+w,:3]=np.clip(np.array(c)-d+q.normal(0,5,(h,w,1))+np.linspace(10,-16,h)[:,None,None],0,255);S[y:y+h,x:x+w,3]=255
+            f(40,0,8,8);f(32,8,32,5);f(40,12,8,1,40);f(43,9,2,4,18);f(32,13,8,2,30);f(48,13,16,2,30)
+            f(16,32,24,4);f(16,36,24,10);f(20,36,8,1,60);f(23,37,2,9,14);f(16,45,24,1,50);f(20,40,8,1,24);f(20,43,8,1,24);f(20,37,1,8,34);f(27,37,1,8,34);f(40,8,8,1,-26);f(40,11,8,1,34);f(32,12,8,1,34);f(48,12,16,1,34);f(40,32,16,16);f(40,41,16,1,40);S[42:48,40:56]=0;f(48,48,16,10);f(48,57,16,1,40)
+        return S
     r=np.random.default_rng(dict(eli=3,noah=8,it=5)[k]);S=np.zeros((64,64,4),np.uint8)
     def f(x,y,w,h,c,n=9,g=0):                                                   # a patch with the small unevenness painted skins have
         c=np.array(c,float);a=c+r.normal(0,n,(h,w,1))+np.linspace(g,-g,h)[:,None,None];S[y:y+h,x:x+w,:3]=np.clip(a,0,255);S[y:y+h,x:x+w,3]=255
@@ -29,6 +38,7 @@ SK=dict(eli=(226,178,142),noah=(232,190,158),it=(13,14,18));HR=dict(eli=(70,44,2
 def face(k,S,look=(0,0),lid=0.,brow=0.,tilt=0.,mouth=0.,wide=0.,glow=0.,z=20):
     """the front of the head, z dots to a skin pixel; the last channel is light of its own"""
     f=np.repeat(np.repeat(S[8:16,8:16],z,0),z,1).copy();f[...,3]=0;i=Image.fromarray(f);d=ImageDraw.Draw(i);sk=tuple(int(v) for v in S[13,11,:3]);R=lambda x0,y0,x1,y1,c:d.rectangle((round(x0*z),round(y0*z),round(x1*z)-1,round(y1*z)-1),fill=(*c,0)) if x1*z-x0*z>=1 and y1*z-y0*z>=1 else None
+    if k[0]=='z': return np.asarray(i)
     if k=='it':
         o=(1-lid)
         for x in(1,5): 
@@ -39,7 +49,7 @@ def face(k,S,look=(0,0),lid=0.,brow=0.,tilt=0.,mouth=0.,wide=0.,glow=0.,z=20):
         l=1.6*lid
         if lid>.02: R(x,4,x+2,4+l,tuple(int(v*.88) for v in sk));R(x,4+l-.14,x+2,4+l,tuple(int(v*.42) for v in sk))
         y=3.15-.55*brow;t=tilt*sd;d.polygon([((x-.15)*z,(y+t*.45)*z),((x+2.15)*z,(y-t*.45)*z),((x+2.15)*z,(y-t*.45+.55)*z),((x-.15)*z,(y+t*.45+.55)*z)],fill=(*HR[k],0))
-    w=1.15+.35*wide-.25*mouth;h=.16+1.05*mouth;R(4-w,6.55,4+w,6.55+h,(58,22,22))
+    w=1.15+.45*wide-.20*mouth;h=.16+1.05*mouth;R(4-w,6.55,4+w,6.55+h,(58,22,22))
     if mouth>.25: R(4-w*.8,6.55,4+w*.8,6.55+.2,(232,226,216))
     if mouth>.45: R(4-w*.6,6.55+h-.28,4+w*.6,6.55+h,(168,72,68))
     R(4-w,6.55+h,4+w,6.55+h+.12,tuple(int(v*.80) for v in sk));return np.asarray(i)

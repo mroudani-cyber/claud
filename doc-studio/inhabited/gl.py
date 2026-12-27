@@ -26,8 +26,8 @@ vec3 k=b*e+rim*pow(1.-max(0.,dot(n,v)),3.)*b;if(K>.5)k+=b*a.a*glow;float r=lengt
 EV="""#version 330
 in vec3 p;in vec2 t;in vec4 c;in float l;uniform mat4 VP;out vec2 T;out vec4 C;out vec3 P;flat out int L;void main(){P=p;T=t;C=c;L=int(l+.5);gl_Position=VP*vec4(p,1);}"""
 EF="""#version 330
-in vec2 T;in vec4 C;in vec3 P;flat in int L;uniform sampler2D a0,a1;uniform vec3 eye;uniform vec4 fog;layout(location=0)out vec4 o;layout(location=1)out float z;
-void main(){vec4 a=L==0?vec4(1):L==1?texture(a0,T):L==2?texture(a1,T):vec4(1,1,1,exp(-dot(T-.5,T-.5)*22.)-.004);float q=a.a*C.a;if(q<.004)discard;float r=length(P-eye),f=exp(-pow(r*fog.x,fog.y));o=vec4(pow(a.rgb,vec3(2.2))*C.rgb*f,q);z=r;}"""
+in vec2 T;in vec4 C;in vec3 P;flat in int L;uniform sampler2D a0,a1,a2;uniform vec3 eye;uniform vec4 fog;layout(location=0)out vec4 o;layout(location=1)out float z;
+void main(){vec4 a=L==0?vec4(1):L==1?texture(a0,T):L==2?texture(a1,T):L==4?texture(a2,T):vec4(1,1,1,exp(-dot(T-.5,T-.5)*22.)-.004);float q=a.a*C.a;if(q<.004)discard;float r=length(P-eye),f=exp(-pow(r*fog.x,fog.y));o=vec4(pow(a.rgb,vec3(2.2))*C.rgb*f,q);z=r;}"""
 SV="""#version 330
 in vec3 p;in vec2 t;in float l;uniform mat4 VP;uniform vec3 off;out vec2 T;out float L;void main(){T=t;L=l;gl_Position=VP*vec4(p+off,1);}"""
 SF="""#version 330
@@ -50,7 +50,7 @@ class Stage:
         c=s.c=moderngl.create_standalone_context(backend='egl');s.w,s.h=w,h;s.quad=c.buffer(np.array([-1,-1,1,-1,-1,1,1,1],'f4').tobytes());P=lambda v,f:c.program(vertex_shader=v,fragment_shader=f)
         s.p=dict(w=P(VS,FS),a=P(AV,AF),e=P(EV,EF),s=P(SV,SF),k=P(QV,KF),v=P(QV,VF),d=P(QV,AD),c=P(QV,'#version 330\nin vec2 U;uniform sampler2D a;void main(){gl_FragDepth=texture(a,U).r;}'));s.q={k:c.vertex_array(s.p[k],[(s.quad,'2f','p')]) for k in 'kvdc'}
         T=lambda q,n,t='f2':c.texture(q,n,dtype=t);s.col,s.dep=T((w,h),4),T((w,h),1);s.fb=c.framebuffer([s.col,s.dep],c.depth_renderbuffer((w,h)));s.vt=T((w//4,h//4),4);s.vf=c.framebuffer([s.vt]);s.at=T((w,h),4,'f4');s.adt=T((w,h),1,'f4');s.af=c.framebuffer([s.at])
-        s.sm=[];[s.sm.append(c.depth_texture((q,q))) for q in(2048,2048,1024)];[(setattr(t,'compare_func','<='),setattr(t,'filter',(moderngl.LINEAR,)*2)) for t in s.sm];s.sf=[c.framebuffer(depth_attachment=t) for t in s.sm];s.keep=[];[s.keep.append([q:=c.depth_texture(t.size),c.framebuffer(depth_attachment=q),None]) for t in s.sm];[(setattr(k[0],'compare_func',''),setattr(k[0],'filter',(moderngl.NEAREST,)*2)) for k in s.keep];s.act={};s.stat={};s.ax=[s.pic(np.zeros((2,2,4),'u1')) for _ in(0,1)]
+        s.sm=[];[s.sm.append(c.depth_texture((q,q))) for q in(2048,2048,1024)];[(setattr(t,'compare_func','<='),setattr(t,'filter',(moderngl.LINEAR,)*2)) for t in s.sm];s.sf=[c.framebuffer(depth_attachment=t) for t in s.sm];s.keep=[];[s.keep.append([q:=c.depth_texture(t.size),c.framebuffer(depth_attachment=q),None]) for t in s.sm];[(setattr(k[0],'compare_func',''),setattr(k[0],'filter',(moderngl.NEAREST,)*2)) for k in s.keep];s.act={};s.stat={};s.ax=[s.pic(np.zeros((2,2,4),'u1')) for _ in(0,1,2)]
     def pic(s,a,near=False): t=s.c.texture((a.shape[1],a.shape[0]),4,np.ascontiguousarray(a).tobytes());t.build_mipmaps();t.filter=(moderngl.LINEAR_MIPMAP_LINEAR,moderngl.NEAREST if near else moderngl.LINEAR);t.anisotropy=8;t.repeat_x=t.repeat_y=False;return t
     def blocks(s):
         a=np.stack(W.TEX);s.arr=s.c.texture_array((16,16,len(a)),4,a.tobytes());s.arr.build_mipmaps();s.arr.filter=(moderngl.LINEAR_MIPMAP_LINEAR,moderngl.NEAREST);s.arr.anisotropy=8
@@ -102,7 +102,7 @@ class Stage:
         s.fb.use();c.enable(moderngl.BLEND);c.blend_func=(moderngl.ONE,moderngl.ONE);s.fb.color_mask=((True,)*4,(False,)*4);s.vt.use(1);s.p['d']['a'].value=1;s.p['d']['k'].value=1.;s.q['d'].render(moderngl.TRIANGLE_STRIP)
         x=sc.get('extra')
         if x is not None and len(x):                                              # signs, numbers, sparks: they bring their own light
-            c.enable(moderngl.DEPTH_TEST);s.fb.depth_mask=False;c.blend_func=(moderngl.SRC_ALPHA,moderngl.ONE if sc.get('add',True) else moderngl.ONE_MINUS_SRC_ALPHA);p=s.p['e'];s.put(p,**U);s.ax[0].use(1);s.ax[1].use(2);p['a0'].value=1;p['a1'].value=2;b=c.buffer(np.asarray(x,'f4').tobytes());v=c.vertex_array(p,[(b,'3f 2f 4f 1f','p','t','c','l')]);v.render(vertices=len(x));v.release();b.release();s.fb.depth_mask=True
+            c.enable(moderngl.DEPTH_TEST);s.fb.depth_mask=False;c.blend_func=(moderngl.SRC_ALPHA,moderngl.ONE if sc.get('add',True) else moderngl.ONE_MINUS_SRC_ALPHA);p=s.p['e'];s.put(p,**U);s.ax[0].use(1);s.ax[1].use(2);s.ax[2].use(3);p['a0'].value=1;p['a1'].value=2;p['a2'].value=3;b=c.buffer(np.asarray(x,'f4').tobytes());v=c.vertex_array(p,[(b,'3f 2f 4f 1f','p','t','c','l')]);v.render(vertices=len(x));v.release();b.release();s.fb.depth_mask=True
         s.fb.color_mask=((True,)*4,)*2;c.disable(moderngl.BLEND)
     def expose(s,S,cocs=None):
         """many exposures → one picture in linear light"""

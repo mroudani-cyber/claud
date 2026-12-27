@@ -26,3 +26,22 @@ def sign(t,z=8):
     for ch in t:
         k=ord(ch);g=_F[(k//16)*8:(k//16)*8+8,(k%16)*8:(k%16)*8+8];x=np.where(g.any(0))[0];o.append(np.zeros((8,4),bool) if not len(x) else np.pad(g[:,:x[-1]+1],((0,0),(0,1))))
     a=np.concatenate(o,1);a=np.repeat(np.repeat(a,z,0),z,1);r=np.full((*a.shape,4),255,'u1');r[...,3]=a*255;return r
+FT=Path(__file__).resolve().parent.parent/'intro/assets/fonts'
+def words(W,size=200,w=4096):
+    """a sheet with the big words: → picture, {word: [(u0,v0,u1,v1,middle,width) of every letter, in heights of a capital]}"""
+    from PIL import ImageFont
+    f=ImageFont.truetype(str(FT/'anton-400.ttf'),size);cap=f.getbbox('H');ch=cap[3]-cap[1];row=int(ch*1.6);n=[];rows=[];x=y=0;pos={}
+    for t in W:
+        l=int(f.getlength(t)*1.02)+ch
+        if x+l>w: x=0;y+=row
+        pos[t]=(x,y);x+=l
+    H=y+row;i=Image.new('L',(w,H));d=ImageDraw.Draw(i);G={}
+    for t,(x,y) in pos.items():
+        tot=f.getlength(t)+(len(t)-1)*size*.02;g=[];q=0.
+        for c in t:
+            a=f.getlength(c)
+            if c!=' ':
+                b=f.getbbox(c);X=x+8+q;d.text((X,y+row*.1-cap[1]),c,font=f,fill=255);p=5;g.append(((X+b[0]-p)/w,y/H,(X+b[2]+p)/w,(y+row)/H,(q+(b[0]+b[2])/2-tot/2)/ch,(b[2]-b[0]+2*p)/ch))
+            q+=a+size*.02
+        G[t]=(g,row/ch,tot/ch)
+    r=np.full((H,w,4),255,'u1');r[...,3]=np.asarray(i);return r,G

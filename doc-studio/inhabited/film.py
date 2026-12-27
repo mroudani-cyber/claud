@@ -1,7 +1,7 @@
 """the opening.   film.py still T… | sheet FROM TO STEP OUT | part I N   (24 pictures a second)"""
 import numpy as np,math,random,sys,os,json,time,subprocess as sp,gl,world as W,cast3d as C,studio as Z,pics;from pathlib import Path;from PIL import Image
-from mix import FPS,HIT,END
-H=Path(__file__).resolve().parent;T=json.load(open(H/'out/times.json'));A_=np.load(H/'out/talk.npz');A=np.array
+from mix import FPS
+H=Path(__file__).resolve().parent;J=json.load(open(H/'out/times.json'));HIT,END,Tn,Wd=J['HIT'],J['END'],J['T'],J['W'];T=dict(n3=(14.72,22.357));A_=np.load(H/'out/talk.npz');A=np.array
 sm=lambda x:(lambda x:x*x*(3-2*x))(min(1.,max(0.,x)));sg=lambda t,a,b:sm((t-a)/(b-a));lp=lambda a,b,k:A(a,float)*(1-k)+A(b,float)*k
 def K(t,P):
     """a smooth way through keys (time, value…); rests at both ends"""
@@ -13,10 +13,17 @@ def K(t,P):
         if j in(0,len(ts)-1): return V[0]*0
         a,b=(V[j]-V[j-1])/(ts[j]-ts[j-1]),(V[j+1]-V[j])/(ts[j+1]-ts[j]);return np.where(a*b>0,2*a*b/np.where(np.abs(a+b)<1e-9,1,a+b),0)
     return V[i]*(2*u**3-3*u*u+1)+h*m(i)*(u**3-2*u*u+u)+V[i+1]*(3*u*u-2*u**3)+h*m(i+1)*(u**3-u*u)
+_a=lambda i:next(w[1] for w in Wd['pa'] if w[0].lower().startswith('every'))
+_N=[(-6.,-6.),(0,0),(_a(0),6.62),(Tn['pb'][0],14.72),(Tn['pb'][1],22.357),(Tn['e1'][0],22.95),(Tn['e1'][1],25.296),(Tn['o1'][0],25.5),(Tn['o1'][1],26.46),(Tn['e2'][0],26.75),(Tn['e2'][1],31.233),(Tn['o2'][0],31.45),(Tn['o2'][1],34.808),(Tn['pc'][0],35.05),(Tn['pc'][1],36.867),(Tn['w1'][0],37.25),(Tn['w1'][1],40.317),(HIT,40.95),(HIT+6,47.)]
+def old(t): return float(K(t,[(a,(b,)) for a,b in _N])[0])                      # the moves were drawn for the first voice; this carries them over to the new one
+def new(o): return _bis(o,-1.,HIT+3)
+def _bis(o,a,b):
+    for _ in range(40): m=(a+b)/2;a,b=(m,b) if old(m)<o else (a,m)
+    return (a+b)/2
 def hand(t,s,a): return a*A([sum(math.sin(t*f+s*7+k*2.1+c)/f for c,f in enumerate((1.1,1.9,3.1))) for k in range(3)])
 def talk(w,t):
     if w not in A_: return 0.,0.
-    q=A_[w];x=t*FPS*4;i=int(x);return tuple((q[i]*(1-x+i)+q[min(i+1,len(q)-1)]*(x-i)).tolist()) if 0<=i<len(q) else (0.,0.)
+    q=A_[w];x=getattr(S_,'now',t)*FPS*4;i=int(x);return tuple((q[i]*(1-x+i)+q[min(i+1,len(q)-1)]*(x-i)).tolist()) if 0<=i<len(q) else (0.,0.)
 def lid(t,B):
     v=0.
     for b in B: d=t-b;v=max(v,sm((d+.09)/.09) if d<0 else 1-sm((d-.03)/.15)) if -.09<d<.18 else v
@@ -109,9 +116,34 @@ def trunk(sc,k):
     """a tree close to the lens goes by, from right to left; k 0…1, .5: everything behind it"""
     _,r,u,f=gl.look(sc['eye'],sc['at']);f=A([f[0],f[1],0]);f/=np.linalg.norm(f);p=A(sc['eye'],float)+f*1.12+r*((.5-k)*3.6);sc['static']=sc['static']+['trunk'];sc['off']=dict(sc.get('off',{}),trunk=(p[0],p[1],2));return sc
 WIPE=(17.62,.36);DIVE=6.40;IN=14.62
-SHOTS=[(0,DIVE,'desk'),(DIVE,IN,'land'),(IN,WIPE[0],'behind'),(WIPE[0],20.62,'front'),(20.62,22.86,'over'),(22.86,25.42,'eli'),(25.42,26.62,'noah'),(26.62,31.34,'eli2'),(31.34,34.98,'noah2'),(34.98,36.95,'num'),(36.95,HIT,'two'),(HIT,END+1,'title')]
+SHOTS=[(0,DIVE,'desk'),(DIVE,IN,'land'),(IN,WIPE[0],'behind'),(WIPE[0],20.62,'front'),(20.62,22.86,'over'),(22.86,25.42,'eli'),(25.42,26.62,'noah'),(26.62,31.34,'eli2'),(31.34,34.98,'noah2'),(34.98,36.95,'num'),(36.95,40.95,'two')]
+OPEN=HIT-.50;PD,PE,PF=Tn['pd'][0]-.35,Tn['pe'][0]-.22,Tn['pf'][0]-.22
+CUTS=[(new(a) if a else -1.,min(new(b),OPEN),k) for a,b,k in SHOTS]+[(OPEN,PD,'title'),(PD,PE,'ex1'),(PE,PF,'ex2'),(PF,END+1,'ex3')];CUTS[10]=(CUTS[10][0],OPEN,'two');AT={k:a for a,b,k in CUTS}
+import explain as X_
+TURN=[(AT['eli'],1),(AT['noah'],1),(AT['eli2'],-1),(AT['noah2'],1)];PUNCH=[AT['over'],AT['num'],AT['two'],PE,PF]
+WIDE={};WK=[1.]                                                                # upright pictures see more above and below: shot → how much
 def scene(t,force=None):
-    k=force or next(n for a,b,n in SHOTS if a<=t<b);s=S_
+    k=force or next(n for a,b,n in CUTS if a<=t<b);s=S_;X_.F=sys.modules[__name__];s.now=t;WK[0]=WIDE.get(k,1.)*(1.36 if WIDE and k=='ex2' and t>=next(w[1] for w in Wd['pe'] if w[0].lower().startswith('but'))-.08 else 1)
+    if k in('ex1','ex2','ex3'): sc=getattr(X_,k)(t,dict(ex1=PD,ex2=PE,ex3=PF)[k],dict(ex1=PE,ex2=PF,ex3=END)[k])
+    elif k=='title': sc=draw(t,k)
+    else: o=old(t);s.ft=o;sc=draw(o,k);depth(t,k,sc)
+    sc['fov']=2*math.degrees(math.atan(math.tan(math.radians(sc['fov'])/2)*WK[0]))
+    for c in PUNCH:
+        if 0<=t-c<.7: sc['fov']*=1+.16*math.exp(-(t-c)*8)
+    return X_.whip(t,sc,TURN+([(X_.t_('pe','enchanted')-.42,1)] if k=='ex2' else []))
+def depth(t,k,sc):
+    """words standing in the wood behind the people, and the two zooms"""
+    e,a=A(sc['eye'],float),A(sc['at'],float);x=[]
+    if k in('front','behind'):
+        w=X_.t_('pb','forty') if any(q[0].lower().startswith('forty') for q in Wd['pb']) else next(q[1] for q in Wd['pb'] if q[0][0] in '4')
+        if k=='front': y=sc['actors']['eli']['pos'][1];sc['at']=tuple(a+A([0,0,.34]));x=X_.on(sc,'40,000 BLOCKS',t,max(w,AT['front']+.12),y+1.9-e[1],0,.62,.21,.86,fly=5.)
+    if k=='eli2':
+        w=next(q[1] for q in Wd['e2'] if q[0].lower()[:3] in('ele','11'));z=1-(1-min(1,max(0,(t-w+.05)/.22)))**3;sc['fov']*=1-.17*z-.02*max(0,t-w);_,r,u,f=gl.look(e,a);l=float(np.linalg.norm(a-e));sc['at']=tuple(a-r*.30*z*l*math.tan(math.radians(sc['fov'])/2)*S_.w/S_.h);R_=(2.0,.34,.2);x=X_.on(sc,'11',t,w-.04,8.,-.62,.56,.32,fly=3.5,col=R_)+X_.on(sc,'YEARS',t,w+.16,8.,-.62,.10,.20,fly=3.5,col=R_)
+    if k=='noah2':
+        w=next(q[1] for q in Wd['o2'] if q[0].lower()[:3] in('nin','9')or q[0][0]=='9');z=sm((t-w+.25)/1.5);_,r,u,f=gl.look(e,a);l=float(np.linalg.norm(a-e));g=1+.95*z;e=a-f*l*g;sc['eye']=tuple(e);sc['fov']=2*math.degrees(math.atan(math.tan(math.radians(sc['fov'])/2)/g));sc['focus']=sc['focus']+l*(g-1);sc['at']=tuple(a+u*.30*z*l*g*math.tan(math.radians(sc['fov'])/2));x=X_.on(sc,'9 YEARS OLD',t,w-.04,l*g+5.4,0,.56,.24,fly=3.)
+    if x: sc['extra']=np.concatenate([np.asarray(sc['extra'],'f4').reshape(-1,10),np.array(x,'f4')])
+def draw(t,k):
+    s=S_
     if k=='desk':
         # nobody here: close along the wall, then back, then along the trail on the wall, square after square, into the last one
         P=lambda a,b: A([-2.5+5*(a+.5)/12,3.10,3.36-((b+.5)/12-.38)*5]);c=P(*CH);X0,Z0=c[0],c[2]
@@ -153,8 +185,8 @@ def scene(t,force=None):
         if kk<1: trunk(b,kk)
         return b
     if k=='title':
-        q=t-HIT;v=K(q,[(0,0),(.5,.55),(5.5,2.6)]);e=A([24.9,29.3-v,2.55]);a=A([24.9,40,4.72+.0*v]);f=1.+1.6*math.exp(-q*7);fl=1. if q>.42 else (1.,1.,.25,.9,.45,1.,.7,1.,1.,1.,1.)[min(10,int(q*FPS))];cu=1 if q<4.55 else max(0,1-(q-4.55)/.12);I=f*fl*cu
-        x=[];w=S_.sg(0,'INHABITED TIME');h=2.0*(1+.07*math.exp(-q*6));c=A([24.9,43.5,8.05]);x+=gl.quad(c,(h*w/2,0,0),(0,0,h/2),col=(3.1*I,2.75*I,2.3*I,1),l=1);b.update(eye=tuple(e+hand(t,6,.012)+A([.10,0,.05])*math.exp(-q*5)*math.sin(q*70)),at=tuple(a),fov=44,static=['wood2','fern'],actors=dict(it=it(t,37.4,24.9,1.0*max(.0,cu if q<4.8 else max(0,1-(q-5.1)/.1)))),extra=np.array(x,'f4'),lights=[dict(p=(24.9,45.5,9.2),at=(24.9,30,1.5),c=(3.6*I,3.0*I,2.4*I),cone=(62,34),near=1.5,far=60,shaft=.045,fall=.006),dict(MOON,c=tuple(A(MOON['c'])*.35*max(cu,.25)))],focus=9.5,ap=.03,rim=tuple(A((1.6,1.35,1.1))*I),amb=tuple(A(NIGHT['amb'])*max(.25,cu)),fogc=tuple(A(NIGHT['fogc'])*max(.3,cu)),expo=1.25);return b
+        q=t-HIT;aw=PD-HIT-1.05;v=K(q,[(-.6,0),(0,.1),(.6,.7),(aw,2.2),(aw+1.05,17.5)]);zz=K(q,[(-.6,0),(aw,.15),(aw+1.05,5.3)]);e=A([24.9,29.3+v,2.55+zz]);a=A([24.9,44+v*1.2,4.72+zz*.75]);f=1.+1.9*math.exp(-max(0,q)*7)*(q>=0);on=1. if q>=0 else .16;cu=1-sm((q-aw-.62)/.40);I=f*on*cu
+        x=X_.title(t,(24.9,43.5,7.9),1.72,HIT,HIT+aw+.10,max(I,.5*cu));b.update(eye=tuple(e+hand(t,6,.012)+A([.10,0,.05])*(math.exp(-q*5)*math.sin(q*70) if q>=0 else 0)),at=tuple(a),fov=44+6*math.exp(-max(0,q)*6)*(q>=0),static=['wood2','fern'],actors=dict(it=it(t,37.4,24.9,cu)) if q>=0 and q<aw+.35 else {},extra=np.array(x,'f4').reshape(-1,10),lights=[dict(p=(24.9,45.5,9.2),at=(24.9,30,1.5),c=(3.6*I,3.0*I,2.4*I),cone=(62,34),near=1.5,far=60,shaft=.045,fall=.006),dict(MOON,c=tuple(A(MOON['c'])*.35*cu*on))],focus=9.5+4*max(0,1-abs(q)),ap=.03,rim=tuple(A((1.6,1.35,1.1))*I),amb=tuple(A(NIGHT['amb'])*cu*on),fogc=tuple(A(NIGHT['fogc'])*cu*on),expo=1.25);b['sky']={k_:tuple(A(v_)*cu*on) if k_!='stars' and k_!='moon' else (v_*cu*on if k_=='stars' else v_) for k_,v_ in b['sky'].items()};return b
     n,col=number(t);RIM=dict(MOON);fill=lambda x,c=1.:dict(p=(x,30.6,3.0),at=(x,34.2,3.4),c=(.42*c,.5*c,.68*c),cone=(50,30))
     if k=='over': b.update(eye=tuple(A([25.35-.14*(t-20.6),38.1-.24*(t-20.6),3.72])+hand(t,5,.015)),at=(24.95,31.4,4.06),fov=35,actors=o,lights=[dict(MOON,p=(30,8,28),at=(24.5,36,2)),nlamp(t),ll],focus=6.6,sky=dict(NIGHT['sky'],moon=(.22,-.93,.44)));b['extra']=np.array(sign(NP,.34,n,(-1,0,0),col)+lampglow(L)+halo(NP,b['eye'],1.5,A(col)*.10),'f4');return b
     if k in('eli','eli2'):
@@ -173,23 +205,25 @@ def setup(w,h):
             a=pics.sign(txt,16);s._sg[i]=(txt,a.shape[1]/a.shape[0]);s.ax[i]=s.pic(a)
         return s._sg[i][1]
     s.sg=sg_;s.room=Z.room('map');s.static('room_map',np.concatenate(s.room[0]));s.static('table',np.concatenate(Z.table()));land(s);wood(s)
-    s.blocks();s.chart=pics.chart();[s.actor(C.Actor(k)) for k in('eli','noah','it')];return s
+    s.blocks();s.chart=pics.chart();[s.actor(C.Actor(k)) for k in('eli','noah','it')];X_.F=sys.modules[__name__];X_.build(s);return s
 def frame(t,n):
-    s=S_;s.ft=t;X=[];tr=[];S0={}
-    if DIVE-.0<=t<DIVE+.30: tr=[('desk',1-(t-DIVE)/.30)]
+    s=S_;X=[];tr=[];S0={};dv=AT['land']
+    if dv<=t<dv+.30: tr=[('desk',1-(t-dv)/.30)]
+    a0,cut=next((a,b) for a,b,_ in CUTS if a<=t<b)
+    if a0<HIT<cut: a0,cut=(a0,HIT) if t<HIT-1e-3 else (HIT,cut)
     for i in range(n):
         q=t+((i+.5)/n-.5)*.5/FPS;f=tr[0][0] if tr and (i*.618034)%1<tr[0][1] else None
-        cut=next((b for a,b,_ in SHOTS if a<=t<b),END);a0=next((a for a,b,_ in SHOTS if a<=t<b),0);q=min(max(q,a0),cut-1e-4);sc=scene(q,f);k_=f or 0
+        q=min(max(q,a0),cut-1e-4);sc=scene(q,f);k_=f or 0
         if k_ not in S0: S0[k_]=scene(min(max(t,a0),cut-1e-4),f)
         for l,m in zip(sc['lights'],S0[k_]['lights']): l['p'],l['at']=m['p'],m['at']                      # one shadow for the whole picture
         sc['soff']=S0[k_].get('off',{})
-        if 'static' in sc and 'room_map' in sc['static'] and s._sg.get(0,('',))[0]!='#': 
-            if 0 in s._sg: s.ax[0].release()
-            s.ax[0]=s.pic(s.chart);s._sg[0]=('#',1)
-        a=i*2.39996;r=sc['ap']*((((i*7)%n)+.5)/n)**.5;sc.update(lens=(r*math.cos(a),r*math.sin(a)),jx=(i*.618034)%1-.5,jy=(i*.414214)%1-.5,jit=i*.37);X.append(sc)
-        yield sc
+        if 'room_map' in sc['static']:
+            w=sc.get('chart','#')
+            if s._sg.get(0,('',))[0]!=w: s.ax[0].release();s.ax[0]=s.pic(s.chart2 if w=='##' else s.chart);s._sg[0]=(w,1)
+        a=i*2.39996;r=sc['ap']*((((i*7)%n)+.5)/n)**.5;sc.update(lens=(r*math.cos(a),r*math.sin(a)),jx=(i*.618034)%1-.5,jy=(i*.414214)%1-.5,jit=i*.37);yield sc
 def picture(t,n):
-    if WIPE[0]<t<HIT and next(k for a,b,k in SHOTS if a<=t<b) in('over','two','num'): n=int(n*1.6)
+    if next(k for a,b,k in CUTS if a<=t<b) in('over','two','num'): n=int(n*1.6)
+    if any(-.16<t-c<.22 for c,_ in TURN+[(X_.t_('pe','enchanted')-.42,1)]) or HIT-.5<t<HIT+.1 or PD-.6<t<PD: n=int(n*2.2)
     s=S_;c=s.c;import moderngl;s.af.clear();ex=1.;m=n
     for sc in frame(t,n):
         s.shot(sc);ex=sc['expo'];s.af.use();c.disable(moderngl.DEPTH_TEST);c.enable(moderngl.BLEND);c.blend_func=(moderngl.ONE,moderngl.ONE);s.col.use(1);s.p['d']['a'].value=1;s.p['d']['k'].value=1/m;s.q['d'].render(moderngl.TRIANGLE_STRIP);c.disable(moderngl.BLEND)
