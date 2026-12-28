@@ -17,7 +17,7 @@ if __name__=='__main__':
     S['y2010']=words('y2010','2010','anton-400',620,6);S['title']=words('title','THE ROOMS NOBODY BUILT','anton-400',420,4)
     K=(28,26,24)
     tag('built',[('THE ROOMS','oswald-600',92,60,92,K),('line',(60,160,1140,160),K,4),('BUILT BY','oswald-600',64,60,262,K),('line',(330,292,1140,292),K,4)],1200,360)
-    for n,t in(('chests','CHESTS'),('torches','TORCHES'),('house','HIS HOUSE')): f=F('oswald-600',150);w=int(f.getlength(t))+110;tag(n,[(t,'oswald-600',150,55,122,K)],w,240);S[n]=(w,240)
+    for n,t in(('chests','CHESTS'),('torches','TORCHES'),('house','HIS HOUSE'),('bridge','THE BRIDGE'),('hisworld','HIS WORLD'),('otherworld',"ANOTHER PLAYER'S WORLD")): f=F('oswald-600',150);w=int(f.getlength(t))+110;tag(n,[(t,'oswald-600',150,55,122,K)],w,240);S[n]=(w,240)
     # kraft board: soft clouds and short fibres, nothing printed on it
     r=np.random.default_rng(2);n=1024;b=np.full((n,n,3),(176,132,86),'f4');b+=cv2.resize(r.normal(0,1,(9,9)).astype('f4'),(n,n),interpolation=cv2.INTER_CUBIC)[...,None]*4+cv2.GaussianBlur(r.normal(0,1,(n,n)).astype('f4'),(0,0),1.)[...,None]*14;fi=np.zeros((n,n),'f4')
     for _ in range(5200): x,y=r.integers(0,n,2);a_=r.normal(0,.5);l=r.uniform(6,20);cv2.line(fi,(int(x),int(y)),(int(x+math.cos(a_)*l),int(y+math.sin(a_)*l)),float(r.choice([-1,1])),1,cv2.LINE_AA)
