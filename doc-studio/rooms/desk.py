@@ -73,9 +73,11 @@ def build():
         n.parent=cp.get(o.parent,root)
     return dict(SX=SX,SY=SY,SZ=SZ_,sw=sw,sh=sh,PH=PH)
 def camera(I):
-    p=c['port'];D=(I['SX']-.0135*I['sw']+.001,I['SY'],I['SZ']-.098*I['sh']);PH=(*I['PH'],TOP)
+    p=c['port'];D=(I['SX'],I['SY'],I['SZ']-.012*I['sh']);PH=(*I['PH'],TOP)
     # when, where, looking at, lens, f-number, how it gets there ('l' even, 'e' eased, 'c' cut)
-    K=[(0,(-.52,-1.30,1.06),(-.70,.45,1.27),32,1.6,'c'),
+    K=[(0,(-.42,-.36,.86),(-.60,.16,.83),40,2.2,'c'),                                        # it opens low over the desk, on the clock, and rises to the year
+       (.50,(-.46,-.44,.87),(-.60,.16,.85),40,2.2,'l'),
+       (1.45,(-.50,-1.28,1.05),(-.70,.45,1.27),32,1.8,'e'),
        (p-1.15,(-.64,-1.06,1.10),(-.76,.45,1.25),32,1.6,'l'),
        (p,(D[0],D[1]-.045,D[2]),(D[0],D[1],D[2]),30,8,'x'),
        (c['people']-.30,(PH[0]-.30,PH[1]-.34,1.42),(PH[0]-.10,PH[1]+.10,TOP),30,5.6,'c'),
@@ -90,12 +92,12 @@ def camera(I):
         if w=='c': O[m]=np.array([*a[1],*a[2],a[3],a[4],0.]) if b[0]-a[0]<=0 or T[m].size==0 else O[m];O[m]=np.array([*b[1],*b[2],b[3],b[4],0.]);continue
         q=np.array([bez(x,.62,.30) for x in q]) if w=='e' else np.array([bez(x,.40,.62) for x in q]) if w=='s' else q**2.6 if w=='x' else q
         A=np.array([*a[1],*a[2],a[3],a[4],0.]);B=np.array([*b[1],*b[2],b[3],b[4],0.])
-        if w=='x' or a[0]==K[1][0]:                                                           # the dive: the distance shrinks evenly to the eye
+        if w=='x' or b[5]=='x':                                                           # the dive: the distance shrinks evenly to the eye
             d0,d1=abs(A[1]-I['SY']),abs(B[1]-I['SY']);u=np.array([bez(x,.55,.75) for x in np.clip((T[m]-a[0])/(b[0]-a[0]),0,1)]);d=np.exp(np.log(d0)*(1-u)+np.log(d1)*u);k=(d-d1)/(d0-d1);V=B+(A-B)*k[:,None];V[:,1]=I['SY']-d
         else: V=A+(B-A)*q[:,None]
         O[m]=V
     if True:                                                                                 # corners are rounded, cuts are not
-        cuts=[int(np.searchsorted(T,z)) for z in(p+.0005,c['then']+.001)];g=np.exp(-.5*(np.arange(-7,8)/2.6)**2);g/=g.sum()
+        cuts=[int(np.searchsorted(T,z)) for z in(p-.0005,c['then']-.001)];g=np.exp(-.5*(np.arange(-7,8)/2.6)**2);g/=g.sum()
         for lo,hi in zip([0]+cuts,cuts+[len(O)]): seg=np.pad(O[lo:hi],((7,7),(0,0)),'edge');O[lo:hi]=np.stack([np.convolve(seg[:,j],g,'valid') for j in range(9)],1)
     r=np.random.default_rng(4);w=lambda f:sum(np.sin(2*np.pi*f_*T+r.uniform(0,7))*a_ for f_,a_ in((f,1),(f*1.7,.5),(f*2.9,.25)));near=np.linalg.norm(O[:,3:6]-O[:,:3],axis=1)
     O[:,0]+=w(.33)*.0016*near;O[:,2]+=w(.41)*.0014*near                                        # it rests on a shoulder, not on rails
