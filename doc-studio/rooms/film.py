@@ -74,7 +74,7 @@ A_=lambda t:view(G(),t,[(c['cutB']-.1-17.4/4.3,c['cutB']-.1,(10.2,40.6,12),(27.6
 B_=lambda t:view(G(),t,[(c['rooms']-.6,c['rooms']+1.15,(32.45,21.6,12),(32.45,24.6,12))],[(0,0,-78,-9),(c['cutB']-.16,.36,-4,-7),(c['he']+.1,.5,-42,-14),(c['he']+.95,.6,16,-8)])
 def CH(t): return view(G(),t,[(0,1,(32.7,24.3,12),(32.7,24.3,12))],[(0,0,-64,-25)])
 def TO(t): return view(G(),t,[(0,1,(31.9,27.5,12),(31.9,27.5,12))],[(0,0,-49,-1)])
-def BR(t): return view(G(),t,[(c['and']-.6,c['bridge']+.62,(39.0,50.6,12),(39.0,58.55,12))],[(0,0,1.5,-13),(c['bridge']+.42,.34,-2,-41),(c['bridge']+1.0,.42,0,-4)])
+def BR(t): p=c['pointing'];return view(G(),t,[(p-1.5,p-.06,(39.0,52.5,12),(39.0,58.55,12))],[(0,0,1.5,-15),(p-.62,.24,-1.5,-36),(p-.24,.22,0,-4)])
 def line_(k):
     """the red dashes from the end of the bridge to the door, lying in the world"""
     def f(g):
@@ -84,7 +84,7 @@ def line_(k):
     return f
 def RI(t):
     """the eye leaves the player and climbs until the bridge and the house lie in one picture"""
-    u=t-c['pointing'];k=mj(u/RISE);q=mj((u-.06)/(RISE-.06));e=np.array([39.,58.55+(70.6-58.55)*k,13.62+(37.4-13.62)*k**1.25+max(0,u-RISE)*.4]);a=G().shot(e,0,-4-86*q,t=t,held=False,far=62+260*k,extra=line_(mj((u-.30)/.75)));d=int(70*min(1,u/.18)**2);return a if d>=70 else drop(a,d)
+    u=t-c['pointing'];k=mj(u/RISE);q=mj((u-.06)/(RISE-.06));e=np.array([39.,58.55+(71.3-58.55)*k,13.62+(37.4-13.62)*k**1.25+max(0,u-RISE)*.4]);a=G().shot(e,0,-4-86*q,t=t,held=False,far=62+260*k,extra=line_(mj((u-.30)/.75)));d=int(70*min(1,u/.18)**2);return a if d>=70 else drop(a,d)
 def drop(a,d): h=hud(a,bar=False);m=np.abs(h.astype(int)-a).max(2)>0;m[:40]=0;o=a.copy();o[d:][m[:len(a)-d]]=h[:len(a)-d][m[:len(a)-d]];return o
 def blur(f,t,q):
     """fast turns smear a little, as any recording does"""
@@ -103,6 +103,7 @@ def game(t):
     if t<c['chests']: return hud(blur(B_,t,t<c['cutB']+.14))
     if t<c['torches']: return hud(CH(t))
     if t<c['and']: return hud(TO(t))
+    if t<c['pointing']-1e-6: return hud(BR(t))
     return RI(t)
 F_={}
 def write(o,s,x,y,size,font='oswald-600',a=1.,anchor='l',col=(1,1,1),track=0):
@@ -129,12 +130,12 @@ def night(t):
     """the hill cut open; the torches come on one after another, all of them on the hit"""
     t0=c['dark'];h=c['title'];ON=[t0+.10+(h-t0-.10)*(i/6)**.92 for i in range(6)];n=sum(t>=q-1e-6 for q in ON)
     if t>=h-1e-6: n=8
-    k=min(1,max(0,(t-t0)/(h-t0)));z=out((t-h)/2.6) if t>h else 0;e=np.array([37.4+1.9*k+.5*z,26.8+1.7*k,17.0+2.7*k+.45*z]);a=G().shot(e,-90,-33-6*k-.5*z,t=t,held=False,night=n);return fill(video(a))**.86*(1 if n else 0)
+    k=min(1,max(0,(t-t0)/(h-t0)));z=out((t-h)/2.6) if t>h else 0;e=np.array([37.4+1.9*k+.5*z,26.8+1.7*k,17.0+2.7*k+.45*z]);a=G().shot(e,-90,-25-6*k-.5*z,t=t,held=False,night=n);return np.clip((fill(video(a))**.86-.075)/.925,0,1)*(1 if n else 0)
 def frame(t):
     if t<c['people']:
         o=fill(video(game(t)));write(o,'RECREATION',64,HH-66,26,track=3,a=.8);u=t-c['pointing']-RISE
         if u>-.12:
-            g=min(1,max(0,(u+.12)/.14));z=HH/2/math.tan(math.radians(35))/(37.4+max(0,u)*.4-12);X=lambda x:W/2+(x-39)*z;Y=lambda y:HH/2-(y-70.6)*z;write(o,'THE BRIDGE',X(42.8),Y(56.5),46,a=g);write(o,'HIS HOUSE',X(42.8),Y(83),46,a=g*min(1,max(0,(t-c['house']+.05)/.12)))
+            g=min(1,max(0,(u+.12)/.14));z=HH/2/math.tan(math.radians(35))/(37.4+max(0,u)*.4-12);X=lambda x:W/2+(x-39)*z;Y=lambda y:HH/2-(y-71.3)*z;write(o,'THE BRIDGE',X(42.8),Y(56.5),46,a=g);write(o,'HIS HOUSE',X(42.8),Y(83),46,a=g*min(1,max(0,(t-c['house']+.05)/.12)))
     elif t<c['dark']:
         o=np.zeros((HH,W,3),'f4');s=c['then'];u=t-c['people'];k=out(u/.5)
         if 'p' not in S_: S_['p']=video(hud(B_(c['chests']-.02)))
@@ -146,7 +147,7 @@ def frame(t):
     else:
         o=night(t)
         if t>=c['title']-1e-6:
-            u=t-c['title'];write(o,'THE ROOMS NOBODY BUILT',W/2,236,168,font='anton-400',anchor='m')
+            u=t-c['title'];write(o,'THE ROOMS NOBODY BUILT',W/2,352,168,font='anton-400',anchor='m')
     if t>END-.35: o=o*max(0,(END-t-.03)/.32)
     n=np.random.default_rng(int(t*FPS)).normal(0,.010,(HH//2,W//2,1)).astype('f4');n=cv2.resize(n,(W,HH))[...,None];return (np.clip(o+n*(o.max()>.01),0,1)*255+.5).astype('u1')
 if __name__=='__main__':
@@ -156,5 +157,5 @@ if __name__=='__main__':
         while len(L)%3: L.append(L[0]*0)
         cv2.imwrite(sys.argv[2],np.vstack([np.hstack(L[i:i+3]) for i in range(0,len(L),3)])[...,::-1])
     if m=='part':
-        i,n=map(int,sys.argv[2:4]);O=H/'out/fr';O.mkdir(exist_ok=True)
+        i,n=map(int,sys.argv[2:4]);i+=int(sys.argv[4]) if len(sys.argv)>4 else 0;O=H/'out/fr';O.mkdir(exist_ok=True)
         for k in range(i,round(END*FPS),n): cv2.imwrite(str(O/f'{k:05d}.jpg'),frame(k/FPS)[...,::-1],[1,96])
