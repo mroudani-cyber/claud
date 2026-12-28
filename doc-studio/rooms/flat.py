@@ -102,7 +102,7 @@ def rooms(t):
             F.line(A,B,.026,.022,sh=0);F.quad('dot',B[0],B[1],.022,.026)
     tag('bridge',*on_map(46.2,52.5),.52,-3,c['bridge'],t);tag('house',*on_map(48.5,83.2),.56,2.5,h,t)
     photo(0,t)
-    if t>th-.08: tag('built',*CARD,1.30,1.6,th+.02,t,.04);F.quad('tape',CARD[0]-.60,CARD[1]+.17,.06,.26,48,al=.86*min(1,max(0,(t-th-.09)/.05)),sh=.004)
+    if t>th-.08: tag('built',*CARD,1.30,1.6,th+.02,t,.04);F.quad('tape',CARD[0]-.60,CARD[1]+.17,.06,.26,48,al=.86*min(1,max(0,(t-th-.045)/.04)),sh=.004)
     tag('chests',3.85+.62,.35-.60,.50,-3,ho,t);tag('torches',4.75-.60,-1.62-.58,.54,2.5,wo,t)
     # paper close to the lens: it is never sharp, and it makes the way visible
     for q in((1.75,.55,.95,1.0,14),(6.9,-1.55,.9,1.1,-17),(-1.9,1.15,.8,1.0,9),(2.6,-1.9,.7,.9,-24)): F.quad('black',*q[:3],q[3],q[4],lit=0.,al=.96)
