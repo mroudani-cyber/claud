@@ -1,6 +1,8 @@
 # NEXT STORY (chosen by the owner on 2026-12-28, for next week)
 **The structures nobody built.** Strange buildings in Minecraft worlds, reported as explained after 14 years.
 Lead: https://mein-mmo.de/en/after-14-years-the-biggest-mystery-of-minecraft-has-been-solved,1208579
+Checked so far (article of 15 December 2024): Deadsk1nmask's video of Minecraft Alpha 1.2.0_02 (https://www.youtube.com/watch?v=xRAAqyfFuHU) shows rooms, chests, torches and an unfinished bridge that points almost exactly at his main base; many called it fake. In a 2010 forum thread "Zappa2510" reported the same buildings in another world, with some chests empty and a waterfall missing. trone(y)sauce got that save after more than 13 years (https://www.youtube.com/watch?v=HrqH-oESxCA). iBlali summed it up (https://www.youtube.com/watch?v=L9r7r40CBNU). Explanation given: both used the same pirated copy, whose files held somebody's old world. Still open: the forum thread itself, which copy, and whether anyone repeated it.
+Introduction: `rooms/` (20 seconds).
 Before the script: find the original investigation and the first reports, check the claim about pirated game copies, see which films have covered it, collect who must be credited.
 
 # Candidates (only with a source; check the primary sources before a script)
