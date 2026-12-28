@@ -44,6 +44,7 @@ def build():
         from PIL import Image;q=Image.open(AR/f'{n}.jpg').size
         add(plane('sheet',w,w*q[1]/q[0],(x,y,TOP+.0004+k*.00012),pm2(n),(0,0,a),curl=.004,seg=10,seed=k))
     for d in(0,DB): model('magnifying_glass_01',(.98+d,-.50,TOP+.004),.6,.9)
+    light('AREA',(SX+.52,-.12,1.02),.55,(1,.86,.68),.05,to=(SX+.40,.13,.81),sy=.05)                 # the clock can be read
     # photograph and stamp, only on the first desk
     PH=(.62,-.44);ph=plane('photo',.30,.30*1180/1868,(*PH,TOP+.0012),pm('photo'),(0,0,.07));wd=mat('stampwood',T('dark_wooden_planks','Diffuse'),tint=(.42,.25,.17),closest=False,rough=.42,spec=.35,scale=(.35,.35,1));rb=mat('rubber',col=(.09,.005,.005),rough=.7);e=link(bpy.data.objects.new('stamp',None))
     for q in((box('sb',(.150,.112,.022),(0,0,.020),wd,.004)),(box('sr',(.142,.104,.010),(0,0,.005),rb,.001))): q.parent=e
@@ -65,6 +66,9 @@ def build():
             elif 1:
                 e0=en;l.data.energy=e0*.13;l.data.keyframe_insert('energy',frame=(c['people']-.6)*FPS);l.data.energy=e0;l.data.keyframe_insert('energy',frame=(c['people']-.2)*FPS);l.data.keyframe_insert('energy',frame=(c['then']+.5)*FPS);l.data.energy=0;l.data.keyframe_insert('energy',frame=(c['then']+.6)*FPS);flash(l,c['dark']+.18,e0)
     l=light('SPOT',(PH[0]-.35,-1.1,1.75),60,(1,.80,.58),.04,to=(*PH,TOP),spot=.50,blend=.8);l.data.energy=0;l.data.keyframe_insert('energy',frame=(c['people']-.5)*FPS);l.data.energy=48;l.data.keyframe_insert('energy',frame=(c['people']-.1)*FPS)
+    for m in bpy.data.materials:                                                           # glass over a dial: nothing to see, so nothing there
+        if 'glass' in m.name.lower() and m.use_nodes and 'clock' in m.name.lower():
+            for n in [n for n in m.node_tree.nodes if n.type=='OUTPUT_MATERIAL']: q=m.node_tree.nodes.new('ShaderNodeBsdfTransparent');m.node_tree.links.new(q.outputs[0],n.inputs[0])
     # the second desk: the same things once more
     root=link(bpy.data.objects.new('desk2',None));root.location=(DB,0,0);cp={}
     for o in dict.fromkeys(A_):
@@ -114,7 +118,7 @@ def ready(w,spp):
     sc=S.sc;sc.render.engine='CYCLES';y=sc.cycles;y.samples=spp;y.use_adaptive_sampling=True;y.adaptive_threshold=.06;y.use_denoising=True;y.denoiser='OPENIMAGEDENOISE';y.denoising_prefilter='FAST';y.max_bounces=4;y.diffuse_bounces=2;y.glossy_bounces=2;y.transparent_max_bounces=8;y.caustics_reflective=y.caustics_refractive=False;y.sample_clamp_indirect=3;y.pixel_filter_type='BLACKMAN_HARRIS';y.use_light_tree=True
     r=sc.render;r.resolution_x,r.resolution_y=w,round(w*9/16);r.resolution_percentage=100;r.fps=FPS;r.use_motion_blur=True;r.motion_blur_shutter=.5;r.use_persistent_data=True;r.image_settings.file_format='PNG';r.image_settings.color_mode='RGB';r.image_settings.color_depth='8';sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - Medium High Contrast';r.threads_mode='FIXED';r.threads=int(os.environ.get('TH',4))
 if __name__=='__main__':
-    O=Path(sys.argv[1]);O.mkdir(parents=True,exist_ok=True);t0=time.time();I=build();port=camera(I);ready(int(sys.argv[2]),int(sys.argv[3]));print('built',round(time.time()-t0),flush=True)
+    O=Path(sys.argv[1]);O.mkdir(parents=True,exist_ok=True);t0=time.time();I=build();print('materials',[m.name for m in bpy.data.materials if 'clock' in m.name.lower() or 'glass' in m.name.lower()]);port=camera(I);ready(int(sys.argv[2]),int(sys.argv[3]));print('built',round(time.time()-t0),flush=True)
     for a in sys.argv[4:]:
         f=int(round(float(a[1:])*FPS)) if a[0]=='t' else int(a);p=O/f'{f:04d}.png'
         if p.exists() and a[0]!='t': continue
