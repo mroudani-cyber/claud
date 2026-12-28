@@ -1,3 +1,8 @@
+# NEXT STORY (chosen by the owner on 2026-12-28, for next week)
+**The structures nobody built.** Strange buildings in Minecraft worlds, reported as explained after 14 years.
+Lead: https://mein-mmo.de/en/after-14-years-the-biggest-mystery-of-minecraft-has-been-solved,1208579
+Before the script: find the original investigation and the first reports, check the claim about pirated game copies, see which films have covered it, collect who must be credited.
+
 # Candidates (only with a source; check the primary sources before a script)
 
 - 2026-12-26: a hobbyist's server scanner and Mojang's blocklist. The developer says Mojang used his scans to blacklist private servers. One side only so far. https://www.feed-the-mods.com/mojang-used-a-hobbyist-s-scanner-to-flag/
