@@ -1,4 +1,4 @@
-"""flat.py sheet OUT t… | part I N : photographs and paper on a wall, seen by a camera as in After Effects: depth, lens blur, whips, tears"""
+"""flat.py sheet OUT t… | part I N | part FROM TO STEP : photographs and paper on a wall, seen by a camera as in After Effects: depth, lens blur, whips, tears"""
 import sys,json,math,numpy as np,cv2,moderngl;from pathlib import Path
 H=Path(__file__).resolve().parent;AR=H/'out/art';Q=json.load(open(H/'out/cue2.json'));c=Q['cue'];END=Q['end'];FPS=24;W,HH=1920,1080
 def bez(p,x1=.65,x2=.35):
@@ -102,7 +102,7 @@ def rooms(t):
     tag('bridge',*on_map(46.2,52.5),.52,-3,c['bridge'],t);tag('house',*on_map(48.5,83.2),.56,2.5,h,t)
     photo(0,t)
     if t>th-.08: tag('built',*CARD,1.30,1.6,th+.02,t,.04);F.quad('tape',CARD[0]-.60,CARD[1]+.17,.06,.26,48,al=.86*min(1,max(0,(t-th-.09)/.05)),sh=.004)
-    tag('chests',3.85+.62,.35-.72,.50,-3,ho,t);tag('torches',4.75-.60,-1.62-.70,.54,2.5,wo,t)
+    tag('chests',3.85+.62,.35-.60,.50,-3,ho,t);tag('torches',4.75-.60,-1.62-.58,.54,2.5,wo,t)
     # paper close to the lens: it is never sharp, and it makes the way visible
     for q in((1.75,.55,.95,1.0,14),(6.9,-1.55,.9,1.1,-17),(-1.9,1.15,.8,1.0,9),(2.6,-1.9,.7,.9,-24)): F.quad('black',*q[:3],q[3],q[4],lit=0.,al=.96)
 def wipe(t):
@@ -111,7 +111,7 @@ def wipe(t):
     if 0<k<1: F.cam(0,0,2.4,0,foc=2.4,ap=30);F.quad('ph_house',4.6-9.2*k,.1,1.35,3.3,-9,lit=0.,tint=(.55,.54,.53))
 def pair(t):
     """two photographs, one place: thread goes from chest to chest"""
-    a=c['then'];d=c['diff'];k=E(t,a-.1,a+1.0,.2,.8);q=E(t,d-.35,c['dark'],.7,.2);x=.15*(1-k)+.05*math.sin(t*.7);F.cam(x,.02,2.92-.20*k-.10*max(0,t-a)-.75*q,.9*(1-k)-1.2+.6*(t-a),4*(1-k),0,foc=2.75-.1*max(0,t-a)-.75*q,ap=24)
+    a=c['then'];d=c['diff'];k=E(t,a-.1,a+1.0,.2,.8);q=E(t,d-.35,c['dark'],.7,.2);x=.15*(1-k)+.05*math.sin(t*.7);F.cam(x,-.02,3.16-.22*k-.035*max(0,t-a)-1.0*q,.9*(1-k)-1.2+.6*(t-a),4*(1-k),0,foc=2.92-.035*max(0,t-a)-1.0*q,ap=24)
     for i in range(-1,2): F.quad('wall',i*6.2+1.4,.4,0,6.2,uv=(0,0,1,1) if i%2 else (1,0,0,1))
     A=(-1.03,.10,.02,1.92,-1.6);b=E(t,c['another']-.30,c['another']+.22,.3,.9);B=(1.05+1.9*(1-b),.06-.35*(1-b),.02+.5*(1-b),1.92,1.9+16*(1-b));F.quad('live_a',*A[:4],A[4],sh=.03);F.quad('tape',A[0]-.02,A[1]+.56,.035,.30,2,al=.86,sh=.004)
     if t>c['another']-.32: F.quad('live_b',*B[:4],B[4],sh=.03+.45*(1-b));F.quad('tape',B[0]+.0,B[1]+.56,B[2]+.015,.30,-3,al=.86,sh=.004)
@@ -122,7 +122,7 @@ def pair(t):
         if t>o-.04:
             p,q_=pt(A,u,v),pt(B,u,v);m=(p[0]+(q_[0]-p[0])*g,p[1]+(q_[1]-p[1])*g);F.line(p,m,.012,.05,sh=.02);F.quad('pin',*p,.06,.075,sh=.02)
             if g>.97: F.quad('pin',*q_,.06,.075,sh=.02)
-PTS=((.155,.66),(.315,.545),(.80,.40))
+PTS=((.285,.655),(.415,.55),(.69,.55))
 def torn(last,t):
     """the picture before is paper too: it rips down the middle and shows what lies behind it"""
     k=E(t,c['then']-.12,c['then']+.40,.5,.6)
@@ -136,7 +136,7 @@ def torn(last,t):
     return o,sh
 def finish(o,t):
     y,x=np.mgrid[-1:1:HH*1j,-1:1:W*1j];o=o*(1-.26*np.clip(np.hypot(x*.86,y*.8),0,1.3)**2.6)[...,None];n=np.random.default_rng(int(t*FPS)).normal(0,.011,(HH//2,W//2,1)).astype('f4');return (np.clip(o+cv2.resize(n,(W,HH))[...,None]*(.5+o.mean()),0,1)*255+.5).astype('u1')
-_g={}
+_g={};FONT=str(H.parent/'intro/assets/fonts/oswald-200.ttf')
 def footage(name,k):
     """pictures that move inside their paper"""
     if name not in _g: _g[name]=cv2.cvtColor(cv2.imread(str(AR/'ph_rooms.png'),-1),cv2.COLOR_BGRA2RGBA)
@@ -148,6 +148,9 @@ def picture(t):
     global F
     if F is None: F=Flat()
     f=round(t*FPS)
+    if t>=c['title']-1e-6:                                                                  # the title: one sharp picture, the lamps strike, the camera leans in
+        if 'T' not in _g: _g['T']=np.float32(cv2.cvtColor(cv2.imread(str(H/'out/title.png')),cv2.COLOR_BGR2RGB))/255
+        u=t-c['title'];z=1+.035*(1-math.exp(-u*.9));b=.62 if u<.02 else 1+.16*math.exp(-(u-.04)*9);M=cv2.getRotationMatrix2D((W/2,HH*.40),0,z);h_=np.zeros((HH,W,3),'f4');i=cv2.warpAffine(_g['T'],M,(W,HH),flags=cv2.INTER_CUBIC);return np.clip(i*b,0,1)*(1 if u<END-c['title']-.45 else max(0,(END-c['title']-1/FPS-u)/.42))
     if t<c['port']-1e-6 or t>=c['dark']-1e-6: o=three(f);return np.zeros((HH,W,3),'f4') if o is None else o
     if t<c['people']-1e-6:
         if t<c['back']+1.: footage('ph_rooms',min(f-round(c['port']*FPS),int((c['back']-c['port'])*FPS)+2))
@@ -162,6 +165,11 @@ def picture(t):
         F.c.enable(moderngl.BLEND);F.c.blend_func=(moderngl.ONE,moderngl.ONE_MINUS_SRC_ALPHA)
         for i in range(n): F.fb.use();F.fb.clear(0,0,0,0);wipe(t+((i+.5)/n-.5)*.5/FPS);s+=np.frombuffer(F.fb.read(components=4,dtype='f2'),'f2').reshape(F.h,F.w,4)[::-1]
         s=cv2.resize(s/n,(W,HH));o=o*(1-s[...,3:])+s[...,:3]
+    a=min(1,max(0,(t-c['rec'])/.2),max(0,(c['back']+.1-t)/.2))
+    if a>0:
+        if 'rec' not in _g:
+            from PIL import Image,ImageDraw,ImageFont;im=Image.new('L',(W,HH));ImageDraw.Draw(im).text((70,HH-70),'RECREATION',font=ImageFont.truetype(FONT,30),fill=255,anchor='ls');_g['rec']=np.float32(im)[...,None]/255
+        m=_g['rec']*a*.8;o=o*(1-m)+m*.92
     return o
 if __name__=='__main__':
     if sys.argv[1]=='sheet':
@@ -170,4 +178,4 @@ if __name__=='__main__':
         cv2.imwrite(sys.argv[2],np.vstack([np.hstack(L[i:i+3]) for i in range(0,len(L),3)])[...,::-1])
     else:
         i,n=int(sys.argv[2]),int(sys.argv[3]);O=H/'out/fl';O.mkdir(exist_ok=True)
-        for f in range(i,round(END*FPS),n): cv2.imwrite(str(O/f'{f:05d}.jpg'),finish(picture(f/FPS),f/FPS)[...,::-1],[1,96])
+        for f in(range(i,round(END*FPS),n) if len(sys.argv)<5 else range(i,n,int(sys.argv[4]))): cv2.imwrite(str(O/f'{f:05d}.jpg'),finish(picture(f/FPS),f/FPS)[...,::-1],[1,96])

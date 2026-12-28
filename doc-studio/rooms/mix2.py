@@ -4,9 +4,9 @@ H=Path(__file__).resolve().parent;sys.path.insert(0,str(H.parent/'inhabited'));f
 OWN="highpass=f=65,equalizer=f=130:t=q:w=1:g=1,equalizer=f=340:t=q:w=1:g=-2,equalizer=f=3400:t=q:w=1:g=1,acompressor=threshold=-20dB:ratio=1.5:attack=15:release=200:knee=6"
 W=json.load(open(H/'out/words.json'));n_=lambda s:re.sub('[^a-z0-9]','',s.lower())
 # file, words come from, pause before it, loudness, longest silence inside
-L=json.load(open(H/'out/lines.json'));pos=.55;w=[];o=[]
-for f,src,gap,db,lim in L:
-    x=ff(H/f'out/vo/{f}.wav',OWN)[:,0];e=np.convolve(np.abs(x),np.ones(480)/480,'same');q=e<.035*np.percentile(e,97);on=np.where(~q)[0];x=x/rms(x[np.abs(x)>.05*np.abs(x).max()])*.115*10**(db/20);p=max(0,on[0]-int(.03*R));z=on[-1]+int(.12*R);seg=[];i=on[0];cur=p
+L=json.load(open(H/'out/lines.json'));pos=.40;w=[];o=[]
+for f,src,gap,db,lim,tp in L:
+    x=ff(H/f'out/vo/{f}.wav',OWN+f',atempo={tp}')[:,0];e=np.convolve(np.abs(x),np.ones(480)/480,'same');q=e<.06*np.percentile(e,97);on=np.where(~q)[0];x=x/rms(x[np.abs(x)>.05*np.abs(x).max()])*.115*10**(db/20);p=max(0,on[0]-int(.03*R));S=[(s,a/tp,b/tp) for s,a,b in W[src]['words']];z=min(on[-1]+int(.10*R),int((S[-1][2]+.20)*R));on=on[on<z];seg=[];i=on[0];cur=p
     while i<on[-1]:
         if q[i]:
             j=i
@@ -16,10 +16,9 @@ for f,src,gap,db,lim in L:
         i+=1
     seg.append((cur,min(z,len(x))));pos+=gap;of=[]
     for a,b in seg: y=x[a:b].copy();k=int(.006*R);y[:k]*=np.linspace(0,1,k);y[-k:]*=np.linspace(1,0,k);o.append((int(pos*R),y));of.append((a/R,b/R,pos-a/R));pos+=(b-a)/R
-    S=W[src]['words'];off=W[src].get('off',0)
     for s,a,b in S:
-        d=next((d for u,v,d in of if a<v),of[-1][2]);w.append((n_(s),max(a,of[0][0])+d,b+d))
-print([(s,round(a,2)) for s,a,_ in w])
+        d=next((d for u,v,d in of if a<v),of[-1][2]);w.append(({'chest':'chests'}.get(n_(s),n_(s)),max(a,of[0][0])+d,b+d))
+print([(s,round(float(a),2)) for s,a,_ in w])
 F=lambda t:round(t*24)/24
 def f(s,n=0): return [a for v,a,_ in w if v==s][n]
 end=pos;c=dict(finds=f('finds'),rooms=f('rooms'),he=f('he'),chests=f('chests'),torches=f('torches'),bridge=f('unfinished'),pointing=f('pointing'),house=f('house'),people=f('people'),fake=f('fake'),then=f('then'),another=f('another'),had=f('had'),diff=f('different'));c['and']=f('unfinished')-.32
