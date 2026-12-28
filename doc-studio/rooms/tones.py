@@ -1,0 +1,6 @@
+"""three moods of the owner's own recording: the clone speaks the way its example speaks (private, stays here)"""
+import numpy as np,soundfile as sf,parselmouth as pm;from parselmouth.praat import call;from pathlib import Path
+H=Path(__file__).resolve().parent;x,r=sf.read(H.parent/'inhabited/assets/ref2.wav');x=x if x.ndim==1 else x.mean(1);print(len(x)/r)
+for n,up,K,slow,tilt in(('story',0.,2.1,1.0,0),('low',-1.6,1.7,1.10,-1),('bright',1.6,2.4,.95,1)):
+    m=call(pm.Sound(x,r),'To Manipulation',.01,70,260);p=call(m,'Extract pitch tier');N=call(p,'Get number of points');T=[call(p,'Get time from index',i+1) for i in range(N)];F=np.array([call(p,'Get value at index',i+1) for i in range(N)]);c=np.median(F);st=np.clip(12*np.log2(F/c),-6,6)*K;st=8*np.tanh(st/8)+up;q=call('Create PitchTier','p',0,len(x)/r);[call(q,'Add point',float(t),float(c*2**(s/12))) for t,s in zip(T,st)];call([q,m],'Replace pitch tier')
+    d=call('Create DurationTier','d',0,len(x)/r);call(d,'Add point',.1,slow);call([d,m],'Replace duration tier');y=call(m,'Get resynthesis (overlap-add)').values[0];sf.write(H/f'out/ref_{n}.wav',y/abs(y).max()*(.45 if n=='low' else .8),r);print(n,round(len(y)/r,1),'moves',round(float(st.std()),1))
