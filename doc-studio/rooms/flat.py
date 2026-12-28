@@ -1,6 +1,6 @@
 """flat.py sheet OUT t… | part I N | part FROM TO STEP : photographs and paper on a wall, seen by a camera as in After Effects: depth, lens blur, whips, tears"""
-import sys,json,math,numpy as np,cv2,moderngl;from pathlib import Path
-H=Path(__file__).resolve().parent;AR=H/'out/art';Q=json.load(open(H/'out/cue2.json'));c=Q['cue'];END=Q['end'];FPS=24;W,HH=1920,1080
+import os,sys,json,math,numpy as np,cv2,moderngl;from pathlib import Path
+PV=os.environ.get('PV');H=Path(__file__).resolve().parent;AR=H/'out/art';Q=json.load(open(H/'out/cue2.json'));c=Q['cue'];END=Q['end'];FPS=24;W,HH=1920,1080
 def bez(p,x1=.65,x2=.35):
     if p<=0:return 0.
     if p>=1:return 1.
@@ -21,7 +21,7 @@ void main(){vec4 k;float pix=length(vec2(dFdx(u.x)*sz.x,dFdx(u.y)*sz.y));float b
  float d=length((w.xy-L)*vec2(1.,1.15));float e=mix(1.,.16+1.02*exp(-d*d/2.1),lit);if(shade>0.)k=vec4(0,0,0,k.a*shade);o=vec4(k.rgb*e*tint,k.a)*al;}"""
 class Flat:
     def __init__(s):
-        x=s.c=moderngl.create_standalone_context(**({} if __import__('os').name=='nt' else dict(backend='egl')));s.p=x.program(vertex_shader=VS,fragment_shader=FS);b=x.buffer(np.array([0,0,1,0,0,1,1,1],'f4').tobytes());s.v=x.vertex_array(s.p,[(b,'2f','p')]);s.q=1 if len(sys.argv)<2 or sys.argv[1]!='sheet' else 3;s.w,s.h=W//s.q,HH//s.q;s.fb=x.framebuffer([x.texture((s.w,s.h),4,dtype='f2')]);s.T={};s.dry=0
+        x=s.c=moderngl.create_standalone_context(**({} if __import__('os').name=='nt' else dict(backend='egl')));s.p=x.program(vertex_shader=VS,fragment_shader=FS);b=x.buffer(np.array([0,0,1,0,0,1,1,1],'f4').tobytes());s.v=x.vertex_array(s.p,[(b,'2f','p')]);s.q=2 if PV else 1 if len(sys.argv)<2 or sys.argv[1]!='sheet' else 3;s.w,s.h=W//s.q,HH//s.q;s.fb=x.framebuffer([x.texture((s.w,s.h),4,dtype='f2')]);s.T={};s.dry=0
         r=np.random.default_rng(1);wl=cv2.imread(str(H.parent/'intro/assets/t/plastered_wall_04_Diffuse.jpg'));g=np.float32(cv2.cvtColor(wl,cv2.COLOR_BGR2GRAY));g=(g-g.mean())/g.std();g=np.vstack([np.hstack([g,g[:,::-1]]),np.hstack([g,g[:,::-1]])[::-1]]);g=cv2.resize(g,(3072,3072),interpolation=cv2.INTER_AREA);s.put('wall',np.dstack([34+g*4.6,33+g*4.5,33+g*4.4,np.full_like(g,255)]).clip(0,255).astype('u1'))
         yy,xx=np.mgrid[-32:32,-32:32]+.5;s.put('dot',np.dstack([np.full((64,64),v,'u1') for v in(196,20,14)]+[(np.clip(31-np.hypot(xx,yy),0,1)*255).astype('u1')]));s.put('red',np.dstack([np.full((8,8),v,'u1') for v in(196,20,14,255)]));s.put('white',np.full((8,8,4),255,'u1'))
     def put(s,n,a):
@@ -57,7 +57,7 @@ class Flat:
         if n is None:
             V=[]
             for u in(t-dt/2,t+dt/2): s.dry=1;f(u);V.append((s.VP@np.array([s.eye[0],s.eye[1],0,1]))[:3]);V[-1]=np.array([*s.eye])
-            v=np.linalg.norm(V[1]-V[0])/max(.3,s.eye[2])*HH;n=int(np.clip(v/(4.5 if s.q==1 else 9),3,24));s.dry=0
+            v=np.linalg.norm(V[1]-V[0])/max(.3,s.eye[2])*HH;n=int(np.clip(v/(4.5 if s.q==1 else 9),7,24));s.dry=0
         o=np.zeros((s.h,s.w,3),'f4');s.c.enable(moderngl.BLEND);s.c.blend_func=(moderngl.ONE,moderngl.ONE_MINUS_SRC_ALPHA)
         for i in range(n): s.fb.use();s.fb.clear(0,0,0,1);f(t+((i+.5)/n-.5)*dt);o+=np.frombuffer(s.fb.read(components=3,dtype='f2'),'f2').reshape(s.h,s.w,3)[::-1]
         o=np.array(o/n);return o if s.q==1 else cv2.resize(o,(W,HH))
@@ -81,9 +81,10 @@ def wall(t):
 def rooms(t):
     """from the recording back to a photograph on the wall, then along the wall"""
     th,h0=c['he'],c['port'];ho,wo,wi=c['chests'],c['torches'],c['and'];n,x,y,z,w,r=PH[0];zf=2.4*(w*1600/1828)*9/16/2                               # the picture fills the frame
-    K=[(h0,0,0,zf,r,0,0),(c['back'],0,0,zf,r,0,0),(c['back']+.85,.10,-.38,3.05,-1.0,-5,2),(th-.05,.12,-.44,2.98,-.7,-4.5,2),(th+.75,CARD[0]+.05,CARD[1]+.12,1.42,1.8,3,-3),(ho-.36,CARD[0]+.10,CARD[1]+.13,1.34,2.2,3.5,-3),
+    K=[(h0,0,0,zf,r,0,0),(c['back'],0,0,zf,r,0,0),(min(c['back']+.85,th+.04),.10,-.38,3.05,-1.0,-5,2),(max(min(c['back']+.85,th+.04)+.16,th-.05),.12,-.44,2.98,-.7,-4.5,2),(th+.88,CARD[0]+.05,CARD[1]+.12,1.42,1.8,3,-3),(ho-.36,CARD[0]+.10,CARD[1]+.13,1.34,2.2,3.5,-3),
        (ho+.03,3.85,.30,2.02,-1.2,-3,0),(wo-.22,3.90,.31,1.92,-1.5,-3.5,0),(wo+.10,4.75,-1.55,2.02,1.6,3,2),(wi-.20,4.78,-1.56,1.90,1.9,3.5,2),(wi+.35,*on_map(39,51),2.05,-7,-4,4)]
     P=on_map(39,59.4);D=on_map(39,79.6);p,h=c['pointing'],c['house'];K+=[(p-.12,P[0]+.03,P[1]-.08,1.72,-6.4,-4,4),(h+.05,D[0]+.05,D[1]-.20,1.78,3.2,3,-3),(c['people']+.1,D[0]+.06,D[1]-.16,1.62,3.8,3.4,-3)]
+    assert all(p_[0]<q_[0] for p_,q_ in zip(K,K[1:])),[round(k_[0],2) for k_ in K]
     a=K[0];b=K[-1]
     for i in range(len(K)-1):
         if K[i][0]<=t<K[i+1][0]: a,b=K[i],K[i+1]
@@ -136,20 +137,22 @@ def torn(last,t):
     return o,sh
 def finish(o,t):
     y,x=np.mgrid[-1:1:HH*1j,-1:1:W*1j];o=o*(1-.26*np.clip(np.hypot(x*.86,y*.8),0,1.3)**2.6)[...,None];n=np.random.default_rng(int(t*FPS)).normal(0,.011,(HH//2,W//2,1)).astype('f4');return (np.clip(o+cv2.resize(n,(W,HH))[...,None]*(.5+o.mean()),0,1)*255+.5).astype('u1')
-_g={};FONT=str(H.parent/'intro/assets/fonts/oswald-200.ttf')
+_g={};FONT=str(H.parent/'intro/assets/fonts/oswald-600.ttf')
 def footage(name,k):
     """pictures that move inside their paper"""
     if name not in _g: _g[name]=cv2.cvtColor(cv2.imread(str(AR/'ph_rooms.png'),-1),cv2.COLOR_BGRA2RGBA)
     a=_g[name];f=cv2.imread(str(H/f'out/mov/{name}{k:04d}.jpg'))
     if f is not None: a[114:114+900,114:114+1600,:3]=cv2.cvtColor(cv2.resize(f,(1600,900),interpolation=cv2.INTER_CUBIC),cv2.COLOR_BGR2RGB);F.put(name,a)
 def three(f):
-    a=cv2.imread(str(H/f'out/r3/{f:04d}.png'));return None if a is None else np.float32(cv2.cvtColor(cv2.resize(a,(W,HH),interpolation=cv2.INTER_LANCZOS4).clip(0,255) if a.shape[1]!=W else a,cv2.COLOR_BGR2RGB))/255
+    a=cv2.imread(str(H/(f'out/pv/{f:04d}.png' if PV else f'out/r3/{f:04d}.png')))
+    if a is None and PV: a=cv2.imread(str(H/f'out/pv/{f-1:04d}.png'))
+    return None if a is None else np.float32(cv2.cvtColor(cv2.resize(a,(W,HH),interpolation=cv2.INTER_LANCZOS4).clip(0,255) if a.shape[1]!=W else a,cv2.COLOR_BGR2RGB))/255
 def picture(t):
     global F
     if F is None: F=Flat()
     f=round(t*FPS)
     if t>=c['title']-1e-6:                                                                  # the title: one sharp picture, the lamps strike, the camera leans in
-        if 'T' not in _g: _g['T']=np.float32(cv2.cvtColor(cv2.imread(str(H/'out/title.png')),cv2.COLOR_BGR2RGB))/255
+        if 'T' not in _g: _g['T']=np.float32(cv2.resize(cv2.cvtColor(cv2.imread(str(H/('out/pv/title.png' if PV else 'out/title.png'))),cv2.COLOR_BGR2RGB),(W,HH),interpolation=cv2.INTER_CUBIC))/255
         u=t-c['title'];z=1+.035*(1-math.exp(-u*.9));b=.62 if u<.02 else 1+.16*math.exp(-(u-.04)*9);M=cv2.getRotationMatrix2D((W/2,HH*.40),0,z);h_=np.zeros((HH,W,3),'f4');i=cv2.warpAffine(_g['T'],M,(W,HH),flags=cv2.INTER_CUBIC);return np.clip(i*b,0,1)*(1 if u<END-c['title']-.45 else max(0,(END-c['title']-1/FPS-u)/.42))
     if t<c['port']-1e-6 or t>=c['dark']-1e-6: o=three(f);return np.zeros((HH,W,3),'f4') if o is None else o
     if t<c['people']-1e-6:
@@ -177,5 +180,5 @@ if __name__=='__main__':
         while len(L)%3: L.append(L[0]*0)
         cv2.imwrite(sys.argv[2],np.vstack([np.hstack(L[i:i+3]) for i in range(0,len(L),3)])[...,::-1])
     else:
-        i,n=int(sys.argv[2]),int(sys.argv[3]);O=H/'out/fl';O.mkdir(exist_ok=True)
+        i,n=int(sys.argv[2]),int(sys.argv[3]);O=H/('out/flp' if PV else 'out/fl');O.mkdir(exist_ok=True)
         for f in(range(i,round(END*FPS),n) if len(sys.argv)<5 else range(i,n,int(sys.argv[4]))): cv2.imwrite(str(O/f'{f:05d}.jpg'),finish(picture(f/FPS),f/FPS)[...,::-1],[1,96])
