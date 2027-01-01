@@ -3,6 +3,7 @@ import I from './icons.js';
 import { S, save, isKid, has, media, PLANS } from './store.js';
 import { EASE } from './fx.js';
 import { DECOS, PLATES, FONTS, PRISM } from './cosmetics.js';
+import { art, anim as moving, wreath, EMOJI_RE } from './art.js';
 
 export const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
@@ -29,23 +30,25 @@ new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType 
 
 /* ---------- avatar and name ---------- */
 export const face = p => p.avatar ? `<img data-m="${p.avatar}" alt="">` : p.photo ? `<img src="${p.photo}" alt="">` : ic('user-circle!', 44);
-export const av = (p, s = 44, o = {}) => { const d = DECOS[o.deco ?? p.deco]; return `<span class="av" style="--s:${s}px"><span class="av-i">${face(p)}</span>${d?.svg && s >= 34 ? `<svg class="deco" viewBox="0 0 120 120">${d.svg}</svg>` : ''}${o.status === false ? '' : `<i class="st ${p.status}"></i>`}</span>`; };
-export const nm = (p, o = {}) => { const n = p.ns || {}, t = esc(p.name) || '&nbsp;', c = n.c || [], plain = !S.set.names; if (plain) return `<span class="nm">${t}</span>`; const k = o.flat ? 'solid' : n.fx || 'solid', vars = k === 'prism' ? PRISM.map((d, i) => `--c${i}:${c[i] || d}`).join(';') : k === 'gradient' ? `--c0:${c[0] || '#5b8cff'};--c1:${c[1] || '#ff5fa8'}` : c[0] ? `--c0:${c[0]}` : ''; return `<span class="nm fx-${k}${c[0] || k !== 'solid' ? '' : ' none-c'}" data-t="${t}" style="${FONTS[n.font]?.css || ''};${o.flat ? '' : vars}">${t}</span>`; };
-export const plateBg = p => PLATES[p.plate]?.css ? `<i class="plate ${PLATES[p.plate].cls || ''}" style="${PLATES[p.plate].css}"></i>` : '';
+export const av = (p, s = 44, o = {}) => { const k = o.deco ?? p.deco, d = k === 'mine' ? { svg: wreath(p.dm?.e || [], p.dm) } : DECOS[k]; return `<span class="av" style="--s:${s}px"><span class="av-i">${face(p)}</span>${d?.svg && s >= 34 ? `<svg class="deco" viewBox="0 0 120 120">${d.svg}</svg>` : ''}${o.status === false ? '' : `<i class="st ${p.status}"></i>`}</span>`; };
+export const nm = (p, o = {}) => { const n = p.ns || {}, t = esc(p.name) || '&nbsp;', c = n.c || [], plain = !S.set.names; if (plain) return `<span class="nm">${t}</span>`; const P = !o.flat && PLATES[p.plate]?.c; if (P) return `<span class="nm fx-plate" style="${FONTS[n.font]?.css || ''};--pc:${P},${P.split(',')[0]}">${t}</span>`; const k = o.flat ? 'solid' : n.fx || 'solid', vars = k === 'prism' ? PRISM.map((d, i) => `--c${i}:${c[i] || d}`).join(';') : k === 'gradient' ? `--c0:${c[0] || '#5b8cff'};--c1:${c[1] || '#ff5fa8'}` : c[0] ? `--c0:${c[0]}` : ''; return `<span class="nm fx-${k}${c[0] || k !== 'solid' ? '' : ' none-c'}" data-t="${t}" style="${FONTS[n.font]?.css || ''};${o.flat ? '' : vars}">${t}</span>`; };
 /** you, as people in this hub see you */
 export const meIn = h => ({ ...S.me, ...(h && has('ultra') ? S.hubMe[h] : null) });
-export const emo = (id, cls = '') => { const e = S.emojis.find(x => x.id === id); return e ? `<img class="emo-c ${cls}" data-m="${e.id}" alt=":${esc(e.name)}:">` : '▫️'; };
-export const emoji = t => t?.startsWith(':') ? emo(t.slice(1)) : esc(t || '');
+/** one emoji as a picture, or as text when there is no picture or you prefer your phone's own */
+export const e3 = u => { const s = S.set.e3 && art(u); return s ? `<img class="e3" src="${s}" alt="${u}" draggable="false" loading="lazy" decoding="async">` : esc(u); };
+export const emo = (id, cls = '') => { const a = moving(id); if (a) return `<img class="emo-c ${cls}" src="${a.src}" alt=":${a.name}:" draggable="false" loading="lazy">`; const e = S.emojis.find(x => x.id === id); return e ? `<img class="emo-c ${cls}" data-m="${e.id}" alt=":${esc(e.name)}:">` : '▫️'; };
+export const emoji = t => t?.startsWith(':') ? emo(t.slice(1)) : e3(t || '');
 /** **bold** *italic* __under__ ~~strike~~ `code` ||spoiler|| > quote, links, and :emoji: */
 export function rich(t) {
   const keep = []; let h = esc(t).replace(/`([^`\n]+)`/g, (_, c) => { keep.push(`<code>${c}</code>`); return `\u0001${keep.length - 1}\u0001`; });
+  if (S.set.e3) h = h.replace(EMOJI_RE, u => { if (!art(u)) return u; keep.push(e3(u)); return `\u0001${keep.length - 1}\u0001`; });
   h = h.replace(/&#60;:(\w+)&#62;/g, (_, id) => emo(id)).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/__(.+?)__/g, '<u>$1</u>').replace(/\*(.+?)\*/g, '<i>$1</i>').replace(/~~(.+?)~~/g, '<s>$1</s>').replace(/\|\|(.+?)\|\|/g, '<button type="button" class="spoil" aria-label="Spoiler, tap to show"><span>$1</span></button>').replace(/(^|\n)&#62; ?([^\n]*)/g, '$1<q>$2</q>').replace(/(^|\n)# ([^\n]*)/g, '$1<strong class="h">$2</strong>').replace(/\bhttps?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
   return h.replace(/\n/g, '<br>').replace(/\u0001(\d+)\u0001/g, (_, i) => keep[i]);
 }
 document.addEventListener('click', e => { const s = e.target.closest?.('.spoil'); if (s) { s.classList.add('open'); e.stopPropagation(); } }, true);
 /** is this on your plan? if not, say so and offer the plans */
 let onPlans = () => {}; export const setPlans = f => { onPlans = f; };
-export const gate = (tier, what) => has(tier) || (toast(`${what} ${/s$/.test(what) ? 'come' : 'comes'} with ${PLANS[tier].name}`, 'crown', 'Plans', () => onPlans()), false);
+export const gate = (tier, what) => has(tier) || (toast(`Part of ${PLANS[tier].name}`, 'crown', 'Plans', () => onPlans()), false);
 export const tier = t => has(t) ? '' : `<em class="tier t-${t}">${t === 'plus' ? 'RB+' : 'Ultra'}</em>`;
 
 export const STATUS = { online: 'Online', idle: 'Idle', dnd: 'Do not disturb', offline: 'Invisible' };
@@ -68,21 +71,16 @@ export const top = () => stack.at(-1) || base;
 export function setBase(s) { if (base === s) return; if (!stack.length) base?.hide?.(); base = s; if (!stack.length) s.show?.(); }
 const SPRING = CSS.supports('transition-timing-function', 'linear(0,1)') ? EASE.smooth : 'cubic-bezier(.32,.72,0,1)', BOUNCE = CSS.supports('transition-timing-function', 'linear(0,1)') ? EASE.soft : SPRING;
 const anim = (n, k, o) => { const a = n.animate(k, { duration: still() ? 1 : 560, easing: SPRING, fill: 'both', ...o, ...(still() ? { duration: 1 } : {}) }); return a.finished.then(() => a.cancel()).catch(() => {}); };
-const rectOf = f => { const a = $('#app').getBoundingClientRect(), r = f?.isConnected && f.getBoundingClientRect(); if (!r || r.bottom < a.top || r.top > a.bottom) return null; return { t: r.top - a.top, l: r.left - a.left, r: a.right - r.right, b: a.bottom - r.bottom }; };
-const inset = r => `inset(${Math.max(0, r.t)}px ${Math.max(0, r.r)}px ${Math.max(0, r.b)}px ${Math.max(0, r.l)}px round 18px)`, FULL = 'inset(0px 0px 0px 0px round 0px)';
 export function push(s, o = {}) {
   const prev = top(), under = prev.el; prev.hide?.(); document.activeElement?.blur?.(); s.o = o; s.el.classList.add('page'); s.el.setAttribute('role', 'region'); stack.push(s); $('#pages').append(s.el); $('#app').classList.add('pushed');
-  const r = rectOf(o.from); s.show?.();
-  const p = r ? anim(s.el, [{ clipPath: inset(r), opacity: .4 }, { opacity: 1, offset: .3 }, { clipPath: FULL, opacity: 1 }], { duration: 600, easing: BOUNCE })
-    : o.up ? anim(s.el, [{ transform: 'translateY(100%)' }, { transform: 'none' }])
-    : Promise.all([anim(s.el, [{ transform: 'translateX(100%)' }, { transform: 'none' }]), anim(under, [{ transform: 'none', filter: 'none' }, { transform: 'translateX(-24%)', filter: 'brightness(.8)' }])]);
-  return p.then(() => { if (top() === s) under.classList.add('under'); s.ready?.(); });
+  s.show?.(); if (!o.up) s.el.classList.add('slide');
+  const p = o.up ? anim(s.el, [{ transform: 'translateY(100%)' }, { transform: 'none' }]) : Promise.all([anim(s.el, [{ transform: 'translateX(100%)' }, { transform: 'none' }]), anim(under, [{ transform: 'none' }, { transform: 'translateX(-28%)' }])]);
+  return p.then(() => { if (top() === s) under.classList.add('under'); s.el.classList.remove('slide'); s.ready?.(); });
 }
 export async function pop() {
   if (stack.length === 0) return false; const s = stack.pop(), next = top(); next.el.classList.remove('under'); s.hide?.(); document.activeElement?.blur?.(); if (!stack.length) $('#app').classList.remove('pushed');
-  const r = rectOf(s.o.from); next.show?.(); s.el.style.pointerEvents = 'none'; const x = s.dragX || 0;
-  await (r && !x ? anim(s.el, [{ clipPath: FULL, opacity: 1 }, { opacity: 1, offset: .6 }, { clipPath: inset(r), opacity: 0 }], { duration: 380 }) : s.o.up && !x ? anim(s.el, [{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: 360 })
-    : Promise.all([anim(s.el, [{ transform: `translateX(${x}px)` }, { transform: 'translateX(100%)' }], { duration: 340 }), anim(next.el, [{ transform: 'translateX(-24%)', filter: 'brightness(.8)' }, { transform: 'none', filter: 'none' }], { duration: 340 })]));
+  next.show?.(); s.el.style.pointerEvents = 'none'; const x = s.dragX || 0; if (!s.o.up) s.el.classList.add('slide');
+  await (s.o.up && !x ? anim(s.el, [{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: 440 }) : Promise.all([anim(s.el, [{ transform: `translateX(${x}px)` }, { transform: 'translateX(100%)' }], { duration: 440 }), anim(next.el, [{ transform: 'translateX(-28%)' }, { transform: 'none' }], { duration: 440 })]));
   s.el.remove(); s.gone?.(); return true;
 }
 export async function popAll() { while (stack.length > 1) { const s = stack.splice(-2, 1)[0]; s.el.remove(); s.gone?.(); } if (stack.length) await pop(); }
@@ -125,9 +123,9 @@ export function pill(box, sel = 'button') {
   const p = el('<i class="glide"></i>'); box.prepend(p); const to = b => { if (!b || !box.contains(b)) return; const first = !p.classList.contains('on'); if (first) p.style.transition = 'none'; p.style.transform = `translate(${b.offsetLeft}px,${b.offsetTop}px)`; p.style.width = b.offsetWidth + 'px'; p.style.height = b.offsetHeight + 'px'; if (first) { p.offsetWidth; p.style.transition = ''; } p.classList.add('on'); };
   const at = e => document.elementFromPoint(e.clientX, e.clientY)?.closest(sel); let cur; box.addEventListener('pointermove', e => { const b = at(e); if (b && b !== cur && box.contains(b)) { cur = b; to(b); if (e.pointerType !== 'mouse') buzz(4); } }); box.addEventListener('pointerdown', e => to(cur = at(e))); box.addEventListener('pointerleave', () => { p.classList.remove('on'); cur = null; }); return to;
 }
-/** a button that opens into a menu and folds back into itself */
+/** a button that opens a menu right above itself, and turns into its close button */
 export function morph(from, items) {
-  const a = $('#app').getBoundingClientRect(), r = from.getBoundingClientRect(), W = Math.min(264, a.width - 32), w = el(`<div class="morph"><div class="scrim clear"></div><div class="morph-b" role="menu" style="width:${W}px">${items.map((x, i) => `<button role="menuitem" data-i="${i}">${ic(x.icon, 24)}<span>${esc(x.label)}${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span></button>`).join('')}</div></div>`), b = $('.morph-b', w); $('#sheets').append(w); const H = b.offsetHeight, cx = r.left - a.left + r.width / 2, left = Math.max(16, Math.min(a.width - W - 16, cx - W / 2)), bottom = a.bottom - r.bottom; b.style.left = left + 'px'; b.style.bottom = bottom + 'px';
-  const x = cx - left - r.width / 2, shut = `inset(${H - r.height}px ${W - x - r.width}px 0px ${x}px round ${r.height / 2.2}px)`, open = `inset(0px 0px 0px 0px round 30px)`; from.style.opacity = 0; buzz(12); pill(b); anim(b, [{ clipPath: shut }, { clipPath: open }], { duration: 620, easing: BOUNCE }); anim($('.scrim', w), [{ opacity: 0 }, { opacity: 1 }], { duration: 250 }); $$('button', b).forEach((q, i, l) => anim(q, [{ opacity: 0, transform: 'translateY(26px) scale(.9)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'none' }], { duration: 480, delay: still() ? 0 : 40 + (l.length - i) * 32, easing: BOUNCE }));
-  let done = false; const api = { close() { if (done) return Promise.resolve(); done = true; sheets.splice(sheets.indexOf(api), 1); w.style.pointerEvents = 'none'; $$('button', b).forEach(q => anim(q, [{ opacity: 1 }, { opacity: 0 }], { duration: 110 })); anim($('.scrim', w), [{ opacity: 1 }, { opacity: 0 }], { duration: 240 }); return anim(b, [{ clipPath: open }, { clipPath: shut }], { duration: 300, easing: 'cubic-bezier(.3,0,.1,1)' }).then(() => { from.style.opacity = ''; w.remove(); }); } }; sheets.push(api); $('.scrim', w).onclick = api.close; b.onclick = e => { const t = e.target.closest('[data-i]'); if (t) api.close().then(() => items[t.dataset.i].fn()); }; $('button', b).focus({ preventScroll: true });
+  const a = $('#app').getBoundingClientRect(), r = from.getBoundingClientRect(), W = Math.min(272, a.width - 32), w = el(`<div class="morph"><div class="scrim clear"></div><div class="morph-b" role="menu" style="width:${W}px">${items.map((x, i) => `<button role="menuitem" data-i="${i}">${ic(x.icon, 24)}<span>${esc(x.label)}${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span></button>`).join('')}</div></div>`), b = $('.morph-b', w); $('#sheets').append(w); const cx = r.left - a.left + r.width / 2, left = Math.max(16, Math.min(a.width - W - 16, cx - W / 2)); b.style.left = left + 'px'; b.style.bottom = a.bottom - r.top + 18 + 'px'; b.style.transformOrigin = `${cx - left}px calc(100% + 20px)`;
+  from.classList.add('open'); from.setAttribute('aria-expanded', 'true'); buzz(12); anim(b, [{ transform: 'scale(.4)', opacity: 0 }, { opacity: 1, offset: .25 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: BOUNCE }); anim($('.scrim', w), [{ opacity: 0 }, { opacity: 1 }], { duration: 250 });
+  let done = false; const api = { close() { if (done) return Promise.resolve(); done = true; sheets.splice(sheets.indexOf(api), 1); w.style.pointerEvents = 'none'; from.classList.remove('open'); from.removeAttribute('aria-expanded'); anim($('.scrim', w), [{ opacity: 1 }, { opacity: 0 }], { duration: 200 }); return anim(b, [{ transform: 'none', opacity: 1 }, { transform: 'scale(.7)', opacity: 0 }], { duration: 200, easing: 'cubic-bezier(.4,0,.7,.2)' }).then(() => w.remove()); } }; sheets.push(api); $('.scrim', w).onclick = api.close; b.onclick = e => { const t = e.target.closest('[data-i]'); if (t) { api.close(); items[t.dataset.i].fn(); } }; $('button', b).focus({ preventScroll: true });
 }

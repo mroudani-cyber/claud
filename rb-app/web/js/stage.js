@@ -13,6 +13,7 @@ export const BACKS = {
 let R, scene, cam, sun, hemi, floor, raf, last = 0, ch = null, building, box, opt = {}, bgTex = {}, size = '';
 const look = { y: 2.6, d: 13, h: 2.8 }, subs = new Set();
 export const tracker = new Tracker();
+export const camera = () => cam;
 export const onCharacter = f => (subs.add(f), () => subs.delete(f));
 export const character = () => ch; export const canvas = () => R?.domElement;
 
@@ -45,32 +46,37 @@ export function mount(el, o = {}) {
 export function setBack(k) { opt.bg = k; scene.background = k === 'real' ? null : back(k); eng?.mask(k === 'real'); tracker.q = {}; tracker.head = null; if (k !== 'real') erase?.free(); floor.visible = !BACKS[k]?.flat; }
 export const setFrame = k => { opt.frame = k; };
 export function unmount(el) { if (el && el !== box) return; cancelAnimationFrame(raf); raf = 0; box = null; R?.domElement.remove(); }
-let spin = 0, eng = null, busy = false, erase = null, seenAt = -1, prevT = 0; export const cut = { x: -1, v: 0, bend: 0, b: 0 };
+let spin = 0, eng = null, busy = false, erase = null, seenAt = -1, prevT = 0;
 export async function startTracking() { const e = await loadModels(opt.bg === 'real'); tracker.reset(); erase?.wipe(); eng = e; e.mask(opt.bg === 'real'); } export const stopTracking = () => { eng = null; erase?.free(); };
 /** while recording, the picture is held at a fixed size so the video has a steady resolution */
 export let fixed = null; export const fix = v => { fixed = v; size = ''; };
 
+let grab, pen;
 /** grab the newest camera frame and hand it to the models; the picture comes back together with its result, so they always match */
 async function track(now) {
   const v = opt.video, my = eng; if (busy || !my || !v?.videoWidth || v.currentTime === seenAt && !(v.paused && now - prevT > 120)) return; busy = true; seenAt = v.currentTime;
-  try { const k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight)), im = await createImageBitmap(v, k < 1 ? { resizeWidth: Math.round(v.videoWidth * k), resizeHeight: Math.round(v.videoHeight * k) } : {}); const r = await my.run(im, now, tracker.hint); if (r && eng === my && opt.video === v) feed(r, now); else r?.im?.close(); } catch (e) { console.warn('frame', e.message); } busy = false;
+  try { const k = Math.min(1, 960 / Math.max(v.videoWidth, v.videoHeight)), w = Math.round(v.videoWidth * k), h = Math.round(v.videoHeight * k); if (!grab || grab.width !== w || grab.height !== h) { grab = new OffscreenCanvas(w, h); pen = grab.getContext('2d', { alpha: false }); } pen.drawImage(v, 0, 0, w, h); const im = grab.transferToImageBitmap(); const r = await my.run(im, now, tracker.hint, tracker.flying); if (r && eng === my && opt.video === v) feed(r, now); else r?.im?.close(); } catch (e) { console.warn('frame', e.message); } busy = false;
 }
 /** resolves once the first camera picture has been through the models */
 export const firstFrame = () => new Promise(r => { first = r; }); let first = null;
+export const health = { fps: 0, stat: null };
 export function feed(r, now) {
+  if (prevT) health.fps += (1000 / Math.max(1, now - prevT) - health.fps) * .1; health.stat = r.stat;
   if (first && (tracker.seen.body || tracker.seen.face || ++tries > 4)) { first(); first = null; tries = 0; }
-  const dt = Math.min(.25, Math.max(.008, (now - prevT) / 1000)); prevT = now; tracker.mirror = S.cam.mirror; tracker.ar = opt.bg === 'real'; tracker.take(r, dt); if (tracker.ar) { erase ??= new Erase(R); erase.take(r.im, r.mask, r.shift); if (r.tone) { const l = Math.max(...r.tone, .05); tone.lerp(new T.Color(...r.tone.map(x => .55 + .45 * x / l)), .08); power += (Math.min(1.15, .45 + l * 1.05) - power) * .08; } } else r.im?.close();
-  const s = tracker.seen, key = [s.body, s.face, s.legs].join(); if (key !== opt.key) { opt.key = key; opt.onSeen?.(s); }
+  const dt = Math.min(.25, Math.max(.008, (now - prevT) / 1000)); prevT = now; tracker.mirror = S.cam.mirror; tracker.ar = opt.bg === 'real'; tracker.take(r, dt); if (tracker.ar) { erase ??= new Erase(R); erase.take(r.im, r.mask, r.shift, r.around); if (r.tone) { const l = Math.max(...r.tone, .05); tone.lerp(new T.Color(...r.tone.map(x => .55 + .45 * x / l)), .08); power += (Math.min(1.15, .45 + l * 1.05) - power) * .08; } } else r.im?.close();
+  const B = BACKS[opt.bg]; opt.onLight?.(tracker.ar ? r.around || r.tone : B ? [1, 3, 5].map(i => (parseInt(B.c[0].slice(i, i + 2), 16) + parseInt(B.c[1].slice(i, i + 2), 16)) / 510) : null);
+  const s = tracker.seen, near = s.face && tracker.at[2] > .62, dark = !s.face && !s.body && Math.max(...(r.tone || [1])) < .16, key = [s.body, s.face, s.legs, near, dark].join(); s.near = near; s.dark = dark; if (key !== opt.key) { opt.key = key; opt.onSeen?.(s); }
 }
 let tries = 0; const tone = new T.Color(1, 1, 1); let power = 1;
 
 function frame(now) {
   raf = requestAnimationFrame(frame); if (!box?.isConnected) return unmount(); const dt = last ? Math.min((now - last) / 1000, .1) : .016; last = now; track(now); draw(now, dt);
 }
+let pace = .016, sharp = 1; // a phone that can't keep up gets a softer picture, not a slower one
 export function draw(now, dt) {
   const w = box.clientWidth, h = box.clientHeight; if (!w || !h || !ch) return; box.classList.remove('wait');
-  const dpr = Math.min(devicePixelRatio || 1, 2), fw = fixed?.w || Math.round(w * dpr), fh = fixed?.h || Math.round(h * dpr), k = fw + 'x' + fh; if (k !== size) { size = k; R.setPixelRatio(1); R.setSize(fw, fh, false); cam.aspect = fw / fh; cam.updateProjectionMatrix(); }
-  const live = tracker.seen.body || tracker.seen.face || tracker.gone < .7, t = now / 1000, real = opt.bg === 'real' && opt.video; if (!live) { const b = Math.max(0, 1 - Math.abs((t % 3.7) - .12) / .11); Object.assign(tracker.expr, { eyeBlinkLeft: b, eyeBlinkRight: b, mouthSmileLeft: .42, mouthSmileRight: .42, jawOpen: 0, browInnerUp: .1 }); }
+  if (!fixed && opt.video && dt < .1) { pace += (dt - pace) * .03; if (pace > .026 && sharp > .55) { sharp -= .15; pace = .018; } } const dpr = Math.min(devicePixelRatio || 1, 2) * (opt.video ? sharp : 1), fw = fixed?.w || Math.round(w * dpr), fh = fixed?.h || Math.round(h * dpr), k = fw + 'x' + fh; if (k !== size) { size = k; R.setPixelRatio(1); R.setSize(fw, fh, false); cam.aspect = fw / fh; cam.updateProjectionMatrix(); }
+  const live = tracker.blind < (opt.bg === 'real' ? 2.5 : .7), t = now / 1000, real = opt.bg === 'real' && opt.video; if (!live) { const b = Math.max(0, 1 - Math.abs((t % 3.7) - .12) / .11); Object.assign(tracker.expr, { eyeBlinkLeft: b, eyeBlinkRight: b, mouthSmileLeft: .42, mouthSmileRight: .42, jawOpen: 0, browInnerUp: .1 }); }
   ch.root.rotation.y = Math.PI; if (!real && ch.root.scale.x !== 1) { ch.root.scale.setScalar(1); ch.root.position.set(0, 0, 0); } tracker.apply(ch, dt);
   if (real) return room(dt, live); light(1, null);
   if (!live && S.set.motion) { const s = Math.sin(t * 1.9), J = ch.joints; J.Head.rotateY(Math.sin(t * .6) * .16); J.Head.rotateX(s * .02); J.UpperTorso.rotateX(s * .012); J.LeftUpperArm.rotateZ(-.03 - s * .02); J.RightUpperArm.rotateZ(.03 + s * .02); }
@@ -85,9 +91,8 @@ function light(s, at) {
 }
 /** your own surroundings, without you in them */
 function room(dt, live) {
-  R.autoClear = false; R.clear(); if (!erase?.ready) return; const W = R.domElement.width, H = R.domElement.height; erase.draw(W, H, S.cam.mirror); R.clearDepth();
+  R.autoClear = false; R.clear(); if (!erase?.ready) return; const W = R.domElement.width, H = R.domElement.height; erase.draw(W, H, S.cam.mirror); R.clearDepth(); tracker.view = Math.min(erase.w / erase.h * erase.cut.x, erase.cut.y);
   const on = live && tracker.stand(ch, dt); ch.root.visible = on; if (on) { const s = ch.root.scale.x; light(s, ch.root.position); cam.position.set(0, 0, 0); cam.rotation.set(0, 0, 0); cam.fov = 2 * Math.atan(Math.tan(FOV * Math.PI / 360) * erase.cut.y) * 180 / Math.PI; cam.updateProjectionMatrix(); const fl = tracker.seen.legs && tracker.floor !== null; floor.visible = fl; if (fl) floor.position.set(ch.root.position.x, tracker.floor, ch.root.position.z); scene.background = null; R.render(scene, cam); ch.root.visible = true; }
-  if (cut.x >= 0) { const h = Math.min(dt, .03); cut.v += (-cut.b * 260 - cut.v * 15) * h; cut.b += cut.v * h; erase.compare(cut.x, cut.b); }
 }
 document.addEventListener('visibilitychange', () => { last = 0; });
 export const recSize = () => has('plus') ? { w: 1080, h: 1920 } : { w: 720, h: 1280 };

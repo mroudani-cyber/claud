@@ -132,7 +132,7 @@ public class MainActivity extends Activity {
     }
     private static String mime(String p) {
         String e = p.substring(p.lastIndexOf('.') + 1);
-        switch (e) { case "html": return "text/html"; case "js": case "mjs": return "text/javascript"; case "css": return "text/css"; case "wasm": return "application/wasm"; case "woff2": return "font/woff2"; default: return "application/octet-stream"; }
+        switch (e) { case "html": return "text/html"; case "js": case "mjs": return "text/javascript"; case "css": return "text/css"; case "wasm": return "application/wasm"; case "woff2": return "font/woff2"; case "webp": return "image/webp"; default: return "application/octet-stream"; }
     }
     private static WebResourceResponse answer(int code, byte[] b) { return new WebResourceResponse("application/octet-stream", null, code, code == 200 ? "OK" : "Error", Map.of("Cache-Control", "no-store"), new ByteArrayInputStream(b)); }
 

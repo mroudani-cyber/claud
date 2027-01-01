@@ -7,11 +7,11 @@ export const PLANS = {
 };
 const fresh = () => ({
   v: 2, ready: false, age: '', plan: 'free', owned: [], roblox: null, hair: 'auto', colors: { skin: '#f2c6a0', shirt: '#2f6bff', pants: '#2a2e3a' },
-  me: { id: 'me', name: '', bio: '', note: '', pronouns: '', status: 'online', until: 0, emo: '', ns: { font: 'clean', fx: 'solid', c: ['', '', '', '', ''] }, own: ['#2b3a8f', '#b04fd1'], avatar: '', recent: [], widgets: [], links: [], tag: '', hide: [], deco: 'none', plate: 'none', effect: 'none', banner: 'sky', theme: 'default', photo: '' },
+  me: { id: 'me', name: '', bio: '', note: '', pronouns: '', status: 'online', until: 0, emo: '', ns: { font: 'clean', fx: 'solid', c: ['', '', '', '', ''] }, own: ['#2b3a8f', '#b04fd1'], avatar: '', recent: [], widgets: [], links: [], tag: '', hide: [], deco: 'none', dm: { e: ['⭐', '🔥', '', ''], n: 10, s: 22, how: 'ring' }, em: { e: ['🎮', '⭐', ''], how: 'fall' }, plate: 'none', effect: 'none', banner: 'sky', theme: 'default', photo: '' },
   hubMe: {}, emojis: [], stickers: [], sounds: [], boosts: [], wish: [], mine: '', frequent: [],
   posts: [], likes: {}, comments: {}, hubs: [], msgs: {},
   cam: { bg: 'real', mirror: true, voice: 'none', frame: 'auto', face: 'user' },
-  set: { look: 'system', accent: 'cobalt', blur: 28, glass: 'clear', labels: false, motion: !matchMedia('(prefers-reduced-motion: reduce)').matches, icon: 'glass', sound: false, restricted: false, app: '', own: { c: ['#31206e', '#0b4a78'], a: 160, i: 70, dark: true }, density: 'default', msgs: 'cozy', text: 16, gap: 12, sat: 100, names: true, typing: { e: ['', '', ''], an: 'pulse', w: 'typing' } },
+  set: { look: 'system', accent: 'cobalt', blur: 28, glass: 'clear', labels: false, motion: !matchMedia('(prefers-reduced-motion: reduce)').matches, icon: 'glass', sound: false, restricted: false, app: '', own: { c: ['#31206e', '#0b4a78'], a: 160, i: 70, dark: true }, density: 'default', msgs: 'cozy', text: 16, gap: 12, sat: 100, names: true, e3: true, typing: { e: ['', '', ''], an: 'pulse', w: 'typing' } },
 });
 function merge(a, b) { for (const k in b) a[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' ? merge(a[k], b[k]) : b[k]; return a; }
 let raw = null; try { raw = JSON.parse(localStorage.getItem(KEY)); } catch {}

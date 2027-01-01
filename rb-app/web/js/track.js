@@ -3,15 +3,15 @@ import * as T from '../vendor/three.module.min.js';
 import { TREE } from './rbx/character.js';
 
 /* ---------- running the models ---------- */
-let eng, page; // one engine for the whole app
+let eng; // one engine for the whole app
+const ours = async (mask, o) => { const { Core } = await import('./track-core.js'), c = new Core(); await c.init(mask, o); return { on: 'page', run: async (im, t, hint, fly) => ({ ...c.run(im, t, hint, fly), im }), mask: m => c.want(m), close() {} }; };
+const theirs = (mask, o) => new Promise((ok, no) => { const w = new Worker(new URL('./track-worker.js', import.meta.url)), bad = e => { clearTimeout(tm); w.terminate(); no(Error(e)); }, tm = setTimeout(() => bad('slow'), 30000); let wait, im0; w.onerror = e => bad(e.message);
+  w.onmessage = ({ data }) => { if (!data.ready) return bad(data.error); clearTimeout(tm); w.onerror = e => { wait?.(Error(e.message)); wait = null; }; w.onmessage = ({ data }) => { const f = wait; wait = null; if (!f) return data.im?.close(); f(data.error ? Error(data.error) : data); }; ok({ on: 'worker', run: (im, t, hint, fly) => new Promise((a, b) => { wait = r => r instanceof Error ? b(r) : a(r); w.postMessage({ im, t, hint, fly }, [im]); }), mask: m => w.postMessage({ mask: !!m }), close: () => w.terminate() }); }; w.postMessage({ init: true, mask, ...o }); });
 export async function loadModels(mask) {
-  if (eng) { eng.mask(mask); return eng; } const wait = {};
-  try {
-    const w = new Worker(new URL('./track-worker.js', import.meta.url)); await new Promise((ok, no) => { const tm = setTimeout(() => no(Error('slow')), 45000); w.onmessage = ({ data }) => { clearTimeout(tm); data.ready ? ok() : no(Error(data.error)); }; w.onerror = e => { clearTimeout(tm); no(Error(e.message)); }; w.postMessage({ init: true, mask }); });
-    w.onmessage = ({ data }) => { const f = wait.f; wait.f = null; f?.(data.error ? null : data); if (data.error) console.warn('tracking', data.error); };
-    return eng = { run: (im, t, hint) => new Promise(ok => { wait.f = ok; w.postMessage({ im, t, hint }, [im]); }), mask: m => w.postMessage({ mask: !!m }) };
-  } catch (e) { console.info('tracking on the page', e.message); }
-  const { Core } = await import('./track-core.js'); page = new Core(); await page.init(mask); return eng = { run: async (im, t, hint) => ({ ...page.run(im, t, hint), im }), mask: m => page.want(m) };
+  if (eng) { eng.mask(mask); return eng; } let inner, fails = 0, first = true, fix = null, want = mask; try { inner = await theirs(mask); } catch (e) { console.info('tracking on the page', e.message); inner = await ours(mask); }
+  // anything that stops answering is replaced, first by the processor-only models in a worker, then on the page
+  const heal = () => fix ??= (async () => { const old = inner; old.close(); inner = await theirs(want, { cpu: true }).catch(() => ours(want, { cpu: true })); fails = 0; first = true; })().catch(e => console.warn('tracking', e.message)).finally(() => { fix = null; });
+  return eng = { get on() { return inner.on; }, mask(m) { want = m; inner.mask(m); }, async run(im, t, hint, fly) { if (fix) { im.close(); return null; } let tm; try { const r = await Promise.race([inner.run(im, t, hint, fly), new Promise((_, no) => { tm = setTimeout(() => no(Error('no answer')), first ? 20000 : 5000); })]); fails = 0; first = false; return r; } catch (e) { console.warn('tracking', e.message); if (++fails > 2 || e.message === 'no answer') heal(); return null; } finally { clearTimeout(tm); } } };
 }
 
 /* ---------- helpers ---------- */
@@ -26,12 +26,13 @@ export const FOV = 63;
 
 export class Tracker {
   constructor() { this.mirror = true; this.ar = false; this.expr = {}; this.q = {}; this.base = {}; this.voice = 0; this.size = .22; this.reset(); }
-  reset() { this.f = Array.from({ length: 99 }, () => new Euro(1.7, 3.2)); this.ff = {}; this.fx = new Euro(1, 1); this.ft = [new Euro(2, 3), new Euro(2, 3), new Euro(.7, .6)]; this.seen = { body: false, face: false, legs: false, hips: false }; this.head = null; this.g = null; this.spin = V(); this.x = 0; this.air = 0; this.vy = 0; this.floor = null; this.gone = 9; this.t = null; this.inside = []; }
+  reset() { this.f = Array.from({ length: 99 }, () => new Euro(1.7, 3.2)); this.ff = {}; this.fx = new Euro(1, 1); this.ft = [new Euro(2, 3), new Euro(2, 3), new Euro(.7, .6)]; this.seen = { body: false, face: false, legs: false, hips: false }; this.head = null; this.g = null; this.spin = V(); this.x = 0; this.air = 0; this.vy = 0; this.floor = null; this.gone = 9; this.t = null; this.inside = []; this.at = null; this.fa = [new Euro(3, 14), new Euro(3, 14), new Euro(1.2, 7)]; this.blind = 9; this.bt = 0; this.p = null; this.o = null; this.mode = 0; this.headAge = 9; }
+  get flying() { return !this.seen.face && this.gone < .7 && (this.spin.length() > 4 || this.air > .12); }
   /** quarter turns to try first when the body was lost mid-flip */
   get hint() { if (!this.g) return 0; const u = V(0, 1, 0).applyQuaternion(this.g.LowerTorso), a = Math.atan2(u.x * (this.mirror ? 1 : -1), u.y); return ((Math.round(a / (Math.PI / 2)) % 4) + 4) % 4; }
 
   take(r, dt) {
-    this.aspect = r.w / r.h; this.body(r, dt); this.faceIn(r.face, dt);
+    this.aspect = r.w / r.h; this.bt += dt; if (!r.skip) { this.body(r, Math.min(.3, this.bt)); this.bt = 0; } this.faceIn(r.face, dt); this.blind = this.seen.face || this.seen.body ? 0 : this.blind + dt;
   }
   body(r, dt) {
     const { n, p: w } = r; if (!n) { this.seen.body = this.seen.legs = this.seen.hips = false; return; } const m = this.mirror, old = this.g;
@@ -55,11 +56,12 @@ export class Tracker {
     this.seen.face = !!c; if (!c) return; const m = this.mirror, s = {};
     for (const k in c.b) s[m ? flipName(k) : k] = c.b[k];
     const look = ((s.eyeLookOutRight - s.eyeLookInRight) + (s.eyeLookInLeft - s.eyeLookOutLeft)) / 2, lookY = (s.eyeLookUpLeft + s.eyeLookUpRight - s.eyeLookDownLeft - s.eyeLookDownRight) / 2; for (const d of ['Left', 'Right']) s['browDown' + d] -= .5 * s['mouthSmile' + d];
+    if (c.at) { const fresh = this.at && this.headAge < .3; if (!fresh) this.fa.forEach(f => { f.x = undefined; }); this.at = [this.fa[0].next(c.at[0], dt), this.fa[1].next(c.at[1], dt), Math.exp(this.fa[2].next(Math.log(c.at[2]), dt))]; }
     // learn your resting face, then stretch each movement to its full range
     for (const k in s) { const r = GAIN[k.replace(/(Left|Right|Lower|Upper)$/, '')] || GAIN[k]; if (!r) continue; let b = this.base[k] ?? Math.min(s[k], r[0]); b += (s[k] - b) * (s[k] < b ? .08 : .0015); this.base[k] = b = Math.min(b, r[0] + .12); s[k] = cl((s[k] - Math.max(b, r[0] * .5) - .02) / (r[1] - r[0])); }
     s.jawOpen = Math.max(s.jawOpen, cl((c.gap - .04) * 1.5)); if (Math.abs(s.eyeBlinkLeft - s.eyeBlinkRight) < .35) s.eyeBlinkLeft = s.eyeBlinkRight = Math.max(s.eyeBlinkLeft, s.eyeBlinkRight) * .6 + Math.min(s.eyeBlinkLeft, s.eyeBlinkRight) * .4; // small differences are noise, big ones are winks
     s.lookX = cl(look * .7 + c.gaze * (m ? 1 : -1) * 2.2, -1, 1); s.lookY = cl(lookY * 1.3, -1, 1); for (const k in s) this.expr[k] = (this.ff[k] ??= /Blink|jaw|Funnel|Pucker|Lower|Upper/.test(k) ? new Euro(5, 8) : new Euro(3, 4)).next(s[k], dt);
-    const q = Q().setFromRotationMatrix(new T.Matrix4().extractRotation(new T.Matrix4().fromArray(c.m))); if (c.k) q.premultiply(Q().setFromAxisAngle(V(0, 0, 1), c.k * Math.PI / 2)); if (c.dir && this.ar) { const f = .5 / Math.tan(FOV * Math.PI / 360); q.premultiply(Q().setFromEuler(new T.Euler(Math.atan(-c.dir[1] / f), -Math.atan(c.dir[0] / f), 0, 'YXZ'))); }
+    const q = Q().setFromRotationMatrix(new T.Matrix4().extractRotation(new T.Matrix4().fromArray(c.m))); if (c.k) q.premultiply(Q().setFromAxisAngle(V(0, 0, 1), c.k * Math.PI / 2)); if (c.crop && this.ar) { const f = .5 / Math.tan(FOV * Math.PI / 360); q.premultiply(Q().setFromEuler(new T.Euler(Math.atan(-c.dir[1] / f), -Math.atan(c.dir[0] / f), 0, 'YXZ'))); }
     const h = m ? new T.Quaternion(-q.x, -q.y, q.z, q.w) : new T.Quaternion(-q.x, q.y, -q.z, q.w); this.head = this.head && this.headAge < .3 ? this.head.clone().slerp(h, cl(.35 + this.head.angleTo(h) * 3)) : h; this.headAge = 0; // picture space to character space
   }
 
@@ -84,15 +86,15 @@ export class Tracker {
       if (!hit) continue; const d = cl(t.distanceTo(S), Math.abs(L1 - L2) + .05, (L1 + L2) * .995), dir = V().subVectors(t, S).normalize(), pole = V().subVectors(E, S); pole.addScaledVector(dir, -pole.dot(dir)); if (pole.length() < .05) pole.set(s === 'Left' ? -.3 : .3, -1, .3); pole.normalize(); const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a)), E2 = S.clone().addScaledVector(dir, a).addScaledVector(pole, h), W2 = S.clone().addScaledVector(dir, d); const turn = (n, a0, a1, b0, b1) => { const q = Q().setFromUnitVectors(V().subVectors(a1, a0).normalize(), V().subVectors(b1, b0).normalize()); g[n] = q.multiply(g[n]); }; turn(s + 'UpperArm', S, E, S, E2); turn(s + 'LowerArm', E, W, E2, W2); }
     return g;
   }
-  idle(ch) { const g = { LowerTorso: ID, UpperTorso: ID, Head: this.seen.face && this.head ? this.head : ID }; for (const s of ['Left', 'Right']) { for (const k of ['UpperLeg', 'LowerLeg', 'Foot']) g[s + k] = ID; g[s + 'UpperArm'] = g[s + 'LowerArm'] = g[s + 'Hand'] = Q().setFromUnitVectors(ch.aim[s + 'UpperArm'], V(s === 'Left' ? -.14 : .14, -1, 0).normalize()); } return g; }
+  idle(ch) { const e = new T.Euler().setFromQuaternion(this.head && this.headAge < .4 ? this.head : ID, 'YXZ'), b = Q().setFromEuler(new T.Euler(0, cl(e.y * .35, -.4, .4), cl(e.z * .3, -.2, .2), 'YXZ')), g = { LowerTorso: Q().slerp(b, .5), UpperTorso: b }; g.Head = b.clone().multiply(Q().setFromEuler(new T.Euler(cl(e.x, -.62, .62), cl(e.y - e.y * .35, -1.25, 1.25), cl(e.z * .7, -.55, .55), 'YXZ'))); for (const s of ['Left', 'Right']) { for (const k of ['UpperLeg', 'LowerLeg', 'Foot']) g[s + k] = ID; g[s + 'UpperArm'] = g[s + 'LowerArm'] = g[s + 'Hand'] = Q().setFromUnitVectors(ch.aim[s + 'UpperArm'], V(s === 'Left' ? -.14 : .14, -1, 0).normalize()); } return g; }
 
   apply(ch, dt) {
     dt = Math.max(dt, 1e-3); this.headAge = (this.headAge ?? 9) + dt; if (!this.seen.body) this.gone += dt; let want;
     if (this.seen.body) { if (this.fresh || this.fitFor !== ch) { this.now = this.fit(ch, this.g); this.fresh = false; this.fitFor = ch; } else this.now.Head = this.fit(ch, this.g).Head; want = this.now; }
-    else if (this.now && this.fitFor === ch && this.gone < .7 && (this.spin.length() > 3 || this.air > .08)) { // lost in the air: keep the spin going and let gravity act until the camera finds you again
+    else if (!this.seen.face && this.now && this.fitFor === ch && this.gone < .7 && (this.spin.length() > 3 || this.air > .08)) { // lost in the air: keep the spin going and let gravity act until the camera finds you again
       const a = this.spin.length() * dt; if (a > 1e-4) { const q = Q().setFromAxisAngle(this.spin.clone().normalize(), a); for (const n in this.now) this.now[n] = q.clone().multiply(this.now[n]); if (this.g) this.g = { ...this.g, LowerTorso: q.clone().multiply(this.g.LowerTorso) }; } this.vy -= 9.81 * dt; this.air = Math.max(0, this.air + this.vy * dt); if (!this.air) this.vy = 0; want = this.now; }
     else { want = this.idle(ch); if (this.gone > .7) { this.air = 0; this.spin.set(0, 0, 0); } }
-    const sharp = this.ar ? 48 : 24, k = 1 - Math.exp(-dt * sharp), kk = this.seen.body || want === this.now ? k : 1 - Math.exp(-dt * 7);
+    const sharp = this.ar ? 90 : 26, k = 1 - Math.exp(-dt * sharp), kk = this.seen.body || want === this.now ? k : 1 - Math.exp(-dt * 7);
     for (const n of ORDER) { const t = want[n] || ID, c = this.q[n] ??= t.clone(); c.slerp(t, n === 'Head' && this.seen.face ? k : kk); const par = this.q[UP[n]]; ch.joints[n].quaternion.copy(par ? par.clone().invert().multiply(c) : c); }
     // blocky heads are as deep as they are tall: lift the head as it tips so the chin rests on the chest instead of sinking in
     const hq = ch.joints.Head.quaternion, e = new T.Euler().setFromQuaternion(hq, 'YXZ'); ch.joints.Head.position.subVectors(ch.rest.Head, ch.rest[UP.Head]); ch.joints.Head.position.y += .52 * Math.abs(Math.sin(e.x)) + .46 * Math.abs(Math.sin(e.z)); ch.joints.Head.position.z -= .16 * Math.max(0, -Math.sin(e.x));
@@ -103,8 +105,12 @@ export class Tracker {
   }
   /** put the character exactly where you are in the picture */
   stand(ch, dt) {
-    if (!this.t || !this.p) return false; const s = this.size += ((this.seen.legs ? .318 : this.seen.hips ? .215 : .18) - this.size) * (1 - Math.exp(-dt * 3)); ch.root.scale.setScalar(s); ch.root.position.set(0, 0, 0); ch.root.updateMatrixWorld(true); const at = (n, y = 0) => V(0, y, 0).applyMatrix4(ch.joints[n].matrixWorld), P = this.p, deep = this.seen.legs ? 1 : .2, real = v => V(-v.x + this.t.x, v.y + this.t.y, -v.z * deep + this.t.z), L = [[mid(P[7], P[8]), at('Head', .6), this.inside[0] ? this.seen.legs ? 1 : 3 : .2], [mid(P[11], P[12]), at('Head', -.1), 1]]; if (this.seen.hips) L.push([mid(P[23], P[24]), at('LowerTorso'), 2]); if (this.seen.legs) L.push([mid(P[27], P[28]), mid(at('LeftFoot'), at('RightFoot')), 1.5]);
-    const o = V(); let w = 0; for (const [r, c, k] of L) { o.addScaledVector(real(r).sub(c), k); w += k; } o.multiplyScalar(1 / w); this.o = this.o && this.gone < .3 ? this.o.lerp(o, 1 - Math.exp(-dt * 48)) : o; ch.root.position.copy(this.o); return true;
+    const f = .5 / Math.tan(FOV * Math.PI / 360), whole = this.seen.legs && this.t && this.p, near = this.at && (this.seen.face || this.headAge < 1); if (!whole && !near && !(this.t && this.p && this.seen.body) && !this.o) return false; if (!whole && !near && !this.seen.body) return true; // lost for a moment: stay where you were
+    this.mode += ((whole ? 1 : 0) - this.mode) * (1 - Math.exp(-dt * 7)); const s = this.size = .318; ch.root.scale.setScalar(s); ch.root.position.set(0, 0, 0); ch.root.updateMatrixWorld(true); const at = (n, y = 0) => V(0, y, 0).applyMatrix4(ch.joints[n].matrixWorld), m = this.mirror ? -1 : 1; let o = null;
+    if (near) { // the character's head goes over yours. Sized by the front of its face, which is the part nearest the lens, and never wider than the picture
+      const tall = Math.min(this.at[2] * 1.22, .76 * (this.view || Math.min(1, this.aspect))), d = .6 * s + 1.2 * s * f / tall, x = (this.at[0] - .5) * this.aspect * m, y = .5 - this.at[1] + this.at[2] * .09; o = V(x * d / f, y * d / f, -d).sub(at('Head', .6)); }
+    if (whole || !near) { const P = this.p, deep = whole ? 1 : .2, real = v => V(-v.x + this.t.x, v.y + this.t.y, -v.z * deep + this.t.z), L = [[mid(P[7], P[8]), at('Head', .6), this.inside[0] ? whole ? 1 : 3 : .2], [mid(P[11], P[12]), at('Head', -.1), 1]]; if (this.seen.hips) L.push([mid(P[23], P[24]), at('LowerTorso'), 2]); if (whole) L.push([mid(P[27], P[28]), mid(at('LeftFoot'), at('RightFoot')), 1.5]); const b = V(); let w = 0; for (const [r, c, k] of L) { b.addScaledVector(real(r).sub(c), k); w += k; } b.multiplyScalar(1 / w); if (!whole) { const min = .6 * s + 1.2 * s * f / (.76 * (this.view || 1)), c = b.clone().add(at('Head', .6)); if (-c.z < min) b.add(c.multiplyScalar(min / Math.max(.05, -c.z) - 1)); } o = o ? o.lerp(b, this.mode) : b; }
+    this.o = this.o && this.o.distanceTo(o) < 1.5 ? this.o.lerp(o, 1 - Math.exp(-dt * 90)) : o; ch.root.position.copy(this.o); return true;
   }
   /** springs for anything that hangs off the body */
   sway(ch, dt) {
