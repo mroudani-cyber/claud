@@ -9,7 +9,7 @@ const fresh = () => ({
   v: 2, ready: false, age: '', plan: 'free', owned: [], roblox: null, hair: 'auto', colors: { skin: '#f2c6a0', shirt: '#2f6bff', pants: '#2a2e3a' },
   me: { id: 'me', name: '', bio: '', note: '', status: 'online', font: 'clean', deco: 'none', plate: 'none', effect: 'none', banner: 'sky', theme: 'default', photo: '' },
   posts: [], likes: {}, comments: {}, hubs: [], msgs: {},
-  cam: { bg: 'studio', mirror: true, peek: true, frame: 'auto', face: 'user' },
+  cam: { bg: 'real', mirror: true, peek: true, frame: 'auto', face: 'user' },
   set: { look: 'system', accent: 'cobalt', blur: 28, labels: false, motion: !matchMedia('(prefers-reduced-motion: reduce)').matches, icon: 'glass', sound: false, restricted: false },
 });
 function merge(a, b) { for (const k in b) a[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' ? merge(a[k], b[k]) : b[k]; return a; }
