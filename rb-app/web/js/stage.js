@@ -3,7 +3,7 @@ import * as T from '../vendor/three.module.min.js';
 import { buildCharacter } from './rbx/character.js';
 import { Tracker, loadModels, FOV } from './track.js';
 import { Erase } from './ar.js';
-import { S, save, has } from './store.js';
+import { S, save, has, media } from './store.js';
 
 export const BACKS = {
   real: { name: 'Your room', c: ['#8fb7a2', '#e9d9c0'] },
@@ -33,6 +33,7 @@ function portrait() {
   const keep = { w: R.domElement.width, h: R.domElement.height, pr: R.getPixelRatio() }, t = new Tracker(); for (let i = 0; i < 20; i++) t.apply(ch, .1); ch.face.set({ mouthSmileLeft: .6, mouthSmileRight: .6 }); ch.root.rotation.y = Math.PI - .3;
   R.setPixelRatio(1); R.setSize(256, 256, false); const c = new T.PerspectiveCamera(24, 1, .1, 50); c.position.set(0, ch.height - .45, 7.4); c.lookAt(0, ch.height - .62, 0); scene.background = back('sky'); R.autoClear = true; light(1, null); ch.root.scale.setScalar(1); ch.root.position.set(0, 0, 0); R.render(scene, c); S.me.photo = R.domElement.toDataURL('image/jpeg', .88); save('me'); ch.root.rotation.y = Math.PI; scene.background = opt.bg === 'real' ? null : back(opt.bg); R.setPixelRatio(keep.pr); R.setSize(keep.w / keep.pr, keep.h / keep.pr, false); size = '';
 }
+export async function loadMine(id) { const b = await media.get(id); if (!b) throw Error('gone'); const im = await createImageBitmap(b, { imageOrientation: 'flipY' }), t = new T.Texture(im); t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; bgTex.mine?.dispose(); bgTex.mine = t; if (opt.bg === 'mine' && scene) scene.background = t; }
 function back(k) { if (!k) return null; if (!bgTex[k]) { const c = document.createElement('canvas'); c.width = 8; c.height = 512; const g = c.getContext('2d'), l = g.createLinearGradient(0, 0, 0, 512), b = BACKS[k] || BACKS.studio; l.addColorStop(0, b.c[0]); l.addColorStop(1, b.c[1]); g.fillStyle = l; g.fillRect(0, 0, 8, 512); bgTex[k] = new T.CanvasTexture(c); bgTex[k].colorSpace = T.SRGBColorSpace; } return bgTex[k]; }
 
 /** o: { video, bg, frame: 'auto'|'face'|'body', drag, onSeen } */
@@ -51,14 +52,17 @@ export let fixed = null; export const fix = v => { fixed = v; size = ''; };
 
 /** grab the newest camera frame and hand it to the models; the picture comes back together with its result, so they always match */
 async function track(now) {
-  const v = opt.video, my = eng; if (busy || !my || !v?.videoWidth || v.currentTime === seenAt) return; busy = true; seenAt = v.currentTime;
+  const v = opt.video, my = eng; if (busy || !my || !v?.videoWidth || v.currentTime === seenAt && !(v.paused && now - prevT > 120)) return; busy = true; seenAt = v.currentTime;
   try { const k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight)), im = await createImageBitmap(v, k < 1 ? { resizeWidth: Math.round(v.videoWidth * k), resizeHeight: Math.round(v.videoHeight * k) } : {}); const r = await my.run(im, now, tracker.hint); if (r && eng === my && opt.video === v) feed(r, now); else r?.im?.close(); } catch (e) { console.warn('frame', e.message); } busy = false;
 }
+/** resolves once the first camera picture has been through the models */
+export const firstFrame = () => new Promise(r => { first = r; }); let first = null;
 export function feed(r, now) {
+  if (first && (tracker.seen.body || tracker.seen.face || ++tries > 4)) { first(); first = null; tries = 0; }
   const dt = Math.min(.25, Math.max(.008, (now - prevT) / 1000)); prevT = now; tracker.mirror = S.cam.mirror; tracker.ar = opt.bg === 'real'; tracker.take(r, dt); if (tracker.ar) { erase ??= new Erase(R); erase.take(r.im, r.mask, r.shift); if (r.tone) { const l = Math.max(...r.tone, .05); tone.lerp(new T.Color(...r.tone.map(x => .55 + .45 * x / l)), .08); power += (Math.min(1.15, .45 + l * 1.05) - power) * .08; } } else r.im?.close();
   const s = tracker.seen, key = [s.body, s.face, s.legs].join(); if (key !== opt.key) { opt.key = key; opt.onSeen?.(s); }
 }
-const tone = new T.Color(1, 1, 1); let power = 1;
+let tries = 0; const tone = new T.Color(1, 1, 1); let power = 1;
 
 function frame(now) {
   raf = requestAnimationFrame(frame); if (!box?.isConnected) return unmount(); const dt = last ? Math.min((now - last) / 1000, .1) : .016; last = now; track(now); draw(now, dt);

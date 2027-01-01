@@ -18,11 +18,17 @@ The release build is signed with the local debug key so it can be sideloaded. Us
 
 | Path | What it does |
 | --- | --- |
-| `web/js/track.js` | Camera frames to smoothed face and body movement (MediaPipe, on the device) |
-| `web/js/rbx/` | Reads Roblox models, meshes, clothes and face rigs, and builds the character |
+| `web/js/track-core.js`, `track-worker.js` | Runs the face and body models (MediaPipe) on the device, in a worker |
+| `web/js/track.js` | Turns model output into character movement: joint limits, collisions, flips, lost-view recovery |
+| `web/js/ar.js` | Removes you from the picture and fills in the room behind you |
 | `web/js/stage.js` | The live 3D view, framing and backgrounds |
-| `web/js/app.js`, `ui.js`, `store.js` | Screens, navigation, saved state |
-| `web/js/cosmetics.js` | Profile frames, effects, themes, app icons |
+| `web/js/rbx/` | Reads Roblox models, meshes, clothes and face rigs, and builds the character |
+| `web/js/fx.js` | Springs, refracting glass, glows, the distortion wave |
+| `web/js/app.js` | Home, camera, shop, plans, settings, welcome, dock |
+| `web/js/profile.js`, `hubs.js`, `looks.js` | Profiles and their editor; hubs and rooms; themes, density, typing style |
+| `web/js/pick.js`, `emoji.js`, `voice.js` | Colour, emoji and picture pickers; voice filters |
+| `web/js/cosmetics.js` | Frames, effects, nameplates, name styles, themes, app icons |
+| `web/js/ui.js`, `store.js` | Navigation, sheets, shared parts, saved state |
 | `android/` | The Android app: serves `web/`, camera permission, saving and sharing, launcher icons |
 | `tools/serve.mjs` | Development server. Its `/rbx` relay has to match `relay()` in `MainActivity.java` |
 

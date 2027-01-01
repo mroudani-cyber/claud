@@ -6,7 +6,7 @@ const names = `house chats-circle plus user-circle chat-circle bell magnifying-g
 caret-left caret-right caret-down x check hash microphone microphone-slash video-camera video-camera-slash phone phone-disconnect screencast smiley paper-plane-right image
 gear-six shopping-bag pencil-simple flag prohibit eye-slash link copy user-plus users users-three lock shield-check sliders-horizontal palette moon sun crown sparkle
 arrow-clockwise arrow-counter-clockwise arrows-out arrows-in fast-forward gauge film-strip upload-simple cube t-shirt folder-simple-plus folder-simple trash sign-out
-game-controller broadcast gift info circles-three-plus arrow-bend-up-left warning pulse app-window hand-waving compass push-pin star`.split(/\s+/);
+game-controller broadcast gift info circles-three-plus arrow-bend-up-left warning pulse app-window hand-waving compass push-pin star camera camera-rotate frame-corners magic-wand paint-brush tag gif sticker waveform shuffle eye seal-check keyboard rows text-aa identification-card arrows-left-right lightning rocket-launch medal youtube-logo tiktok-logo twitch-logo instagram-logo globe record squares-four trophy music-notes at stack plugs-connected drop selection-background file-video text-b swap crop export number-circle-two hand-tap arrow-u-up-left thumbs-up`.split(/\s+/);
 const o = {};
 for (const n of names) for (const w of ['regular', 'fill']) {
   const s = fs.readFileSync(`${src}/${w}/${n}${w === 'fill' ? '-fill' : ''}.svg`, 'utf8');

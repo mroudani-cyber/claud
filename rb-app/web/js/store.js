@@ -1,20 +1,22 @@
 // All app state lives on this device. Small JSON in localStorage, media blobs in IndexedDB.
 const KEY = 'rb-app-v2';
 export const PLANS = {
-  free: { name: 'Free', price: 0, file: 100, lines: ['Record as your Roblox character', 'Videos up to 100 MB', 'Hubs and channels'] },
-  plus: { name: 'RB+', price: 5.99, file: 1024, lines: ['Videos up to 1 GB', '1080p character recording', 'Gold app icon'] },
-  ultra: { name: 'RB+ Ultra', price: 11.99, file: 5120, lines: ['Videos up to 5 GB', 'Everything in RB+'] },
+  free: { name: 'Free', price: 0, file: 100, chars: 2000, lines: ['Become your Roblox character, live', 'Videos up to 100 MB', 'Photo avatar, banner colour, bio, status', 'Everything you get from the shop'] },
+  plus: { name: 'RB+', price: 5.99, file: 1024, chars: 2000, lines: ['Your own emoji and stickers in every hub', 'Super reactions', 'Your own picture as a camera background', '1080p recording and 1 GB videos', 'App icons and the RB+ badge'] },
+  ultra: { name: 'RB+ Ultra', price: 11.99, file: 5120, chars: 4000, lines: ['Everything in RB+', 'Animated avatar, your own banner', 'Name styles: fonts, colours, effects', 'Profile colours, and a profile per hub', 'App themes you can build yourself', 'Soundboard, voice filters, typing style', 'Two hub boosts, 4,000 character messages', '5 GB videos'] },
 };
 const fresh = () => ({
   v: 2, ready: false, age: '', plan: 'free', owned: [], roblox: null, hair: 'auto', colors: { skin: '#f2c6a0', shirt: '#2f6bff', pants: '#2a2e3a' },
-  me: { id: 'me', name: '', bio: '', note: '', status: 'online', font: 'clean', deco: 'none', plate: 'none', effect: 'none', banner: 'sky', theme: 'default', photo: '' },
+  me: { id: 'me', name: '', bio: '', note: '', pronouns: '', status: 'online', until: 0, emo: '', ns: { font: 'clean', fx: 'solid', c: ['', '', '', '', ''] }, own: ['#2b3a8f', '#b04fd1'], avatar: '', recent: [], widgets: [], links: [], tag: '', hide: [], deco: 'none', plate: 'none', effect: 'none', banner: 'sky', theme: 'default', photo: '' },
+  hubMe: {}, emojis: [], stickers: [], sounds: [], boosts: [], wish: [], mine: '', frequent: [],
   posts: [], likes: {}, comments: {}, hubs: [], msgs: {},
-  cam: { bg: 'real', mirror: true, peek: true, frame: 'auto', face: 'user' },
-  set: { look: 'system', accent: 'cobalt', blur: 28, labels: false, motion: !matchMedia('(prefers-reduced-motion: reduce)').matches, icon: 'glass', sound: false, restricted: false },
+  cam: { bg: 'real', mirror: true, voice: 'none', frame: 'auto', face: 'user' },
+  set: { look: 'system', accent: 'cobalt', blur: 28, glass: 'clear', labels: false, motion: !matchMedia('(prefers-reduced-motion: reduce)').matches, icon: 'glass', sound: false, restricted: false, app: '', own: { c: ['#31206e', '#0b4a78'], a: 160, i: 70, dark: true }, density: 'default', msgs: 'cozy', text: 16, gap: 12, sat: 100, names: true, typing: { e: ['', '', ''], an: 'pulse', w: 'typing' } },
 });
 function merge(a, b) { for (const k in b) a[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' ? merge(a[k], b[k]) : b[k]; return a; }
 let raw = null; try { raw = JSON.parse(localStorage.getItem(KEY)); } catch {}
 export const S = merge(fresh(), raw || {});
+if (raw?.me && !raw.me.ns) S.me.ns.font = { round: 'round', serif: 'diary', pixel: 'pixel', sign: 'wide' }[raw.me.font] || 'clean'; if (typeof S.me.banner !== 'string') S.me.banner = 'sky';
 let tm; const subs = new Set();
 const write = () => { clearTimeout(tm); tm = 0; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 export function save(what) { clearTimeout(tm); tm = setTimeout(write, 120); subs.forEach(f => f(what)); }

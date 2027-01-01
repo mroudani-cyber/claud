@@ -59,7 +59,7 @@ public class MainActivity extends Activity {
     /** Mirrors tools/serve.mjs: the only places the relay may reach. */
     private static final Pattern ALLOWED = Pattern.compile("(users|avatar|thumbnails|assetdelivery)\\.roblox\\.com|[\\w-]+\\.rbxcdn\\.com");
     private static final int PERMS = 1, PICK = 2;
-    private static final String[] ICONS = {"glass", "neon", "gold", "ice"};
+    private static final String[] ICONS = {"glass", "neon", "gold", "ice", "sunset", "mint", "grape", "mono"};
     private WebView web;
     private PermissionRequest asking;
     private ValueCallback<Uri[]> picking;
@@ -215,6 +215,7 @@ public class MainActivity extends Activity {
             pm.setComponentEnabledSetting(new ComponentName(MainActivity.this, "app.rbapp.Icon_" + k), PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
             for (String i : ICONS) if (!i.equals(k)) pm.setComponentEnabledSetting(new ComponentName(MainActivity.this, "app.rbapp.Icon_" + i), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
         }
+        @JavascriptInterface public void haptic(int k) { runOnUiThread(() -> web.performHapticFeedback(k > 1 ? android.view.HapticFeedbackConstants.LONG_PRESS : k > 0 ? android.view.HapticFeedbackConstants.VIRTUAL_KEY : android.view.HapticFeedbackConstants.CLOCK_TICK)); }
         @JavascriptInterface public void bars(boolean darkIcons) { runOnUiThread(() -> { if (Build.VERSION.SDK_INT >= 30) { int f = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS; WindowInsetsController c = getWindow().getInsetsController(); if (c != null) c.setSystemBarsAppearance(darkIcons ? f : 0, f); } }); }
     }
 }
