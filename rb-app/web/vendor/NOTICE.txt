@@ -1,0 +1,1 @@
+MediaPipe Tasks Vision and its pose and face models (mp/), and the Draco decoder (draco_*), are by Google, under the Apache License 2.0. See LICENSE-APACHE-2.0.txt.

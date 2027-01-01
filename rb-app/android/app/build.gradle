@@ -1,0 +1,12 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'app.rbapp'
+    compileSdk 35
+    defaultConfig { applicationId 'app.rbapp'; minSdk 29; targetSdk 35; versionCode 1; versionName '0.1' }
+    // The whole interface lives in ../web and ships inside the app.
+    sourceSets.main.assets.srcDirs = ['../../web']
+    androidResources { noCompress 'wasm', 'task' }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    // Debug-signed so it can be sideloaded. Use your own upload key for Google Play.
+    buildTypes { release { minifyEnabled true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'rules.pro'; signingConfig signingConfigs.debug } }
+}

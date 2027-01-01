@@ -1,0 +1,1 @@
+-keepclassmembers class app.rbapp.** { @android.webkit.JavascriptInterface <methods>; }
