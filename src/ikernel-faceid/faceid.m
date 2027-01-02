@@ -11,11 +11,10 @@
  * engine; LOCK SCREEN ONLY (identification, login, Apple Pay: no; the App Store and AutoFill rows are switches only); the
  * CLASSIC enrolment screen, not the Dynamic Island one; the scan screen LIGHT; a still drawn smiley in the circle until
  * Metal can draw Apple's turning face; Done next to Cancel; the three "Use Face ID For" switches off without a face, on
- * when one is added, off on Reset; the passcode once per SpringBoard start.
+ * when one is added, off on Reset.
  *
- * SECURITY: the only thing this library does to the lock is OneiOSPasscodeUnlockByFace (libhakios-passcode, found with
- * dlsym), after faceunlockd said MATCH; libhakios-passcode refuses it until the passcode was typed once since SpringBoard
- * started. Nothing here reads, changes or stores the passcode. The faces stay in faceunlockd (root, 0600).
+ * SECURITY: the only thing this library does to the lock is OneiOSPasscodeUnlockByFace (liboneios-passcode, found with
+ * dlsym), after faceunlockd said MATCH, also as the first unlock after a start. Nothing here reads, changes or stores the passcode. The faces stay in faceunlockd (root, 0600).
  *
  * In SpringBoard: when the screen comes on (backboardd's com.apple.springboard.hasBlankedScreen) and the phone is locked,
  * faceunlockd is asked for a SCAN; on MATCH the phone is unlocked (swipe up opens it, as Face ID); with the PIN pad up it
@@ -44,7 +43,8 @@
 #include <unistd.h>
 
 #define SOCKET_PATH     "/var/run/org.oneios.faceunlockd.sock"
-#define SCAN_MS         4000
+#define SCAN_MS         5000
+#define WAKE_SECONDS    12              /* after the screen came on, the face is looked for this long */
 #define PAD_SECONDS     20
 #define UI_PREFS        @"org.oneios.faceunlock.ui"
 #define UI_CHANGED      "org.oneios.faceunlock.ui-changed"
@@ -335,6 +335,7 @@ lock_failed(void)
 static int scan_fd = -1;                /* the request under way, -1 if none (main thread only) */
 static unsigned scan_number;
 static CFAbsoluteTime pad_since;        /* 0: no PIN pad scanning */
+static CFAbsoluteTime wake_since;       /* 0: the screen is off, or its time is over */
 static int pads_up;                     /* PIN pad views in a window now */
 
 static void start_scan(void);
@@ -348,16 +349,32 @@ cancel_scan(void)
 	}
 }
 
-static void
-pad_retry(void)
+/* again, while the screen has just come on or the PIN pad is up */
+static BOOL
+still_looking(void)
 {
-	if (!pad_since || CFAbsoluteTimeGetCurrent() - pad_since > PAD_SECONDS || pads_up <= 0 || !find_passcode() ||
-	    !ep_is_locked()) {
+	CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
+	if (!find_passcode() || !ep_is_locked()) {
+		pad_since = wake_since = 0;
+		return NO;
+	}
+	if (pad_since && (now - pad_since > PAD_SECONDS || pads_up <= 0)) {
 		pad_since = 0;
+	}
+	if (wake_since && now - wake_since > WAKE_SECONDS) {
+		wake_since = 0;
+	}
+	return pad_since || wake_since;
+}
+
+static void
+scan_again(void)
+{
+	if (!still_looking()) {
 		return;
 	}
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 300 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
-		if (pad_since && pads_up > 0) {
+		if (still_looking()) {
 			start_scan();
 		}
 	});
@@ -376,14 +393,14 @@ finished(unsigned number, NSString *answer)
 		if ([answer hasPrefix:@"NOMATCH"]) {
 			lock_failed();
 		}
-		if (answer && ![answer hasPrefix:@"NOTENROLLED"] && ![answer hasPrefix:@"ERROR"]) {
-			pad_retry();
+		if (answer && ![answer hasPrefix:@"NOTENROLLED"]) {
+			scan_again();   /* (a camera that could not be had may be free in a moment) */
 		}
 		return;
 	}
-	pad_since = 0;
+	pad_since = wake_since = 0;
 	BOOL pad = pads_up > 0;
-	BOOL done = ep_unlock_by_face(pad);         /* (the one thing done to the lock; refused before the first PIN) */
+	BOOL done = ep_unlock_by_face(pad);         /* (the one thing done to the lock) */
 	if (done) {
 		lock_matched();
 	}
@@ -396,17 +413,12 @@ start_scan(void)
 	if (scan_fd >= 0 || !find_passcode() || !ep_is_locked()) {
 		return;
 	}
-	/* (12-11) no scan before the first passcode since the start: its misses shook the island at every boot */
+	/* (no passcode set: nothing to open) */
 	static BOOL (*face_allowed)(void);
 	if (!face_allowed) {
 		face_allowed = (BOOL (*)(void))dlsym(RTLD_DEFAULT, "OneiOSPasscodeFaceAllowed");
 	}
 	if (face_allowed && !face_allowed()) {
-		static BOOL said;
-		if (!said) {
-			said = YES;
-			say("no scan before the first passcode since the start (as iOS after a restart)");
-		}
 		return;
 	}
 	if (![ui_prefs() boolForKey:@"unlockEnabled"]) {
@@ -1225,21 +1237,64 @@ my_vc_state(id self, SEL _cmd, long long st, BOOL a, id completion)
 	}
 }
 
-static void
-my_face_done(UIViewController *controller, SEL _cmd, id sender)
+/*
+ * "Done" at the top right, next to Apple's "Cancel": the owner's way to finish (11-20). The scan under way ends with what
+ * it has seen of the face (faceunlockd's DONE), and only when that is stored does the page close, by Apple's own Cancel.
+ */
+static int enroll_socket = -1;          /* the scan under way (main thread only) */
+static void (^when_enrolled)(BOOL done, NSString *why);
+
+@interface OIFaceDone : NSObject
+@property (nonatomic, weak) UIViewController *page;
+@property (nonatomic, weak) id target;
+@property (nonatomic) SEL action;
+@property (nonatomic, weak) UIBarButtonItem *cancel;
+@end
+
+@implementation OIFaceDone
+- (void)close
 {
-	if (controller.presentingViewController) {
-		[controller dismissViewControllerAnimated:YES completion:nil];
+	if (self.action && self.target) {
+		[[UIApplication sharedApplication] sendAction:self.action to:self.target from:self.cancel forEvent:nil];
+	} else if (self.page.presentingViewController) {
+		[self.page dismissViewControllerAnimated:YES completion:nil];
 	} else {
-		[controller.navigationController popViewControllerAnimated:YES];
+		[self.page.navigationController popViewControllerAnimated:YES];
 	}
 }
+- (void)pressed:(UIBarButtonItem *)button
+{
+	if (enroll_socket < 0) {
+		say("pane: Done: no scan under way, the page closes (face stored: %d)", engine_enrolled());
+		[self close];
+		return;
+	}
+	say("pane: Done: the scan ends with what it has");
+	button.enabled = NO;
+	when_enrolled = ^(BOOL done, NSString *why) {
+		button.enabled = YES;
+		if (done) {
+			[self close];
+			return;
+		}
+		BOOL camera = [why containsString:@"camera"];
+		UIAlertController *a = [UIAlertController alertControllerWithTitle:camera ? @"The Front Camera Is Not Available" :
+		    @"Your Face Was Not Seen" message:camera ? @"Close other apps that use the camera, then set up Face ID again." :
+		    @"Hold the phone in front of your face, in good light, then set up Face ID again."
+		    preferredStyle:UIAlertControllerStyleAlert];
+		[a addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+			[self close];
+		}]];
+		[self.page presentViewController:a animated:YES completion:nil];
+	};
+	send(enroll_socket, "DONE\n", 5, 0);
+}
+@end
 
-/* a "Done" at the top right next to Apple's "Cancel" (its escape hatch) on the scan page, doing the same: the owner's way to
- * finish (11-20) */
 static void
 my_vc_left(id self, SEL _cmd)
 {
+	static const void *k_done = &k_done;
 	((void (*)(id, SEL))o_vc_left)(self, _cmd);
 	UIViewController *vc = (UIViewController *)self;
 	NSMutableArray *items = [NSMutableArray arrayWithObject:vc.navigationItem];
@@ -1254,19 +1309,17 @@ my_vc_left(id self, SEL _cmd)
 			continue;
 		}
 		if (ni.rightBarButtonItem.tag != kGlyphTag) {
-			// Use the actual Cancel action installed by this version of BiometricKitUI.
-			// The older escapeHatchButtonPressed selector is not present on all versions.
-			UIBarButtonItem *cancel = ni.leftBarButtonItem;
-			SEL action = cancel.action;
-			id target = cancel.target;
-			if (!action) {
-				action = sel_registerName("oneios_faceDone:");
-				class_addMethod([self class], action, (IMP)my_face_done, "v@:@");
-				target = self;
-			}
+			// Keep the Cancel action of this version of BiometricKitUI for the end:
+			// the older escapeHatchButtonPressed selector is not present on all versions.
+			OIFaceDone *helper = [OIFaceDone new];
+			helper.page = vc;
+			helper.cancel = ni.leftBarButtonItem;
+			helper.target = ni.leftBarButtonItem.target;
+			helper.action = ni.leftBarButtonItem.action;
 			UIBarButtonItem *done = [[UIBarButtonItem alloc] initWithTitle:@"Done" style:UIBarButtonItemStyleDone
-			    target:target action:action];
+			    target:helper action:@selector(pressed:)];
 			done.tag = kGlyphTag;
+			objc_setAssociatedObject(done, k_done, helper, OBJC_ASSOCIATION_RETAIN);        /* (a target is not kept) */
 			ni.rightBarButtonItem = done;
 			say("pane: Done added next to Cancel");
 		}
@@ -1524,12 +1577,13 @@ op_run_pass(id me)
 		return;
 	}
 	op_set_socket(me, s);
+	enroll_socket = s;
 	enrolling++;
 	const char *req = pass == 1 ? "ENROLL FACES\n" : "ENROLL APPEND FACES\n";
 	send(s, req, strlen(req), 0);
 	say("pearl: enrol pass %d started (%s)", pass, pass == 1 ? "ENROLL" : "ENROLL APPEND");
 	dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-		NSString *line;
+		NSString *line, *why = nil;
 		BOOL done = NO;
 		int grid[3][3] = { { 0 } };
 		while ((line = engine_line(s))) {
@@ -1608,14 +1662,29 @@ op_run_pass(id me)
 				break;
 			} else {
 				say("pearl: enrol pass %d: %s", pass, line.UTF8String);
+				why = line;
 				break;
 			}
 		}
-		close(s);
 		dispatch_async(dispatch_get_main_queue(), ^{
+			/* (closed here, where Done and Cancel use it) */
+			if (enroll_socket == s) {
+				enroll_socket = -1;
+			}
 			op_set_socket(me, -1);
+			close(s);
 			enrolling--;
 			enrolled_forget();
+			void (^finish)(BOOL, NSString *) = when_enrolled;
+			when_enrolled = nil;
+			if (finish) {
+				if (done) {
+					[ui_prefs() setObject:[NSDate date] forKey:@"enrolledAt"];
+					set_unlock_enabled(YES, "a face was added");
+				}
+				finish(done, why);
+				return;
+			}
 			if (!done) {
 				op_tell_number(me, sel_registerName("enrollOperation:failedWithReason:"), 1);
 				return;
@@ -1868,10 +1937,11 @@ oneios_faceid_start(void)
 			notify_get_state(t, &blanked);
 			if (blanked) {
 				cancel_scan();
-				pad_since = 0;
+				pad_since = wake_since = 0;
 				island_do(sel_registerName("setAuthenticated:"), 0);
 				island_do(sel_registerName("_setAcquiring:"), 0);
 			} else {
+				wake_since = CFAbsoluteTimeGetCurrent();
 				start_scan();
 			}
 		});

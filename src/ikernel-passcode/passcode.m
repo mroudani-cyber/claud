@@ -135,7 +135,6 @@ static os_unfair_lock stateLock = OS_UNFAIR_LOCK_INIT;
 static PasscodeRecord current;
 static PasscodeStoreResult storeState;
 static BOOL locked;
-static BOOL pinSinceStart;
 static unsigned failures;
 static double retryUntil;
 static __weak id keybag;
@@ -252,10 +251,7 @@ static BOOL checkCode(NSString *code, BOOL unlock, NSError **error)
     if (matched) {
         failures = 0;
         retryUntil = 0;
-        if (unlock) {
-            locked = NO;
-            pinSinceStart = YES;
-        }
+        if (unlock) locked = NO;
     } else if (allowed) {
         if (failures < 8) ++failures;
         retryUntil = monotonicSeconds() + PasscodeRetryDelay(failures);
@@ -268,8 +264,10 @@ static BOOL checkCode(NSString *code, BOOL unlock, NSError **error)
     return matched;
 }
 
-// SpringBoard interface for the optional face matcher. A match can only
-// unlock an enrolled device after a successful passcode unlock this session.
+// SpringBoard interface for the optional face matcher. A match unlocks an
+// enrolled device, also as the first unlock after a start: the owner asked for
+// it, and no data here is encrypted with the passcode. A passcode back-off
+// still holds for the face.
 __attribute__((visibility("default"), used)) BOOL OneiOSPasscodeIsLocked(void)
 {
     os_unfair_lock_lock(&stateLock);
@@ -281,7 +279,7 @@ __attribute__((visibility("default"), used)) BOOL OneiOSPasscodeIsLocked(void)
 __attribute__((visibility("default"), used)) BOOL OneiOSPasscodeFaceAllowed(void)
 {
     os_unfair_lock_lock(&stateLock);
-    BOOL result = springboard && atomic_load(&installed) && storeState == PasscodeStoreEnrolled && pinSinceStart;
+    BOOL result = springboard && atomic_load(&installed) && storeState == PasscodeStoreEnrolled;
     os_unfair_lock_unlock(&stateLock);
     return result;
 }
@@ -290,7 +288,7 @@ __attribute__((visibility("default"), used)) BOOL OneiOSPasscodeUnlockByFace(BOO
 {
     os_unfair_lock_lock(&stateLock);
     BOOL result = springboard && atomic_load(&installed) && storeState == PasscodeStoreEnrolled
-        && pinSinceStart && locked && monotonicSeconds() >= retryUntil;
+        && locked && monotonicSeconds() >= retryUntil;
     if (result) {
         locked = NO;
         failures = 0;

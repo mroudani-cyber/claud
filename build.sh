@@ -12,7 +12,6 @@ mkdir -p out
   src/ikernel-faceid/faceid.m -lMobileGestalt -framework Foundation -framework UIKit -framework QuartzCore \
   -framework CoreGraphics -o out/liboneios-faceid.dylib
 "${CC[@]}" -Wno-deprecated-declarations src/ikernel-faceid/faceunlockd.m -framework Foundation \
-  -framework AVFoundation -framework Vision -framework CoreMedia -framework CoreVideo -framework CoreGraphics \
   -o out/oneios-faceunlockd
 sign() { codesign --force --sign - --pagesize 4096 --timestamp=none "$@"; }
 sign --identifier org.oneios.Passcode out/liboneios-passcode.dylib
