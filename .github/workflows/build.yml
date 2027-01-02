@@ -1,0 +1,27 @@
+name: Build iOS lock screen helpers
+on:
+  push:
+    branches: [claude/ios-faceid-build]
+    paths: ['src/**', 'build.sh', '.github/workflows/build.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          mkdir -p out
+          ls -d /Applications/Xcode*.app
+          set -o pipefail
+          ./build.sh 2>&1 | tee out/build.log
+      - name: Keep the result on this branch
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f out
+          git commit -m "Build result" || exit 0
+          git push
