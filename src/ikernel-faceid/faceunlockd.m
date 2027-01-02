@@ -194,6 +194,8 @@ _Static_assert(sizeof(struct record) == 528, "the host's record");
 struct camera {
 	int fd;
 	int pictures, faces, opened;
+	size_t got;             /* bytes of the next record that are here */
+	struct record part;
 };
 
 static void
@@ -214,7 +216,6 @@ static BOOL client_gone(int s);
 static BOOL
 camera_next(struct camera *c, struct record *out, uint64_t t0, double ms, int client)
 {
-	size_t got = 0;
 	while (ms_since(t0) < ms && !client_gone(client)) {
 		if (c->fd < 0) {
 			c->fd = open(CAMERA_PATH, O_RDWR | O_CLOEXEC);
@@ -226,14 +227,14 @@ camera_next(struct camera *c, struct record *out, uint64_t t0, double ms, int cl
 				continue;
 			}
 			c->opened++;
-			got = 0;
+			c->got = 0;
 		}
 		struct pollfd p = { .fd = c->fd, .events = POLLIN };
 		int r = poll(&p, 1, 100);
 		if (r == 0 || (r < 0 && errno == EINTR)) {
 			continue;
 		}
-		ssize_t n = r < 0 ? -1 : read(c->fd, (char *)out + got, sizeof(*out) - got);
+		ssize_t n = r < 0 ? -1 : read(c->fd, (char *)&c->part + c->got, sizeof(c->part) - c->got);
 		if (n <= 0) {
 			if (n < 0 && (errno == EINTR || errno == EAGAIN)) {
 				continue;
@@ -242,10 +243,12 @@ camera_next(struct camera *c, struct record *out, uint64_t t0, double ms, int cl
 			usleep(250 * 1000);
 			continue;
 		}
-		got += (size_t)n;
-		if (got < sizeof(*out)) {
+		c->got += (size_t)n;
+		if (c->got < sizeof(c->part)) {
 			continue;
 		}
+		c->got = 0;
+		*out = c->part;
 		c->pictures++;
 		if (out->found) {
 			double n2 = 0;
@@ -400,7 +403,7 @@ do_enroll(int s, BOOL append, BOOL faces)
 	double yaws[ENROLL_ANGLES], pitches[ENROLL_ANGLES], last_print = 0, limit = ENROLL_MS;
 	BOOL finish = NO;
 	uint64_t t0 = mach_absolute_time();
-	while (got.count < ENROLL_ANGLES && !(finish && got.count) && camera_next(&c, &seen, t0, limit, s)) {
+	while (got.count < ENROLL_ANGLES && !(finish && got.count) && ms_since(t0) < limit && !client_gone(s)) {
 		if (!finish && client_done(s)) {
 			finish = YES;
 			limit = ms_since(t0) + DONE_MS;
@@ -408,6 +411,9 @@ do_enroll(int s, BOOL append, BOOL faces)
 			if (got.count) {
 				break;
 			}
+		}
+		if (!camera_next(&c, &seen, t0, fmin(limit, ms_since(t0) + 300), s)) {
+			continue;       /* (Done is heard without pictures too) */
 		}
 		if (faces) {
 			reply(s, "FACE %d %.3f %.3f %.3f %.3f", seen.found != 0, seen.yaw, seen.pitch, 0.0, seen.width);
