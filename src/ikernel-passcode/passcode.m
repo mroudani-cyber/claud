@@ -136,6 +136,7 @@ static PasscodeRecord current;
 static PasscodeStoreResult storeState;
 static BOOL locked;
 static unsigned failures;
+static double lockedSince;             // 0: locked since the start
 static double retryUntil;
 static __weak id keybag;
 static Ivar queueIvar;
@@ -232,6 +233,7 @@ static void bagLock(id self, SEL sel, BOOL skipGrace, BOOL endContinuity)
     }
     os_unfair_lock_lock(&stateLock);
     BOOL wasLocked = locked;
+    if (!wasLocked) lockedSince = monotonicSeconds();
     locked = YES;
     os_unfair_lock_unlock(&stateLock);
     if (!wasLocked) {
@@ -280,6 +282,15 @@ __attribute__((visibility("default"), used)) BOOL OneiOSPasscodeFaceAllowed(void
 {
     os_unfair_lock_lock(&stateLock);
     BOOL result = springboard && atomic_load(&installed) && storeState == PasscodeStoreEnrolled;
+    os_unfair_lock_unlock(&stateLock);
+    return result;
+}
+
+// How long ago the screen was locked, in seconds.
+__attribute__((visibility("default"), used)) double OneiOSPasscodeLockedFor(void)
+{
+    os_unfair_lock_lock(&stateLock);
+    double result = monotonicSeconds() - lockedSince;
     os_unfair_lock_unlock(&stateLock);
     return result;
 }

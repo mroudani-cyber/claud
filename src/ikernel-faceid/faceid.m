@@ -338,7 +338,34 @@ static CFAbsoluteTime pad_since;        /* 0: no PIN pad scanning */
 static CFAbsoluteTime wake_since;       /* 0: the screen is off, or its time is over */
 static int pads_up;                     /* PIN pad views in a window now */
 
+static BOOL screen_dark;
+static CFAbsoluteTime lit_at;           /* when the screen last came on, 0: since the start */
+
 static void start_scan(void);
+
+/*
+ * Seconds until the face may be looked for, < 0: not before the screen comes on again. iOS puts the PIN pad up 2 s after
+ * the side key locked the phone, a second before the screen goes dark: a scan then would open the phone that its owner
+ * just locked. The screen has to come on after the lock, or stay lit for LOCK_SECONDS of it.
+ */
+#define LOCK_SECONDS    8.0
+#define LOCK_SETTLE     3.0
+
+static double
+scan_wait(void)
+{
+	static double (*locked_for)(void);
+	if (!locked_for) {
+		locked_for = (double (*)(void))dlsym(RTLD_DEFAULT, "OneiOSPasscodeLockedFor");
+	}
+	if (screen_dark) {
+		return -1;
+	}
+	double since = locked_for ? locked_for() : LOCK_SECONDS;
+	BOOL lit_after = lit_at && CFAbsoluteTimeGetCurrent() - lit_at < since;
+	double wait = (lit_after ? LOCK_SETTLE : LOCK_SECONDS) - since;
+	return wait > 0 ? wait : 0;
+}
 
 static void
 cancel_scan(void)
@@ -419,6 +446,20 @@ start_scan(void)
 		face_allowed = (BOOL (*)(void))dlsym(RTLD_DEFAULT, "OneiOSPasscodeFaceAllowed");
 	}
 	if (face_allowed && !face_allowed()) {
+		return;
+	}
+	double wait = scan_wait();
+	if (wait != 0) {
+		static BOOL waiting;
+		if (wait > 0 && !waiting) {
+			waiting = YES;
+			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((wait + 0.05) * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+				waiting = NO;
+				if (still_looking()) {
+					start_scan();
+				}
+			});
+		}
 		return;
 	}
 	if (![ui_prefs() boolForKey:@"unlockEnabled"]) {
@@ -1935,13 +1976,17 @@ oneios_faceid_start(void)
 		notify_register_dispatch("com.apple.springboard.hasBlankedScreen", &token, dispatch_get_main_queue(), ^(int t) {
 			uint64_t blanked = 0;
 			notify_get_state(t, &blanked);
+			if (screen_dark != (blanked != 0)) {
+				say("screen %s (locked %d)", blanked ? "dark" : "lit", find_passcode() && ep_is_locked());
+			}
+			screen_dark = blanked != 0;
 			if (blanked) {
 				cancel_scan();
 				pad_since = wake_since = 0;
 				island_do(sel_registerName("setAuthenticated:"), 0);
 				island_do(sel_registerName("_setAcquiring:"), 0);
 			} else {
-				wake_since = CFAbsoluteTimeGetCurrent();
+				wake_since = lit_at = CFAbsoluteTimeGetCurrent();
 				start_scan();
 			}
 		});
