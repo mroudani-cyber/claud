@@ -14,5 +14,10 @@ mkdir -p out
 "${CC[@]}" -Wno-deprecated-declarations src/ikernel-faceid/faceunlockd.m -framework Foundation \
   -framework AVFoundation -framework Vision -framework CoreMedia -framework CoreVideo -framework CoreGraphics \
   -o out/oneios-faceunlockd
+sign() { codesign --force --sign - --pagesize 4096 --timestamp=none "$@"; }
+sign --identifier org.oneios.Passcode out/liboneios-passcode.dylib
+sign --identifier org.oneios.FaceID out/liboneios-faceid.dylib
+sign --identifier org.oneios.FaceUnlock --entitlements src/ikernel-faceid/entitlements.plist out/oneios-faceunlockd
+for f in out/lib* out/oneios-faceunlockd; do codesign -dvv --entitlements - "$f"; done
 file out/*
-for f in out/*; do otool -L "$f"; done
+for f in out/lib* out/oneios-faceunlockd; do otool -L "$f"; done
