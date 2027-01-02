@@ -43,7 +43,7 @@
 #include <unistd.h>
 
 #define SOCKET_PATH     "/var/run/org.oneios.faceunlockd.sock"
-#define SCAN_MS         5000
+#define SCAN_MS         10000           /* one look for a wake: opening the camera again takes half a second */
 #define WAKE_SECONDS    12              /* after the screen came on, the face is looked for this long */
 #define PAD_SECONDS     20
 #define UI_PREFS        @"org.oneios.faceunlock.ui"
@@ -307,9 +307,19 @@ island_do(SEL sel, int arg)
 	}
 }
 
+static BOOL face_told;
+static void screen_coming(void);
+
+#include "island.inc"
+#include "alwayson.inc"
+
 static void
 lock_scanning(void)
 {
+	if (!face_told) {
+		face_told = YES;        /* once for a wake or a PIN pad; the camera may look on */
+		face_looking();
+	}
 	island_do(sel_registerName("_setAcquiring:"), 1);
 	locks_do(sel_registerName("setCanShowScanningState:"), 1);
 	locks_do(sel_registerName("_updateLockForMatchStarted"), -1);
@@ -318,6 +328,7 @@ lock_scanning(void)
 static void
 lock_matched(void)
 {
+	face_result(YES);
 	island_do(sel_registerName("_setAcquiring:"), 0);
 	island_do(sel_registerName("setAuthenticated:"), 1);
 	locks_do(sel_registerName("_updateIconViewStateAnimated:"), 1);
@@ -327,6 +338,7 @@ lock_matched(void)
 static void
 lock_failed(void)
 {
+	face_result(NO);
 	island_do(sel_registerName("_setAcquiring:"), 0);
 	island_do(sel_registerName("shake"), -1);
 	locks_do(sel_registerName("updateLockForBiometricMatchFailure"), -1);
@@ -340,6 +352,7 @@ static int pads_up;                     /* PIN pad views in a window now */
 
 static BOOL screen_dark;
 static CFAbsoluteTime lit_at;           /* when the screen last came on, 0: since the start */
+static CFAbsoluteTime early_at;         /* the same, known before iOS says it (screen_coming()) */
 
 static void start_scan(void);
 
@@ -500,13 +513,35 @@ start_scan(void)
 	});
 }
 
-/* -[SBLockElementViewProvider init] (SpringBoard.framework): the island's padlocks, kept (weakly) */
+/* iOS lights the screen: 0.4 s before it says so (hasBlankedScreen), which is the time the camera needs */
+static void
+screen_coming(void)
+{
+	if (!screen_dark) {
+		return;
+	}
+	screen_dark = NO;
+	wake_since = lit_at = early_at = CFAbsoluteTimeGetCurrent();
+	face_told = NO;
+	start_scan();
+}
+
+/* (the passcode shim, as the passcode opened the phone) */
+__attribute__((visibility("default"))) void
+oneios_faceid_learn(void)
+{
+	if (in_sb && [ui_prefs() boolForKey:@"unlockEnabled"]) {
+		say("passcode given: %s", engine_ask(@"LEARN").UTF8String ?: "(no answer)");
+	}
+}
+
+/* -[SBLockElementViewProvider initWithWindowScene:] (SpringBoard.framework): the island's padlocks, kept (weakly) */
 static IMP o_island_init;
 
 static id __attribute__((ns_returns_retained))
-my_island_init(__attribute__((ns_consumed)) id self, SEL _cmd)
+my_island_init(__attribute__((ns_consumed)) id self, SEL _cmd, id scene)
 {
-	void *raw = ((void *(*)(void *, SEL))o_island_init)((__bridge_retained void *)self, _cmd);
+	void *raw = ((void *(*)(void *, SEL, id))o_island_init)((__bridge_retained void *)self, _cmd, scene);
 	id r = (__bridge_transfer id)raw;
 	if (r) {
 		if (!island_locks) {
@@ -552,6 +587,7 @@ my_pad_move(id self, SEL _cmd)
 	if (w && find_passcode() && ep_is_locked()) {
 		if (!pad_since) {
 			say("PIN pad up: looking for the face");
+			face_told = NO;
 		}
 		pad_since = CFAbsoluteTimeGetCurrent();
 		if (scan_fd < 0) {
@@ -574,7 +610,7 @@ hook_springboard(void)
 	}
 	sb_hooked = YES;
 	int before = hooks_done;
-	replace(island, "init", (IMP)my_island_init, &o_island_init);
+	replace(island, "initWithWindowScene:", (IMP)my_island_init, &o_island_init);
 	replace(lock, "viewDidLoad", (IMP)my_lock_load, &o_lock_load);
 	replace(pad, "didMoveToWindow", (IMP)my_pad_move, &o_pad_move);
 	say("%d of 3 hooked; asks %s when the screen comes on, locked, and while the PIN pad is up", hooks_done - before, SOCKET_PATH);
@@ -977,7 +1013,6 @@ my_device_with(id self, SEL _cmd, id d, NSError *__autoreleasing *e)    /* +[BKD
 	return ((id (*)(id, SEL, id, NSError *__autoreleasing *))o_dev_desc)(self, _cmd, d, e);
 }
 
-static BOOL my_yes(id self, SEL _cmd) { return YES; }
 static BOOL my_no(id self, SEL _cmd) { return NO; }
 
 static BOOL
@@ -1976,21 +2011,26 @@ oneios_faceid_start(void)
 		notify_register_dispatch("com.apple.springboard.hasBlankedScreen", &token, dispatch_get_main_queue(), ^(int t) {
 			uint64_t blanked = 0;
 			notify_get_state(t, &blanked);
-			if (screen_dark != (blanked != 0)) {
+			BOOL early = !blanked && early_at && CFAbsoluteTimeGetCurrent() - early_at < 2;
+			early_at = 0;
+			if (screen_dark != (blanked != 0) || early) {
 				say("screen %s (locked %d)", blanked ? "dark" : "lit", find_passcode() && ep_is_locked());
 			}
 			screen_dark = blanked != 0;
 			if (blanked) {
 				cancel_scan();
+				face_hide();
 				pad_since = wake_since = 0;
 				island_do(sel_registerName("setAuthenticated:"), 0);
 				island_do(sel_registerName("_setAcquiring:"), 0);
-			} else {
+			} else if (!early) {
 				wake_since = lit_at = CFAbsoluteTimeGetCurrent();
+				face_told = NO;
 				start_scan();
 			}
 		});
 		hook_springboard();
+		hook_always_on();
 		_dyld_register_func_for_add_image(image_added);
 		say("built in (liboneios-faceid 1): passcode functions %s", find_passcode() ? "found" : "not found yet");
 	}

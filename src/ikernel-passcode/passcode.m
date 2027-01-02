@@ -242,6 +242,8 @@ static void bagLock(id self, SEL sel, BOOL skipGrace, BOOL endContinuity)
     }
 }
 
+static void (*_Atomic learnFace)(void);
+
 static BOOL checkCode(NSString *code, BOOL unlock, NSError **error)
 {
     if (error) *error = nil;
@@ -259,7 +261,12 @@ static BOOL checkCode(NSString *code, BOOL unlock, NSError **error)
         retryUntil = monotonicSeconds() + PasscodeRetryDelay(failures);
     }
     os_unfair_lock_unlock(&stateLock);
-    if (transition) event("screen unlocked");
+    if (transition) {
+        event("screen unlocked");
+        // The owner for certain: the face just missed may be learned.
+        void (*learn)(void) = atomic_load(&learnFace);
+        if (learn) dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{ learn(); });
+    }
     if (allowed && !matched) event("incorrect passcode rejected");
     if (!matched && error) *error = wrongCode();
     if (allowed) tellKeybag();
@@ -738,6 +745,7 @@ static void startFaceId(void)
         dlclose(handle);
         return;
     }
+    atomic_store(&learnFace, (void (*)(void))dlsym(handle, "oneios_faceid_learn"));
     // Keep the handle alive for the lifetime of the installed hooks.
     startFace();
 }

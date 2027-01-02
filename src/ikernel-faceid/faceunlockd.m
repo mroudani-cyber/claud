@@ -17,6 +17,7 @@
  * (0600, root), and the host keeps nothing.
  *
  * Protocol (one text line each way, then more lines for ENROLL):
+ *   LEARN       -> LEARNED | NOTHING   (the passcode was right: the face that just missed is the owner's)
  *   SCAN <ms>   -> MATCH <score> | NOMATCH <best score> | NOFACE | NOTENROLLED | ERROR <why>
  *   ENROLL      -> PROGRESS <n> <N> <yaw> <pitch> (each print taken) ... then ENROLLED <N> | ERROR <why>
  *   ENROLL APPEND  the same, the prints added to the ones there (Apple's second Face ID scan)
@@ -26,7 +27,9 @@
  *   STATUS      -> STATUS <enrolled prints> <threshold>
  * A client that closes its end cancels a SCAN or ENROLL (the camera goes down at once).
  *
- * Store: org.oneios.faceunlock.plist { prints: [data 128 x float32], threshold: number, revision: number }, mode 0600.
+ * Store: org.oneios.faceunlock.plist { prints: [data 128 x float32], learned: [the same], threshold: number, revision:
+ * number }, mode 0600. The learned ones come from use: a match that was a little off, or the face that missed just before
+ * the right passcode. They must stay like the enrolled ones and count for less, so a stranger cannot be learned step by step.
  * The threshold, 0.50, was measured with the host's networks on 1000 photos of 250 people (Labeled Faces in the Wild):
  * none of 498000 pairs of different people reached it, and 93 % of single pairs of the same person, in other light,
  * years and cameras, did. A flat camera cannot tell a face from a good photo of it.
@@ -59,7 +62,11 @@
 #define PEARL_CACHE_KEY "8olRm6C1xqr7AJGpLRnpSw" /* MGCopyAnswer("PearlIDCapability") */
 #define PRINT_FLOATS    128
 #define DEFAULT_THRESH  0.50
+#define STRANGER_MS     2500
 #define ENGINE_REVISION 20211UL         /* what made the prints: SFace 2021dec on the host (Apple's revisions are 0xDECAF0xx) */
+#define LEARNED_MOST    8
+#define LEARNED_MORE    0.04            /* a learned print asks for this much more than an enrolled one */
+#define LEARNED_LEAST   0.34            /* and for this much likeness to the enrolled ones */
 #define MIN_WIDTH       0.20            /* a smaller face is too far away to describe */
 
 int proc_pidpath(int pid, void *buffer, uint32_t buffersize);
@@ -120,6 +127,7 @@ cosine(NSData *a, NSData *b)
 /* ---- the store: root's own file, 0600, written in one piece -------------------------------------------------------- */
 
 static NSMutableArray *prints;
+static NSMutableArray *learned;         /* the owner in other light, with glasses, a beard: made by use (remember()) */
 static double threshold = DEFAULT_THRESH;
 static NSUInteger store_revision;       /* what the prints were made with (0: unknown) */
 
@@ -129,6 +137,7 @@ load_store(void)
 	NSData *data = [NSData dataWithContentsOfFile:@STORE_PATH];
 	id d = data.length ? [NSPropertyListSerialization propertyListWithData:data options:0 format:NULL error:NULL] : nil;
 	prints = [NSMutableArray array];
+	learned = [NSMutableArray array];
 	if (![d isKindOfClass:NSDictionary.class]) {
 		d = @{};
 	}
@@ -136,6 +145,12 @@ load_store(void)
 	for (id p in [list isKindOfClass:NSArray.class] ? list : @[]) {
 		if ([p isKindOfClass:NSData.class] && [p length] == PRINT_FLOATS * sizeof(float)) {
 			[prints addObject:p];
+		}
+	}
+	list = d[@"learned"];
+	for (id p in [list isKindOfClass:NSArray.class] ? list : @[]) {
+		if ([p isKindOfClass:NSData.class] && [p length] == PRINT_FLOATS * sizeof(float) && learned.count < LEARNED_MOST) {
+			[learned addObject:p];
 		}
 	}
 	store_revision = [d[@"revision"] isKindOfClass:NSNumber.class] ? [d[@"revision"] unsignedIntegerValue] : 0;
@@ -154,7 +169,7 @@ load_store(void)
 static BOOL
 save_store(void)
 {
-	NSDictionary *d = @{ @"prints": prints, @"threshold": @(threshold), @"revision": @(ENGINE_REVISION) };
+	NSDictionary *d = @{ @"prints": prints, @"learned": learned, @"threshold": @(threshold), @"revision": @(ENGINE_REVISION) };
 	NSData *data = [NSPropertyListSerialization dataWithPropertyList:d format:NSPropertyListBinaryFormat_v1_0 options:0 error:NULL];
 	const char *tmp = STORE_PATH ".new";
 	unlink(tmp);
@@ -303,6 +318,57 @@ reply(int s, const char *fmt, ...)
 	return send(s, line, (size_t)n, 0) == n;
 }
 
+static double best_of(NSArray *list, NSData *fp);
+static NSData *average_of(NSArray *list);
+
+static NSData *missed;                  /* the best face of the last scan that did not match, and when */
+static double missed_score;
+static uint64_t missed_at;
+
+/* how much a print is like the enrolled face: the nearest of its angles, or their middle */
+static double
+enrolled_score(NSData *fp, NSData *middle)
+{
+	return fmax(best_of(prints, fp), cosine(fp, middle));
+}
+
+/* the whole decision: >= threshold is the owner */
+static double
+owner_score(NSData *fp, NSData *middle)
+{
+	double own = enrolled_score(fp, middle);
+	if (own >= threshold || own < LEARNED_LEAST || !learned.count) {
+		return own;
+	}
+	return fmax(own, best_of(learned, fp) - LEARNED_MORE);
+}
+
+/* keeps a print of the owner that the others do not cover yet; the oldest goes */
+static BOOL
+remember(NSData *fp)
+{
+	if (fmax(best_of(learned, fp), best_of(prints, fp)) > 0.80) {
+		return NO;
+	}
+	[learned addObject:fp];
+	if (learned.count > LEARNED_MOST) {
+		[learned removeObjectAtIndex:0];
+	}
+	return save_store();
+}
+
+static void
+do_learn(int s)
+{
+	BOOL kept = NO;
+	if (missed && prints_usable() && missed_score >= LEARNED_LEAST && ms_since(missed_at) < 25000) {
+		kept = remember(missed);
+		say("learn: the face missed with %.3f %s (%lu learned)", missed_score, kept ? "kept" : "known", (unsigned long)learned.count);
+	}
+	missed = nil;
+	reply(s, kept ? "LEARNED" : "NOTHING");
+}
+
 static void
 do_scan(int s, int ms)
 {
@@ -314,27 +380,57 @@ do_scan(int s, int ms)
 	struct camera c = { .fd = -1 };
 	struct record seen;
 	uint64_t t0 = mach_absolute_time();
-	double best = -1;
+	double best = -1, first_face = 0, last_yaw = 0, last_pitch = 0;
 	BOOL matched = NO;
+	NSData *middle = average_of(prints), *last = nil, *best_print = nil;
+	missed = nil;
 	while (!matched && camera_next(&c, &seen, t0, ms, s)) {
 		if (!seen.found || seen.width < MIN_WIDTH) {
 			continue;
 		}
 		@autoreleasepool {
 			NSData *fp = [NSData dataWithBytes:seen.print length:sizeof(seen.print)];
-			for (NSData *p in prints) {
-				double sc = cosine(fp, p);
-				best = sc > best ? sc : best;
+			double sc = owner_score(fp, middle);
+			/* two pictures of the same pose together carry less noise than either (a dark room) */
+			if (sc < threshold && last && hypot(seen.yaw - last_yaw, seen.pitch - last_pitch) < 0.15 && cosine(fp, last) > 0.6) {
+				NSData *both = average_of(@[ fp, last ]);
+				double sb = owner_score(both, middle);
+				if (sb > sc) {
+					sc = sb;
+					fp = both;
+				}
+			}
+			last = [NSData dataWithBytes:seen.print length:sizeof(seen.print)];
+			last_yaw = seen.yaw;
+			last_pitch = seen.pitch;
+			if (sc > best) {
+				best = sc;
+				best_print = fp;
+			}
+			if (!first_face) {
+				first_face = ms_since(t0);
 			}
 		}
 		matched = best >= threshold;
+		/* a face that is not the owner's: said after a while, so that the padlock shakes and the PIN pad can come */
+		if (!matched && first_face && ms_since(t0) - first_face > STRANGER_MS) {
+			break;
+		}
 	}
 	camera_close(&c);
 	say("scan: %s, best %.3f (threshold %.2f), %d pictures, %d with a face, %.0f ms", matched ? "MATCH" : best > -1 ? "no match" :
 	    c.pictures ? "no face" : "NO PICTURES", best, threshold, c.pictures, c.faces, ms_since(t0));
 	if (matched) {
 		reply(s, "MATCH %.3f", best);
+		/* surely the owner, by the enrolled prints alone, yet a little different from them: kept for the next time */
+		double own = enrolled_score(best_print, middle);
+		if (own >= threshold + 0.02 && own < 0.66 && remember(best_print)) {
+			say("learn: a match with %.3f kept (%lu learned)", own, (unsigned long)learned.count);
+		}
 	} else if (best > -1) {
+		missed = best_print;
+		missed_score = enrolled_score(best_print, middle);
+		missed_at = mach_absolute_time();
 		reply(s, "NOMATCH %.3f", best);
 	} else if (c.pictures) {
 		reply(s, "NOFACE");
@@ -471,6 +567,7 @@ do_enroll(int s, BOOL append, BOOL faces)
 		[prints addObjectsFromArray:kept];
 	} else {
 		prints = kept;
+		[learned removeAllObjects];
 	}
 	BOOL ok = save_store();
 	say("enroll: %lu prints kept (%lu new of %lu, the worst %.3f from the average), %d pictures, %d with a face, saved %d",
@@ -528,8 +625,12 @@ serve(int s)
 	} else if (strncmp(line, "ENROLL", 6) == 0 && (line[6] == 0 || line[6] == ' ')) {
 		/* ENROLL [APPEND] [FACES]: APPEND = Apple's second Face ID scan; FACES = every frame told */
 		do_enroll(s, strstr(line, " APPEND") != NULL, strstr(line, " FACES") != NULL);
+	} else if (strcmp(line, "LEARN") == 0) {
+		do_learn(s);
 	} else if (strcmp(line, "RESET") == 0) {
 		[prints removeAllObjects];
+		[learned removeAllObjects];
+		missed = nil;
 		save_store();
 		say("reset: no face enrolled");
 		reply(s, "OK");
