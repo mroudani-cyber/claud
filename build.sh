@@ -13,10 +13,16 @@ mkdir -p out
   -framework CoreGraphics -o out/liboneios-faceid.dylib
 "${CC[@]}" -Wno-deprecated-declarations src/ikernel-faceid/faceunlockd.m -framework Foundation \
   -o out/oneios-faceunlockd
+# The sound driver (GPL-3.0-or-later): iDroid's, with the earpiece and the four microphone channels added.
+D=out/iDroidAudio.driver; mkdir -p $D; cp src/audio/Info.plist $D/
+xcrun --sdk iphoneos clang -target arm64e-apple-ios27.0 -isysroot "$SDK" -O1 -Wall -Wno-unused-parameter \
+  -Wno-unused-result -bundle -framework CoreFoundation -framework CoreAudio -lobjc src/audio/idroid_audio.c \
+  -o $D/iDroidAudio
 sign() { codesign --force --sign - --pagesize 4096 --timestamp=none "$@"; }
 sign --identifier org.oneios.Passcode out/liboneios-passcode.dylib
 sign --identifier org.oneios.FaceID out/liboneios-faceid.dylib
 sign --identifier org.oneios.FaceUnlock --entitlements src/ikernel-faceid/entitlements.plist out/oneios-faceunlockd
-for f in out/lib* out/oneios-faceunlockd; do codesign -dvv --entitlements - "$f"; done
+sign --identifier dev.idroid.audio $D/iDroidAudio
+for f in out/lib* out/oneios-faceunlockd $D/iDroidAudio; do codesign -dvv --entitlements - "$f"; done
 file out/*
-for f in out/lib* out/oneios-faceunlockd; do otool -L "$f"; done
+for f in out/lib* out/oneios-faceunlockd $D/iDroidAudio; do otool -L "$f"; done
