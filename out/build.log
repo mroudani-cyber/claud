@@ -1,7 +1,7 @@
 Xcode: /Applications/Xcode_26.6.0.app/Contents/Developer
 SDK: /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk
-src/ikernel-faceid/faceid.m:939:13: warning: unused function 'my_yes' [-Wunused-function]
-  939 | static BOOL my_yes(id self, SEL _cmd) { return YES; }
+src/ikernel-faceid/faceid.m:980:13: warning: unused function 'my_yes' [-Wunused-function]
+  980 | static BOOL my_yes(id self, SEL _cmd) { return YES; }
       |             ^~~~~~
 1 warning generated.
 Executable=/Users/runner/work/claud/claud/out/liboneios-faceid.dylib
