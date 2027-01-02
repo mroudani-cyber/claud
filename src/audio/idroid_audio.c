@@ -139,6 +139,7 @@ static const AudioStreamBasicDescription kStereoFormat = {
     .mBitsPerChannel = 16,
 };
 
+#define kMicChannels 4 // The same as by the gain, further down.
 static const AudioStreamBasicDescription kMicFormat = {
     .mSampleRate = kSampleRate,
     .mFormatID = kAudioFormatLinearPCM,
@@ -196,7 +197,7 @@ static float mic_scalar(float db) { return mic_clamp(1.0f - db / kMicMinDB); }
 // four and pick theirs by number: bottom is 4, the second bottom 1, back 2, front 3. With two, channel 4 was silence.
 // The level stays as captured: this phone's gain is already in the samples, and iOS's input volume (-25 dB in Voice
 // Memos) took them down to a flat line.
-enum { kMicChannels = 4 };
+#define kMicChannels 4
 static void mic_spread(int16_t* pcm, size_t frames) {
   for (size_t i = frames; i-- > 0;) {
     const int16_t sample = pcm[2 * i];
