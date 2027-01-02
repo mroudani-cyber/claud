@@ -1,11 +1,16 @@
-Xcode: /Applications/Xcode_26.6.0.app/Contents/Developer
-SDK: /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk
+Xcode: /Applications/Xcode_26.3.0.app/Contents/Developer
+SDK: /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.2.sdk
 src/ikernel-faceid/faceid.m:980:13: warning: unused function 'my_yes' [-Wunused-function]
   980 | static BOOL my_yes(id self, SEL _cmd) { return YES; }
       |             ^~~~~~
 1 warning generated.
-src/audio/idroid_audio.c:18:10: fatal error: 'CoreAudio/AudioServerPlugIn.h' file not found
-   18 | #include <CoreAudio/AudioServerPlugIn.h>
-      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-src/audio/idroid_audio.c:18:10: note: did not find header 'AudioServerPlugIn.h' in framework 'CoreAudio' (loaded from '/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/System/Library/Frameworks')
-1 error generated.
+src/audio/idroid_audio.c:146:24: error: use of undeclared identifier 'kMicChannels'
+  146 |     .mBytesPerPacket = kMicChannels * 2,
+      |                        ^
+src/audio/idroid_audio.c:148:23: error: use of undeclared identifier 'kMicChannels'
+  148 |     .mBytesPerFrame = kMicChannels * 2,
+      |                       ^
+src/audio/idroid_audio.c:149:26: error: use of undeclared identifier 'kMicChannels'
+  149 |     .mChannelsPerFrame = kMicChannels,
+      |                          ^
+3 errors generated.
