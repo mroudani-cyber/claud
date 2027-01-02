@@ -15,7 +15,11 @@ mkdir -p out
   -o out/oneios-faceunlockd
 # The sound driver (GPL-3.0-or-later): iDroid's, with the earpiece and the four microphone channels added.
 D=out/iDroidAudio.driver; mkdir -p $D; cp src/audio/Info.plist $D/
-xcrun --sdk iphoneos clang -target arm64e-apple-ios27.0 -isysroot "$SDK" -O1 -Wall -Wno-unused-parameter \
+H=$(mktemp -d); mkdir -p $H/CoreAudio
+for h in AudioServerPlugIn.h AudioHardwareBase.h; do  # public, but only in the macOS SDK
+  ln -s "$(xcrun --sdk macosx --show-sdk-path)/System/Library/Frameworks/CoreAudio.framework/Headers/$h" $H/CoreAudio/$h
+done
+xcrun --sdk iphoneos clang -target arm64e-apple-ios27.0 -isysroot "$SDK" -idirafter $H -O1 -Wall -Wno-unused-parameter \
   -Wno-unused-result -bundle -framework CoreFoundation -framework CoreAudio -lobjc src/audio/idroid_audio.c \
   -o $D/iDroidAudio
 sign() { codesign --force --sign - --pagesize 4096 --timestamp=none "$@"; }
